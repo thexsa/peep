@@ -220,3 +220,61 @@ func TestPlainTextMappingsAndZeroEmojiHardRule(t *testing.T) {
 		assertStrict7BitASCIIAndNoEmoji(t, "docs."+topic.Name, StripEmoji(topic.Content))
 	}
 }
+
+func TestSanitizeUntrusted_TerminalInjectionAndUTF8Preservation(t *testing.T) {
+	origPlain := PlainTextMode
+	defer func() { PlainTextMode = origPlain }()
+
+	PlainTextMode = false
+
+	attacks := []struct {
+		name     string
+		input    string
+		mustHave string
+		forbid   []string
+	}{
+		{
+			name:     "CSI color and cursor clear",
+			input:    "CN=evil.test\x1b[2J\x1b[31mFAKE",
+			mustHave: "CN=evil.testFAKE",
+			forbid:   []string{"\x1b"},
+		},
+		{
+			name:     "OSC 52 clipboard injection BEL and ST terminators",
+			input:    "before\x1b]52;c;ZWNobyBwd25lZA==\x07mid\x1b]0;title\x1b\\after",
+			mustHave: "beforemidafter",
+			forbid:   []string{"\x1b", "ZWNobyBwd25lZA==", "title"},
+		},
+		{
+			name:     "DCS, UTF-8 C1 CSI, raw 8-bit C1 bytes, and CR/LF controls",
+			input:    "CN=host\x1bP1$r\x1b\\\r\nOVERWRITE\u0085\u009b31m\x85",
+			mustHave: "CN=host  OVERWRITE  ",
+			forbid:   []string{"\x1b", "\r", "\n", "\u0085", "\u009b", "\x85", "31m"},
+		},
+		{
+			name:     "Valid UTF-8 DN preserved in rich mode",
+			input:    "O=TÜV Rheinland, OU=Société, CN=株式会社テスト",
+			mustHave: "O=TÜV Rheinland, OU=Société, CN=株式会社テスト",
+			forbid:   []string{"\x1b"},
+		},
+	}
+
+	for _, tc := range attacks {
+		t.Run(tc.name, func(t *testing.T) {
+			got := SanitizeUntrusted(tc.input)
+			if got != tc.mustHave {
+				t.Errorf("SanitizeUntrusted(%q) = %q, want %q", tc.input, got, tc.mustHave)
+			}
+			for _, bad := range tc.forbid {
+				if strings.Contains(got, bad) {
+					t.Errorf("SanitizeUntrusted(%q) leaked forbidden %q in %q", tc.input, bad, got)
+				}
+			}
+		})
+	}
+
+	// In plain-text mode, SanitizeUntrusted + StripEmoji produces strict 7-bit ASCII.
+	PlainTextMode = true
+	gotASCII := SanitizeUntrusted("O=TÜV\x1b]52;c;abc\x07 — example")
+	assertStrict7BitASCIIAndNoEmoji(t, "SanitizeUntrusted(PlainTextMode)", gotASCII)
+}

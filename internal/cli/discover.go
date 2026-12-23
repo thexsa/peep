@@ -1,7 +1,6 @@
 package cli
 
 import (
-	"encoding/json"
 	"fmt"
 	"sort"
 	"strconv"
@@ -16,8 +15,6 @@ import (
 	"github.com/thexsa/peep/internal/ui"
 )
 
-// discoverPorts is the list of ports to scan for certificates in normal mode.
-// Same 50 ports as portscan (deduped, 2083 replaces duplicate 3389).
 var discoverPorts = []int{
 	21, 25, 110, 143, 389, 443, 587, 636, 853, 990, 993, 995,
 	465, 1433, 2083, 2376, 2379, 2380, 3000, 3306, 3389, 4443,
@@ -58,7 +55,6 @@ func init() {
 	rootCmd.AddCommand(findCertsCmd)
 }
 
-// certDiscoveryResult holds the result of probing a single port for a certificate.
 type certDiscoveryResult struct {
 	Port            int    `json:"port"`
 	Protocol        string `json:"protocol"`
@@ -72,7 +68,27 @@ type certDiscoveryResult struct {
 	IsSelfSigned    bool   `json:"is_self_signed"`
 	MissingSANs     bool   `json:"missing_sans"`
 	CNOnlyMatch     bool   `json:"cn_only_match"`
-	Status          string `json:"status"` // "valid", "expiring", "expired", "missing-sans", "cn-only"
+	HostnameMatch   bool   `json:"hostname_match"`
+	Status          string `json:"status"` // "valid", "expiring", "expired", "not-yet-valid", "missing-sans", "cn-only", "hostname-mismatch"
+}
+
+func classifyDiscoveredCertStatus(certAnalysis analyzer.CertAnalysis) string {
+	switch {
+	case certAnalysis.IsExpired:
+		return "expired"
+	case certAnalysis.IsNotYetValid:
+		return "not-yet-valid"
+	case certAnalysis.MissingSANs:
+		return "missing-sans"
+	case certAnalysis.CNOnlyMatch:
+		return "cn-only"
+	case !certAnalysis.HostnameMatch:
+		return "hostname-mismatch"
+	case certAnalysis.DaysRemaining <= 30:
+		return "expiring"
+	default:
+		return "valid"
+	}
 }
 
 func runDiscover(cmd *cobra.Command, args []string) error {
@@ -90,11 +106,18 @@ func runDiscover(cmd *cobra.Command, args []string) error {
 
 	ui.ResetSass()
 
-	host := parseHostOnly(args[0])
+	host, targetErr := parseAndValidateHostOnly(args[0])
+	if targetErr != nil {
+		if flagJSON {
+			printJSONError(targetErr.Error())
+		} else {
+			fmt.Println(ui.StripEmoji(ui.Theme.ErrorStyle.Render(fmt.Sprintf("\n[FAIL] %s", ui.SanitizeUntrusted(targetErr.Error())))))
+		}
+		return newSilentExitError(targetErr.Error())
+	}
 
 	timeout := time.Duration(flagTimeout) * time.Second
 
-	// Choose port list
 	var ports []int
 	if flagDiscoverFull {
 		ports = make([]int, 65535)
@@ -108,7 +131,6 @@ func runDiscover(cmd *cobra.Command, args []string) error {
 
 	totalPorts := len(ports)
 
-	// Determine concurrency (clamped against OS RLIMIT_NOFILE on Unix)
 	maxWorkers := 100
 	probeTimeout := timeout
 	if flagDiscoverFull {
@@ -126,7 +148,6 @@ func runDiscover(cmd *cobra.Command, args []string) error {
 		fmt.Println(renderDiscoverBanner(host, totalPorts))
 	}
 
-	// Worker pool
 	var (
 		results []certDiscoveryResult
 		mu      sync.Mutex
@@ -164,42 +185,32 @@ func runDiscover(cmd *cobra.Command, args []string) error {
 
 					cert := probeResult.ConnState.PeerCertificates[0]
 					certAnalysis := analyzer.AnalyzeCert(cert, 0, len(probeResult.ConnState.PeerCertificates), host)
-					daysLeft := int(time.Until(cert.NotAfter).Hours() / 24)
+					status := classifyDiscoveredCertStatus(certAnalysis)
 
-					status := "valid"
-					if daysLeft <= 0 {
-						status = "expired"
-					} else if certAnalysis.MissingSANs {
-						status = "missing-sans"
-					} else if certAnalysis.CNOnlyMatch {
-						status = "cn-only"
-					} else if daysLeft <= 30 {
-						status = "expiring"
+					subj := cert.Subject.CommonName
+					if subj == "" {
+						subj = cert.Subject.String()
 					}
-
-					isSelfSigned := cert.Subject.String() == cert.Issuer.String()
+					iss := cert.Issuer.CommonName
+					if iss == "" {
+						iss = cert.Issuer.String()
+					}
 
 					r := certDiscoveryResult{
 						Port:            port,
 						Protocol:        probeResult.Protocol,
-						Subject:         cert.Subject.CommonName,
-						Issuer:          cert.Issuer.CommonName,
+						Subject:         ui.SanitizeUntrusted(subj),
+						Issuer:          ui.SanitizeUntrusted(iss),
 						NotBefore:       cert.NotBefore.Format("2006-01-02"),
 						NotAfter:        cert.NotAfter.Format("2006-01-02"),
-						DaysUntilExpiry: daysLeft,
-						SerialNumber:    fmt.Sprintf("%X", cert.SerialNumber),
-						SignatureAlg:    cert.SignatureAlgorithm.String(),
-						IsSelfSigned:    isSelfSigned,
+						DaysUntilExpiry: certAnalysis.DaysRemaining,
+						SerialNumber:    certAnalysis.SerialNumber,
+						SignatureAlg:    certAnalysis.SignatureAlg,
+						IsSelfSigned:    certAnalysis.IsSelfSigned,
 						MissingSANs:     certAnalysis.MissingSANs,
 						CNOnlyMatch:     certAnalysis.CNOnlyMatch,
+						HostnameMatch:   certAnalysis.HostnameMatch,
 						Status:          status,
-					}
-
-					if cert.Subject.CommonName == "" {
-						r.Subject = cert.Subject.String()
-					}
-					if cert.Issuer.CommonName == "" {
-						r.Issuer = cert.Issuer.String()
 					}
 
 					mu.Lock()
@@ -224,12 +235,11 @@ func runDiscover(cmd *cobra.Command, args []string) error {
 	wg.Wait()
 
 	if showProgress {
-		fmt.Printf("\r%s\n", strings.Repeat(" ", 60)) // clear progress line
+		fmt.Printf("\r%s\n", strings.Repeat(" ", 60))
 	}
 
 	duration := time.Since(startTime)
 
-	// Sort results by port
 	sort.Slice(results, func(i, j int) bool {
 		return results[i].Port < results[j].Port
 	})
@@ -254,7 +264,7 @@ func renderDiscoverJSON(host string, results []certDiscoveryResult, duration tim
 		TotalFound:   len(results),
 		ScanTimeMs:   duration.Milliseconds(),
 	}
-	data, err := json.MarshalIndent(output, "", "  ")
+	data, err := marshalReportJSON(output)
 	if err != nil {
 		return fmt.Errorf("failed to marshal JSON: %w", err)
 	}
@@ -269,12 +279,11 @@ func renderDiscoverTable(host string, results []certDiscoveryResult, duration ti
 		lines = append(lines, ui.Theme.WarningStyle.Render("  No certificates found"))
 		lines = append(lines, ui.Theme.MutedStyle.Render("  No TLS certificates were discovered on the scanned ports."))
 	} else {
-		// Header
 		header := fmt.Sprintf("  %-7s %-22s %-28s %-22s %-12s %s", "PORT", "PROTOCOL", "SUBJECT", "ISSUER", "EXPIRES", "STATUS")
 		lines = append(lines, ui.Theme.BoldStyle.Render(header))
 		lines = append(lines, ui.Theme.MutedStyle.Render("  "+strings.Repeat("─", 110)))
 
-		valid, expiring, expired, invalidSAN := 0, 0, 0, 0
+		valid, expiring, expired, notYetValid, invalidSAN, mismatch := 0, 0, 0, 0, 0, 0
 		for _, r := range results {
 			var statusIcon string
 			switch r.Status {
@@ -287,17 +296,23 @@ func renderDiscoverTable(host string, results []certDiscoveryResult, duration ti
 			case "expired":
 				statusIcon = ui.Theme.ErrorStyle.Render("✗")
 				expired++
+			case "not-yet-valid":
+				statusIcon = ui.Theme.ErrorStyle.Render("✗ future")
+				notYetValid++
 			case "missing-sans":
 				statusIcon = ui.Theme.ErrorStyle.Render("✗ no SANs")
 				invalidSAN++
 			case "cn-only":
 				statusIcon = ui.Theme.ErrorStyle.Render("✗ CN-only")
 				invalidSAN++
+			case "hostname-mismatch":
+				statusIcon = ui.Theme.ErrorStyle.Render("✗ mismatch")
+				mismatch++
 			}
 
-			subject := truncate(r.Subject, 26)
-			issuer := truncate(r.Issuer, 20)
-			protocol := truncate(r.Protocol, 20)
+			subject := truncate(ui.SanitizeUntrusted(r.Subject), 26)
+			issuer := truncate(ui.SanitizeUntrusted(r.Issuer), 20)
+			protocol := truncate(ui.SanitizeUntrusted(r.Protocol), 20)
 
 			line := fmt.Sprintf("  %-7d %-22s %-28s %-22s %-12s %s",
 				r.Port, protocol, subject, issuer, r.NotAfter, statusIcon)
@@ -316,8 +331,14 @@ func renderDiscoverTable(host string, results []certDiscoveryResult, duration ti
 		if expired > 0 {
 			counts = append(counts, fmt.Sprintf("%d expired", expired))
 		}
+		if notYetValid > 0 {
+			counts = append(counts, fmt.Sprintf("%d not-yet-valid", notYetValid))
+		}
 		if invalidSAN > 0 {
 			counts = append(counts, fmt.Sprintf("%d missing SANs/CN-only", invalidSAN))
+		}
+		if mismatch > 0 {
+			counts = append(counts, fmt.Sprintf("%d hostname mismatch", mismatch))
 		}
 		if len(counts) > 0 {
 			summary += " (" + strings.Join(counts, ", ") + ")"
@@ -338,25 +359,26 @@ func renderDiscoverBanner(host string, portCount int) string {
 		modeLabel = "Full"
 	}
 	lines := []string{
-		ui.Theme.BoldStyle.Render(fmt.Sprintf("  Certificate Discovery — %s", host)),
+		ui.Theme.BoldStyle.Render(fmt.Sprintf("  Certificate Discovery — %s", ui.SanitizeUntrusted(host))),
 		ui.Theme.MutedStyle.Render(fmt.Sprintf("  Mode: %s (%d ports) — Protocol-aware probing", modeLabel, portCount)),
 	}
 	return ui.ApplyBorder(lines, ui.HeaderBorder)
 }
 
-// truncate shortens a string to maxLen, adding "..." in plain-text mode or "…" otherwise.
+// truncate shortens a string to maxLen runes without splitting multi-byte UTF-8 runes.
 func truncate(s string, maxLen int) string {
-	if len(s) <= maxLen {
+	runes := []rune(s)
+	if len(runes) <= maxLen {
 		return s
 	}
 	if ui.PlainTextMode {
 		if maxLen <= 3 {
 			return "..."[:maxLen]
 		}
-		return s[:maxLen-3] + "..."
+		return string(runes[:maxLen-3]) + "..."
 	}
 	if maxLen <= 1 {
 		return "…"
 	}
-	return s[:maxLen-1] + "…"
+	return string(runes[:maxLen-1]) + "…"
 }

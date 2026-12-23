@@ -105,12 +105,13 @@ func runUpdate(cmd *cobra.Command, args []string) error {
 
 	info, err := updater.CheckForUpdate(Version)
 	if err != nil {
-		printUpdateLine(ui.Theme.ErrorStyle.Render(fmt.Sprintf("  [FAIL] Could not check for updates: %s", err)))
+		printUpdateLine(ui.Theme.ErrorStyle.Render(fmt.Sprintf("  [FAIL] Could not check for updates: %s", ui.SanitizeUntrusted(err.Error()))))
 		if flagUpdateInstall && runtime.GOOS == "windows" {
 			fmt.Println()
 			offerWindowsInstallSetup(Version, updater.CurrentExecutablePath(), true, true, true)
+			return nil
 		}
-		return nil
+		return newSilentExitError(err.Error())
 	}
 
 	// Save the check result to cache
@@ -179,7 +180,7 @@ func runUpdate(cmd *cobra.Command, args []string) error {
 	fmt.Println()
 
 	if err := updater.PerformUpdate(info); err != nil {
-		printUpdateLine(ui.Theme.ErrorStyle.Render(fmt.Sprintf("  [FAIL] Update failed: %s", err)))
+		printUpdateLine(ui.Theme.ErrorStyle.Render(fmt.Sprintf("  [FAIL] Update failed: %s", ui.SanitizeUntrusted(err.Error()))))
 		if isPermissionError(err) {
 			if runtime.GOOS == "windows" {
 				if shouldOfferWindowsSetupInUpdate() {
@@ -197,10 +198,10 @@ func runUpdate(cmd *cobra.Command, args []string) error {
 		fmt.Println()
 		if method == updater.InstallGitHubBinary {
 			printUpdateLine(ui.Theme.MutedStyle.Render("  You can update manually by downloading from:"))
-			printUpdateLine(ui.Theme.MutedStyle.Render(fmt.Sprintf("  %s", info.ReleaseURL)))
+			printUpdateLine(ui.Theme.MutedStyle.Render(fmt.Sprintf("  %s", ui.SanitizeUntrusted(info.ReleaseURL))))
 		}
 		fmt.Println()
-		return nil
+		return newSilentExitError(err.Error())
 	}
 
 	printUpdateLine(ui.Theme.SuccessStyle.Render(

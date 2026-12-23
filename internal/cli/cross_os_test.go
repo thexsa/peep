@@ -2,12 +2,16 @@ package cli
 
 import (
 	"bytes"
+	"encoding/json"
 	"io"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
+	"unicode/utf8"
 
+	"github.com/thexsa/peep/internal/analyzer"
 	"github.com/thexsa/peep/internal/ui"
 )
 
@@ -387,4 +391,183 @@ func TestWindowsInstallPromptFlowAndStrictASCII(t *testing.T) {
 			}
 		}
 	})
+}
+
+func TestParseAndValidateTarget_EdgeCases(t *testing.T) {
+	valid := []struct {
+		in       string
+		wantHost string
+		wantPort string
+	}{
+		{"HTTPS://example.com:8443/path?x=1#frag", "example.com", "8443"},
+		{"HTTP://example.com?foo=bar", "example.com", "443"},
+		{"example.com:", "example.com", "443"},
+		{"[2001:db8::1]:", "2001:db8::1", "443"},
+		{"[fe80::1%en0]:443", "fe80::1%en0", "443"},
+		{"fe80::1%en0", "fe80::1%en0", "443"},
+		{"xn--mnchen-3ya.example.com", "xn--mnchen-3ya.example.com", "443"},
+	}
+	for _, tc := range valid {
+		h, p, err := parseAndValidateTarget(tc.in)
+		if err != nil {
+			t.Errorf("parseAndValidateTarget(%q) unexpected error: %v", tc.in, err)
+			continue
+		}
+		if h != tc.wantHost || p != tc.wantPort {
+			t.Errorf("parseAndValidateTarget(%q) = (%q, %q), want (%q, %q)", tc.in, h, p, tc.wantHost, tc.wantPort)
+		}
+	}
+
+	invalid := []string{
+		"",
+		"   ",
+		"https://",
+		"https:///only-path",
+		"münchen.example.com",
+		"example.com:0",
+		"example.com:65536",
+		"example.com:99999",
+		"example.com:notaport",
+	}
+	for _, bad := range invalid {
+		if h, p, err := parseAndValidateTarget(bad); err == nil {
+			t.Errorf("parseAndValidateTarget(%q) = (%q, %q, nil), expected validation error", bad, h, p)
+		}
+	}
+}
+
+func TestClassifyDiscoveredCertStatus(t *testing.T) {
+	cases := []struct {
+		name string
+		cert analyzer.CertAnalysis
+		want string
+	}{
+		{
+			name: "cert expiring in <24h (DaysRemaining=0, IsExpired=false) is expiring, NOT expired",
+			cert: analyzer.CertAnalysis{DaysRemaining: 0, IsExpired: false, HostnameMatch: true},
+			want: "expiring",
+		},
+		{
+			name: "actually expired cert is expired",
+			cert: analyzer.CertAnalysis{DaysRemaining: 0, IsExpired: true, HostnameMatch: true},
+			want: "expired",
+		},
+		{
+			name: "NotBefore in future is not-yet-valid",
+			cert: analyzer.CertAnalysis{DaysRemaining: 90, IsNotYetValid: true, HostnameMatch: true},
+			want: "not-yet-valid",
+		},
+		{
+			name: "hostname mismatch is classified",
+			cert: analyzer.CertAnalysis{DaysRemaining: 90, HostnameMatch: false},
+			want: "hostname-mismatch",
+		},
+		{
+			name: "healthy cert >30d remaining is valid",
+			cert: analyzer.CertAnalysis{DaysRemaining: 60, HostnameMatch: true},
+			want: "valid",
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := classifyDiscoveredCertStatus(tc.cert); got != tc.want {
+				t.Errorf("classifyDiscoveredCertStatus() = %q, want %q", got, tc.want)
+			}
+		})
+	}
+}
+
+func TestMarshalReportJSON_UTF8PreservationAndFormatJSONError(t *testing.T) {
+	origPlainFlag := flagPlainText
+	origPlainUI := ui.PlainTextMode
+	defer func() {
+		flagPlainText = origPlainFlag
+		ui.PlainTextMode = origPlainUI
+	}()
+
+	payload := map[string]string{
+		"subject": "O=TÜV Rheinland, CN=株式会社\x1b]52;c;evil\x07 🔒",
+	}
+
+	// Default --json mode preserves printable UTF-8 letters while stripping ANSI + emoji.
+	flagPlainText = false
+	ui.PlainTextMode = false
+	richJSON, err := marshalReportJSON(payload)
+	if err != nil {
+		t.Fatalf("marshalReportJSON(rich) error: %v", err)
+	}
+	var decodedRich map[string]string
+	if err := json.Unmarshal(richJSON, &decodedRich); err != nil {
+		t.Fatalf("Unmarshal(richJSON) error: %v", err)
+	}
+	if !strings.Contains(decodedRich["subject"], "TÜV Rheinland") || !strings.Contains(decodedRich["subject"], "株式会社") {
+		t.Errorf("expected printable UTF-8 DN to be preserved in --json, got %q", decodedRich["subject"])
+	}
+	if strings.Contains(decodedRich["subject"], "\x1b") || strings.Contains(decodedRich["subject"], "🔒") {
+		t.Errorf("expected ANSI and emoji to be stripped in --json, got %q", decodedRich["subject"])
+	}
+
+	// --json -p (--plain-text) strips non-ASCII as well.
+	flagPlainText = true
+	asciiJSON, err := marshalReportJSON(payload)
+	if err != nil {
+		t.Fatalf("marshalReportJSON(ascii) error: %v", err)
+	}
+	for i, b := range asciiJSON {
+		if b > 127 {
+			t.Fatalf("non-ASCII byte 0x%02x at offset %d in -j -p output: %s", b, i, string(asciiJSON))
+		}
+	}
+
+	// formatJSONError always produces RFC 8259 valid JSON even with control bytes & quotes.
+	flagPlainText = false
+	errJSON := formatJSONError("bad\x07\x0b\x1b[31m\"quote\"\\slash")
+	var errObj map[string]string
+	if err := json.Unmarshal([]byte(errJSON), &errObj); err != nil {
+		t.Fatalf("formatJSONError produced invalid JSON %q: %v", errJSON, err)
+	}
+}
+
+func TestRewriteSaveArgsAndRuneSafeTruncate(t *testing.T) {
+	cases := []struct {
+		in   []string
+		want []string
+	}{
+		{
+			in:   []string{"peep", "-s", "0", "example.com"},
+			want: []string{"peep", "-s=0", "example.com"},
+		},
+		{
+			in:   []string{"peep", "--save", "all", "example.com"},
+			want: []string{"peep", "--save=all", "example.com"},
+		},
+		{
+			// --search consumes "-s", so "-s" is NOT treated as --save!
+			in:   []string{"peep", "docs", "--search", "-s", "0"},
+			want: []string{"peep", "docs", "--search", "-s", "0"},
+		},
+		{
+			// "--" stops flag rewriting completely
+			in:   []string{"peep", "--", "-s", "0"},
+			want: []string{"peep", "--", "-s", "0"},
+		},
+	}
+	for _, tc := range cases {
+		if got := rewriteSaveArgs(tc.in); !reflect.DeepEqual(got, tc.want) {
+			t.Errorf("rewriteSaveArgs(%v) = %v, want %v", tc.in, got, tc.want)
+		}
+	}
+
+	origPlain := ui.PlainTextMode
+	defer func() { ui.PlainTextMode = origPlain }()
+	ui.PlainTextMode = false
+
+	gotTrunc := truncate("株式会社テスト証明書", 6)
+	if !utf8.ValidString(gotTrunc) {
+		t.Fatalf("truncate split a multi-byte UTF-8 rune: %q", gotTrunc)
+	}
+	if len([]rune(gotTrunc)) != 6 {
+		t.Errorf("truncate rune length = %d, want 6 (%q)", len([]rune(gotTrunc)), gotTrunc)
+	}
 }

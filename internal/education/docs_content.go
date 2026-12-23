@@ -1,16 +1,31 @@
 package education
 
 import (
+	"bytes"
+	"encoding/json"
 	"fmt"
 	"strings"
 )
 
 // Topic represents a built-in documentation topic.
 type Topic struct {
-	Name    string
-	Title   string
-	Summary string
-	Content string
+	Name    string `json:"name"`
+	Title   string `json:"title"`
+	Summary string `json:"summary"`
+	Content string `json:"content"`
+}
+
+// MarshalTopicsJSON serializes all built-in documentation topics into canonical
+// unescaped UTF-8 JSON matching docs.json at the repository root.
+func MarshalTopicsJSON() ([]byte, error) {
+	var buf bytes.Buffer
+	enc := json.NewEncoder(&buf)
+	enc.SetEscapeHTML(false)
+	enc.SetIndent("", "  ")
+	if err := enc.Encode(GetTopics()); err != nil {
+		return nil, err
+	}
+	return buf.Bytes(), nil
 }
 
 // GetTopics returns all available documentation topics.

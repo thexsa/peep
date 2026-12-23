@@ -1,0 +1,777 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>peep — Pure-Go TLS Certificate, X.509 SAN &amp; Chain Inspector CLI</title>
+  <meta name="description" content="Pure-Go CLI to inspect TLS handshakes, X.509 SANs, wire-complete certificate chains, STARTTLS, RDP, OCSP, CRL, and ciphers in plain English or JSON.">
+  <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
+  <meta name="color-scheme" content="dark light">
+  <meta name="theme-color" content="#0B0F19" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#F8FAFC" media="(prefers-color-scheme: light)">
+  <link rel="canonical" href="https://thexsa.github.io/peep/">
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg">
+  <link rel="stylesheet" href="./styles.css">
+
+  <!-- Open Graph -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="peep">
+  <meta property="og:title" content="peep — Pure-Go TLS Certificate, X.509 SAN &amp; Chain Inspector CLI">
+  <meta property="og:description" content="Pure-Go CLI to inspect TLS handshakes, X.509 SANs, wire-complete certificate chains, STARTTLS, RDP, OCSP, CRL, and ciphers in plain English or JSON.">
+  <meta property="og:url" content="https://thexsa.github.io/peep/">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:image" content="https://thexsa.github.io/peep/demo.gif">
+  <meta property="og:image:alt" content="peep CLI terminal demo inspecting TLS handshakes, X.509 SANs, and certificate chains in plain English">
+  <meta property="og:image:width" content="2560">
+  <meta property="og:image:height" content="2560">
+
+  <!-- X / Twitter Card -->
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="peep — Pure-Go TLS Certificate, X.509 SAN &amp; Chain Inspector CLI">
+  <meta name="twitter:description" content="Pure-Go CLI to inspect TLS handshakes, X.509 SANs, wire-complete certificate chains, STARTTLS, RDP, OCSP, CRL, and ciphers in plain English or JSON.">
+  <meta name="twitter:image" content="https://thexsa.github.io/peep/demo.gif">
+  <meta name="twitter:image:alt" content="peep CLI terminal demo inspecting TLS handshakes, X.509 SANs, and certificate chains in plain English">
+
+  <!-- Structured Data: SoftwareApplication -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "peep",
+    "description": "Pure-Go TLS diagnostic CLI that inspects TLS handshakes, X.509 Subject Alternative Names (SANs), wire-complete certificate chains, STARTTLS, RDP X.224, OCSP, CRL, Certificate Transparency SCTs, and cipher suites in plain English or JSON.",
+    "url": "https://thexsa.github.io/peep/",
+    "downloadUrl": "https://github.com/thexsa/peep/releases",
+    "codeRepository": "https://github.com/thexsa/peep",
+    "screenshot": "https://thexsa.github.io/peep/demo.gif",
+    "softwareVersion": "0.8.1",
+    "applicationCategory": "DeveloperApplication",
+    "operatingSystem": "macOS, Linux, Windows, IBM AIX, FreeBSD",
+    "programmingLanguage": "Go",
+    "runtimePlatform": "Go 1.23.4+",
+    "isAccessibleForFree": true,
+    "license": "https://www.apache.org/licenses/LICENSE-2.0",
+    "author": {
+      "@type": "Person",
+      "name": "thexsa",
+      "url": "https://github.com/thexsa"
+    }
+  }
+  </script>
+
+  <!-- Structured Data: SoftwareSourceCode -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareSourceCode",
+    "name": "peep",
+    "description": "Pure-Go command-line tool for TLS handshake diagnostics, deterministic X.509 SAN validation, wire-complete certificate chain verification, and multi-protocol STARTTLS/RDP probing without OpenSSL or CGO.",
+    "url": "https://thexsa.github.io/peep/",
+    "codeRepository": "https://github.com/thexsa/peep",
+    "version": "0.8.1",
+    "programmingLanguage": "Go",
+    "runtimePlatform": "Go 1.23.4+",
+    "targetProduct": {
+      "@type": "SoftwareApplication",
+      "name": "peep",
+      "applicationCategory": "DeveloperApplication",
+      "operatingSystem": "macOS, Linux, Windows, IBM AIX, FreeBSD"
+    },
+    "license": "https://www.apache.org/licenses/LICENSE-2.0",
+    "author": {
+      "@type": "Person",
+      "name": "thexsa",
+      "url": "https://github.com/thexsa"
+    }
+  }
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="./">
+        <img src="./favicon.svg" width="28" height="28" alt="">
+        <span>peep</span>
+        <span class="version-pill">v0.8.1</span>
+      </a>
+      <nav class="site-nav" aria-label="Primary">
+        <a href="#install">Install</a>
+        <a href="#capabilities">SAN &amp; Chain</a>
+        <a href="#protocols">Protocols</a>
+        <a href="#examples">Output Samples</a>
+        <a href="#cli-reference">CLI Reference</a>
+        <a href="#privacy">Privacy</a>
+        <a class="nav-cta" href="https://github.com/thexsa/peep">GitHub Repo</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main-content">
+    <section class="hero">
+      <div class="container">
+        <p class="eyebrow">100% Pure Go &middot; Zero OpenSSL / CGO &middot; Zero Telemetry &middot; Runs Locally</p>
+        <h1>peep — Pure-Go TLS Certificate, X.509 SAN &amp; Wire-Chain Diagnostic CLI</h1>
+        <p class="hero-lead">
+          <code>peep</code> inspects live TLS handshakes, X.509 Subject Alternative Names (SANs), wire-presented certificate chains, revocation status (OCSP &amp; CRL), Certificate Transparency SCTs, and cipher suites across 11 protocols—explaining exactly what is broken and how to fix it in plain English or structured JSON.
+        </p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="#install">Install peep</a>
+          <a class="btn btn-secondary" href="https://github.com/thexsa/peep">View Source on GitHub</a>
+          <a class="btn btn-secondary" href="https://github.com/thexsa/peep/releases">Download Releases</a>
+        </div>
+        <ul class="quick-badges" aria-label="Key technical specifications">
+          <li>Go 1.23.4+ (CGO_ENABLED=0)</li>
+          <li>Deterministic RFC 6125 SAN Enforcement</li>
+          <li>Wire-Complete Chain Verification</li>
+          <li>11 Protocol Probes (HTTPS, STARTTLS, RDP, SQL)</li>
+          <li>macOS &middot; Linux &middot; Windows &middot; AIX &middot; FreeBSD</li>
+          <li>Apache-2.0 License</li>
+        </ul>
+
+        <figure class="terminal hero-demo">
+          <figcaption>
+            <span>Live CLI Walkthrough &mdash; TLS Handshake, Wire-Chain &amp; Certificate Diagnostics</span>
+            <span class="badge badge-pass">peep in action</span>
+          </figcaption>
+          <img
+            src="./demo.gif"
+            width="2560"
+            height="2560"
+            decoding="async"
+            alt="Animated terminal recording of peep inspecting incomplete certificate chains, expired and self-signed TLS certificates, and running a deep TLS scan in plain English"
+          >
+        </figure>
+      </div>
+    </section>
+
+    <section id="install">
+      <div class="container">
+        <h2>Install peep (Go, Homebrew, Shell, PowerShell, or Source)</h2>
+        <p class="section-intro">
+          Single static pure-Go binary with zero external runtime dependencies—no OpenSSL, no CGO, and no root or Administrator privileges required.
+        </p>
+
+        <div class="grid-2">
+          <article class="card">
+            <h3>Go Install &amp; Reproducible Source Build (<code>go build -trimpath</code>)</h3>
+            <p>Install directly from module <code>github.com/thexsa/peep</code> (requires Go 1.23.4+):</p>
+            <pre><code>go install github.com/thexsa/peep/cmd/peep@latest</code></pre>
+            <p>Or build a reproducible, path-trimmed static binary from source:</p>
+            <pre><code>git clone https://github.com/thexsa/peep.git
+cd peep
+CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o peep ./cmd/peep
+# Or via Makefile (applies -trimpath and version ldflag; omits -s -w on AIX XCOFF):
+make build</code></pre>
+          </article>
+
+          <article class="card">
+            <h3>Homebrew, POSIX Shell, Windows PowerShell &amp; Release Binaries</h3>
+            <p><strong>Homebrew (macOS &amp; Linux):</strong></p>
+            <pre><code>brew install thexsa/tap/peep</code></pre>
+            <p><strong>POSIX Shell Installer (macOS, Linux, IBM AIX — SHA-256 verified):</strong></p>
+            <pre><code>curl -sSfL https://raw.githubusercontent.com/thexsa/peep/main/install.sh | sh</code></pre>
+            <p><strong>Windows PowerShell (<code>amd64</code> &amp; <code>arm64</code> — User-Scope, No Admin):</strong></p>
+            <pre><code>irm https://raw.githubusercontent.com/thexsa/peep/main/install.ps1 | iex</code></pre>
+            <p>
+              Prebuilt checksum-verified binaries for <code>darwin/arm64</code>, <code>darwin/amd64</code>, <code>linux/amd64</code>, <code>linux/arm64</code>, <code>linux/ppc64le</code>, <code>aix/ppc64</code>, <code>windows/amd64</code>, and <code>windows/arm64</code> are published on <a href="https://github.com/thexsa/peep/releases">GitHub Releases</a>.
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="capabilities">
+      <div class="container">
+        <h2>Deterministic X.509 SAN, Wire-Chain &amp; Multi-Protocol TLS Inspection</h2>
+        <p class="section-intro">
+          Browsers and OS verifiers silently mask broken server configurations via AIA chasing, cached intermediates, or legacy Common Name fallback. <code>peep</code> audits what strict TLS clients actually receive on the wire.
+        </p>
+
+        <div class="grid-2">
+          <article class="card">
+            <h3>Strict RFC 6125 SAN Verification &amp; Deprecated Common Name (CN) Detection</h3>
+            <ul>
+              <li>Enforces DNS and IP <code>SubjectAltName</code> matching deterministically across macOS, Linux, Windows, AIX, and FreeBSD—defeating Windows CryptoAPI's silent Common Name fallback.</li>
+              <li>Distinguishes <code>CERT_MISSING_SANS</code> (zero DNS/IP SANs, including leaf certs carrying only URI/SPIFFE, email, or ASN.1 <code>otherName</code> SANs), <code>CERT_CN_ONLY</code> (target only in deprecated CN), <code>CERT_HOSTNAME_MISMATCH</code>, and <code>CERT_NOT_YET_VALID</code> (future <code>NotBefore</code>).</li>
+              <li>Enforced consistently across <code>peep</code>, <code>peep scan</code>, <code>peep find-certs</code>, <code>--insecure</code>, <code>--internal-ca</code>, and <code>--ca-bundle</code>.</li>
+            </ul>
+          </article>
+
+          <article class="card">
+            <h3>Wire-Complete Certificate Chain Auditing (Defeating Silent OS AIA &amp; Keychain Caching)</h3>
+            <ul>
+              <li>Verifies that every non-root intermediate CA along the trusted path was actually presented by the server during the TLS handshake—catching omitted intermediates even when macOS Keychain (<code>SecTrust</code>) or Windows CryptoAPI has cached them locally.</li>
+              <li>Detects single-leaf responses (<code>CHAIN_LEAF_ONLY</code>), out-of-order chains (<code>CHAIN_WRONG_ORDER</code>), re-keyed mismatched intermediates (<code>CHAIN_WRONG_INTERMEDIATE</code>), and unnecessary wire roots (<code>CHAIN_UNNECESSARY_ROOT</code>).</li>
+              <li>Honors <code>SSL_CERT_FILE</code>, <code>SSL_CERT_DIR</code>, and <code>--ca-bundle</code> uniformly across every supported operating system.</li>
+            </ul>
+          </article>
+
+          <article class="card">
+            <h3>Deep Scan: OCSP Stapling, CRL, Certificate Transparency SCTs, Ciphers &amp; Dual Verdicts</h3>
+            <ul>
+              <li><code>peep scan</code> verifies stapled and live OCSP responses against the leaf certificate's exact serial number (<code>CertID</code>), checks freshness, and enforces RFC 7633 ASN.1 OCSP Must-Staple.</li>
+              <li>Fetches HTTP/HTTPS CRLs (verifying CA signatures), detects Active Directory <code>ldap://</code> CDPs with ready-to-run <code>ldapsearch</code> and <code>certutil -URL</code> commands, and parses embedded CT SCTs offline.</li>
+              <li>Probes SSLv3 and TLS 1.0–1.3 plus cipher suites over any of the 11 protocols and scores dual <strong>Browser</strong> vs. <strong>Service/API</strong> compatibility verdicts.</li>
+            </ul>
+          </article>
+
+          <article class="card">
+            <h3>Private CA Intelligence &amp; Hardened Terminal Output</h3>
+            <ul>
+              <li>Confidence-scores private/enterprise PKI indicators (AD CS LDAP URIs, enterprise policy OIDs, internal suffixes) to suppress public-CA-only 398-day and CT warnings while still strictly requiring X.509 SANs.</li>
+              <li>Sanitizes untrusted X.509 certificate fields and remote banners against ANSI CSI/OSC/DCS escape and control-character injection across all output modes.</li>
+              <li><code>-p</code> / <code>--plain-text</code> guarantees strict 7-bit ASCII with zero ANSI color and zero emoji for CI logs, Windows <code>cmd.exe</code>, and IBM AIX terminals.</li>
+            </ul>
+          </article>
+        </div>
+
+        <div id="protocols">
+          <h3>11 Protocol Probes: HTTPS, STARTTLS (SMTP, LDAP, IMAP, POP3, FTP, XMPP), RDP X.224 &amp; Databases</h3>
+          <p class="section-intro">
+            <code>peep</code> auto-detects the pre-TLS negotiation protocol from the target port (or forces any protocol on custom ports via <code>-P</code> / <code>--proto</code>) and sends RFC 6066-compliant SNI (automatically omitting IPv4, IPv6, and zoned IPv6 literals).
+          </p>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th><code>--proto</code> Value</th>
+                  <th>Auto-Detected Port(s)</th>
+                  <th>Wire Negotiation Before TLS Handshake</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code>tls</code></td>
+                  <td><code>443</code>, <code>8443</code>, <code>465</code>, <code>636</code>, <code>853</code>, <code>990</code>, <code>993</code>, <code>995</code>, <code>5986</code> (and default)</td>
+                  <td>Direct implicit TLS handshake (HTTPS, SMTPS, LDAPS, DNS-over-TLS, FTPS, IMAPS, POP3S, WinRM HTTPS)</td>
+                </tr>
+                <tr>
+                  <td><code>smtp</code></td>
+                  <td><code>25</code>, <code>587</code></td>
+                  <td>Plaintext SMTP banner &rarr; <code>EHLO peep</code> &rarr; <code>STARTTLS</code> upgrade</td>
+                </tr>
+                <tr>
+                  <td><code>rdp</code></td>
+                  <td><code>3389</code></td>
+                  <td>Binary TPKT + X.224 Connection Request (<code>PROTOCOL_SSL | PROTOCOL_HYBRID</code>) &rarr; TLS (decodes <code>RDP_NEG_FAILURE</code> codes)</td>
+                </tr>
+                <tr>
+                  <td><code>ldap</code></td>
+                  <td><code>389</code></td>
+                  <td>ASN.1 BER Extended Request for LDAP StartTLS OID <code>1.3.6.1.4.1.1466.20037</code> &rarr; TLS</td>
+                </tr>
+                <tr>
+                  <td><code>ftp</code></td>
+                  <td><code>21</code></td>
+                  <td>RFC 4217 FTP greeting &rarr; <code>AUTH TLS</code> (with <code>AUTH SSL</code> fallback) &rarr; TLS</td>
+                </tr>
+                <tr>
+                  <td><code>pop3</code></td>
+                  <td><code>110</code></td>
+                  <td>POP3 <code>+OK</code> greeting &rarr; <code>STLS</code> upgrade &rarr; TLS</td>
+                </tr>
+                <tr>
+                  <td><code>imap</code></td>
+                  <td><code>143</code></td>
+                  <td>IMAP greeting &rarr; sequential tagged <code>a001 CAPABILITY</code> &amp; <code>a002 STARTTLS</code> &rarr; TLS</td>
+                </tr>
+                <tr>
+                  <td><code>mssql</code></td>
+                  <td><code>1433</code></td>
+                  <td>Microsoft SQL Server <code>[MS-TDS]</code> PreLogin negotiation + 8-byte <code>0x12</code>-framed TLS handshake</td>
+                </tr>
+                <tr>
+                  <td><code>mysql</code></td>
+                  <td><code>3306</code></td>
+                  <td>MySQL v10 handshake greeting (<code>CLIENT_SSL</code> check) + 32-byte SSL Request packet &rarr; TLS</td>
+                </tr>
+                <tr>
+                  <td><code>postgres</code></td>
+                  <td><code>5432</code></td>
+                  <td>8-byte PostgreSQL <code>SSLRequest</code> (<code>0x04D2162F</code>, expecting <code>'S'</code>) &rarr; TLS</td>
+                </tr>
+                <tr>
+                  <td><code>xmpp</code></td>
+                  <td><code>5222</code></td>
+                  <td>Jabber XML stream features negotiation + <code>&lt;starttls xmlns='urn:ietf:params:xml:ns:xmpp-tls'/&gt;</code> &rarr; TLS</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="examples">
+      <div class="container">
+        <h2>Verbatim Terminal &amp; JSON Output Examples</h2>
+        <p class="section-intro">
+          Actual <code>peep</code> CLI and JSON outputs rendered using RFC 2606 (<code>example.com</code>) domains and RFC 5737 (<code>192.0.2.0/24</code>) documentation IPs.
+        </p>
+
+        <h3>Healthy Wire-Complete TLS 1.3 Handshake (<code>peep example.com</code>)</h3>
+        <figure class="terminal">
+          <figcaption>
+            <span>peep example.com</span>
+            <span class="badge badge-pass">PASS &middot; Exit 0</span>
+          </figcaption>
+          <pre><code>$ peep example.com
+┃    Peeping at example.com:443
+┃    IP: 192.0.2.10
+┃    Protocol: Direct TLS
+┃    Direct TLS handshake completed successfully
+┃  
+┃    Verdict: Main Character Energy
+┃    Somebody here actually reads documentation. Respect.
+┃  
+┃    No issues found.
+┃  
+┃    [PASS] TLS: TLSv1.3
+┃    [PASS] Cipher: TLS_AES_256_GCM_SHA384
+┃  CHAIN OF TRUST
+┃  
+┃  [PASS] Leaf example.com
+┃    Expires: 95 days (Feb 15, 2027)
+┃    Covers: example.com, www.example.com
+┃    Key: ECDSA P-256
+┃    Serial: 04A1B2C3D4E5F60708090A0B0C0D0E0F
+┃    SHA-256: A1B2:C3D4:E5F6:0718:293A:4B5C:6D7E:8F90:1234:5678:9ABC:DEF0:1357:2468:ACE0:BDF1
+┃  
+┃    `- [PASS] Issuing CA Example Trust Services E1
+┃       Expires: 1095 days (Nov 20, 2029)
+┃       Key: ECDSA P-384
+┃       Serial: 0102030405060708090A0B0C0D0E0F10
+┃       SHA-256: 1F2E:3D4C:5B6A:7988:0123:4567:89AB:CDEF:FEDC:BA98:7654:3210:1122:3344:5566:7788
+┃  
+┃  
+┃  [PASS] Chain verified against system trust store (Trusted Root: Example Root CA R1)
+┃         CA Store: /etc/ssl/certs/ca-certificates.crt
+┃         Verified against the system trust store. No drama here.
+
+  Scan completed in 42ms</code></pre>
+        </figure>
+
+        <h3>Diagnosing Missing SANs &amp; Incomplete Chains (<code>peep --explain legacy.example.com</code>)</h3>
+        <figure class="terminal">
+          <figcaption>
+            <span>peep --explain legacy.example.com</span>
+            <span class="badge badge-fail">FAIL VERDICT &middot; Remediation Guide</span>
+          </figcaption>
+          <pre><code>$ peep --explain legacy.example.com
+┃    Peeping at legacy.example.com:443
+┃    IP: 192.0.2.20
+┃    Protocol: Direct TLS
+┃    Direct TLS handshake completed successfully
+┃  
+┃    ⚠ SERVER DID NOT INCLUDE THE ISSUING CA IN ITS RESPONSE
+┃      How many times do we have to go over this? Include. The. Intermediate.
+┃  
+┃    Verdict: Appears to be Written in Crayon
+┃    This wouldn't pass a security audit at a lemonade stand.
+┃  
+┃    Findings: 3 issue(s) detected
+┃      [FAIL] Missing Subject Alternative Names (CN-Only Fallback)
+┃      [FAIL] Incomplete Chain — Server Sent Only the Leaf Certificate
+┃      [FAIL] Chain Verification Failed
+┃  
+┃    [PASS] TLS: TLSv1.3
+┃    [PASS] Cipher: TLS_AES_256_GCM_SHA384
+┃  CHAIN OF TRUST
+┃  
+┃  [FAIL] Leaf legacy.example.com
+┃    Expires: 95 days (Feb 15, 2027)
+┃    Covers: NONE (missing SAN extension!)
+┃    Key: ECDSA P-256
+┃    Serial: 09F8E7D6C5B4A3020100
+┃    SHA-256: 9A8B:7C6D:5E4F:3021:1122:3344:5566:7788:99AA:BBCC:DDEE:FF00:1234:5678:90AB:CDEF
+┃    Relies on deprecated Common Name — NO SANs present!
+┃  
+┃  
+┃  [FAIL] Incomplete chain — server sent only the leaf certificate
+┃         The server sent ONLY the leaf cert and no issuing CA. The issuer is an intermediate CA
+┃         (not a root), so clients cannot verify the chain without it. Include the intermediate in
+┃         your cert bundle.
+┃         No intermediate. No chain. No trust. No bueno.
+┃  
+┃  [FAIL] Leaf certificate has NO SANs (CN-only fallback)
+┃         This certificate puts "legacy.example.com" in Common Name with zero Subject Alternative
+┃         Names. Modern browsers, macOS, Linux, and Go reject CN-only certs outright — even when
+┃         legacy Windows CryptoAPI lets them slide.
+┃         Browsers stopped reading Common Name during the fidget spinner era. Catch up.
+┃  
+┃  [FAIL] Trust store verification failed
+┃         incomplete chain: server sent only the leaf certificate, no intermediate CA
+┃         We checked /etc/ssl/certs/ca-certificates.crt. It checked back. The answer was no.
+
+┃  FINDINGS (3)
+┃  
+┃  [FAIL] Missing Subject Alternative Names (CN-Only Fallback)
+┃       This certificate has NO Subject Alternative Name (SAN) extension and relies solely on its
+┃       deprecated Common Name (legacy.example.com).
+┃       It's called Subject Alternative Name, not Subject Optional Name. Add the extension.
+┃  
+┃       Why this matters:
+┃       RFC 2818 deprecated matching hostnames against the Subject Common Name (CN) in May 2000,
+┃       and the CA/Browser Forum banned CN-only certificates years ago. Chrome (since v58 in 2017),
+┃       Edge, Firefox, Safari, Go (since 1.15), Rustls, and modern OpenSSL/Python/curl strictly
+┃       require DNS or IP entries in the Subject Alternative Name (SAN) extension — even for
+┃       internal/private CAs. While legacy OS APIs like Windows CryptoAPI may still silently fall
+┃       back to CN when no SAN extension exists, modern browsers and TLS clients on all platforms
+┃       will hard-fail.
+┃  
+┃       Recommended fix:
+┃       Reissue the certificate with a Subject Alternative Name (SAN) extension containing every
+┃       DNS hostname (DNS:example.com) or IP address (IP:10.0.0.1) clients connect to — even if
+┃       that name is already in the Common Name. With OpenSSL: openssl req -new -key server.key
+┃       -subj '/CN=example.com' -addext 'subjectAltName = DNS:example.com'. Verify with: peep -d
+┃       &lt;host&gt;
+┃  
+┃       📖 Learn more:  peep docs certs
+┃  
+┃  [FAIL] Incomplete Chain — Server Sent Only the Leaf Certificate
+┃       Only the leaf cert was sent. Its issuer is NOT a root CA, so the intermediate must be
+┃       included.
+┃       The server sent ONLY the leaf cert. The issuer is an intermediate CA, not a root.
+┃  
+┃       Why this matters:
+┃       During the TLS handshake, the server is expected to send the complete certificate chain:
+┃       the leaf cert plus any intermediate CA certs that signed it. This server sent ONLY the leaf
+┃       certificate — no issuing CA was included. The issuing CA is an intermediate CA (not a
+┃       root), which means clients cannot verify the chain unless they happen to have the
+┃       intermediate already installed — and most don't. Some browsers can fetch missing
+┃       intermediates via AIA, but most applications, APIs, curl, mobile apps, and IoT devices will
+┃       fail with a trust error.
+┃  
+┃       Recommended fix:
+┃       Add the intermediate certificate to your server's cert chain. Concatenate them: cat
+┃       leaf.crt intermediate.crt &gt; fullchain.crt. In nginx: ssl_certificate should contain the
+┃       full chain. In Apache: use SSLCertificateChainFile. Download the intermediate from your
+┃       CA's repository. Do NOT rely on clients having the intermediate pre-installed. Verify with:
+┃       peep &lt;host&gt;
+┃  
+┃       📖 Learn more:  peep docs chain
+┃  
+┃  [FAIL] Chain Verification Failed
+┃       Trust store verification error: incomplete chain: server sent only the leaf certificate, no
+┃       intermediate CA
+┃       Verification FAILED. The trust store looked at this chain and said 'nah.'
+┃  
+┃       Why this matters:
+┃       The system trust store could not verify this certificate chain. This means the chain is
+┃       broken — either a cert is missing, expired, self-signed, or issued by an untrusted CA.
+┃       Every client connecting to this server will see a security error. Browsers show a full-page
+┃       warning. APIs get TLS errors. Automated systems fail silently or loudly.
+┃  
+┃       Recommended fix:
+┃       Check the chain: (1) Is the leaf cert expired? (2) Are all intermediate certs sent on the
+┃       wire? (3) Is the Root CA trusted by the client's OS? For internal/private PKI, test against
+┃       your root bundle with --ca-bundle /path/to/root.pem (or set SSL_CERT_FILE / SSL_CERT_DIR,
+┃       honored across all OSes). Verify with: peep -v &lt;host&gt;
+┃  
+┃       📖 Learn more:  peep docs troubleshooting
+┃  
+
+  Scan completed in 38ms — Faster than reading the man page for openssl s_client.</code></pre>
+        </figure>
+
+        <h3>CI/CD Scripting &amp; <code>jq</code> Queries (<code>peep --json example.com</code>)</h3>
+        <figure class="terminal">
+          <figcaption>
+            <span>peep --json example.com | jq ...</span>
+            <span class="badge badge-pass">Structured JSON</span>
+          </figcaption>
+          <pre><code>$ peep --json example.com | jq '{
+  target: {host: .target.host, port: .target.port, ip: .target.ip, protocol: .target.protocol},
+  overall_status,
+  verdicts,
+  tls: .handshake.tls_version,
+  cipher: .handshake.cipher_suite,
+  wire_verified: .chain.trust_store_verified,
+  trusted_root: .chain.trusted_root_name,
+  leaf: (.chain.certificates[0] | {role, common_name, dns_names, missing_sans, cn_only_match, days_remaining})
+}'
+{
+  "target": {
+    "host": "example.com",
+    "port": "443",
+    "ip": "192.0.2.10",
+    "protocol": "Direct TLS"
+  },
+  "overall_status": "pass",
+  "verdicts": {
+    "browser_verdict": "pass",
+    "service_verdict": "pass"
+  },
+  "tls": "TLSv1.3",
+  "cipher": "TLS_AES_256_GCM_SHA384",
+  "wire_verified": true,
+  "trusted_root": "Example Root CA R1",
+  "leaf": {
+    "role": "leaf",
+    "common_name": "example.com",
+    "dns_names": [
+      "example.com",
+      "www.example.com"
+    ],
+    "missing_sans": false,
+    "cn_only_match": false,
+    "days_remaining": 95
+  }
+}</code></pre>
+        </figure>
+      </div>
+    </section>
+
+    <section id="cli-reference">
+      <div class="container">
+        <h2>Complete CLI Subcommand, Flag &amp; Environment Reference</h2>
+        <p class="section-intro">
+          Every flag and subcommand below is verified directly against <code>internal/cli/</code> in <code>peep v0.8.1</code>. Flags combine freely in any order.
+        </p>
+
+        <h3>Commands &amp; Subcommands</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Command</th>
+                <th>Local Flags / Aliases</th>
+                <th>Behavior</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>peep &lt;host&gt;[:&lt;port&gt;]</code></td>
+                <td><em>(all global flags)</em></td>
+                <td>Quick TLS handshake, wire-complete certificate chain verification, SAN audit, and dual verdicts (defaults to port <code>443</code>).</td>
+              </tr>
+              <tr>
+                <td><code>peep scan &lt;host&gt;[:&lt;port&gt;]</code></td>
+                <td><em>(all global flags)</em></td>
+                <td>Deep scan: handshake, chain, OCSP staple, live OCSP, CRL (HTTP/HTTPS/AD LDAP), embedded CT SCTs, private CA origin scoring, and protocol-aware SSLv3/TLS 1.0–1.3 &amp; cipher enumeration.</td>
+              </tr>
+              <tr>
+                <td><code>peep portscan &lt;host&gt;</code></td>
+                <td><code>--full</code></td>
+                <td>Unprivileged concurrent TCP connect scan across the top 50 TLS/service ports (or all 65,535 ports with <code>--full</code>).</td>
+              </tr>
+              <tr>
+                <td><code>peep find-certs &lt;host&gt;</code></td>
+                <td>Alias: <code>find-cert</code>; <code>--full</code></td>
+                <td>Protocol-aware certificate discovery across the top 50 ports (or all 65,535 with <code>--full</code>), flagging <code>valid</code>, <code>expiring</code>, <code>expired</code>, <code>not-yet-valid</code>, <code>missing-sans</code>, <code>cn-only</code>, and <code>hostname-mismatch</code>.</td>
+              </tr>
+              <tr>
+                <td><code>peep docs [topic]</code></td>
+                <td><code>--search &lt;term&gt;</code>, <code>--all</code></td>
+                <td>Offline 12-topic TLS guide: <code>tls</code>, <code>tls-handshake</code>, <code>certs</code>, <code>chain</code>, <code>ciphers</code>, <code>crl</code>, <code>ocsp</code>, <code>aia</code>, <code>verdicts</code>, <code>starttls</code>, <code>rdp</code>, <code>troubleshooting</code> (supports <code>--json</code>).</td>
+              </tr>
+              <tr>
+                <td><code>peep update</code></td>
+                <td>Alias: <code>upgrade</code>; <code>--check</code>, <code>--force</code>, <code>--install</code></td>
+                <td>Self-update via Homebrew or SHA-256-verified GitHub release binary; <code>--install</code> runs non-admin Windows user-scope <code>peep.exe</code> + <code>PATH</code> setup.</td>
+              </tr>
+              <tr>
+                <td><code>peep version</code></td>
+                <td>—</td>
+                <td>Prints version, detected install method (<code>GitHub binary</code>, <code>Homebrew</code>, <code>dev build</code>), and <code>GOOS/GOARCH</code> platform.</td>
+              </tr>
+              <tr>
+                <td><code>peep completion [shell]</code></td>
+                <td><code>--install</code></td>
+                <td>Prints or idempotently installs shell tab-completion for <code>bash</code>, <code>zsh</code>, <code>fish</code>, or <code>powershell</code> (<code>pwsh</code>).</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>Persistent Global Flags (Defaults, Short Flags &amp; Themed Aliases)</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Short</th>
+                <th>Long Flag</th>
+                <th>Themed Alias</th>
+                <th>Default</th>
+                <th>Description</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>-c</code></td>
+                <td><code>--connect</code></td>
+                <td>—</td>
+                <td><code>false</code></td>
+                <td>TCP-only reachability and latency check (no TLS handshake); supports <code>-j</code> / <code>--json</code>.</td>
+              </tr>
+              <tr>
+                <td><code>-d</code></td>
+                <td><code>--details</code></td>
+                <td>—</td>
+                <td><code>false</code></td>
+                <td>Show per-certificate detail cards, <code>FINDINGS</code> section, trusted-root serial/SHA-256, and JSON <code>role_explanation</code>.</td>
+              </tr>
+              <tr>
+                <td><code>-e</code></td>
+                <td><code>--explain</code></td>
+                <td><code>--whytho</code></td>
+                <td><code>false</code></td>
+                <td>Add plain-English explanations, concrete fix commands, and <code>peep docs</code> references (populates <code>explain</code>, <code>fix</code>, <code>doc_ref</code> in JSON).</td>
+              </tr>
+              <tr>
+                <td><code>-i</code></td>
+                <td><code>--insecure</code></td>
+                <td><code>--blindfold</code></td>
+                <td><code>false</code></td>
+                <td>Skip trust-store chain verification while still enforcing leaf X.509 SAN and hostname checks.</td>
+              </tr>
+              <tr>
+                <td><code>-j</code></td>
+                <td><code>--json</code></td>
+                <td>—</td>
+                <td><code>false</code></td>
+                <td>Structured JSON output (strips ANSI/control/emoji runes while preserving printable UTF-8 in X.509 DNs; combine with <code>-p</code> for strict 7-bit ASCII).</td>
+              </tr>
+              <tr>
+                <td><code>-p</code></td>
+                <td><code>--plain-text</code></td>
+                <td><code>--shades</code></td>
+                <td><code>false</code></td>
+                <td>Strict 7-bit ASCII output—zero ANSI color, zero emoji, zero Unicode box-drawing.</td>
+              </tr>
+              <tr>
+                <td><code>-P</code></td>
+                <td><code>--proto &lt;name&gt;</code></td>
+                <td>—</td>
+                <td><code>""</code> (auto)</td>
+                <td>Force protocol: <code>tls</code>, <code>smtp</code>, <code>rdp</code>, <code>ldap</code>, <code>ftp</code>, <code>pop3</code>, <code>imap</code>, <code>mssql</code>, <code>mysql</code>, <code>postgres</code>, <code>xmpp</code>.</td>
+              </tr>
+              <tr>
+                <td><code>-r</code></td>
+                <td><code>--raw</code></td>
+                <td>—</td>
+                <td><code>false</code></td>
+                <td>Render <code>openssl x509 -text</code>-style raw X.509 fields and v3 extensions for each certificate.</td>
+              </tr>
+              <tr>
+                <td><code>-s</code></td>
+                <td><code>--save [all|idx]</code></td>
+                <td><code>--polaroid</code></td>
+                <td><code>""</code></td>
+                <td>Save certificate PEM(s): no value or <code>all</code> writes <code>&lt;host&gt;_fullchain.pem</code>; index (<code>0</code>, <code>1</code>, &hellip;) writes <code>&lt;host&gt;_&lt;idx&gt;_&lt;role&gt;.pem</code>.</td>
+              </tr>
+              <tr>
+                <td><code>-t</code></td>
+                <td><code>--timeout &lt;sec&gt;</code></td>
+                <td><code>--blink</code></td>
+                <td><code>5</code></td>
+                <td>Connection and handshake timeout in seconds (must be <code>&gt; 0</code>).</td>
+              </tr>
+              <tr>
+                <td><code>-v</code></td>
+                <td><code>--verbose</code></td>
+                <td><code>--stare</code></td>
+                <td><code>false</code></td>
+                <td>Render base64 PEM blocks + raw X.509 output (and include <code>pem</code> per certificate in <code>--json</code>).</td>
+              </tr>
+              <tr>
+                <td>—</td>
+                <td><code>--ca-bundle &lt;path&gt;</code></td>
+                <td>—</td>
+                <td><code>""</code></td>
+                <td>Replace system trust store with a custom CA bundle (<code>.pem</code>, <code>.crt</code>, <code>.cer</code>, <code>.der</code>).</td>
+              </tr>
+              <tr>
+                <td>—</td>
+                <td><code>--internal-ca</code></td>
+                <td>—</td>
+                <td><code>false</code></td>
+                <td>Adjust grading for private/internal CA certificates (skips CT SCT and 398-day validity warnings; still enforces SANs).</td>
+              </tr>
+              <tr>
+                <td>—</td>
+                <td><code>--examples</code></td>
+                <td><code>--show-me</code></td>
+                <td><code>false</code></td>
+                <td>Print graduated usage examples ending with JSON + <code>jq</code> queries for the active command.</td>
+              </tr>
+              <tr>
+                <td><code>-h</code></td>
+                <td><code>--help</code></td>
+                <td>—</td>
+                <td><code>false</code></td>
+                <td>Display command usage and flag reference (honors <code>-p</code> strict ASCII mode).</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="grid-3">
+          <article class="card">
+            <h3>Target Syntax</h3>
+            <ul>
+              <li><code>example.com</code> (defaults to port <code>443</code>)</li>
+              <li><code>example.com:8443</code> or <code>https://example.com:8443/health</code></li>
+              <li>IPv4: <code>192.0.2.10</code> or <code>192.0.2.10:636</code></li>
+              <li>IPv6: <code>[2001:db8::1]:443</code>, <code>[2001:db8::1]</code>, or <code>2001:db8::1</code></li>
+              <li>IDN domains: pass Punycode A-labels (<code>xn--...</code>)</li>
+            </ul>
+          </article>
+
+          <article class="card">
+            <h3>Trust Store &amp; Runtime Env Vars</h3>
+            <ul>
+              <li><code>SSL_CERT_FILE</code>: Custom root CA PEM/DER file honored on all OSes (including macOS &amp; Windows).</li>
+              <li><code>SSL_CERT_DIR</code>: Custom root CA directory list honored on all OSes.</li>
+              <li><code>PEEP_NO_UPDATE_CHECK=1</code>: Disable 24-hour GitHub Releases version check.</li>
+              <li><code>PEEP_NO_INSTALL_PROMPT=1</code>: Suppress interactive Windows user <code>PATH</code> prompt.</li>
+            </ul>
+          </article>
+
+          <article class="card">
+            <h3>Exit Codes</h3>
+            <ul>
+              <li><span class="badge badge-pass">0</span> Completed TLS diagnostic inspection (including when certificate/chain findings report <code>overall_status: "fail"</code>, keeping <code>peep -j host | jq</code> pipelines intact), reachable <code>-c</code> check, or help/docs output.</li>
+              <li><span class="badge badge-fail">1</span> Operational, connection, or CLI validation error: unreachable host/probe failure, failed <code>-c</code> check, invalid target/port/flag, <code>--save</code> write failure, <code>update</code> failure, or unknown <code>docs</code> topic.</li>
+            </ul>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="privacy">
+      <div class="container">
+        <h2>Zero-Telemetry Local Architecture &amp; Apache-2.0 License</h2>
+        <div class="grid-2">
+          <article class="card">
+            <h3>Local-Only Execution — Zero Analytics or Tracking</h3>
+            <p>
+              <code>peep</code> collects zero telemetry, zero analytics, and zero scan history. Outbound sockets connect solely to the target endpoint you specify (plus CA OCSP/CRL responders during <code>peep scan</code>, and a 24-hour GitHub Releases version check skipped automatically in <code>--json</code> mode or when <code>PEEP_NO_UPDATE_CHECK=1</code> is set).
+            </p>
+          </article>
+          <article class="card">
+            <h3>Open-Source Software (Apache License 2.0)</h3>
+            <p>
+              Created by <a href="https://github.com/thexsa">thexsa</a> and licensed under the <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache License, Version 2.0</a>. Inspect the Go source code, report issues, or download checksum-verified release artifacts at <a href="https://github.com/thexsa/peep">github.com/thexsa/peep</a>.
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p><strong>peep</strong> &mdash; Pure-Go TLS diagnostics in plain English. Built with Go, zero OpenSSL required.</p>
+      <ul class="footer-links">
+        <li><a href="https://github.com/thexsa/peep">GitHub Repository</a></li>
+        <li><a href="https://github.com/thexsa/peep/releases">Releases &amp; Checksums</a></li>
+        <li><a href="https://github.com/thexsa/peep/blob/main/LICENSE">Apache-2.0 License</a></li>
+        <li><a href="./sitemap.xml">Sitemap</a></li>
+      </ul>
+    </div>
+  </footer>
+</body>
+</html>

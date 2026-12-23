@@ -9,28 +9,26 @@ import (
 
 // RenderCertCard renders a detailed certificate info card.
 func RenderCertCard(cert analyzer.CertAnalysis) string {
-	name := cert.CommonName
+	name := SanitizeUntrusted(cert.CommonName)
 	if name == "" {
-		name = cert.Subject
+		name = SanitizeUntrusted(cert.Subject)
 	}
 
-	// Header line
 	header := Theme.BoldStyle.Render(fmt.Sprintf("%s  %s", cert.Role, name))
 
 	var lines []string
 	lines = append(lines, header)
 
-	lines = append(lines, renderKV("Subject", cert.Subject))
-	lines = append(lines, renderKV("Issuer", cert.Issuer))
+	lines = append(lines, renderKV("Subject", SanitizeUntrusted(cert.Subject)))
+	lines = append(lines, renderKV("Issuer", SanitizeUntrusted(cert.Issuer)))
 
 	if cert.Organization != "" {
-		lines = append(lines, renderKV("Organization", cert.Organization))
+		lines = append(lines, renderKV("Organization", SanitizeUntrusted(cert.Organization)))
 	}
 
-	// Role explanation
 	roleExpl := cert.Role.RoleExplanation()
 	kvIndent := "                    " // 20 chars to align with value column
-	roleW := ContentWidth(20)          // 18 (key width) + 2 (spacing)
+	roleW := ContentWidth(20)
 	roleLines := WrapText(roleExpl, kvIndent, roleW)
 	for i, rl := range roleLines {
 		if i == 0 {
@@ -40,12 +38,15 @@ func RenderCertCard(cert analyzer.CertAnalysis) string {
 		}
 	}
 
-	// Status
 	lines = append(lines, renderKV("Status", StatusBadge(cert.OverallGrade)))
 
 	// SANs
 	if len(cert.DNSNames) > 0 {
-		sans := strings.Join(cert.DNSNames, ", ")
+		safeDNS := make([]string, len(cert.DNSNames))
+		for i, d := range cert.DNSNames {
+			safeDNS[i] = SanitizeUntrusted(d)
+		}
+		sans := strings.Join(safeDNS, ", ")
 		sanW := ContentWidth(20)
 		sanLines := WrapText(sans, kvIndent, sanW)
 		for i, sl := range sanLines {
@@ -57,10 +58,31 @@ func RenderCertCard(cert analyzer.CertAnalysis) string {
 		}
 	}
 	if len(cert.IPAddresses) > 0 {
-		lines = append(lines, renderKV("IP SANs", strings.Join(cert.IPAddresses, ", ")))
+		lines = append(lines, renderKV("IP SANs", SanitizeUntrusted(strings.Join(cert.IPAddresses, ", "))))
+	}
+	if len(cert.URIs) > 0 {
+		safeURIs := make([]string, len(cert.URIs))
+		for i, u := range cert.URIs {
+			safeURIs[i] = SanitizeUntrusted(u)
+		}
+		lines = append(lines, renderKV("URI SANs", strings.Join(safeURIs, ", ")))
+	}
+	if len(cert.EmailAddresses) > 0 {
+		safeEmails := make([]string, len(cert.EmailAddresses))
+		for i, e := range cert.EmailAddresses {
+			safeEmails[i] = SanitizeUntrusted(e)
+		}
+		lines = append(lines, renderKV("Email SANs", strings.Join(safeEmails, ", ")))
+	}
+	if len(cert.OtherSANTypes) > 0 {
+		lines = append(lines, renderKV("Other SANs", strings.Join(cert.OtherSANTypes, ", ")))
 	}
 	if cert.Role == analyzer.RoleLeaf && cert.MissingSANs {
-		lines = append(lines, renderKV("SANs", Theme.ErrorStyle.Render("NONE — missing Subject Alternative Name extension!")))
+		if cert.HasNonHostSANs {
+			lines = append(lines, renderKV("Host SANs", Theme.ErrorStyle.Render("NONE — certificate has non-host SANs only (no DNS or IP SANs for TLS server auth!)")))
+		} else {
+			lines = append(lines, renderKV("SANs", Theme.ErrorStyle.Render("NONE — missing Subject Alternative Name extension!")))
+		}
 	}
 
 	// Hostname match for leaf
@@ -68,8 +90,12 @@ func RenderCertCard(cert analyzer.CertAnalysis) string {
 		switch {
 		case cert.HostnameMatch:
 			lines = append(lines, renderKV("Host Match", Theme.SuccessStyle.Render("Yes")))
+		case cert.MissingSANs && cert.CNOnlyMatch && cert.HasNonHostSANs:
+			lines = append(lines, renderKV("Host Match", Theme.ErrorStyle.Render("NO — relies on deprecated Common Name (no DNS/IP SANs!)")))
 		case cert.MissingSANs && cert.CNOnlyMatch:
 			lines = append(lines, renderKV("Host Match", Theme.ErrorStyle.Render("NO — relies on deprecated Common Name (no SANs!)")))
+		case cert.MissingSANs && cert.HasNonHostSANs:
+			lines = append(lines, renderKV("Host Match", Theme.ErrorStyle.Render("NO — certificate has no DNS or IP SANs")))
 		case cert.MissingSANs:
 			lines = append(lines, renderKV("Host Match", Theme.ErrorStyle.Render("NO — certificate has no SANs")))
 		case cert.CNOnlyMatch:
@@ -95,7 +121,7 @@ func RenderCertCard(cert analyzer.CertAnalysis) string {
 	lines = append(lines, renderKV("Signature", fmt.Sprintf("%s  %s", cert.SignatureAlg, StatusIcon(cert.SignatureGrade))))
 
 	// Serial
-	lines = append(lines, renderKV("Serial", Theme.MutedStyle.Render(cert.SerialNumber)))
+	lines = append(lines, renderKV("Serial", Theme.MutedStyle.Render(SanitizeUntrusted(cert.SerialNumber))))
 
 	// Fingerprint
 	fp := cert.Fingerprint
@@ -139,6 +165,9 @@ func formatFingerprint(fp string) string {
 }
 
 func formatExpiry(cert analyzer.CertAnalysis) string {
+	if cert.IsNotYetValid {
+		return Theme.ErrorStyle.Render(fmt.Sprintf("NOT YET VALID — valid starting %s", cert.NotBefore.Format("Jan 02, 2006 15:04 MST")))
+	}
 	if cert.IsExpired {
 		return Theme.ErrorStyle.Render(fmt.Sprintf("EXPIRED %d days ago — %s", -cert.DaysRemaining, RandomExpiredComment()))
 	}

@@ -2,6 +2,11 @@ package updater
 
 import (
 	"bytes"
+	"crypto/sha256"
+	"encoding/hex"
+	"fmt"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
@@ -214,5 +219,143 @@ func TestInstallWindowsUserLocal_CopiesBinary(t *testing.T) {
 	}
 	if !strings.Contains(out.String(), "[OK] Installed peep.exe") {
 		t.Fatalf("expected [OK] confirmation in output, got: %s", out.String())
+	}
+}
+
+func TestUpdateViaGitHubAndWindowsDownload_SHA256Verification(t *testing.T) {
+	origBase := releaseBaseURL
+	defer func() { releaseBaseURL = origBase }()
+
+	asset := binaryAssetName()
+	goodPayload := []byte("verified-release-binary-v0.8.2")
+	sum := sha256.Sum256(goodPayload)
+	goodHash := hex.EncodeToString(sum[:])
+
+	var serveTampered bool
+	var hideChecksums bool
+
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/v0.8.2/checksums-sha256.txt":
+			if hideChecksums {
+				http.NotFound(w, r)
+				return
+			}
+			// Include another similarly named asset first to test exact filename column matching!
+			fmt.Fprintf(w, "0000000000000000000000000000000000000000000000000000000000000000  %s.sig\n", asset)
+			fmt.Fprintf(w, "%s  %s\n", goodHash, asset)
+		case "/v0.8.2/" + asset:
+			if r.Method == http.MethodHead {
+				w.WriteHeader(http.StatusOK)
+				return
+			}
+			if serveTampered {
+				_, _ = w.Write([]byte("TAMPERED-MALICIOUS-BINARY"))
+				return
+			}
+			_, _ = w.Write(goodPayload)
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer srv.Close()
+
+	releaseBaseURL = srv.URL
+
+	t.Run("valid SHA-256 checksum updates binary atomically", func(t *testing.T) {
+		targetExe := filepath.Join(t.TempDir(), "peep")
+		if err := os.WriteFile(targetExe, []byte("old-binary"), 0755); err != nil {
+			t.Fatalf("WriteFile: %v", err)
+		}
+		info := &UpdateInfo{
+			CurrentVersion:  "0.8.1",
+			LatestVersion:   "0.8.2",
+			UpdateAvailable: true,
+			InstallMethod:   InstallGitHubBinary,
+		}
+		if err := updateViaGitHubToPath(info, targetExe); err != nil {
+			t.Fatalf("updateViaGitHubToPath failed: %v", err)
+		}
+		got, err := os.ReadFile(targetExe)
+		if err != nil {
+			t.Fatalf("ReadFile: %v", err)
+		}
+		if !bytes.Equal(got, goodPayload) {
+			t.Fatalf("updated binary mismatch: got %q, want %q", got, goodPayload)
+		}
+	})
+
+	t.Run("tampered binary fails closed without overwriting existing binary", func(t *testing.T) {
+		serveTampered = true
+		defer func() { serveTampered = false }()
+
+		targetExe := filepath.Join(t.TempDir(), "peep")
+		origBytes := []byte("safe-existing-binary")
+		_ = os.WriteFile(targetExe, origBytes, 0755)
+
+		info := &UpdateInfo{LatestVersion: "0.8.2", InstallMethod: InstallGitHubBinary}
+		err := updateViaGitHubToPath(info, targetExe)
+		if err == nil || !strings.Contains(err.Error(), "SHA-256 checksum mismatch") {
+			t.Fatalf("expected SHA-256 checksum mismatch error, got %v", err)
+		}
+		got, _ := os.ReadFile(targetExe)
+		if !bytes.Equal(got, origBytes) {
+			t.Fatal("existing binary was modified despite checksum mismatch!")
+		}
+	})
+
+	t.Run("missing checksums-sha256.txt fails closed", func(t *testing.T) {
+		hideChecksums = true
+		defer func() { hideChecksums = false }()
+
+		targetExe := filepath.Join(t.TempDir(), "peep")
+		_ = os.WriteFile(targetExe, []byte("safe"), 0755)
+
+		info := &UpdateInfo{LatestVersion: "0.8.2", InstallMethod: InstallGitHubBinary}
+		err := updateViaGitHubToPath(info, targetExe)
+		if err == nil || !strings.Contains(err.Error(), "cannot verify release integrity") {
+			t.Fatalf("expected release integrity error when checksums missing, got %v", err)
+		}
+	})
+
+	t.Run("installWindowsUserLocal download mode verifies SHA-256", func(t *testing.T) {
+		t.Setenv("PEEP_NO_PATH", "1")
+		installDir := filepath.Join(t.TempDir(), "Programs", "peep")
+		var out bytes.Buffer
+		if err := installWindowsUserLocal("", installDir, "0.8.2", false, &out); err != nil {
+			t.Fatalf("installWindowsUserLocal download failed: %v", err)
+		}
+		if !strings.Contains(out.String(), "[OK] SHA-256 checksum verified") {
+			t.Errorf("expected SHA-256 confirmation in output, got %q", out.String())
+		}
+		got, err := os.ReadFile(filepath.Join(installDir, "peep.exe"))
+		if err != nil || !bytes.Equal(got, goodPayload) {
+			t.Fatalf("installed peep.exe mismatch: err=%v got=%q", err, got)
+		}
+	})
+}
+
+func TestIsNewer_SemVerPreReleaseAndNumericOrder(t *testing.T) {
+	cases := []struct {
+		current string
+		latest  string
+		want    bool
+	}{
+		{"0.8.0", "0.8.1", true},
+		{"v0.8.1", "v0.8.1", false},
+		{"0.8.2", "0.8.10", true},
+		{"0.9.0", "0.8.9", false},
+		{"0.9.0", "0.9.0-beta.1", false}, // stable must NEVER downgrade to pre-release
+		{"0.9.0-rc.1", "0.9.0", true},    // pre-release MUST upgrade to stable
+		{"0.9.0-alpha.1", "0.9.0-beta.1", true},
+		{"0.9.0-beta.2", "0.9.0-beta.10", true},
+		{"0.9.0-beta.10", "0.9.0-beta.2", false},
+		{"dev", "0.9.0", false},
+		{"0.9.0", "dev", false},
+	}
+	for _, tc := range cases {
+		if got := IsNewer(tc.current, tc.latest); got != tc.want {
+			t.Errorf("IsNewer(%q, %q) = %v, want %v", tc.current, tc.latest, got, tc.want)
+		}
 	}
 }

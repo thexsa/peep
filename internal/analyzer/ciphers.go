@@ -4,6 +4,7 @@ import (
 	"crypto/tls"
 	"fmt"
 	"sort"
+	"strings"
 	"time"
 
 	"github.com/thexsa/peep/internal/probe"
@@ -40,12 +41,10 @@ func EnumerateCiphers(host, port string, timeout time.Duration) CipherEnumResult
 }
 
 // EnumerateCiphersWithProto probes the target using the given protocol strategy
-// (Direct TLS, STARTTLS for SMTP/LDAP/FTP/IMAP/POP3/XMPP, X.224 for RDP, native SSL
-// negotiation for PostgreSQL/MySQL/MSSQL) to determine supported TLS versions and ciphers.
+// to determine supported TLS versions and cipher suites.
 func EnumerateCiphersWithProto(host, port, proto string, timeout time.Duration) CipherEnumResult {
 	result := CipherEnumResult{}
 
-	// Test each TLS version
 	versions := []struct {
 		id   uint16
 		name string
@@ -57,8 +56,16 @@ func EnumerateCiphersWithProto(host, port, proto string, timeout time.Duration) 
 		{tls.VersionTLS13, "TLSv1.3"},
 	}
 
+	var firstTransportErr string
+	anySupportedVersion := false
+
 	for _, v := range versions {
-		supported := testTLSVersion(host, port, proto, v.id, timeout)
+		supported, probeErr := testTLSVersion(host, port, proto, v.id, timeout)
+		if supported {
+			anySupportedVersion = true
+		} else if firstTransportErr == "" && isTransportDialError(probeErr) {
+			firstTransportErr = probeErr.Error()
+		}
 		grade := gradeTLSVersion(v.id)
 		result.TLSVersions = append(result.TLSVersions, TLSVersionSupport{
 			Version:   v.name,
@@ -68,10 +75,12 @@ func EnumerateCiphersWithProto(host, port, proto string, timeout time.Duration) 
 		})
 	}
 
-	// Enumerate cipher suites for TLS 1.2 (TLS 1.3 has fixed suites)
-	result.SupportedSuites = enumerateTLS12Ciphers(host, port, proto, timeout)
+	var suiteTransportErr string
+	result.SupportedSuites, suiteTransportErr = enumerateTLS12Ciphers(host, port, proto, timeout)
+	if firstTransportErr == "" && suiteTransportErr != "" {
+		firstTransportErr = suiteTransportErr
+	}
 
-	// Add TLS 1.3 suites if supported
 	for _, v := range result.TLSVersions {
 		if v.VersionID == tls.VersionTLS13 && v.Supported {
 			tls13Suites := getTLS13Suites()
@@ -80,7 +89,10 @@ func EnumerateCiphersWithProto(host, port, proto string, timeout time.Duration) 
 		}
 	}
 
-	// Sort by grade (worst first for visibility)
+	if !anySupportedVersion && len(result.SupportedSuites) == 0 && firstTransportErr != "" {
+		result.Error = firstTransportErr
+	}
+
 	sort.Slice(result.SupportedSuites, func(i, j int) bool {
 		if result.SupportedSuites[i].Grade != result.SupportedSuites[j].Grade {
 			return result.SupportedSuites[i].Grade > result.SupportedSuites[j].Grade
@@ -91,11 +103,32 @@ func EnumerateCiphersWithProto(host, port, proto string, timeout time.Duration) 
 	return result
 }
 
-// testTLSVersion attempts a protocol-aware connection with a specific TLS version.
-func testTLSVersion(host, port, proto string, version uint16, timeout time.Duration) bool {
+func isTransportDialError(err error) bool {
+	if err == nil {
+		return false
+	}
+	lower := strings.ToLower(err.Error())
+	for _, pat := range []string{
+		"dial tcp",
+		"tcp connection",
+		"connection refused",
+		"operation not permitted",
+		"no route to host",
+		"network is unreachable",
+		"no such host",
+		"i/o timeout",
+	} {
+		if strings.Contains(lower, pat) {
+			return true
+		}
+	}
+	return false
+}
+
+func testTLSVersion(host, port, proto string, version uint16, timeout time.Duration) (bool, error) {
 	conf := &tls.Config{
 		InsecureSkipVerify: true,
-		ServerName:         host,
+		ServerName:         probe.CleanHostForSNI(host),
 		MinVersion:         version,
 		MaxVersion:         version,
 	}
@@ -107,17 +140,16 @@ func testTLSVersion(host, port, proto string, version uint16, timeout time.Durat
 		Proto:     proto,
 		TLSConfig: conf,
 	})
-	return err == nil
+	return err == nil, err
 }
 
-// enumerateTLS12Ciphers tests each TLS 1.2 cipher suite to see which ones
-// the server supports.
-func enumerateTLS12Ciphers(host, port, proto string, timeout time.Duration) []CipherSuiteInfo {
+func enumerateTLS12Ciphers(host, port, proto string, timeout time.Duration) ([]CipherSuiteInfo, string) {
 	var supported []CipherSuiteInfo
+	var firstTransportErr string
 
-	// Test secure cipher suites
 	for _, suite := range tls.CipherSuites() {
-		if testCipherSuite(host, port, proto, suite.ID, timeout) {
+		ok, err := testCipherSuite(host, port, proto, suite.ID, timeout)
+		if ok {
 			supported = append(supported, CipherSuiteInfo{
 				ID:      suite.ID,
 				Name:    suite.Name,
@@ -125,12 +157,14 @@ func enumerateTLS12Ciphers(host, port, proto string, timeout time.Duration) []Ci
 				Secure:  true,
 				Grade:   MainCharacterEnergy,
 			})
+		} else if firstTransportErr == "" && isTransportDialError(err) {
+			firstTransportErr = err.Error()
 		}
 	}
 
-	// Test insecure cipher suites
 	for _, suite := range tls.InsecureCipherSuites() {
-		if testCipherSuite(host, port, proto, suite.ID, timeout) {
+		ok, err := testCipherSuite(host, port, proto, suite.ID, timeout)
+		if ok {
 			supported = append(supported, CipherSuiteInfo{
 				ID:      suite.ID,
 				Name:    suite.Name,
@@ -138,17 +172,18 @@ func enumerateTLS12Ciphers(host, port, proto string, timeout time.Duration) []Ci
 				Secure:  false,
 				Grade:   WrittenInCrayon,
 			})
+		} else if firstTransportErr == "" && isTransportDialError(err) {
+			firstTransportErr = err.Error()
 		}
 	}
 
-	return supported
+	return supported, firstTransportErr
 }
 
-// testCipherSuite attempts a protocol-aware connection with a specific cipher suite.
-func testCipherSuite(host, port, proto string, suiteID uint16, timeout time.Duration) bool {
+func testCipherSuite(host, port, proto string, suiteID uint16, timeout time.Duration) (bool, error) {
 	conf := &tls.Config{
 		InsecureSkipVerify: true,
-		ServerName:         host,
+		ServerName:         probe.CleanHostForSNI(host),
 		MinVersion:         tls.VersionTLS12,
 		MaxVersion:         tls.VersionTLS12,
 		CipherSuites:       []uint16{suiteID},
@@ -161,11 +196,9 @@ func testCipherSuite(host, port, proto string, suiteID uint16, timeout time.Dura
 		Proto:     proto,
 		TLSConfig: conf,
 	})
-	return err == nil
+	return err == nil, err
 }
 
-// getTLS13Suites returns the TLS 1.3 cipher suites (they're all secure).
-// TLS 1.3 suites can't be configured in Go — they're always available.
 func getTLS13Suites() []CipherSuiteInfo {
 	return []CipherSuiteInfo{
 		{Name: "TLS_AES_128_GCM_SHA256", Version: "TLSv1.3", Secure: true, Grade: MainCharacterEnergy},

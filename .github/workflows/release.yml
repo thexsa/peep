@@ -13,50 +13,63 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Set up Go
-        uses: actions/setup-go@v5
+        uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
         with:
           go-version: '1.23'
 
-      - name: Get version from tag
+      - name: Validate SemVer tag and extract version
         id: version
-        run: echo "VERSION=${GITHUB_REF_NAME#v}" >> $GITHUB_OUTPUT
+        run: |
+          if ! printf '%s\n' "${GITHUB_REF_NAME}" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$'; then
+            echo "ERROR: invalid SemVer release tag '${GITHUB_REF_NAME}'" >&2
+            exit 1
+          fi
+          echo "VERSION=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
 
       - name: Build all platforms
         env:
           VERSION: ${{ steps.version.outputs.VERSION }}
-          LDFLAGS: "-s -w -X github.com/thexsa/peep/internal/cli.Version=${{ steps.version.outputs.VERSION }}"
-          AIX_LDFLAGS: "-X github.com/thexsa/peep/internal/cli.Version=${{ steps.version.outputs.VERSION }}"
         run: |
+          LDFLAGS="-s -w -X github.com/thexsa/peep/internal/cli.Version=${VERSION}"
+          AIX_LDFLAGS="-X github.com/thexsa/peep/internal/cli.Version=${VERSION}"
           mkdir -p dist
 
           echo "Building darwin/arm64..."
-          CGO_ENABLED=0 GOOS=darwin  GOARCH=arm64   go build -ldflags="$LDFLAGS" -o dist/peep-darwin-arm64       ./cmd/peep
+          CGO_ENABLED=0 GOOS=darwin  GOARCH=arm64   go build -trimpath -ldflags="$LDFLAGS" -o dist/peep-darwin-arm64       ./cmd/peep
 
           echo "Building darwin/amd64..."
-          CGO_ENABLED=0 GOOS=darwin  GOARCH=amd64   go build -ldflags="$LDFLAGS" -o dist/peep-darwin-amd64       ./cmd/peep
+          CGO_ENABLED=0 GOOS=darwin  GOARCH=amd64   go build -trimpath -ldflags="$LDFLAGS" -o dist/peep-darwin-amd64       ./cmd/peep
 
           echo "Building linux/amd64..."
-          CGO_ENABLED=0 GOOS=linux   GOARCH=amd64   go build -ldflags="$LDFLAGS" -o dist/peep-linux-amd64        ./cmd/peep
+          CGO_ENABLED=0 GOOS=linux   GOARCH=amd64   go build -trimpath -ldflags="$LDFLAGS" -o dist/peep-linux-amd64        ./cmd/peep
 
           echo "Building linux/arm64..."
-          CGO_ENABLED=0 GOOS=linux   GOARCH=arm64   go build -ldflags="$LDFLAGS" -o dist/peep-linux-arm64        ./cmd/peep
+          CGO_ENABLED=0 GOOS=linux   GOARCH=arm64   go build -trimpath -ldflags="$LDFLAGS" -o dist/peep-linux-arm64        ./cmd/peep
 
           echo "Building linux/ppc64le..."
-          CGO_ENABLED=0 GOOS=linux   GOARCH=ppc64le go build -ldflags="$LDFLAGS" -o dist/peep-linux-ppc64le      ./cmd/peep
+          CGO_ENABLED=0 GOOS=linux   GOARCH=ppc64le go build -trimpath -ldflags="$LDFLAGS" -o dist/peep-linux-ppc64le      ./cmd/peep
 
           echo "Building aix/ppc64 (no -s -w — AIX XCOFF can't handle stripped binaries)..."
-          CGO_ENABLED=0 GOOS=aix     GOARCH=ppc64   go build -ldflags="$AIX_LDFLAGS" -o dist/peep-aix-ppc64          ./cmd/peep
+          CGO_ENABLED=0 GOOS=aix     GOARCH=ppc64   go build -trimpath -ldflags="$AIX_LDFLAGS" -o dist/peep-aix-ppc64          ./cmd/peep
 
           echo "Building windows/amd64..."
-          CGO_ENABLED=0 GOOS=windows GOARCH=amd64   go build -ldflags="$LDFLAGS" -o dist/peep-windows-amd64.exe  ./cmd/peep
+          CGO_ENABLED=0 GOOS=windows GOARCH=amd64   go build -trimpath -ldflags="$LDFLAGS" -o dist/peep-windows-amd64.exe  ./cmd/peep
 
           echo "Building windows/arm64..."
-          CGO_ENABLED=0 GOOS=windows GOARCH=arm64   go build -ldflags="$LDFLAGS" -o dist/peep-windows-arm64.exe  ./cmd/peep
+          CGO_ENABLED=0 GOOS=windows GOARCH=arm64   go build -trimpath -ldflags="$LDFLAGS" -o dist/peep-windows-arm64.exe  ./cmd/peep
+
+      - name: Verify zero build-host path leaks in release binaries
+        run: |
+          if grep -a -E '(/home/runner/|/Users/)' dist/peep-*; then
+            echo "ERROR: absolute build-host filesystem path leaked into release binary" >&2
+            exit 1
+          fi
 
       - name: Generate checksums
         run: |
@@ -65,7 +78,7 @@ jobs:
           cat checksums-sha256.txt
 
       - name: Create Release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
         with:
           name: "peep ${{ github.ref_name }}"
           generate_release_notes: true
@@ -90,11 +103,11 @@ jobs:
             exit 0
           fi
 
-          # Read checksums from the build
-          SHA_DARWIN_ARM64=$(grep peep-darwin-arm64 dist/checksums-sha256.txt | awk '{print $1}')
-          SHA_DARWIN_AMD64=$(grep peep-darwin-amd64 dist/checksums-sha256.txt | awk '{print $1}')
-          SHA_LINUX_AMD64=$(grep peep-linux-amd64 dist/checksums-sha256.txt | awk '{print $1}')
-          SHA_LINUX_ARM64=$(grep peep-linux-arm64 dist/checksums-sha256.txt | awk '{print $1}')
+          # Read exact checksums from the build
+          SHA_DARWIN_ARM64=$(awk '$2 == "peep-darwin-arm64" || $2 == "*peep-darwin-arm64" {print $1; exit}' dist/checksums-sha256.txt)
+          SHA_DARWIN_AMD64=$(awk '$2 == "peep-darwin-amd64" || $2 == "*peep-darwin-amd64" {print $1; exit}' dist/checksums-sha256.txt)
+          SHA_LINUX_AMD64=$(awk '$2 == "peep-linux-amd64" || $2 == "*peep-linux-amd64" {print $1; exit}' dist/checksums-sha256.txt)
+          SHA_LINUX_ARM64=$(awk '$2 == "peep-linux-arm64" || $2 == "*peep-linux-arm64" {print $1; exit}' dist/checksums-sha256.txt)
 
           # Generate formula
           cat > /tmp/peep.rb << FORMULA

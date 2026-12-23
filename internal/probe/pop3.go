@@ -10,47 +10,47 @@ import (
 )
 
 // probePOP3StartTLS performs a POP3 STLS upgrade to extract TLS state.
-func probePOP3StartTLS(target, hostname string, timeout time.Duration, customTLS *tls.Config) (*tls.ConnectionState, []string, error) {
+func probePOP3StartTLS(target, hostname string, timeout time.Duration, customTLS *tls.Config) (*tls.ConnectionState, string, []string, error) {
 	var notes []string
 
 	dialer := &net.Dialer{Timeout: timeout}
 	conn, err := dialer.Dial("tcp", target)
 	if err != nil {
-		return nil, notes, fmt.Errorf("TCP connection failed: %w", err)
+		return nil, "", notes, fmt.Errorf("TCP connection failed: %w", err)
 	}
 	defer conn.Close()
+	remoteIP := peerIPFromConn(conn)
 
 	if err := conn.SetDeadline(time.Now().Add(timeout * 3)); err != nil {
-		return nil, notes, fmt.Errorf("failed to set deadline: %w", err)
+		return nil, remoteIP, notes, fmt.Errorf("failed to set deadline: %w", err)
 	}
 
 	reader := bufio.NewReader(conn)
 
 	// Read the POP3 greeting banner (+OK)
-	banner, err := reader.ReadString('\n')
+	banner, err := readBoundedLine(reader, maxControlLineBytes)
 	if err != nil {
-		return nil, notes, fmt.Errorf("failed to read POP3 greeting: %w", err)
+		return nil, remoteIP, notes, fmt.Errorf("failed to read POP3 greeting: %w", err)
 	}
 	notes = append(notes, fmt.Sprintf("POP3 Banner: %s", strings.TrimSpace(banner)))
 
 	if !strings.HasPrefix(banner, "+OK") {
-		return nil, notes, fmt.Errorf("invalid POP3 greeting: %s", strings.TrimSpace(banner))
+		return nil, remoteIP, notes, fmt.Errorf("invalid POP3 greeting: %s", strings.TrimSpace(banner))
 	}
 
 	// Send STLS command
-	_, err = fmt.Fprintf(conn, "STLS\r\n")
-	if err != nil {
-		return nil, notes, fmt.Errorf("failed to send STLS: %w", err)
+	if _, err := fmt.Fprintf(conn, "STLS\r\n"); err != nil {
+		return nil, remoteIP, notes, fmt.Errorf("failed to send STLS: %w", err)
 	}
 
-	stlsResp, err := reader.ReadString('\n')
+	stlsResp, err := readBoundedLine(reader, maxControlLineBytes)
 	if err != nil {
-		return nil, notes, fmt.Errorf("failed to read STLS response: %w", err)
+		return nil, remoteIP, notes, fmt.Errorf("failed to read STLS response: %w", err)
 	}
 
 	if !strings.HasPrefix(stlsResp, "+OK") {
 		notes = append(notes, "⚠️  STLS command rejected — this POP3 server might not support encryption.")
-		return nil, notes, fmt.Errorf("POP3 server rejected STLS: %s", strings.TrimSpace(stlsResp))
+		return nil, remoteIP, notes, fmt.Errorf("POP3 server rejected STLS: %s", strings.TrimSpace(stlsResp))
 	}
 	notes = append(notes, "STLS accepted — upgrading to TLS")
 
@@ -58,16 +58,15 @@ func probePOP3StartTLS(target, hostname string, timeout time.Duration, customTLS
 	tlsConf := buildTLSConfig(customTLS, hostname)
 	_ = conn.SetDeadline(time.Now().Add(timeout))
 
-	tlsConn := tls.Client(conn, tlsConf)
+	tlsConn := tls.Client(wrapBufferedConn(conn, reader), tlsConf)
 	if err := tlsConn.Handshake(); err != nil {
-		return nil, notes, fmt.Errorf("TLS handshake failed after STLS: %w", err)
+		return nil, remoteIP, notes, fmt.Errorf("TLS handshake failed after STLS: %w", err)
 	}
 
 	state := tlsConn.ConnectionState()
 	notes = append(notes, "POP3 TLS upgrade successful — connection is now encrypted")
 
-	// Clean up: send QUIT via TLS
-	fmt.Fprintf(tlsConn, "QUIT\r\n")
+	_, _ = fmt.Fprintf(tlsConn, "QUIT\r\n")
 
-	return &state, notes, nil
+	return &state, remoteIP, notes, nil
 }

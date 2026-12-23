@@ -435,11 +435,15 @@ func extractHostFromURI(uri string) string {
 	return host
 }
 
-// truncateStr shortens a string for display.
+// truncateStr shortens a string for display without splitting multi-byte UTF-8 runes.
 func truncateStr(s string, maxLen int) string {
-	if len(s) <= maxLen {
+	runes := []rune(s)
+	if len(runes) <= maxLen {
 		return s
 	}
+	if maxLen <= 3 {
+		return "..."[:maxLen]
+	}
 	half := (maxLen - 3) / 2
-	return s[:half] + "..." + s[len(s)-half:]
+	return string(runes[:half]) + "..." + string(runes[len(runes)-half:])
 }

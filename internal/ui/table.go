@@ -24,10 +24,10 @@ func RenderWarnings(warnings []analyzer.Warning, explain bool) string {
 
 	for _, w := range warnings {
 		icon := StatusIcon(w.Severity)
-		lines = append(lines, fmt.Sprintf("%s %s", icon, w.Title))
+		lines = append(lines, fmt.Sprintf("%s %s", icon, SanitizeUntrusted(w.Title)))
 
 		// Detail — word wrapped
-		lines = append(lines, wrapBlock(w.Detail, indent, maxW, Theme.MutedStyle)...)
+		lines = append(lines, wrapBlock(SanitizeUntrusted(w.Detail), indent, maxW, Theme.MutedStyle)...)
 
 		// Sarcastic comment — word wrapped
 		if w.Why != "" {

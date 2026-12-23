@@ -1,6 +1,8 @@
 package updater
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -9,26 +11,35 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"strconv"
 	"strings"
 	"time"
 )
 
-// execCommand is a variable so it can be overridden in tests.
-var execCommand = exec.Command
+// execCommand and releaseBaseURL are variables so they can be overridden in unit tests.
+var (
+	execCommand    = exec.Command
+	releaseBaseURL = "https://github.com/" + githubRepo + "/releases/download"
+)
+
+const (
+	githubRepo             = "thexsa/peep"
+	githubAPIURL           = "https://api.github.com/repos/" + githubRepo + "/releases/latest"
+	brewFormula            = "thexsa/tap/peep"
+	updateTimeout          = 10 * time.Second
+	maxBinaryDownloadBytes = 100 * 1024 * 1024 // 100 MB safety cap
+	maxChecksumsFileBytes  = 1 * 1024 * 1024   // 1 MB safety cap
+)
 
 // InstallMethod describes how peep was installed.
 type InstallMethod int
 
 const (
-	// InstallGitHubBinary means peep was downloaded as a standalone binary.
 	InstallGitHubBinary InstallMethod = iota
-	// InstallHomebrew means peep was installed via Homebrew.
 	InstallHomebrew
-	// InstallDevBuild means peep was built from source without version tags.
 	InstallDevBuild
 )
 
-// String returns a human-readable name for the install method.
 func (m InstallMethod) String() string {
 	switch m {
 	case InstallGitHubBinary:
@@ -49,13 +60,12 @@ type UpdateInfo struct {
 	UpdateAvailable bool          `json:"update_available"`
 	ReleaseURL      string        `json:"release_url"`
 	InstallMethod   InstallMethod `json:"install_method"`
-	Force           bool          `json:"-"` // when true, reinstall even if same version
-	InstalledPath   string        `json:"-"` // resolved path of the updated binary for post-update exec
+	Force           bool          `json:"-"`
+	InstalledPath   string        `json:"-"`
 }
 
 // CleanupOldBinary removes any leftover <executable>.old file left behind from
-// a previous Windows self-update (Windows allows renaming a running .exe, but
-// locks deletion until the old process exits).
+// a previous Windows self-update.
 func CleanupOldBinary() {
 	if runtime.GOOS != "windows" {
 		return
@@ -70,7 +80,6 @@ func CleanupOldBinary() {
 	_ = os.Remove(execPath + ".old")
 }
 
-// githubRelease is the subset of the GitHub API response we need.
 type githubRelease struct {
 	TagName string        `json:"tag_name"`
 	HTMLURL string        `json:"html_url"`
@@ -83,15 +92,7 @@ type githubAsset struct {
 	Size               int64  `json:"size"`
 }
 
-const (
-	githubRepo    = "thexsa/peep"
-	githubAPIURL  = "https://api.github.com/repos/" + githubRepo + "/releases/latest"
-	brewFormula   = "thexsa/tap/peep"
-	updateTimeout = 10 * time.Second
-)
-
-// CheckForUpdate queries the GitHub Releases API for the latest version
-// and compares it with the current version.
+// CheckForUpdate queries the GitHub Releases API for the latest version.
 func CheckForUpdate(currentVersion string) (*UpdateInfo, error) {
 	method := DetectInstallMethod(currentVersion)
 
@@ -119,7 +120,7 @@ func CheckForUpdate(currentVersion string) (*UpdateInfo, error) {
 	}
 
 	var release githubRelease
-	if err := json.NewDecoder(resp.Body).Decode(&release); err != nil {
+	if err := json.NewDecoder(io.LimitReader(resp.Body, maxChecksumsFileBytes)).Decode(&release); err != nil {
 		return nil, fmt.Errorf("failed to parse GitHub response: %w", err)
 	}
 
@@ -130,8 +131,7 @@ func CheckForUpdate(currentVersion string) (*UpdateInfo, error) {
 	return info, nil
 }
 
-// DetectInstallMethod determines how peep was installed by examining
-// the path of the running binary.
+// DetectInstallMethod determines how peep was installed by examining the running binary path.
 func DetectInstallMethod(currentVersion string) InstallMethod {
 	if currentVersion == "dev" || currentVersion == "" {
 		return InstallDevBuild
@@ -142,7 +142,6 @@ func DetectInstallMethod(currentVersion string) InstallMethod {
 		return InstallGitHubBinary
 	}
 
-	// Resolve symlinks to find the real path
 	resolvedPath, err := filepath.EvalSymlinks(execPath)
 	if err != nil {
 		resolvedPath = execPath
@@ -161,9 +160,7 @@ func DetectInstallMethod(currentVersion string) InstallMethod {
 	return InstallGitHubBinary
 }
 
-// PerformUpdate downloads and installs the latest version of peep.
-// For Homebrew installs, it runs `brew upgrade` (or `brew reinstall` with --force).
-// For GitHub binaries, it downloads the correct platform binary and replaces the current one.
+// PerformUpdate downloads, verifies, and installs the latest version of peep.
 func PerformUpdate(info *UpdateInfo) error {
 	switch info.InstallMethod {
 	case InstallHomebrew:
@@ -183,7 +180,6 @@ func PerformUpdate(info *UpdateInfo) error {
 	}
 }
 
-// updateViaHomebrew runs brew upgrade (or reinstall with --force) to update peep.
 func updateViaHomebrew(force bool) error {
 	brewCmd := "upgrade"
 	if force {
@@ -195,30 +191,91 @@ func updateViaHomebrew(force bool) error {
 	return cmd.Run()
 }
 
-// updateViaGitHub downloads the latest release binary from GitHub
-// and replaces the current executable.
-func updateViaGitHub(info *UpdateInfo) error {
-	assetName := binaryAssetName()
-
-	// Find the matching asset URL
-	downloadURL, err := findAssetURL(info.LatestVersion, assetName)
-	if err != nil {
-		return err
+// FetchExpectedSHA256 downloads checksums-sha256.txt for the given release version
+// and extracts the verified 64-character hex SHA-256 digest for assetName.
+func FetchExpectedSHA256(version, assetName string) (string, error) {
+	normVer := NormalizeVersion(version)
+	if normVer == "" || normVer == "dev" {
+		return "", fmt.Errorf("invalid release version %q", version)
 	}
+	checksumsURL := fmt.Sprintf("%s/v%s/checksums-sha256.txt", strings.TrimRight(releaseBaseURL, "/"), normVer)
 
-	// Download to a temp file
-	client := &http.Client{Timeout: 120 * time.Second}
-	resp, err := client.Get(downloadURL)
+	client := &http.Client{Timeout: updateTimeout}
+	resp, err := client.Get(checksumsURL)
 	if err != nil {
-		return fmt.Errorf("failed to download update: %w", err)
+		return "", fmt.Errorf("failed to download checksums-sha256.txt: %w", err)
 	}
 	defer resp.Body.Close()
 
 	if resp.StatusCode != http.StatusOK {
-		return fmt.Errorf("download returned HTTP %d", resp.StatusCode)
+		return "", fmt.Errorf("checksums-sha256.txt returned HTTP %d", resp.StatusCode)
 	}
 
-	// Get current executable path
+	body, err := io.ReadAll(io.LimitReader(resp.Body, maxChecksumsFileBytes+1))
+	if err != nil {
+		return "", fmt.Errorf("failed to read checksums-sha256.txt: %w", err)
+	}
+	if len(body) > maxChecksumsFileBytes {
+		return "", fmt.Errorf("checksums-sha256.txt exceeded 1 MB limit")
+	}
+
+	return parseChecksumForAsset(string(body), assetName)
+}
+
+func parseChecksumForAsset(checksumsContent, assetName string) (string, error) {
+	for _, line := range strings.Split(checksumsContent, "\n") {
+		fields := strings.Fields(strings.TrimSpace(line))
+		if len(fields) < 2 {
+			continue
+		}
+		fileField := strings.TrimPrefix(fields[len(fields)-1], "*")
+		if fileField == assetName || strings.HasSuffix(fileField, "/"+assetName) {
+			digest := strings.ToLower(fields[0])
+			if len(digest) != 64 {
+				return "", fmt.Errorf("invalid SHA-256 digest length for %s", assetName)
+			}
+			if _, err := hex.DecodeString(digest); err != nil {
+				return "", fmt.Errorf("invalid hex SHA-256 digest for %s: %w", assetName, err)
+			}
+			return digest, nil
+		}
+	}
+	return "", fmt.Errorf("no SHA-256 entry found for %s in checksums-sha256.txt", assetName)
+}
+
+// downloadAndVerifyBinary streams downloadURL into dst while enforcing a 100 MB
+// size cap and verifying that the payload matches expectedSHA256.
+func downloadAndVerifyBinary(downloadURL, expectedSHA256, assetName string, dst io.Writer) (string, error) {
+	client := &http.Client{Timeout: 120 * time.Second}
+	resp, err := client.Get(downloadURL)
+	if err != nil {
+		return "", fmt.Errorf("failed to download update: %w", err)
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		return "", fmt.Errorf("download returned HTTP %d", resp.StatusCode)
+	}
+
+	hasher := sha256.New()
+	written, err := io.Copy(io.MultiWriter(dst, hasher), io.LimitReader(resp.Body, maxBinaryDownloadBytes+1))
+	if err != nil {
+		return "", fmt.Errorf("failed to write update: %w", err)
+	}
+	if written > maxBinaryDownloadBytes {
+		return "", fmt.Errorf("downloaded binary exceeded %d MB safety limit", maxBinaryDownloadBytes/(1024*1024))
+	}
+
+	actualSHA256 := hex.EncodeToString(hasher.Sum(nil))
+	if !strings.EqualFold(actualSHA256, expectedSHA256) {
+		return "", fmt.Errorf("SHA-256 checksum mismatch for %s (expected %s, got %s)", assetName, expectedSHA256, actualSHA256)
+	}
+	return actualSHA256, nil
+}
+
+// updateViaGitHub downloads the latest release binary from GitHub, verifies its
+// SHA-256 checksum against checksums-sha256.txt, and replaces the current executable.
+func updateViaGitHub(info *UpdateInfo) error {
 	execPath, err := os.Executable()
 	if err != nil {
 		return fmt.Errorf("cannot determine executable path: %w", err)
@@ -227,8 +284,22 @@ func updateViaGitHub(info *UpdateInfo) error {
 	if err != nil {
 		return fmt.Errorf("cannot resolve executable path: %w", err)
 	}
+	return updateViaGitHubToPath(info, execPath)
+}
 
-	// Write to temp file in the same directory (for atomic rename)
+func updateViaGitHubToPath(info *UpdateInfo, execPath string) error {
+	assetName := binaryAssetName()
+
+	expectedSHA256, err := FetchExpectedSHA256(info.LatestVersion, assetName)
+	if err != nil {
+		return fmt.Errorf("cannot verify release integrity: %w", err)
+	}
+
+	downloadURL, err := findAssetURL(info.LatestVersion, assetName)
+	if err != nil {
+		return err
+	}
+
 	dir := filepath.Dir(execPath)
 	tmpFile, err := os.CreateTemp(dir, "peep-update-*")
 	if err != nil {
@@ -236,42 +307,36 @@ func updateViaGitHub(info *UpdateInfo) error {
 	}
 	tmpPath := tmpFile.Name()
 
-	// Clean up temp file on error
 	defer func() {
 		if _, statErr := os.Stat(tmpPath); statErr == nil {
-			os.Remove(tmpPath)
+			_ = os.Remove(tmpPath)
 		}
 	}()
 
-	if _, err := io.Copy(tmpFile, resp.Body); err != nil {
+	if _, err := downloadAndVerifyBinary(downloadURL, expectedSHA256, assetName, tmpFile); err != nil {
 		tmpFile.Close()
-		return fmt.Errorf("failed to write update: %w", err)
+		return err
 	}
-	tmpFile.Close()
+	if err := tmpFile.Close(); err != nil {
+		return fmt.Errorf("failed to finalize downloaded binary: %w", err)
+	}
 
-	// Make executable
 	if err := os.Chmod(tmpPath, 0755); err != nil {
 		return fmt.Errorf("cannot set executable permission: %w", err)
 	}
 
-	// Replace the current binary
 	if runtime.GOOS == "windows" {
-		// Windows: can't replace a running executable directly.
-		// Rename current to .old, then rename new to current.
 		oldPath := execPath + ".old"
-		os.Remove(oldPath) // remove any previous .old file
+		_ = os.Remove(oldPath)
 		if err := os.Rename(execPath, oldPath); err != nil {
 			return fmt.Errorf("cannot rename current binary: %w", err)
 		}
 		if err := os.Rename(tmpPath, execPath); err != nil {
-			// Try to restore the old binary
-			os.Rename(oldPath, execPath)
+			_ = os.Rename(oldPath, execPath)
 			return fmt.Errorf("cannot install new binary: %w", err)
 		}
-		// Best-effort cleanup of the old binary
-		os.Remove(oldPath)
+		_ = os.Remove(oldPath)
 	} else {
-		// Unix: atomic rename
 		if err := os.Rename(tmpPath, execPath); err != nil {
 			return fmt.Errorf("cannot replace binary: %w", err)
 		}
@@ -283,11 +348,9 @@ func updateViaGitHub(info *UpdateInfo) error {
 
 // findAssetURL queries the GitHub release for the correct binary asset URL.
 func findAssetURL(version, assetName string) (string, error) {
-	// Construct the direct download URL for the release asset
-	tag := "v" + version
-	url := fmt.Sprintf("https://github.com/%s/releases/download/%s/%s", githubRepo, tag, assetName)
+	tag := "v" + NormalizeVersion(version)
+	url := fmt.Sprintf("%s/%s/%s", strings.TrimRight(releaseBaseURL, "/"), tag, assetName)
 
-	// Verify the URL is reachable with a HEAD request
 	client := &http.Client{Timeout: updateTimeout}
 	resp, err := client.Head(url)
 	if err != nil {
@@ -299,11 +362,9 @@ func findAssetURL(version, assetName string) (string, error) {
 		return url, nil
 	}
 
-	return "", fmt.Errorf("asset %q not found in release v%s (HTTP %d)", assetName, version, resp.StatusCode)
+	return "", fmt.Errorf("asset %q not found in release v%s (HTTP %d)", assetName, NormalizeVersion(version), resp.StatusCode)
 }
 
-// binaryAssetName returns the expected GitHub release asset name
-// for the current platform.
 func binaryAssetName() string {
 	name := fmt.Sprintf("peep-%s-%s", runtime.GOOS, runtime.GOARCH)
 	if runtime.GOOS == "windows" {
@@ -312,37 +373,38 @@ func binaryAssetName() string {
 	return name
 }
 
-// NormalizeVersion strips a leading "v" from version strings.
+// NormalizeVersion strips whitespace and a leading "v" from version strings.
 func NormalizeVersion(v string) string {
-	return strings.TrimPrefix(v, "v")
+	return strings.TrimPrefix(strings.TrimSpace(v), "v")
 }
 
-// IsNewer returns true if latest is a newer version than current.
-// Uses simple lexicographic comparison on dot-separated segments
-// after normalizing. Falls back to string comparison for non-standard formats.
+// IsNewer returns true if latest is strictly newer than current per SemVer 2.0.0
+// (handling pre-release tags so a stable release is never downgraded to a pre-release,
+// while upgrading from a pre-release to its final stable release works cleanly).
 func IsNewer(current, latest string) bool {
-	if current == "" || current == "dev" {
+	current = NormalizeVersion(current)
+	latest = NormalizeVersion(latest)
+	if current == "" || current == "dev" || latest == "" || latest == "dev" {
 		return false
 	}
 	if current == latest {
 		return false
 	}
 
-	cParts := strings.Split(current, ".")
-	lParts := strings.Split(latest, ".")
+	cCore, cPre := splitSemVer(current)
+	lCore, lPre := splitSemVer(latest)
 
-	maxLen := len(cParts)
-	if len(lParts) > maxLen {
-		maxLen = len(lParts)
+	maxCore := len(cCore)
+	if len(lCore) > maxCore {
+		maxCore = len(lCore)
 	}
-
-	for i := 0; i < maxLen; i++ {
+	for i := 0; i < maxCore; i++ {
 		var cVal, lVal int
-		if i < len(cParts) {
-			fmt.Sscanf(cParts[i], "%d", &cVal)
+		if i < len(cCore) {
+			cVal = cCore[i]
 		}
-		if i < len(lParts) {
-			fmt.Sscanf(lParts[i], "%d", &lVal)
+		if i < len(lCore) {
+			lVal = lCore[i]
 		}
 		if lVal > cVal {
 			return true
@@ -351,5 +413,78 @@ func IsNewer(current, latest string) bool {
 			return false
 		}
 	}
-	return false
+
+	// Core numeric versions are equal: stable (empty pre-release) > pre-release.
+	if cPre == "" && lPre == "" {
+		return false
+	}
+	if cPre != "" && lPre == "" {
+		return true // e.g., 0.9.0-rc1 -> 0.9.0
+	}
+	if cPre == "" && lPre != "" {
+		return false // never downgrade 0.9.0 -> 0.9.0-beta.1
+	}
+
+	return comparePreRelease(cPre, lPre) < 0
+}
+
+func splitSemVer(v string) ([]int, string) {
+	// Strip +build metadata per SemVer 2.0.0 §10
+	if plusIdx := strings.IndexByte(v, '+'); plusIdx != -1 {
+		v = v[:plusIdx]
+	}
+	var pre string
+	if dashIdx := strings.IndexByte(v, '-'); dashIdx != -1 {
+		pre = v[dashIdx+1:]
+		v = v[:dashIdx]
+	}
+	rawParts := strings.Split(v, ".")
+	nums := make([]int, len(rawParts))
+	for i, p := range rawParts {
+		n, err := strconv.Atoi(p)
+		if err == nil {
+			nums[i] = n
+		}
+	}
+	return nums, pre
+}
+
+// comparePreRelease returns -1 if a < b, 0 if a == b, +1 if a > b per SemVer 2.0.0 §11.
+func comparePreRelease(a, b string) int {
+	aParts := strings.Split(a, ".")
+	bParts := strings.Split(b, ".")
+	minLen := len(aParts)
+	if len(bParts) < minLen {
+		minLen = len(bParts)
+	}
+	for i := 0; i < minLen; i++ {
+		if aParts[i] == bParts[i] {
+			continue
+		}
+		aNum, aErr := strconv.Atoi(aParts[i])
+		bNum, bErr := strconv.Atoi(bParts[i])
+		switch {
+		case aErr == nil && bErr == nil:
+			if aNum < bNum {
+				return -1
+			}
+			return 1
+		case aErr == nil && bErr != nil:
+			return -1 // numeric identifiers have lower precedence than non-numeric
+		case aErr != nil && bErr == nil:
+			return 1
+		default:
+			if aParts[i] < bParts[i] {
+				return -1
+			}
+			return 1
+		}
+	}
+	if len(aParts) < len(bParts) {
+		return -1
+	}
+	if len(aParts) > len(bParts) {
+		return 1
+	}
+	return 0
 }

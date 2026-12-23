@@ -7,7 +7,7 @@ import (
 )
 
 // probeDirectTLS performs a direct TLS connection and returns the connection state.
-func probeDirectTLS(target, hostname string, timeout time.Duration, customTLS *tls.Config) (*tls.ConnectionState, []string, error) {
+func probeDirectTLS(target, hostname string, timeout time.Duration, customTLS *tls.Config) (*tls.ConnectionState, string, []string, error) {
 	var notes []string
 
 	conf := buildTLSConfig(customTLS, hostname)
@@ -15,14 +15,13 @@ func probeDirectTLS(target, hostname string, timeout time.Duration, customTLS *t
 	dialer := &net.Dialer{Timeout: timeout}
 	conn, err := tls.DialWithDialer(dialer, "tcp", target, conf)
 	if err != nil {
-		return nil, notes, err
+		return nil, "", notes, err
 	}
 	defer conn.Close()
 
 	state := conn.ConnectionState()
-
-	// Add notes about the negotiated protocol
+	remoteIP := peerIPFromConn(conn)
 	notes = append(notes, "Direct TLS handshake completed successfully")
 
-	return &state, notes, nil
+	return &state, remoteIP, notes, nil
 }

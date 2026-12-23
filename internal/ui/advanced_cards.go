@@ -17,15 +17,19 @@ func RenderOCSPResult(result analyzer.OCSPResult) string {
 
 	switch result.Status {
 	case analyzer.OCSPGood:
-		lines = append(lines, renderKV("Status", Theme.SuccessStyle.Render("Good — not revoked")))
-		lines = append(lines, renderKV("", Theme.MutedStyle.Render(PickSass(ocspGoodSayings))))
+		if result.IsStale {
+			lines = append(lines, renderKV("Status", Theme.WarningStyle.Render("Good (STALE — NextUpdate has passed!)")))
+		} else {
+			lines = append(lines, renderKV("Status", Theme.SuccessStyle.Render("Good — not revoked")))
+			lines = append(lines, renderKV("", Theme.MutedStyle.Render(PickSass(ocspGoodSayings))))
+		}
 	case analyzer.OCSPRevoked:
 		lines = append(lines, renderKV("Status", Theme.ErrorStyle.Render("REVOKED")))
 		if !result.RevokedAt.IsZero() {
 			lines = append(lines, renderKV("Revoked At", result.RevokedAt.Format("Jan 02, 2006 15:04:05 MST")))
 		}
 		if result.RevokeReason != "" {
-			lines = append(lines, renderKV("Reason", result.RevokeReason))
+			lines = append(lines, renderKV("Reason", SanitizeUntrusted(result.RevokeReason)))
 		}
 	case analyzer.OCSPUnknown:
 		lines = append(lines, renderKV("Status", Theme.WarningStyle.Render("Unknown")))
@@ -34,18 +38,22 @@ func RenderOCSPResult(result analyzer.OCSPResult) string {
 	}
 
 	if result.Error != "" && result.Status != analyzer.OCSPGood {
-		lines = append(lines, renderKV("Detail", Theme.MutedStyle.Render(result.Error)))
+		lines = append(lines, renderKV("Detail", Theme.MutedStyle.Render(SanitizeUntrusted(result.Error))))
 	}
 
 	if result.ResponderURL != "" {
-		lines = append(lines, renderKV("Responder", Theme.MutedStyle.Render(result.ResponderURL)))
+		lines = append(lines, renderKV("Responder", Theme.MutedStyle.Render(SanitizeUntrusted(result.ResponderURL))))
 	}
 
 	if !result.ThisUpdate.IsZero() {
 		lines = append(lines, renderKV("Last Check", result.ThisUpdate.Format("Jan 02, 2006 15:04:05 MST")))
 	}
 	if !result.NextUpdate.IsZero() {
-		lines = append(lines, renderKV("Next Update", result.NextUpdate.Format("Jan 02, 2006 15:04:05 MST")))
+		nextVal := result.NextUpdate.Format("Jan 02, 2006 15:04:05 MST")
+		if result.IsStale {
+			nextVal += Theme.ErrorStyle.Render(" (STALE — past due!)")
+		}
+		lines = append(lines, renderKV("Next Update", nextVal))
 	}
 
 	return ApplyBorder(lines, SectionBorder) + "\n"
@@ -87,7 +95,7 @@ func RenderOCSPStapleResult(result analyzer.OCSPStapleResult) string {
 	case analyzer.OCSPError:
 		lines = append(lines, renderKV("Status", Theme.WarningStyle.Render("Error parsing staple")))
 		if result.Error != "" {
-			lines = append(lines, renderKV("Detail", Theme.MutedStyle.Render(result.Error)))
+			lines = append(lines, renderKV("Detail", Theme.MutedStyle.Render(SanitizeUntrusted(result.Error))))
 		}
 	}
 
@@ -128,7 +136,7 @@ func RenderCRLResult(result analyzer.CRLResult) string {
 
 	// Show LDAP-only case
 	if result.IsLDAP {
-		lines = append(lines, renderKV("CRL Endpoint", Theme.MutedStyle.Render(truncateURI(result.LDAPEndpoint, 80))))
+		lines = append(lines, renderKV("CRL Endpoint", Theme.MutedStyle.Render(truncateURI(SanitizeUntrusted(result.LDAPEndpoint), 80))))
 		lines = append(lines, renderKV("Protocol", Theme.WarningStyle.Render("LDAP (cannot fetch via HTTP)")))
 		lines = append(lines, renderKV("", Theme.MutedStyle.Render(
 			"This is a Microsoft AD CS CRL distributed via LDAP/Active Directory.")))
@@ -142,12 +150,12 @@ func RenderCRLResult(result analyzer.CRLResult) string {
 		return ApplyBorder(lines, SectionBorder) + "\n"
 	}
 
-	lines = append(lines, renderKV("CRL Endpoint", Theme.MutedStyle.Render(result.CRLEndpoint)))
+	lines = append(lines, renderKV("CRL Endpoint", Theme.MutedStyle.Render(SanitizeUntrusted(result.CRLEndpoint))))
 
 	if !result.Fetched {
 		lines = append(lines, renderKV("Fetch", Theme.WarningStyle.Render("Failed")))
 		if result.FetchError != "" {
-			lines = append(lines, renderKV("Detail", Theme.MutedStyle.Render(result.FetchError)))
+			lines = append(lines, renderKV("Detail", Theme.MutedStyle.Render(SanitizeUntrusted(result.FetchError))))
 		}
 		lines = append(lines, renderKV("", Theme.MutedStyle.Render(PickSass(crlFetchFailSayings))))
 		// Note skipped LDAP endpoints
@@ -218,9 +226,13 @@ func RenderCTLogResult(result analyzer.CTLogResult, internalCA bool) string {
 			"Certificate has %d embedded SCT(s)", len(result.SCTs)))))
 		lines = append(lines, "")
 		for i, sct := range result.SCTs {
-			logName := sct.LogName
+			logName := SanitizeUntrusted(sct.LogName)
 			if logName == "" {
-				logName = fmt.Sprintf("Unknown log (%s…)", sct.LogID[:16])
+				shortID := sct.LogID
+				if len(shortID) > 16 {
+					shortID = shortID[:16]
+				}
+				logName = fmt.Sprintf("Unknown log (%s…)", SanitizeUntrusted(shortID))
 			}
 			ts := sct.Timestamp.Format("Jan 02, 2006 15:04:05 MST")
 			lines = append(lines, renderKV(
@@ -271,7 +283,7 @@ func RenderCAOriginEvidence(result analyzer.CAOriginResult) string {
 				sign = ""
 			}
 			pointStr := fmt.Sprintf("[%s%d]", sign, e.Points)
-			lines = append(lines, renderKV("", fmt.Sprintf("  %s  %s", Theme.BoldStyle.Render(fmt.Sprintf("%-6s", pointStr)), e.Detail)))
+			lines = append(lines, renderKV("", fmt.Sprintf("  %s  %s", Theme.BoldStyle.Render(fmt.Sprintf("%-6s", pointStr)), SanitizeUntrusted(e.Detail))))
 		}
 	}
 
@@ -725,6 +737,9 @@ func RenderCipherEnum(result analyzer.CipherEnumResult) string {
 
 	if len(result.SupportedSuites) == 0 {
 		lines = append(lines, Theme.MutedStyle.Render("  No cipher suites detected"))
+		if result.Error != "" {
+			lines = append(lines, Theme.WarningStyle.Render("  Note: "+SanitizeUntrusted(result.Error)))
+		}
 	}
 
 	// Summary
@@ -738,11 +753,15 @@ func RenderCipherEnum(result analyzer.CipherEnumResult) string {
 	return ApplyBorder(lines, SectionBorder) + "\n"
 }
 
-// truncateURI shortens a URI for display, keeping the beginning and end.
+// truncateURI shortens a URI for display without splitting multi-byte UTF-8 runes.
 func truncateURI(uri string, maxLen int) string {
-	if len(uri) <= maxLen {
+	runes := []rune(uri)
+	if len(runes) <= maxLen {
 		return uri
 	}
+	if maxLen <= 3 {
+		return "..."[:maxLen]
+	}
 	half := (maxLen - 3) / 2
-	return uri[:half] + "..." + uri[len(uri)-half:]
+	return string(runes[:half]) + "..." + string(runes[len(runes)-half:])
 }

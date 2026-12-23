@@ -64,7 +64,7 @@ func RenderSummaryHeader(host, port, ip, protocol string, report *analyzer.Diagn
 		for _, w := range report.Warnings {
 			MarkSassUsed(w.Why)
 			icon := StatusIcon(w.Severity)
-			lines = append(lines, fmt.Sprintf("    %s %s", icon, w.Title))
+			lines = append(lines, fmt.Sprintf("    %s %s", icon, SanitizeUntrusted(w.Title)))
 		}
 	} else {
 		lines = append(lines, "")

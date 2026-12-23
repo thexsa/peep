@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"regexp"
 	"strings"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/spf13/cobra"
 
@@ -62,7 +64,6 @@ func init() {
 	rootCmd.AddCommand(docsCmd)
 }
 
-// jsonTopic is the JSON representation of a doc topic.
 type jsonTopic struct {
 	Name    string   `json:"name"`
 	Title   string   `json:"title"`
@@ -70,8 +71,6 @@ type jsonTopic struct {
 	Content []string `json:"content"`
 }
 
-// toJSONTopic converts an education.Topic into a clean jsonTopic
-// with content split into lines and stripped of terminal formatting.
 func toJSONTopic(t *education.Topic) jsonTopic {
 	return jsonTopic{
 		Name:    t.Name,
@@ -81,13 +80,14 @@ func toJSONTopic(t *education.Topic) jsonTopic {
 	}
 }
 
-// blankLineRe matches 3+ consecutive blank lines.
-var blankLineRe = regexp.MustCompile(`\n{4,}`)
+var (
+	blankLineRe      = regexp.MustCompile(`\n{4,}`)
+	jsonANSIEscapeRe = regexp.MustCompile(`(?:\x1b\[|\x{009b})[0-9;?]*[ -/]*[@-~]|\x1b(?:\][^\x07\x1b]*(?:\x07|\x1b\\)|[PX^_][^\x1b]*\x1b\\|[@-Z\\-_])`)
+)
 
 // cleanForJSON strips emoji, box-drawing characters, and excessive
-// whitespace from doc content for clean JSON output.
+// whitespace from built-in doc content for clean JSON output.
 func cleanForJSON(s string) []string {
-	// Step 1: Semantic replacements — convert meaningful symbols to ASCII
 	semantic := strings.NewReplacer(
 		"✅", "[PASS]", "❌", "[FAIL]",
 		"⚠️", "[!]", "⚠", "[!]",
@@ -101,34 +101,25 @@ func cleanForJSON(s string) []string {
 	)
 	s = semantic.Replace(s)
 
-	// Step 2: Strip all remaining non-ASCII characters (emoji, decorative unicode, etc.)
-	// Keep only printable ASCII (0x20-0x7E), tabs, and newlines.
 	var cleaned strings.Builder
 	cleaned.Grow(len(s))
 	for _, r := range s {
 		if r == '\n' || r == '\t' || (r >= 0x20 && r <= 0x7E) {
 			cleaned.WriteRune(r)
 		}
-		// else: drop the character (emoji, box-drawing, decorative unicode)
 	}
 	s = cleaned.String()
-
-	// Collapse 3+ consecutive newlines into 2 (one blank line)
 	s = blankLineRe.ReplaceAllString(s, "\n\n")
 
-	// Split into lines, trim each line's trailing whitespace,
-	// and drop leading/trailing empty lines
 	raw := strings.Split(s, "\n")
 	var lines []string
 	for _, line := range raw {
 		lines = append(lines, strings.TrimRight(line, " \t"))
 	}
 
-	// Trim leading empty lines
 	for len(lines) > 0 && lines[0] == "" {
 		lines = lines[1:]
 	}
-	// Trim trailing empty lines
 	for len(lines) > 0 && lines[len(lines)-1] == "" {
 		lines = lines[:len(lines)-1]
 	}
@@ -136,19 +127,18 @@ func cleanForJSON(s string) []string {
 	return lines
 }
 
-// sanitizeForJSON cleans a plain string for JSON output by replacing
-// non-ASCII characters with ASCII equivalents. Unlike cleanForJSON,
-// this does NOT split into lines — it's for warning fields, titles, etc.
+// sanitizeForJSON cleans UI prose / warning strings for JSON output by replacing
+// typographic glyphs with ASCII equivalents and stripping decorative non-ASCII symbols.
 func sanitizeForJSON(s string) string {
-	// Semantic replacements for meaningful characters
+	s = jsonANSIEscapeRe.ReplaceAllString(s, "")
 	s = strings.NewReplacer(
 		"→", "->", "←", "<-",
 		"—", "--", "–", "-",
 		"≥", ">=", "≤", "<=",
 		"•", "*",
+		"…", "...",
 	).Replace(s)
 
-	// Strip any remaining non-ASCII characters
 	var b strings.Builder
 	b.Grow(len(s))
 	for _, r := range s {
@@ -159,6 +149,54 @@ func sanitizeForJSON(s string) string {
 	return b.String()
 }
 
+// sanitizeReportString sanitizes a JSON field in diagnostic/scan reports:
+//   - Always strips ANSI escape sequences and C0/DEL/C1 control characters
+//     (preserving \n and \t for multi-line PEM blocks).
+//   - Converts peep's UI typographic arrows/dashes and strips decorative emoji/box-drawing.
+//   - Preserves valid printable UTF-8 letters/scripts in X.509 certificate DNs
+//     ("TÜV", "Société", "株式会社") unless asciiOnly (-p / --plain-text) is set.
+func sanitizeReportString(s string, asciiOnly bool) string {
+	if asciiOnly {
+		return sanitizeForJSON(s)
+	}
+	s = jsonANSIEscapeRe.ReplaceAllString(s, "")
+	s = strings.NewReplacer(
+		"→", "->", "←", "<-",
+		"—", "--", "–", "-",
+		"≥", ">=", "≤", "<=",
+		"•", "*",
+		"…", "...",
+	).Replace(s)
+
+	var b strings.Builder
+	b.Grow(len(s))
+	for i := 0; i < len(s); {
+		r, size := utf8.DecodeRuneInString(s[i:])
+		i += size
+		if r == '\n' || r == '\t' {
+			b.WriteRune(r)
+			continue
+		}
+		if (r == utf8.RuneError && size == 1) || r < 0x20 || r == 0x7f || (r >= 0x80 && r <= 0x9f) {
+			b.WriteByte(' ')
+			continue
+		}
+		if isDecorativeEmojiOrBoxRune(r) {
+			continue
+		}
+		if unicode.IsPrint(r) {
+			b.WriteRune(r)
+		}
+	}
+	return b.String()
+}
+
+func isDecorativeEmojiOrBoxRune(r rune) bool {
+	return (r >= 0x2500 && r <= 0x27BF) || // Box drawing, block elements, dingbats, misc symbols
+		(r >= 0xFE00 && r <= 0xFE0F) || // Variation selectors
+		(r >= 0x1F000 && r <= 0x1FFFF) // Supplemental symbols & emoji
+}
+
 // sanitizeWarnings cleans all string fields in a Warning slice for JSON output.
 func sanitizeWarnings(warnings []analyzer.Warning) []analyzer.Warning {
 	cleaned := make([]analyzer.Warning, len(warnings))
@@ -166,8 +204,8 @@ func sanitizeWarnings(warnings []analyzer.Warning) []analyzer.Warning {
 		cleaned[i] = analyzer.Warning{
 			Code:     w.Code,
 			Severity: w.Severity,
-			Title:    sanitizeForJSON(w.Title),
-			Detail:   sanitizeForJSON(w.Detail),
+			Title:    sanitizeReportString(w.Title, flagPlainText),
+			Detail:   sanitizeReportString(w.Detail, flagPlainText),
 			Explain:  sanitizeForJSON(w.Explain),
 			Fix:      sanitizeForJSON(w.Fix),
 			DocRef:   sanitizeForJSON(w.DocRef),
@@ -176,55 +214,54 @@ func sanitizeWarnings(warnings []analyzer.Warning) []analyzer.Warning {
 	return cleaned
 }
 
-// marshalCleanJSON marshals v to indented JSON, then recursively sanitizes
-// all string values to replace non-ASCII characters with ASCII equivalents.
-// This is the single point of sanitization for all JSON output.
+// marshalCleanJSON marshals built-in documentation topics to clean ASCII JSON.
 func marshalCleanJSON(v interface{}) ([]byte, error) {
-	// Marshal to JSON first
+	return marshalSanitizedJSON(v, true)
+}
+
+// marshalReportJSON marshals diagnostic/scan/discovery reports to indented JSON,
+// stripping control/ANSI/emoji runes while preserving valid printable UTF-8 in
+// X.509 certificate fields unless --plain-text (-p) is set.
+func marshalReportJSON(v interface{}) ([]byte, error) {
+	return marshalSanitizedJSON(v, flagPlainText)
+}
+
+func marshalSanitizedJSON(v interface{}, asciiOnly bool) ([]byte, error) {
 	raw, err := json.MarshalIndent(v, "", "  ")
 	if err != nil {
 		return nil, err
 	}
 
-	// Unmarshal into generic interface for recursive sanitization
 	var generic interface{}
 	if err := json.Unmarshal(raw, &generic); err != nil {
 		return nil, err
 	}
 
-	// Recursively sanitize all string values
-	sanitized := sanitizeJSONValue(generic)
-
-	// Re-marshal the sanitized data
+	sanitized := sanitizeJSONValueWithMode(generic, asciiOnly)
 	return json.MarshalIndent(sanitized, "", "  ")
 }
 
-// sanitizeJSONValue recursively walks a JSON-decoded value and applies
-// sanitizeForJSON to all string values.
 func sanitizeJSONValue(v interface{}) interface{} {
+	return sanitizeJSONValueWithMode(v, true)
+}
+
+func sanitizeJSONValueWithMode(v interface{}, asciiOnly bool) interface{} {
 	switch val := v.(type) {
 	case string:
-		return sanitizeForJSON(val)
+		return sanitizeReportString(val, asciiOnly)
 	case map[string]interface{}:
 		for k, child := range val {
-			val[k] = sanitizeJSONValue(child)
+			val[k] = sanitizeJSONValueWithMode(child, asciiOnly)
 		}
 		return val
 	case []interface{}:
 		for i, child := range val {
-			val[i] = sanitizeJSONValue(child)
+			val[i] = sanitizeJSONValueWithMode(child, asciiOnly)
 		}
 		return val
 	default:
 		return v
 	}
-}
-
-// jsonSearchMatch represents a search result with matching context lines.
-type jsonSearchMatch struct {
-	Topic   string   `json:"topic"`
-	Title   string   `json:"title"`
-	Matches []string `json:"matches"` // matching lines
 }
 
 func runDocs(cmd *cobra.Command, args []string) error {
@@ -236,17 +273,14 @@ func runDocs(cmd *cobra.Command, args []string) error {
 		ui.EnablePlainText()
 	}
 
-	// --search mode
 	if flagDocsSearch != "" {
 		return runDocsSearch(flagDocsSearch)
 	}
 
-	// --all mode
 	if flagDocsAll {
 		return runDocsAll()
 	}
 
-	// No args: show table of contents
 	if len(args) == 0 {
 		if flagJSON {
 			return renderDocsListJSON()
@@ -256,35 +290,37 @@ func runDocs(cmd *cobra.Command, args []string) error {
 		return nil
 	}
 
-	// Single topic
 	topic := education.GetTopic(args[0])
 	if topic == nil {
-		msg := ui.StripEmoji(fmt.Sprintf("❌ Unknown topic: %q", args[0]))
+		errMsg := fmt.Sprintf("unknown topic: %q", args[0])
+		if flagJSON {
+			printJSONError(errMsg)
+			return newSilentExitError(errMsg)
+		}
+		msg := ui.StripEmoji(fmt.Sprintf("❌ Unknown topic: %q", ui.SanitizeUntrusted(args[0])))
 		fmt.Println(ui.Theme.ErrorStyle.Render(msg))
 		fmt.Println()
 		toc := ui.StripEmoji(education.TableOfContents())
 		fmt.Println(ui.Theme.HeaderBoxStyle.Render(toc))
-		return nil
+		return newSilentExitError(errMsg)
 	}
 
 	if flagJSON {
 		return renderTopicJSON(topic)
 	}
 
-	// Render content line-by-line with manual border (no lipgloss right-padding)
 	contentLines := strings.Split(topic.Content, "\n")
 	fmt.Println(ui.ApplyBorder(contentLines, ui.CardBorder))
 	return nil
 }
 
-// runDocsSearch searches all topics for a keyword and displays results.
 func runDocsSearch(query string) error {
 	queryLower := strings.ToLower(query)
 	topics := education.GetTopics()
 
 	type searchHit struct {
 		topic   *education.Topic
-		matches []string // contextual matching lines
+		matches []string
 	}
 
 	var hits []searchHit
@@ -301,12 +337,11 @@ func runDocsSearch(query string) error {
 			continue
 		}
 
-		// Extract matching lines for context
 		var matchLines []string
 		for _, line := range strings.Split(t.Content, "\n") {
 			if strings.Contains(strings.ToLower(line), queryLower) {
 				trimmed := strings.TrimSpace(line)
-				if trimmed != "" && len(matchLines) < 3 { // max 3 context lines per topic
+				if trimmed != "" && len(matchLines) < 3 {
 					matchLines = append(matchLines, trimmed)
 				}
 			}
@@ -320,14 +355,13 @@ func runDocsSearch(query string) error {
 			return nil
 		}
 		fmt.Println(ui.Theme.WarningStyle.Render(
-			fmt.Sprintf("  No topics found matching %q", query)))
+			fmt.Sprintf("  No topics found matching %q", ui.SanitizeUntrusted(query))))
 		fmt.Println()
 		toc := ui.StripEmoji(education.TableOfContents())
 		fmt.Println(ui.Theme.HeaderBoxStyle.Render(toc))
 		return nil
 	}
 
-	// JSON mode: output full content of matching topics
 	if flagJSON {
 		var results []jsonTopic
 		for _, h := range hits {
@@ -341,24 +375,22 @@ func runDocsSearch(query string) error {
 		return nil
 	}
 
-	// If exactly one match, display the full topic
 	if len(hits) == 1 {
 		contentLines := strings.Split(hits[0].topic.Content, "\n")
 		fmt.Println(ui.ApplyBorder(contentLines, ui.CardBorder))
 		return nil
 	}
 
-	// Multiple matches: show summary
 	fmt.Println(ui.StripEmoji(ui.Theme.InfoStyle.Render(
-		fmt.Sprintf("  Found %q in %d topics:\n", query, len(hits)))))
+		fmt.Sprintf("  Found %q in %d topics:\n", ui.SanitizeUntrusted(query), len(hits)))))
 
 	for _, h := range hits {
 		line := fmt.Sprintf("    %-20s", h.topic.Name)
 		if len(h.matches) > 0 {
-			// Show first match line as context
 			context := ui.StripEmoji(h.matches[0])
-			if len(context) > 80 {
-				context = context[:77] + "..."
+			runes := []rune(context)
+			if len(runes) > 80 {
+				context = string(runes[:77]) + "..."
 			}
 			line += ui.StripEmoji(fmt.Sprintf(" — %s", ui.Theme.MutedStyle.Render(context)))
 		}
@@ -370,7 +402,6 @@ func runDocsSearch(query string) error {
 	return nil
 }
 
-// runDocsAll outputs all documentation topics at once.
 func runDocsAll() error {
 	topics := education.GetTopics()
 
@@ -387,18 +418,16 @@ func runDocsAll() error {
 		return nil
 	}
 
-	// Man-page style: render all topics sequentially
 	for i, t := range topics {
 		contentLines := strings.Split(t.Content, "\n")
 		fmt.Println(ui.ApplyBorder(contentLines, ui.CardBorder))
 		if i < len(topics)-1 {
-			fmt.Println() // separator between topics
+			fmt.Println()
 		}
 	}
 	return nil
 }
 
-// renderDocsListJSON outputs the table of contents as JSON.
 func renderDocsListJSON() error {
 	topics := education.GetTopics()
 	type tocEntry struct {
@@ -422,7 +451,6 @@ func renderDocsListJSON() error {
 	return nil
 }
 
-// renderTopicJSON outputs a single topic as JSON.
 func renderTopicJSON(topic *education.Topic) error {
 	out := toJSONTopic(topic)
 	data, err := marshalCleanJSON(out)

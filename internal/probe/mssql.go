@@ -1,6 +1,7 @@
 package probe
 
 import (
+	"bytes"
 	"crypto/tls"
 	"encoding/binary"
 	"fmt"
@@ -9,19 +10,111 @@ import (
 	"time"
 )
 
-// probeMSSQLTLS performs a TDS PreLogin to extract TLS state.
-func probeMSSQLTLS(target, hostname string, timeout time.Duration, customTLS *tls.Config) (*tls.ConnectionState, []string, error) {
+const (
+	tdsPacketPreLogin      = 0x12
+	tdsPacketTabularResult = 0x04
+	tdsStatusNormal        = 0x00
+	tdsStatusEOM           = 0x01
+	maxTDSPacketLen        = 32 * 1024
+	tdsMaxWriteChunk       = 4088 // 4096 default TDS packet size minus 8-byte header
+)
+
+// tdsHandshakeConn implements [MS-TDS] Section 2.2.6.5 TLS handshake framing.
+// During TDS 7.x TLS negotiation after PreLogin, SQL Server encapsulates all TLS
+// handshake records inside 8-byte TDS PreLogin (0x12) packets. Once Handshake()
+// completes, passthrough is enabled so post-handshake TLS records flow raw.
+type tdsHandshakeConn struct {
+	net.Conn
+	readBuf     bytes.Buffer
+	packetID    uint8
+	passthrough bool
+}
+
+func (c *tdsHandshakeConn) Read(p []byte) (int, error) {
+	if c.passthrough {
+		return c.Conn.Read(p)
+	}
+	if c.readBuf.Len() > 0 {
+		return c.readBuf.Read(p)
+	}
+
+	var hdr [8]byte
+	if _, err := io.ReadFull(c.Conn, hdr[:]); err != nil {
+		return 0, err
+	}
+
+	pktType := hdr[0]
+	if pktType != tdsPacketPreLogin && pktType != tdsPacketTabularResult {
+		// Fallback if peer switched directly to raw TLS record (e.g. 0x16 / 0x15 in TDS 8 / mock)
+		if (pktType == 0x16 || pktType == 0x15 || pktType == 0x14 || pktType == 0x17) && hdr[1] == 0x03 {
+			c.passthrough = true
+			c.readBuf.Write(hdr[:])
+			n, _ := c.readBuf.Read(p)
+			return n, nil
+		}
+		return 0, fmt.Errorf("unexpected TDS TLS handshake packet type: 0x%02X", pktType)
+	}
+
+	pktLen := int(binary.BigEndian.Uint16(hdr[2:4]))
+	if pktLen < 8 || pktLen > maxTDSPacketLen {
+		return 0, fmt.Errorf("invalid TDS TLS packet length: %d", pktLen)
+	}
+
+	payload := make([]byte, pktLen-8)
+	if _, err := io.ReadFull(c.Conn, payload); err != nil {
+		return 0, err
+	}
+	c.readBuf.Write(payload)
+	return c.readBuf.Read(p)
+}
+
+func (c *tdsHandshakeConn) Write(p []byte) (int, error) {
+	if c.passthrough {
+		return c.Conn.Write(p)
+	}
+	total := len(p)
+	remaining := p
+	for len(remaining) > 0 {
+		chunkLen := len(remaining)
+		status := byte(tdsStatusEOM)
+		if chunkLen > tdsMaxWriteChunk {
+			chunkLen = tdsMaxWriteChunk
+			status = tdsStatusNormal
+		}
+		pktLen := uint16(8 + chunkLen)
+		frame := make([]byte, 8+chunkLen)
+		frame[0] = tdsPacketPreLogin
+		frame[1] = status
+		binary.BigEndian.PutUint16(frame[2:4], pktLen)
+		frame[4] = 0x00
+		frame[5] = 0x00
+		frame[6] = c.packetID
+		c.packetID++
+		frame[7] = 0x00
+		copy(frame[8:], remaining[:chunkLen])
+
+		if _, err := c.Conn.Write(frame); err != nil {
+			return 0, err
+		}
+		remaining = remaining[chunkLen:]
+	}
+	return total, nil
+}
+
+// probeMSSQLTLS performs a TDS PreLogin and TDS-framed TLS handshake to extract TLS state.
+func probeMSSQLTLS(target, hostname string, timeout time.Duration, customTLS *tls.Config) (*tls.ConnectionState, string, []string, error) {
 	var notes []string
 
 	dialer := &net.Dialer{Timeout: timeout}
 	conn, err := dialer.Dial("tcp", target)
 	if err != nil {
-		return nil, notes, fmt.Errorf("TCP connection failed: %w", err)
+		return nil, "", notes, fmt.Errorf("TCP connection failed: %w", err)
 	}
 	defer conn.Close()
+	remoteIP := peerIPFromConn(conn)
 
 	if err := conn.SetDeadline(time.Now().Add(timeout * 2)); err != nil {
-		return nil, notes, fmt.Errorf("failed to set deadline: %w", err)
+		return nil, remoteIP, notes, fmt.Errorf("failed to set deadline: %w", err)
 	}
 
 	payload := []byte{
@@ -39,44 +132,42 @@ func probeMSSQLTLS(target, hostname string, timeout time.Duration, customTLS *tl
 	}
 
 	header := []byte{
-		0x12,       // type: PreLogin
-		0x01,       // status: EOM
-		0x00, 0x2F, // length: 47 (big-endian)
+		tdsPacketPreLogin, // type: PreLogin (0x12)
+		tdsStatusEOM,      // status: EOM (0x01)
+		0x00, 0x2F,        // length: 47 (big-endian)
 		0x00, 0x00, // SPID
 		0x01, // PacketID
 		0x00, // Window
 	}
 
 	packet := append(header, payload...)
-
 	if _, err := conn.Write(packet); err != nil {
-		return nil, notes, fmt.Errorf("failed to send PreLogin packet: %w", err)
+		return nil, remoteIP, notes, fmt.Errorf("failed to send PreLogin packet: %w", err)
 	}
 
 	headerBuf := make([]byte, 8)
 	if _, err := io.ReadFull(conn, headerBuf); err != nil {
-		return nil, notes, fmt.Errorf("failed to read PreLogin response header: %w", err)
+		return nil, remoteIP, notes, fmt.Errorf("failed to read PreLogin response header: %w", err)
 	}
 
 	packetType := headerBuf[0]
-	if packetType != 0x04 && packetType != 0x12 {
-		return nil, notes, fmt.Errorf("unexpected PreLogin response type: 0x%02X", packetType)
+	if packetType != tdsPacketTabularResult && packetType != tdsPacketPreLogin {
+		return nil, remoteIP, notes, fmt.Errorf("unexpected PreLogin response type: 0x%02X", packetType)
 	}
 
-	length := binary.BigEndian.Uint16(headerBuf[2:4])
-	if length < 8 {
-		return nil, notes, fmt.Errorf("invalid PreLogin response length: %d", length)
+	length := int(binary.BigEndian.Uint16(headerBuf[2:4]))
+	if length < 8 || length > maxTDSPacketLen {
+		return nil, remoteIP, notes, fmt.Errorf("invalid PreLogin response length: %d", length)
 	}
 
-	payloadLen := int(length) - 8
+	payloadLen := length - 8
 	respPayload := make([]byte, payloadLen)
 	if _, err := io.ReadFull(conn, respPayload); err != nil {
-		return nil, notes, fmt.Errorf("failed to read PreLogin response payload: %w", err)
+		return nil, remoteIP, notes, fmt.Errorf("failed to read PreLogin response payload: %w", err)
 	}
 
-	// Parse options
 	offset := 0
-	encryptVal := byte(0xFF) // unknown
+	encryptVal := byte(0xFF)
 	for offset+5 <= len(respPayload) {
 		token := respPayload[offset]
 		if token == 0xFF {
@@ -96,27 +187,29 @@ func probeMSSQLTLS(target, hostname string, timeout time.Duration, customTLS *tl
 
 	if encryptVal == 0x00 {
 		notes = append(notes, "MSSQL Server responded with ENCRYPT_OFF")
-		return nil, notes, fmt.Errorf("MSSQL Server does not support encryption (ENCRYPT_OFF)")
-	} else if encryptVal == 0x03 {
+		return nil, remoteIP, notes, fmt.Errorf("MSSQL Server does not support encryption (ENCRYPT_OFF)")
+	} else if encryptVal == 0x02 {
 		notes = append(notes, "MSSQL Server responded with ENCRYPT_NOT_SUP")
-		return nil, notes, fmt.Errorf("MSSQL Server does not support encryption (ENCRYPT_NOT_SUP)")
+		return nil, remoteIP, notes, fmt.Errorf("MSSQL Server does not support encryption (ENCRYPT_NOT_SUP)")
 	}
 
-	notes = append(notes, "MSSQL PreLogin successful, upgrading to TLS")
+	notes = append(notes, "MSSQL PreLogin successful, upgrading to TLS (TDS 0x12 framed handshake)")
 
-	// Bound deadline for TLS handshake
 	_ = conn.SetDeadline(time.Now().Add(timeout))
-
-	// Upgrade to TLS
 	tlsConf := buildTLSConfig(customTLS, hostname)
 
-	tlsConn := tls.Client(conn, tlsConf)
-	if err := tlsConn.Handshake(); err != nil {
-		return nil, notes, fmt.Errorf("TLS handshake failed after MSSQL PreLogin: %w", err)
+	tdsConn := &tdsHandshakeConn{
+		Conn:     conn,
+		packetID: 2,
 	}
+	tlsConn := tls.Client(tdsConn, tlsConf)
+	if err := tlsConn.Handshake(); err != nil {
+		return nil, remoteIP, notes, fmt.Errorf("TLS handshake failed after MSSQL PreLogin: %w", err)
+	}
+	tdsConn.passthrough = true
 
 	state := tlsConn.ConnectionState()
 	notes = append(notes, "MSSQL TLS upgrade successful — connection is now encrypted")
 
-	return &state, notes, nil
+	return &state, remoteIP, notes, nil
 }

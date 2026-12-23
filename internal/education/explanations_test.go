@@ -1,7 +1,13 @@
 package education
 
 import (
+	"bytes"
+	"encoding/json"
+	"os"
+	"path/filepath"
+	"strings"
 	"testing"
+	"time"
 
 	"github.com/thexsa/peep/internal/analyzer"
 )
@@ -151,5 +157,102 @@ func TestCNOnlyWarning_WhenOtherSANsExist(t *testing.T) {
 	}
 	if !foundCNOnly {
 		t.Fatalf("expected CERT_CN_ONLY warning, got %+v", warnings)
+	}
+}
+
+func TestDocsJSONInSync(t *testing.T) {
+	wantBytes, err := MarshalTopicsJSON()
+	if err != nil {
+		t.Fatalf("MarshalTopicsJSON error: %v", err)
+	}
+
+	docsPath := filepath.Join("..", "..", "docs.json")
+	gotBytes, err := os.ReadFile(docsPath)
+	if err != nil {
+		t.Fatalf("failed to read %s: %v", docsPath, err)
+	}
+
+	var parsed []Topic
+	if err := json.Unmarshal(gotBytes, &parsed); err != nil {
+		t.Fatalf("docs.json is not valid JSON: %v", err)
+	}
+	if len(parsed) != len(GetTopics()) {
+		t.Fatalf("docs.json topic count = %d, want %d", len(parsed), len(GetTopics()))
+	}
+
+	if !bytes.Equal(bytes.TrimSpace(gotBytes), bytes.TrimSpace(wantBytes)) {
+		t.Fatalf("docs.json is out of sync with internal/education/docs_content.go")
+	}
+
+	raw := string(gotBytes)
+	for _, stale := range []string{"peep chain ", "or -vv "} {
+		if strings.Contains(raw, stale) {
+			t.Errorf("docs.json contains stale reference %q", stale)
+		}
+	}
+}
+
+func TestNotYetValidAndStaleOCSPAndNonHostSANWarnings(t *testing.T) {
+	now := time.Now()
+	staleRes := analyzer.OCSPResult{
+		Status:       analyzer.OCSPGood,
+		IsStale:      true,
+		NextUpdate:   now.Add(-2 * time.Hour),
+		ResponderURL: "http://ocsp.example.com",
+	}
+	report := &analyzer.DiagnosticReport{
+		Handshake: analyzer.HandshakeAnalysis{
+			TLSVersion:   "TLSv1.3",
+			CipherGrade:  analyzer.MainCharacterEnergy,
+			VersionGrade: analyzer.MainCharacterEnergy,
+			OverallGrade: analyzer.MainCharacterEnergy,
+		},
+		Chain: analyzer.ChainAnalysis{
+			ChainLength:       2,
+			ChainOrderCorrect: true,
+			OverallGrade:      analyzer.WrittenInCrayon,
+			Certificates: []analyzer.CertAnalysis{
+				{
+					Depth:          0,
+					Role:           analyzer.RoleLeaf,
+					CommonName:     "workload.internal",
+					NotBefore:      now.Add(48 * time.Hour),
+					NotAfter:       now.Add(90 * 24 * time.Hour),
+					IsNotYetValid:  true,
+					MissingSANs:    true,
+					HasNonHostSANs: true,
+					URIs:           []string{"spiffe://corp.internal/ns/prod/sa/api"},
+					OtherSANTypes:  []string{"otherName"},
+					HostnameMatch:  false,
+					ExpiryGrade:    analyzer.WrittenInCrayon,
+					SignatureGrade: analyzer.MainCharacterEnergy,
+					KeyGrade:       analyzer.MainCharacterEnergy,
+					OverallGrade:   analyzer.WrittenInCrayon,
+				},
+			},
+		},
+	}
+
+	warnings := append(BuildWarnings(report, false), CheckOCSPLiveWarnings(staleRes)...)
+	codes := make(map[string]analyzer.Warning)
+	for _, w := range warnings {
+		codes[w.Code] = w
+	}
+
+	if _, ok := codes["CERT_NOT_YET_VALID"]; !ok {
+		t.Errorf("expected CERT_NOT_YET_VALID warning, got %+v", warnings)
+	}
+	if _, ok := codes["OCSP_STALE"]; !ok {
+		t.Errorf("expected OCSP_STALE warning for stale live OCSP response, got %+v", warnings)
+	}
+	if !BrowserSafeWarningCodes["OCSP_STALE"] {
+		t.Errorf("expected OCSP_STALE to be in BrowserSafeWarningCodes")
+	}
+	missingW, ok := codes["CERT_MISSING_SANS"]
+	if !ok {
+		t.Fatalf("expected CERT_MISSING_SANS warning for URI/otherName-only SAN cert")
+	}
+	if !strings.Contains(missingW.Title, "DNS/IP") {
+		t.Errorf("expected non-host SAN title to clarify missing DNS/IP SANs, got %q", missingW.Title)
 	}
 }

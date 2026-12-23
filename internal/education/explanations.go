@@ -57,6 +57,7 @@ var BrowserSafeWarningCodes = map[string]bool{
 	// OCSP — browsers soft-fail by default
 	"OCSP_STAPLE_MISSING": true, // Browsers do their own OCSP or skip it
 	"OCSP_STAPLE_STALE":   true, // Browsers soft-fail stale staples
+	"OCSP_STALE":          true, // Browsers soft-fail stale live OCSP responses
 	"OCSP_UNKNOWN":        true, // Browsers soft-fail "unknown" responses
 	"OCSP_ERROR":          true, // Browsers soft-fail OCSP errors
 	"OCSP_NETWORK_ERROR":  true, // Already info — scanner network issue
@@ -224,7 +225,18 @@ func checkCipherSuite(hs analyzer.HandshakeAnalysis) []analyzer.Warning {
 func checkCert(cert analyzer.CertAnalysis) []analyzer.Warning {
 	var w []analyzer.Warning
 
-	if cert.IsExpired {
+	if cert.IsNotYetValid {
+		w = append(w, analyzer.Warning{
+			Code:     "CERT_NOT_YET_VALID",
+			Severity: analyzer.WrittenInCrayon,
+			Title:    certPrefix(cert) + "Certificate Not Yet Valid",
+			Detail:   fmt.Sprintf("This certificate's NotBefore timestamp (%s) is in the future.", cert.NotBefore.UTC().Format("2006-01-02 15:04:05 UTC")),
+			Why:      "This cert is from the future. Either someone time-traveled or a server clock skipped NTP day.",
+			Explain:  "Every X.509 certificate specifies a validity window bounded by NotBefore and NotAfter. When the current clock is earlier than NotBefore, every compliant browser and TLS client rejects the certificate immediately. This typically indicates clock skew on either the client or issuing CA, or a pre-dated certificate deployed before its activation window.",
+			Fix:      "Verify system clocks and NTP synchronization on both client and server (e.g., timedatectl status or chronyc tracking). If the clocks are accurate, reissue the certificate with an immediate NotBefore timestamp.",
+			DocRef:   "peep docs troubleshooting",
+		})
+	} else if cert.IsExpired {
 		w = append(w, analyzer.Warning{
 			Code:     "CERT_EXPIRED",
 			Severity: analyzer.WrittenInCrayon,
@@ -303,7 +315,14 @@ func checkCert(cert analyzer.CertAnalysis) []analyzer.Warning {
 		case cert.MissingSANs:
 			title := "Missing Subject Alternative Names (SANs)"
 			detail := "This certificate has NO Subject Alternative Name (SAN) extension and no Common Name — it is not valid for any hostname or IP address."
-			if cert.CNOnlyMatch {
+			if cert.HasNonHostSANs {
+				title = "Missing DNS/IP Subject Alternative Names"
+				detail = "This certificate has a Subject Alternative Name extension (URI/email/otherName), but contains zero DNS or IP SANs required for TLS server hostname verification."
+				if cert.CNOnlyMatch {
+					title = "Missing DNS/IP Subject Alternative Names (CN-Only Fallback)"
+					detail = fmt.Sprintf("This certificate contains only non-host SANs (URI/email/otherName) with zero DNS or IP SANs, relying on deprecated Common Name (%s).", cert.CommonName)
+				}
+			} else if cert.CNOnlyMatch {
 				title = "Missing Subject Alternative Names (CN-Only Fallback)"
 				detail = fmt.Sprintf("This certificate has NO Subject Alternative Name (SAN) extension and relies solely on its deprecated Common Name (%s).", cert.CommonName)
 			} else if cert.CommonName != "" {
@@ -1049,6 +1068,19 @@ func CheckOCSPLiveWarnings(ocsp analyzer.OCSPResult) []analyzer.Warning {
 	var w []analyzer.Warning
 
 	switch ocsp.Status {
+	case analyzer.OCSPGood:
+		if ocsp.IsStale {
+			w = append(w, analyzer.Warning{
+				Code:     "OCSP_STALE",
+				Severity: analyzer.MallCopCredentials,
+				Title:    "Stale Live OCSP Response — NextUpdate Has Passed",
+				Detail:   fmt.Sprintf("The OCSP responder returned 'Good', but NextUpdate (%s) is in the past. Responder: %s", ocsp.NextUpdate.UTC().Format("2006-01-02 15:04:05 UTC"), ocsp.ResponderURL),
+				Why:      pick(ocspStapleStaleSayings),
+				Explain:  "The CA's OCSP responder returned a signed response whose NextUpdate timestamp has already expired. Strict clients reject stale OCSP responses because revocations published after NextUpdate are not reflected.",
+				Fix:      "Check the CA's OCSP responder health and system clock synchronization. If running an internal PKI OCSP responder, verify its signing certificate and CRL/database refresh service.",
+				DocRef:   "peep docs ocsp",
+			})
+		}
 	case analyzer.OCSPRevoked:
 		w = append(w, analyzer.Warning{
 			Code:     "OCSP_REVOKED",
