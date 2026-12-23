@@ -1551,3 +1551,168 @@ tr:last-child td {
     font-size: 0.78rem;
   }
 }
+
+/* Deep-Dive Guide Pages & Homepage Guide Strip */
+.guides-strip {
+  margin-top: 2.5rem;
+  padding-top: 2.25rem;
+  border-top: 1px solid var(--border);
+}
+
+.guides-strip .section-header {
+  margin-bottom: 1.25rem;
+}
+
+.guides-strip h2 {
+  font-size: clamp(1.32rem, 2.3vw, 1.65rem);
+}
+
+.guide-links-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.guide-links-grid-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+@media (max-width: 900px) {
+  .guide-links-grid-3 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 680px) {
+  .guide-links-grid,
+  .guide-links-grid-3 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.guide-link-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  padding: 1.15rem 1.25rem;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  text-decoration: none;
+  transition: border-color 0.16s ease, background-color 0.16s ease;
+}
+
+.guide-link-card:hover,
+.guide-link-card:focus-visible {
+  border-color: var(--accent-border);
+  background: var(--bg-panel);
+  text-decoration: none;
+}
+
+.guide-link-card strong {
+  font-size: 0.98rem;
+  line-height: 1.35;
+  color: var(--text);
+}
+
+.guide-link-card:hover strong {
+  color: var(--accent);
+}
+
+.guide-link-card span {
+  font-size: 0.87rem;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+
+.guide-container {
+  max-width: 840px;
+}
+
+.breadcrumb {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+  margin-bottom: 1.4rem;
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.breadcrumb a {
+  color: var(--text-soft);
+  text-decoration: none;
+}
+
+.breadcrumb a:hover,
+.breadcrumb a:focus-visible {
+  color: var(--accent);
+}
+
+.guide-header {
+  margin-bottom: 2.25rem;
+  padding-bottom: 1.75rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.guide-header h1 {
+  max-width: 24ch;
+  font-size: clamp(1.75rem, 3.8vw, 2.55rem);
+}
+
+.guide-section {
+  margin-bottom: 2.1rem;
+}
+
+.guide-section h2 {
+  font-size: clamp(1.22rem, 2.1vw, 1.48rem);
+  margin-bottom: 0.7rem;
+}
+
+.guide-section p,
+.guide-section li {
+  color: var(--text-soft);
+  font-size: 0.97rem;
+}
+
+.guide-section ul {
+  margin: 0.5rem 0 1rem;
+  padding-left: 1.25rem;
+}
+
+.guide-section li + li {
+  margin-top: 0.45rem;
+}
+
+.guide-cmd {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65rem;
+  margin: 0.85rem 0 1rem;
+  padding: 0.75rem 0.85rem;
+  background: var(--bg-code);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+}
+
+.guide-cmd pre {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  overflow-x: auto;
+}
+
+.guide-next {
+  margin-top: 2.5rem;
+  padding-top: 2rem;
+  border-top: 1px solid var(--border);
+}
+
+.guide-next h2 {
+  font-size: 1.2rem;
+  margin-bottom: 1rem;
+}

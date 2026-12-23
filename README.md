@@ -10,7 +10,7 @@
 
 peep is a TLS diagnostic tool for support engineers, SREs, platform folks, and anyone who is tired of pretending hex dumps are a personality. It peeps into TLS handshakes & certificate chains, & tells you what's broken in plain English, instead of cryptographic cave paintings — because _"PKIX path building failed"_ was not helpful.
 
-**Documentation & CLI Reference:** [https://thexsa.github.io/peep/](https://thexsa.github.io/peep/)
+**Inspect TLS certs, X.509 SANs & wire-order chains from your terminal:** [peep CLI Guide, `openssl s_client` Comparisons & Reference](https://thexsa.github.io/peep/)
 
 ![peep demo](demo.gif)
 

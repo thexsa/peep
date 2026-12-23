@@ -4,4 +4,16 @@
     <loc>https://thexsa.github.io/peep/</loc>
     <lastmod>2026-12-23</lastmod>
   </url>
+  <url>
+    <loc>https://thexsa.github.io/peep/guides/missing-intermediate-aia.html</loc>
+    <lastmod>2026-12-23</lastmod>
+  </url>
+  <url>
+    <loc>https://thexsa.github.io/peep/guides/rdp-mssql-tls-cert-cli.html</loc>
+    <lastmod>2026-12-23</lastmod>
+  </url>
+  <url>
+    <loc>https://thexsa.github.io/peep/guides/cn-only-missing-sans-ci.html</loc>
+    <lastmod>2026-12-23</lastmod>
+  </url>
 </urlset>

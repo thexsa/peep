@@ -19,17 +19,18 @@
   <meta property="og:description" content="Check TLS/SSL certificates from your terminal with peep—a pure-Go alternative to openssl s_client to inspect X.509 SANs, expiration, and wire-order chains.">
   <meta property="og:url" content="https://thexsa.github.io/peep/">
   <meta property="og:locale" content="en_US">
-  <meta property="og:image" content="https://thexsa.github.io/peep/demo.gif">
-  <meta property="og:image:alt" content="Terminal animation running peep to inspect a live TLS certificate chain in wire order, Subject Alternative Names (SANs), expiration dates, and cryptographic trust status">
-  <meta property="og:image:width" content="2560">
-  <meta property="og:image:height" content="2560">
+  <meta property="og:image" content="https://thexsa.github.io/peep/og-card.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:alt" content="peep v0.9.0 — Check TLS certificates, X.509 SANs, and wire-order certificate chains from your terminal in one pure-Go command">
+  <meta property="og:image:width" content="1280">
+  <meta property="og:image:height" content="640">
 
   <!-- X / Twitter Card -->
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Check TLS Certs, SANs &amp; Chain Order in Terminal | peep">
   <meta name="twitter:description" content="Check TLS/SSL certificates from your terminal with peep—a pure-Go alternative to openssl s_client to inspect X.509 SANs, expiration, and wire-order chains.">
-  <meta name="twitter:image" content="https://thexsa.github.io/peep/demo.gif">
-  <meta name="twitter:image:alt" content="Terminal animation running peep to inspect a live TLS certificate chain in wire order, Subject Alternative Names (SANs), expiration dates, and cryptographic trust status">
+  <meta name="twitter:image" content="https://thexsa.github.io/peep/og-card.png">
+  <meta name="twitter:image:alt" content="peep v0.9.0 — Check TLS certificates, X.509 SANs, and wire-order certificate chains from your terminal in one pure-Go command">
 
   <!-- Structured Data: SoftwareApplication -->
   <script type="application/ld+json">
@@ -1560,6 +1561,27 @@ peep --fail --min-days 30 --json example.com | jq '{overall_status, verdicts}'</
 peep --ca-bundle /path/to/root.pem --internal-ca example.com</code></pre>
               </div>
             </details>
+          </div>
+        </div>
+
+        <div id="guides" class="guides-strip">
+          <div class="section-header">
+            <p class="section-kicker">Deep-Dive Guides</p>
+            <h2>2 AM TLS Troubleshooting Playbooks</h2>
+          </div>
+          <div class="guide-links-grid guide-links-grid-3">
+            <a class="guide-link-card" href="./guides/missing-intermediate-aia.html">
+              <strong>Why TLS Works in Chrome but Fails in curl, Go &amp; Python</strong>
+              <span>AIA chasing, wire-order intermediates, offline bundle pre-flight, and exact AIA download hints.</span>
+            </a>
+            <a class="guide-link-card" href="./guides/rdp-mssql-tls-cert-cli.html">
+              <strong>Check RDP (3389) &amp; MSSQL (1433) TLS Certs in Terminal</strong>
+              <span>Negotiate X.224 and MS-TDS framing where openssl s_client fails, plus AD CS CRL checks.</span>
+            </a>
+            <a class="guide-link-card" href="./guides/cn-only-missing-sans-ci.html">
+              <strong>Fix CN-Only Certs &amp; Missing X.509 SANs in CI</strong>
+              <span>Defeat silent Windows Common Name fallback and block regressions with exit code 2.</span>
+            </a>
           </div>
         </div>
       </div>
