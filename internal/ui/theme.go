@@ -4,12 +4,42 @@ import (
 	"os"
 	"regexp"
 	"strings"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/charmbracelet/lipgloss"
 	"golang.org/x/term"
 )
 
-var ansiEscapeRe = regexp.MustCompile(`\x1b\[[0-9;?]*[a-zA-Z]`)
+// ansiEscapeRe matches ANSI 7-bit/UTF-8-C1 CSI, OSC (terminated by BEL or ST),
+// DCS/SOS/PM/APC, and 2-byte ESC sequences.
+var ansiEscapeRe = regexp.MustCompile(`(?:\x1b\[|\x{009b})[0-9;?]*[ -/]*[@-~]|\x1b(?:\][^\x07\x1b]*(?:\x07|\x1b\\)|[PX^_][^\x1b]*\x1b\\|[@-Z\\-_])`)
+
+// SanitizeUntrusted strips terminal escape sequences (CSI/OSC/DCS/ESC), invalid
+// UTF-8 bytes (such as raw 8-bit C1 control octets), and C0/DEL/C1 control characters
+// (< 0x20, 0x7F, U+0080-U+009F) from untrusted network/X.509 strings across ALL output
+// modes while preserving valid printable UTF-8 characters (or strict 7-bit ASCII in PlainTextMode).
+func SanitizeUntrusted(s string) string {
+	if s == "" {
+		return ""
+	}
+	s = ansiEscapeRe.ReplaceAllString(s, "")
+	var b strings.Builder
+	b.Grow(len(s))
+	for i := 0; i < len(s); {
+		r, size := utf8.DecodeRuneInString(s[i:])
+		i += size
+		if (r == utf8.RuneError && size == 1) || r < 0x20 || r == 0x7f || (r >= 0x80 && r <= 0x9f) || !unicode.IsPrint(r) {
+			b.WriteByte(' ')
+			continue
+		}
+		b.WriteRune(r)
+	}
+	if PlainTextMode {
+		return StripEmoji(b.String())
+	}
+	return b.String()
+}
 
 // Theme holds all the styled renderers for the peep UI.
 var Theme = struct {

@@ -83,12 +83,33 @@ get_latest_version() {
 # ---------------------------------------------------------------------------
 
 choose_install_dir() {
+  if [ -n "${PEEP_INSTALL_DIR:-}" ]; then
+    INSTALL_DIR="${PEEP_INSTALL_DIR}"
+    NEED_SUDO="false"
+    if [ ! -d "${INSTALL_DIR}" ]; then
+      mkdir -p "${INSTALL_DIR}" 2>/dev/null || {
+        error "Could not create directory: ${INSTALL_DIR}"
+      }
+      info "Created ${INSTALL_DIR}"
+    fi
+    return
+  fi
+
   printf "\nWhere would you like to install peep?\n"
   printf "  1) /usr/local/bin  (may require sudo)\n"
   printf "  2) ~/.local/bin\n"
   printf "  3) Custom path\n"
   printf "Choose [1/2/3] (default: 1): "
-  read -r choice
+
+  choice=""
+  if [ -t 0 ]; then
+    read -r choice || choice="1"
+  elif ( : < /dev/tty ) 2>/dev/null; then
+    read -r choice < /dev/tty || choice="1"
+  else
+    choice="1"
+    printf "1 (non-interactive default)\n"
+  fi
 
   case "${choice}" in
     2)
@@ -102,7 +123,12 @@ choose_install_dir() {
       ;;
     3)
       printf "Enter install path: "
-      read -r custom_path
+      custom_path=""
+      if [ -t 0 ]; then
+        read -r custom_path || custom_path=""
+      elif ( : < /dev/tty ) 2>/dev/null; then
+        read -r custom_path < /dev/tty || custom_path=""
+      fi
       if [ -z "${custom_path}" ]; then
         error "No path provided."
       fi
@@ -138,17 +164,15 @@ verify_checksum() {
   checksums_path="$2"
 
   if [ ! -f "${checksums_path}" ]; then
-    warn "Checksum file unavailable — skipping verification."
-    return 0
+    error "Checksum file unavailable — aborting installation because SHA-256 integrity could not be verified."
   fi
 
-  # Extract expected checksum for our binary.
+  # Extract expected checksum for our exact binary name.
   binary_name="$(basename "${binary_path}")"
-  expected=$(grep "${binary_name}" "${checksums_path}" | awk '{print $1}')
+  expected=$(awk -v f="${binary_name}" '$2 == f || $2 == "*"f {print $1; exit}' "${checksums_path}")
 
   if [ -z "${expected}" ]; then
-    warn "No checksum entry found for ${binary_name} — skipping verification."
-    return 0
+    error "No SHA-256 checksum entry found for ${binary_name} in checksums-sha256.txt — aborting."
   fi
 
   # Compute actual checksum (sha256sum on Linux, shasum on macOS, openssl on AIX).
@@ -159,8 +183,7 @@ verify_checksum() {
   elif command -v openssl >/dev/null 2>&1; then
     actual=$(openssl dgst -sha256 "${binary_path}" | awk '{print $NF}')
   else
-    warn "Neither sha256sum, shasum, nor openssl found — skipping checksum verification."
-    return 0
+    error "Neither sha256sum, shasum, nor openssl found — aborting because SHA-256 checksum cannot be verified."
   fi
 
   if [ "${actual}" != "${expected}" ]; then
@@ -219,8 +242,10 @@ main() {
     error "Failed to download binary from:
   ${DOWNLOAD_URL}"
 
-  # Download checksums (non-fatal if unavailable).
-  curl -sSfL -o "${TMPDIR_INSTALL}/checksums-sha256.txt" "${CHECKSUMS_URL}" 2>/dev/null || true
+  # Download checksums (mandatory — installation fails closed if integrity cannot be verified).
+  curl -sSfL -o "${TMPDIR_INSTALL}/checksums-sha256.txt" "${CHECKSUMS_URL}" || \
+    error "Failed to download SHA-256 checksums from:
+  ${CHECKSUMS_URL}"
 
   # Verify checksum.
   verify_checksum "${TMPDIR_INSTALL}/${BINARY_NAME}" "${TMPDIR_INSTALL}/checksums-sha256.txt"

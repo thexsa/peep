@@ -6,6 +6,9 @@ on:
   pull_request:
     branches: [main]
 
+permissions:
+  contents: read
+
 jobs:
   test:
     name: Test (${{ matrix.os }})
@@ -17,15 +20,17 @@ jobs:
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
 
       - name: Set up Go
-        uses: actions/setup-go@v5
+        uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
         with:
           go-version: '1.23'
 
       - name: Build
-        run: go build ./...
+        run: go build -trimpath ./...
 
       - name: Vet
         run: go vet ./...
@@ -38,10 +43,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
 
       - name: Set up Go
-        uses: actions/setup-go@v5
+        uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
         with:
           go-version: '1.23'
 
@@ -51,12 +58,19 @@ jobs:
       - name: Build all supported OS/Arch targets
         run: |
           mkdir -p dist
-          CGO_ENABLED=0 GOOS=darwin  GOARCH=arm64   go build -ldflags="-s -w" -o dist/peep-darwin-arm64       ./cmd/peep
-          CGO_ENABLED=0 GOOS=darwin  GOARCH=amd64   go build -ldflags="-s -w" -o dist/peep-darwin-amd64       ./cmd/peep
-          CGO_ENABLED=0 GOOS=linux   GOARCH=amd64   go build -ldflags="-s -w" -o dist/peep-linux-amd64        ./cmd/peep
-          CGO_ENABLED=0 GOOS=linux   GOARCH=arm64   go build -ldflags="-s -w" -o dist/peep-linux-arm64        ./cmd/peep
-          CGO_ENABLED=0 GOOS=linux   GOARCH=ppc64le go build -ldflags="-s -w" -o dist/peep-linux-ppc64le      ./cmd/peep
-          CGO_ENABLED=0 GOOS=aix     GOARCH=ppc64   go build                  -o dist/peep-aix-ppc64          ./cmd/peep
-          CGO_ENABLED=0 GOOS=windows GOARCH=amd64   go build -ldflags="-s -w" -o dist/peep-windows-amd64.exe  ./cmd/peep
-          CGO_ENABLED=0 GOOS=windows GOARCH=arm64   go build -ldflags="-s -w" -o dist/peep-windows-arm64.exe  ./cmd/peep
-          CGO_ENABLED=0 GOOS=freebsd GOARCH=amd64   go build -ldflags="-s -w" -o dist/peep-freebsd-amd64      ./cmd/peep
+          CGO_ENABLED=0 GOOS=darwin  GOARCH=arm64   go build -trimpath -ldflags="-s -w" -o dist/peep-darwin-arm64       ./cmd/peep
+          CGO_ENABLED=0 GOOS=darwin  GOARCH=amd64   go build -trimpath -ldflags="-s -w" -o dist/peep-darwin-amd64       ./cmd/peep
+          CGO_ENABLED=0 GOOS=linux   GOARCH=amd64   go build -trimpath -ldflags="-s -w" -o dist/peep-linux-amd64        ./cmd/peep
+          CGO_ENABLED=0 GOOS=linux   GOARCH=arm64   go build -trimpath -ldflags="-s -w" -o dist/peep-linux-arm64        ./cmd/peep
+          CGO_ENABLED=0 GOOS=linux   GOARCH=ppc64le go build -trimpath -ldflags="-s -w" -o dist/peep-linux-ppc64le      ./cmd/peep
+          CGO_ENABLED=0 GOOS=aix     GOARCH=ppc64   go build -trimpath                  -o dist/peep-aix-ppc64          ./cmd/peep
+          CGO_ENABLED=0 GOOS=windows GOARCH=amd64   go build -trimpath -ldflags="-s -w" -o dist/peep-windows-amd64.exe  ./cmd/peep
+          CGO_ENABLED=0 GOOS=windows GOARCH=arm64   go build -trimpath -ldflags="-s -w" -o dist/peep-windows-arm64.exe  ./cmd/peep
+          CGO_ENABLED=0 GOOS=freebsd GOARCH=amd64   go build -trimpath -ldflags="-s -w" -o dist/peep-freebsd-amd64      ./cmd/peep
+
+      - name: Verify zero build-host path leaks in cross-compiled binaries
+        run: |
+          if grep -a -E '(/home/runner/|/Users/)' dist/peep-*; then
+            echo "ERROR: absolute build-host filesystem path leaked into binary" >&2
+            exit 1
+          fi

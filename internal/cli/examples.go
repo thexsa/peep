@@ -164,7 +164,7 @@ func scanExamples() exampleSet {
 			},
 			{
 				description: "Get OCSP and CRL revocation status:",
-				command:     "peep scan your.domain.com --json | jq '{ocsp: .ocsp.status_text, crl: .crl.status}'",
+				command:     "peep scan your.domain.com --json | jq '{ocsp: .ocsp.status_text, crl: .crl.status_text, crl_revoked: .crl.is_revoked}'",
 			},
 			{
 				description: "Extract Certificate Transparency log entries:",

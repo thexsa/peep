@@ -1,0 +1,168 @@
+name: Deploy GitHub Pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'site/**'
+      - 'demo.gif'
+      - '.github/workflows/pages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: 'pages'
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Validate & Package Static Site
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Validate static site, JSON-LD, XML, demo.gif parity, subpath links, and leak guards
+        run: |
+          python3 - <<'PY'
+          import json
+          import pathlib
+          import re
+          import subprocess
+          import sys
+          import xml.etree.ElementTree as ET
+
+          site = pathlib.Path("site")
+          required_non_empty = [
+              site / "index.html",
+              site / "styles.css",
+              site / "favicon.svg",
+              site / "demo.gif",
+              site / "robots.txt",
+              site / "sitemap.xml",
+          ]
+          for p in required_non_empty:
+              if not p.is_file() or p.stat().st_size == 0:
+                  sys.exit(f"ERROR: missing or empty required file: {p}")
+
+          if not (site / ".nojekyll").is_file():
+              sys.exit("ERROR: missing site/.nojekyll")
+
+          # 1. Verify site/demo.gif is a valid GIF89a and matches root demo.gif byte-for-byte
+          site_gif = (site / "demo.gif").read_bytes()
+          root_gif_path = pathlib.Path("demo.gif")
+          if not site_gif.startswith(b"GIF89a"):
+              sys.exit("ERROR: site/demo.gif does not start with GIF89a header")
+          if not root_gif_path.is_file() or site_gif != root_gif_path.read_bytes():
+              sys.exit("ERROR: site/demo.gif does not match root demo.gif byte-for-byte")
+
+          html = (site / "index.html").read_text(encoding="utf-8")
+          if 'src="./demo.gif"' not in html:
+              sys.exit('ERROR: site/index.html missing subpath-safe src="./demo.gif"')
+
+          # 2. Validate every JSON-LD block via python3 -m json.tool
+          blocks = re.findall(
+              r'<script\s+type="application/ld\+json"\s*>(.*?)</script>',
+              html,
+              flags=re.DOTALL | re.IGNORECASE,
+          )
+          if len(blocks) < 2:
+              sys.exit(f"ERROR: expected at least 2 JSON-LD blocks, found {len(blocks)}")
+
+          seen_types = {}
+          for idx, block in enumerate(blocks, 1):
+              proc = subprocess.run(
+                  ["python3", "-m", "json.tool"],
+                  input=block.encode("utf-8"),
+                  stdout=subprocess.PIPE,
+                  stderr=subprocess.PIPE,
+              )
+              if proc.returncode != 0:
+                  sys.exit(f"ERROR: JSON-LD block #{idx} failed python3 -m json.tool:\n{proc.stderr.decode()}")
+              parsed = json.loads(proc.stdout.decode("utf-8"))
+              if "@type" in parsed:
+                  seen_types[parsed["@type"]] = parsed
+
+          for expected_type in ("SoftwareApplication", "SoftwareSourceCode"):
+              if expected_type not in seen_types:
+                  sys.exit(f"ERROR: missing Schema.org JSON-LD @type {expected_type!r}")
+
+          if seen_types["SoftwareApplication"].get("screenshot") != "https://thexsa.github.io/peep/demo.gif":
+              sys.exit("ERROR: SoftwareApplication JSON-LD missing canonical screenshot URL")
+
+          # 3. Subpath (/peep/) safety & zero external JS rendering barrier check
+          if re.search(r'\b(?:href|src)\s*=\s*"/(?!/)', html, flags=re.IGNORECASE):
+              sys.exit("ERROR: root-relative href=\"/...\" or src=\"/...\" breaks GitHub Pages /peep/ subpath")
+          if re.search(r'<script\b[^>]*\bsrc\s*=', html, flags=re.IGNORECASE):
+              sys.exit("ERROR: external <script src=...> tag detected; keep site 100% static crawl-first HTML")
+
+          # 4. Validate robots.txt and sitemap.xml
+          robots = (site / "robots.txt").read_text(encoding="utf-8")
+          if "Sitemap: https://thexsa.github.io/peep/sitemap.xml" not in robots:
+              sys.exit("ERROR: site/robots.txt missing canonical Sitemap directive")
+
+          tree = ET.parse(site / "sitemap.xml")
+          ns = {"sm": "http://www.sitemaps.org/schemas/sitemap/0.9"}
+          locs = [el.text for el in tree.getroot().findall("sm:url/sm:loc", ns)]
+          lastmods = [el.text for el in tree.getroot().findall("sm:url/sm:lastmod", ns)]
+          if "https://thexsa.github.io/peep/" not in locs:
+              sys.exit(f"ERROR: canonical URL missing from sitemap.xml <loc>: {locs}")
+          iso_re = re.compile(r"^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}:\d{2}(?:Z|[+-]\d{2}:\d{2}))?$")
+          if not lastmods or not all(lm and iso_re.match(lm) for lm in lastmods):
+              sys.exit(f"ERROR: invalid ISO-8601 <lastmod> in sitemap.xml: {lastmods}")
+
+          # 5. Binary-safe workstation path leak guard + UTF-8 text placeholder guard across all files in site/
+          raw_path_re = re.compile(rb"(/Users/|/home/|C:\\Users\\)", flags=re.IGNORECASE)
+          placeholder_re = re.compile(r"\b(TODO|FIXME|PLACEHOLDER|YOUR_DOMAIN|TBD)\b", flags=re.IGNORECASE)
+          binary_exts = {".gif", ".png", ".jpg", ".jpeg", ".webp", ".ico", ".woff", ".woff2"}
+
+          for path in sorted(site.rglob("*")):
+              if not path.is_file():
+                  continue
+              raw = path.read_bytes()
+              raw_match = raw_path_re.search(raw)
+              if raw_match:
+                  sys.exit(f"ERROR: forbidden workstation path {raw_match.group(0)!r} found in {path}")
+              if path.suffix.lower() not in binary_exts:
+                  text = raw.decode("utf-8")
+                  ph_match = placeholder_re.search(text)
+                  if ph_match:
+                      sys.exit(f"ERROR: unreplaced placeholder {ph_match.group(0)!r} found in {path}")
+
+          print(
+              f"OK: validated {len(blocks)} JSON-LD blocks ({sorted(seen_types)}), "
+              f"demo.gif ({len(site_gif)} B), sitemap.xml, robots.txt, subpath links, and zero leaks across site/."
+          )
+          PY
+
+      - name: Configure Pages
+        uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5.0.0
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3.0.1
+        with:
+          path: ./site
+
+  deploy:
+    name: Deploy to GitHub Pages
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4.0.5

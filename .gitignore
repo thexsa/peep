@@ -2,37 +2,54 @@
 /peep
 /peep-*
 *.exe
+*.old
 dist/
 
 # Go
 vendor/
+go.work
+go.work.sum
 
 # IDE / tools
 .idea/
 .vscode/
 .gemini/
+.agy/
+.antigravity/
 *.swp
 *.swo
 *~
 
 # OS
 .DS_Store
+._*
 Thumbs.db
 
-# Debug
+# Debug & coverage
 debug
+__debug_bin*
 *.test
 *.out
 *.prof
+*.coverprofile
+coverage*
 
-# Certificates (from --save/--polaroid)
+# Certificates & keys (from --save/--polaroid or local --ca-bundle testing)
 *.pem
+*.crt
+*.cer
+*.der
+*.key
+*.p12
+*.pfx
+*.csr
 
 # Environment
 .env
 .env.*
 demo.tape
 *.gif
-!demo.gif
+!/demo.gif
+!/site/demo.gif
 demo-record.sh
 dev.sh

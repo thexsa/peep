@@ -125,8 +125,9 @@ func installForShell(shell string) error {
 		fmt.Println()
 		return nil
 	default:
+		errMsg := fmt.Sprintf("could not detect shell (got %q)", shell)
 		printCompLine(ui.Theme.ErrorStyle.Render(
-			fmt.Sprintf("\n  [FAIL] Could not detect your shell (got %q).", shell)))
+			fmt.Sprintf("\n  [FAIL] Could not detect your shell (got %q).", ui.SanitizeUntrusted(shell))))
 		printCompLine(ui.Theme.MutedStyle.Render(
 			"         Specify the shell explicitly:"))
 		printCompLine(ui.Theme.InfoStyle.Render(
@@ -138,7 +139,7 @@ func installForShell(shell string) error {
 		printCompLine(ui.Theme.InfoStyle.Render(
 			"           peep completion powershell --install"))
 		fmt.Println()
-		return nil
+		return newSilentExitError(errMsg)
 	}
 }
 
@@ -351,7 +352,7 @@ func installPowerShell() error {
 		fmt.Println()
 		printCompLine(ui.Theme.MutedStyle.Render("         Then add this line to your profile:"))
 		printCompLine(ui.Theme.InfoStyle.Render("           peep completion powershell | Out-String | Invoke-Expression"))
-		return nil
+		return newSilentExitError("could not determine PowerShell profile path")
 	}
 
 	// Ensure the profile directory exists

@@ -29,10 +29,9 @@ type SCTEntry struct {
 var sctExtensionOID = asn1.ObjectIdentifier{1, 3, 6, 1, 4, 1, 11129, 2, 4, 2}
 
 // CheckCTLogs parses the Signed Certificate Timestamps (SCTs) embedded in the
-// certificate. SCTs are cryptographic proof that the cert was submitted to
-// Certificate Transparency logs before issuance.
-//
-// This requires no network calls — the proof is in the cert itself.
+// certificate. Embedded SCTs are always parsed when present (even when trust-store
+// verification failed or --insecure was used) so expired, mismatched, or incomplete
+// public CA chains are never misclassified as lacking embedded SCTs.
 func CheckCTLogs(cert *x509.Certificate, trustStoreVerified bool) CTLogResult {
 	result := CTLogResult{}
 
@@ -41,13 +40,6 @@ func CheckCTLogs(cert *x509.Certificate, trustStoreVerified bool) CTLogResult {
 		return result
 	}
 
-	// Private CA: internal CAs don't submit to CT logs
-	if !trustStoreVerified {
-		result.IsPrivateCA = true
-		return result
-	}
-
-	// Find the SCT extension
 	var sctBytes []byte
 	for _, ext := range cert.Extensions {
 		if ext.Id.Equal(sctExtensionOID) {
@@ -58,13 +50,14 @@ func CheckCTLogs(cert *x509.Certificate, trustStoreVerified bool) CTLogResult {
 
 	if sctBytes == nil {
 		result.Found = false
+		if !trustStoreVerified {
+			result.IsPrivateCA = true
+		}
 		return result
 	}
 
-	// The extension value is DER-encoded: an OCTET STRING wrapping the TLS-encoded SCT list
 	var rawSCTList []byte
 	if _, err := asn1.Unmarshal(sctBytes, &rawSCTList); err != nil {
-		// Some certs have the TLS-encoded list directly without the OCTET STRING wrapper
 		rawSCTList = sctBytes
 	}
 
@@ -84,13 +77,7 @@ func CheckCTLogs(cert *x509.Certificate, trustStoreVerified bool) CTLogResult {
 	return result
 }
 
-// parseSCTList parses a TLS-encoded SignedCertificateTimestampList.
-// Format:
-//
-//	uint16 list_length
-//	  repeated:
-//	    uint16 sct_length
-//	    opaque sct_data[sct_length]
+// parseSCTList parses a TLS-encoded SignedCertificateTimestampList (RFC 6962 §3.3).
 func parseSCTList(data []byte) ([]SCTEntry, error) {
 	if len(data) < 2 {
 		return nil, fmt.Errorf("SCT list too short (%d bytes)", len(data))
@@ -98,48 +85,60 @@ func parseSCTList(data []byte) ([]SCTEntry, error) {
 
 	listLen := int(binary.BigEndian.Uint16(data[:2]))
 	data = data[2:]
-	if len(data) < listLen {
+	if listLen == 0 || len(data) < listLen {
 		return nil, fmt.Errorf("SCT list length mismatch: header says %d, have %d", listLen, len(data))
 	}
 	data = data[:listLen]
 
 	var scts []SCTEntry
+	var firstErr error
 	for len(data) > 0 {
 		if len(data) < 2 {
-			break
+			return nil, fmt.Errorf("truncated SCT entry header (%d trailing byte)", len(data))
 		}
 		sctLen := int(binary.BigEndian.Uint16(data[:2]))
 		data = data[2:]
-		if len(data) < sctLen {
-			break
+		if sctLen == 0 || len(data) < sctLen {
+			return nil, fmt.Errorf("truncated SCT entry: header says %d bytes, have %d", sctLen, len(data))
 		}
 
 		sct, err := parseSCT(data[:sctLen])
-		if err == nil {
+		if err != nil {
+			if firstErr == nil {
+				firstErr = err
+			}
+		} else {
 			scts = append(scts, sct)
 		}
 		data = data[sctLen:]
 	}
 
+	if len(scts) == 0 && firstErr != nil {
+		return nil, firstErr
+	}
+
 	return scts, nil
 }
 
-// parseSCT parses a single Signed Certificate Timestamp.
-// Format:
-//
-//	uint8  version (0 = v1)
-//	opaque log_id[32]
-//	uint64 timestamp (ms since epoch)
-//	uint16 extensions_length
-//	opaque extensions[extensions_length]
-//	uint8  hash_algorithm
-//	uint8  signature_algorithm
-//	uint16 signature_length
-//	opaque signature[signature_length]
+// parseSCT parses a single RFC 6962 v1 SignedCertificateTimestamp.
 func parseSCT(data []byte) (SCTEntry, error) {
-	// Minimum: 1 (version) + 32 (log_id) + 8 (timestamp) + 2 (ext_len) = 43
-	if len(data) < 43 {
-		return SCTEntry{}, fmt.Errorf("SCT too short (%d bytes)", len(data))
+	// RFC 6962 v1 minimum: 1 (version) + 32 (log_id) + 8 (timestamp) + 2 (ext_len)
+	// + 1 (hash_alg) + 1 (sig_alg) + 2 (sig_len) = 47 bytes.
+	if len(data) < 47 {
+		return SCTEntry{}, fmt.Errorf("SCT too short (%d bytes, minimum 47)", len(data))
+	}
+	if data[0] != 0 {
+		return SCTEntry{}, fmt.Errorf("unsupported SCT version %d (expected v1 = 0)", data[0])
+	}
+
+	extLen := int(binary.BigEndian.Uint16(data[41:43]))
+	sigOffset := 43 + extLen
+	if sigOffset+4 > len(data) {
+		return SCTEntry{}, fmt.Errorf("SCT extensions length (%d) overflows entry (%d bytes)", extLen, len(data))
+	}
+	sigLen := int(binary.BigEndian.Uint16(data[sigOffset+2 : sigOffset+4]))
+	if sigOffset+4+sigLen > len(data) {
+		return SCTEntry{}, fmt.Errorf("SCT signature length (%d) overflows entry (%d bytes)", sigLen, len(data))
 	}
 
 	entry := SCTEntry{
@@ -147,11 +146,8 @@ func parseSCT(data []byte) (SCTEntry, error) {
 		LogID:   hex.EncodeToString(data[1:33]),
 	}
 
-	// Timestamp: milliseconds since Unix epoch
 	tsMs := binary.BigEndian.Uint64(data[33:41])
-	entry.Timestamp = time.Unix(int64(tsMs/1000), int64(tsMs%1000)*int64(time.Millisecond))
-
-	// Look up the log name
+	entry.Timestamp = time.Unix(int64(tsMs/1000), int64(tsMs%1000)*int64(time.Millisecond)).UTC()
 	entry.LogName = knownCTLogs[entry.LogID]
 
 	return entry, nil

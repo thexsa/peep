@@ -57,6 +57,14 @@ func init() {
 	rootCmd.AddCommand(scanCmd)
 }
 
+// isDetectedPrivateCAAssessment returns true only when CAOrigin confidence
+// strongly indicates a private/internal CA (never on "unknown" or "public_ca").
+func isDetectedPrivateCAAssessment(assessment string) bool {
+	return assessment == "very_likely_private_ca" ||
+		assessment == "likely_private_ca" ||
+		assessment == "private_ca"
+}
+
 func runScan(cmd *cobra.Command, args []string) error {
 	if showExamples(cmd.Name()) {
 		return nil
@@ -72,7 +80,15 @@ func runScan(cmd *cobra.Command, args []string) error {
 
 	ui.ResetSass()
 
-	host, port := parseTarget(args[0])
+	host, port, targetErr := parseAndValidateTarget(args[0])
+	if targetErr != nil {
+		if flagJSON {
+			printJSONError(targetErr.Error())
+		} else {
+			fmt.Println(ui.StripEmoji(ui.Theme.ErrorStyle.Render(fmt.Sprintf("\n[FAIL] %s", ui.SanitizeUntrusted(targetErr.Error())))))
+		}
+		return newSilentExitError(targetErr.Error())
+	}
 
 	timeout := time.Duration(flagTimeout) * time.Second
 
@@ -91,15 +107,13 @@ func runScan(cmd *cobra.Command, args []string) error {
 	})
 	if err != nil {
 		if flagJSON {
-			fmt.Printf(`{"error": %q}`, err.Error())
-			fmt.Println()
+			printJSONError(err.Error())
 		} else {
-			fmt.Println(ui.StripEmoji(ui.Theme.ErrorStyle.Render(fmt.Sprintf("\n[FAIL] Failed to connect: %s", err))))
+			fmt.Println(ui.StripEmoji(ui.Theme.ErrorStyle.Render(fmt.Sprintf("\n[FAIL] Failed to connect: %s", ui.SanitizeUntrusted(err.Error())))))
 		}
-		return nil
+		return newSilentExitError(err.Error())
 	}
 
-	// JSON mode: collect all results silently, output as JSON
 	if flagJSON {
 		return runScanJSON(cmd, result, host, port, timeout, startTime)
 	}
@@ -109,46 +123,40 @@ func runScan(cmd *cobra.Command, args []string) error {
 	handshake := analyzer.AnalyzeHandshake(result.ConnState)
 	chain := analyzer.AnalyzeChain(result.ConnState, host, flagInsecure, flagCABundle)
 
-	// Build a diagnostic report for warning generation
 	report := &analyzer.DiagnosticReport{
 		Target: analyzer.TargetInfo{
-			Host:     result.Host,
-			Port:     result.Port,
-			IP:       result.IP,
-			Protocol: result.Protocol,
+			Host:      result.Host,
+			Port:      result.Port,
+			IP:        result.IP,
+			Protocol:  result.Protocol,
+			ProbeType: result.ProbeType,
 		},
 		Handshake: handshake,
 		Chain:     chain,
 	}
 
-	// Collect all warnings from the education package
 	var allWarnings []analyzer.Warning
 	allWarnings = append(allWarnings, education.BuildWarnings(report, flagInternalCA)...)
 
-	// Save original base grade before chain.OverallGrade gets mutated
-	// by warning severity folding below (lines that do chain.OverallGrade = w.Severity).
 	originalBaseGrade := chain.OverallGrade
 	if handshake.OverallGrade > originalBaseGrade {
 		originalBaseGrade = handshake.OverallGrade
 	}
 
-	// Handshake
 	fmt.Println(ui.RenderHandshakeCard(handshake))
-
-	// Chain diagram
 	fmt.Println(ui.RenderChainDiagram(chain, verbosityLevel()))
 
-	// Revocation checks
-	if len(chain.Certificates) > 0 {
+	if len(chain.Certificates) > 0 && len(result.ConnState.PeerCertificates) > 0 {
 		leaf := chain.Certificates[0]
+		leafCert := result.ConnState.PeerCertificates[0]
+		issuerCert := analyzer.FindIssuerCert(leafCert, result.ConnState.PeerCertificates)
 
-		// OCSP Staple check (uses the TLS connection state)
-		if len(result.ConnState.PeerCertificates) >= 2 {
+		// OCSP Staple check
+		if issuerCert != nil {
 			fmt.Println(ui.Theme.MutedStyle.Render("  Checking stapled OCSP response..."))
-			stapleResult := analyzer.CheckOCSPStaple(result.ConnState, result.ConnState.PeerCertificates[1], result.ConnState.PeerCertificates[0])
+			stapleResult := analyzer.CheckOCSPStaple(result.ConnState, issuerCert, leafCert)
 			fmt.Println(ui.RenderOCSPStapleResult(stapleResult))
 
-			// Collect OCSP staple warnings
 			stapleWarnings := education.CheckOCSPStapleWarnings(stapleResult)
 			allWarnings = append(allWarnings, stapleWarnings...)
 			for _, w := range stapleWarnings {
@@ -160,15 +168,10 @@ func runScan(cmd *cobra.Command, args []string) error {
 
 		// Active OCSP check
 		fmt.Println(ui.Theme.MutedStyle.Render("  Checking OCSP revocation status..."))
-		if len(result.ConnState.PeerCertificates) >= 2 {
-			ocspResult := analyzer.CheckOCSP(
-				result.ConnState.PeerCertificates[0],
-				result.ConnState.PeerCertificates[1],
-				timeout,
-			)
+		if issuerCert != nil {
+			ocspResult := analyzer.CheckOCSP(leafCert, issuerCert, timeout)
 			fmt.Println(ui.RenderOCSPResult(ocspResult))
 
-			// Collect OCSP live warnings
 			ocspWarnings := education.CheckOCSPLiveWarnings(ocspResult)
 			allWarnings = append(allWarnings, ocspWarnings...)
 			for _, w := range ocspWarnings {
@@ -185,16 +188,11 @@ func runScan(cmd *cobra.Command, args []string) error {
 		}
 
 		// CRL check
-		if len(result.ConnState.PeerCertificates) >= 2 {
+		if issuerCert != nil {
 			fmt.Println(ui.Theme.MutedStyle.Render("  Checking CRL revocation status..."))
-			crlResult := analyzer.CheckCRL(
-				result.ConnState.PeerCertificates[0],
-				result.ConnState.PeerCertificates[1],
-				timeout,
-			)
+			crlResult := analyzer.CheckCRL(leafCert, issuerCert, timeout)
 			fmt.Println(ui.RenderCRLResult(crlResult))
 
-			// Collect CRL warnings
 			crlWarnings := education.CheckCRLWarnings(crlResult)
 			allWarnings = append(allWarnings, crlWarnings...)
 			for _, w := range crlWarnings {
@@ -204,32 +202,27 @@ func runScan(cmd *cobra.Command, args []string) error {
 			}
 		}
 
-		// CT log check (SCT parsing — no network call)
+		// CT log check (always parses embedded SCTs when present)
 		fmt.Println(ui.Theme.MutedStyle.Render("  Checking Certificate Transparency (embedded SCTs)..."))
 		ctResult := analyzer.CheckCTLogs(leaf.RawCert, chain.TrustStoreVerified)
 
-		// Run CA origin detection BEFORE CT rendering so we can soften the
-		// CT output for private CAs instead of showing scary messaging.
 		detectedPrivateCA := false
 		var caOrigin *analyzer.CAOriginResult
 		if !flagInternalCA {
 			co := analyzer.DetectCAOrigin(chain, leaf.RawCert, ctResult.Found)
 			caOrigin = &co
-			if co.Assessment != "public_ca" {
+			if isDetectedPrivateCAAssessment(co.Assessment) {
 				detectedPrivateCA = true
 			}
 		}
 
-		// Render CT with private CA awareness (softens "no SCTs" for internal CAs)
 		isInternalCA := flagInternalCA || detectedPrivateCA
 		fmt.Println(ui.RenderCTLogResult(ctResult, isInternalCA))
 
-		// Render CA origin assessment (only when detected as non-public)
-		if caOrigin != nil && detectedPrivateCA {
+		if caOrigin != nil && (detectedPrivateCA || caOrigin.Assessment == "possibly_private_ca") {
 			fmt.Println(ui.RenderCAOriginEvidence(*caOrigin))
 		}
 
-		// Collect CT warnings (suppressed for private CAs)
 		ctWarnings := education.CheckCTWarnings(ctResult, isInternalCA)
 		allWarnings = append(allWarnings, ctWarnings...)
 		for _, w := range ctWarnings {
@@ -238,32 +231,27 @@ func runScan(cmd *cobra.Command, args []string) error {
 			}
 		}
 
-		// Auto-suppress public-CA-only warnings when private CA detected
 		if detectedPrivateCA {
 			allWarnings = education.SuppressPublicCAOnlyWarnings(allWarnings)
 		}
 	}
 
-	// Cipher suite enumeration (protocol-aware for STARTTLS/RDP/DB ports too)
 	fmt.Println(ui.Theme.MutedStyle.Render("  Enumerating supported cipher suites (this may take a moment)..."))
 	cipherResult := analyzer.EnumerateCiphersWithProto(host, port, result.ProbeType, timeout)
 	fmt.Println(ui.RenderCipherEnum(cipherResult))
 
-	// Collect cipher and TLS version probe warnings
 	allWarnings = append(allWarnings, education.CheckCipherEnumWarnings(cipherResult)...)
 	allWarnings = append(allWarnings, education.CheckTLSVersionProbeWarnings(cipherResult)...)
 
-	// Cert cards (always shown in scan, or gated by -d if you prefer)
 	for _, cert := range chain.Certificates {
 		fmt.Println(ui.RenderCertCard(cert))
 	}
 
-	// -v / --verbose / --stare: Show PEM encoded certs + raw x509
 	if flagVerbose {
 		for _, cert := range chain.Certificates {
-			name := cert.CommonName
+			name := ui.SanitizeUntrusted(cert.CommonName)
 			if name == "" {
-				name = cert.Subject
+				name = ui.SanitizeUntrusted(cert.Subject)
 			}
 			pemBlock := &pem.Block{
 				Type:  "CERTIFICATE",
@@ -279,22 +267,16 @@ func runScan(cmd *cobra.Command, args []string) error {
 		renderRawX509(chain)
 	}
 
-	// -r / --raw: Show raw x509 text output (standalone, without PEM)
 	if flagRaw && !flagVerbose {
 		renderRawX509(chain)
 	}
 
-	// FINDINGS section — render collected warnings
 	if len(allWarnings) > 0 && (flagDetails || flagExplain) {
 		fmt.Println(ui.RenderWarnings(allWarnings, flagExplain))
 	}
 
-	// Compute dual verdicts (browser + service)
-	// Use originalBaseGrade (not chain.OverallGrade which has been mutated
-	// by warning severity folding above)
 	verdicts := education.EvaluateDualVerdict(originalBaseGrade, allWarnings)
 
-	// Scan duration
 	duration := fmt.Sprintf("  Scan completed in %s", time.Since(startTime).Round(time.Millisecond))
 	if flagExplain {
 		duration += ui.Theme.MutedStyle.Render(fmt.Sprintf(" — %s", ui.RandomScanComment()))
@@ -304,10 +286,10 @@ func runScan(cmd *cobra.Command, args []string) error {
 
 	fmt.Println(ui.RenderDualVerdict(verdicts))
 
-	// Save certs if requested
 	if isSaveRequested(cmd) {
 		if err := saveCerts(chain, host, flagSave); err != nil {
-			fmt.Println(ui.StripEmoji(ui.Theme.ErrorStyle.Render(fmt.Sprintf("\n[FAIL] Save error: %s", err))))
+			fmt.Println(ui.StripEmoji(ui.Theme.ErrorStyle.Render(fmt.Sprintf("\n[FAIL] Save error: %s", ui.SanitizeUntrusted(err.Error())))))
+			return newSilentExitError(err.Error())
 		}
 	}
 
@@ -318,19 +300,40 @@ func runScanJSON(cmd *cobra.Command, result *probe.ProbeResult, host, port strin
 	handshake := analyzer.AnalyzeHandshake(result.ConnState)
 	chain := analyzer.AnalyzeChain(result.ConnState, host, flagInsecure, flagCABundle)
 
-	report := analyzer.ScanReport{
+	type jsonScanReport struct {
+		Target         analyzer.TargetInfo        `json:"target"`
+		Handshake      analyzer.HandshakeAnalysis `json:"handshake"`
+		Chain          jsonChain                  `json:"chain"`
+		OCSPStaple     *analyzer.OCSPStapleResult `json:"ocsp_staple,omitempty"`
+		OCSP           *analyzer.OCSPResult       `json:"ocsp,omitempty"`
+		CRL            *analyzer.CRLResult        `json:"crl,omitempty"`
+		CT             *analyzer.CTLogResult      `json:"ct,omitempty"`
+		Ciphers        *analyzer.CipherEnumResult `json:"ciphers,omitempty"`
+		CAOrigin       *analyzer.CAOriginResult   `json:"ca_origin,omitempty"`
+		Warnings       []analyzer.Warning         `json:"warnings,omitempty"`
+		OverallStatus  analyzer.HealthStatus      `json:"overall_status"`
+		Verdicts       analyzer.DualVerdict       `json:"verdicts"`
+		Details        bool                       `json:"details,omitempty"`
+		Verbose        bool                       `json:"verbose,omitempty"`
+		ScanDurationMs int64                      `json:"scan_duration_ms"`
+		Timestamp      time.Time                  `json:"timestamp"`
+	}
+
+	report := jsonScanReport{
 		Target: analyzer.TargetInfo{
-			Host:     result.Host,
-			Port:     result.Port,
-			IP:       result.IP,
-			Protocol: result.Protocol,
+			Host:      result.Host,
+			Port:      result.Port,
+			IP:        result.IP,
+			Protocol:  result.Protocol,
+			ProbeType: result.ProbeType,
 		},
 		Handshake: handshake,
-		Chain:     chain,
+		Chain:     buildEnrichedJSONChain(chain),
+		Details:   flagDetails,
+		Verbose:   flagVerbose,
 		Timestamp: time.Now(),
 	}
 
-	// Collect warnings from education package
 	diagReport := &analyzer.DiagnosticReport{
 		Handshake: handshake,
 		Chain:     chain,
@@ -338,59 +341,60 @@ func runScanJSON(cmd *cobra.Command, result *probe.ProbeResult, host, port strin
 	var allWarnings []analyzer.Warning
 	allWarnings = append(allWarnings, education.BuildWarnings(diagReport, flagInternalCA)...)
 
-	// OCSP Staple
-	if len(result.ConnState.PeerCertificates) >= 2 {
-		stapleResult := analyzer.CheckOCSPStaple(result.ConnState, result.ConnState.PeerCertificates[1], result.ConnState.PeerCertificates[0])
-		report.OCSPStaple = &stapleResult
-		allWarnings = append(allWarnings, education.CheckOCSPStapleWarnings(stapleResult)...)
-	}
-
-	// OCSP Live
-	if len(result.ConnState.PeerCertificates) >= 2 {
-		ocspResult := analyzer.CheckOCSP(result.ConnState.PeerCertificates[0], result.ConnState.PeerCertificates[1], timeout)
-		report.OCSP = &ocspResult
-		allWarnings = append(allWarnings, education.CheckOCSPLiveWarnings(ocspResult)...)
-	}
-
-	// CRL
-	if len(result.ConnState.PeerCertificates) >= 2 {
-		crlResult := analyzer.CheckCRL(result.ConnState.PeerCertificates[0], result.ConnState.PeerCertificates[1], timeout)
-		report.CRL = &crlResult
-		allWarnings = append(allWarnings, education.CheckCRLWarnings(crlResult)...)
-	}
-
-	// CT
+	var leafCert = (*analyzer.CertAnalysis)(nil)
 	if len(chain.Certificates) > 0 {
-		leaf := chain.Certificates[0]
-		ctResult := analyzer.CheckCTLogs(leaf.RawCert, chain.TrustStoreVerified)
-		report.CT = &ctResult
-		allWarnings = append(allWarnings, education.CheckCTWarnings(ctResult, flagInternalCA)...)
+		leafCert = &chain.Certificates[0]
+	}
 
-		// CA Origin
-		if !flagInternalCA {
-			caOrigin := analyzer.DetectCAOrigin(chain, leaf.RawCert, ctResult.Found)
-			report.CAOrigin = &caOrigin
-			if caOrigin.Assessment != "public_ca" {
-				// Auto-suppress warnings that only apply to public CAs
-				allWarnings = education.SuppressPublicCAOnlyWarnings(allWarnings)
-			}
+	if len(result.ConnState.PeerCertificates) > 0 {
+		rawLeaf := result.ConnState.PeerCertificates[0]
+		issuerCert := analyzer.FindIssuerCert(rawLeaf, result.ConnState.PeerCertificates)
+		if issuerCert != nil {
+			stapleResult := analyzer.CheckOCSPStaple(result.ConnState, issuerCert, rawLeaf)
+			report.OCSPStaple = &stapleResult
+			allWarnings = append(allWarnings, education.CheckOCSPStapleWarnings(stapleResult)...)
+
+			ocspResult := analyzer.CheckOCSP(rawLeaf, issuerCert, timeout)
+			report.OCSP = &ocspResult
+			allWarnings = append(allWarnings, education.CheckOCSPLiveWarnings(ocspResult)...)
+
+			crlResult := analyzer.CheckCRL(rawLeaf, issuerCert, timeout)
+			report.CRL = &crlResult
+			allWarnings = append(allWarnings, education.CheckCRLWarnings(crlResult)...)
 		}
 	}
 
-	// Ciphers (protocol-aware for STARTTLS/RDP/DB ports too)
+	if leafCert != nil {
+		ctResult := analyzer.CheckCTLogs(leafCert.RawCert, chain.TrustStoreVerified)
+		report.CT = &ctResult
+
+		detectedPrivateCA := false
+		if !flagInternalCA {
+			caOrigin := analyzer.DetectCAOrigin(chain, leafCert.RawCert, ctResult.Found)
+			report.CAOrigin = &caOrigin
+			if isDetectedPrivateCAAssessment(caOrigin.Assessment) {
+				detectedPrivateCA = true
+			}
+		}
+
+		isInternalCA := flagInternalCA || detectedPrivateCA
+		allWarnings = append(allWarnings, education.CheckCTWarnings(ctResult, isInternalCA)...)
+		if detectedPrivateCA {
+			allWarnings = education.SuppressPublicCAOnlyWarnings(allWarnings)
+		}
+	}
+
 	cipherResult := analyzer.EnumerateCiphersWithProto(host, port, result.ProbeType, timeout)
 	report.Ciphers = &cipherResult
 	allWarnings = append(allWarnings, education.CheckCipherEnumWarnings(cipherResult)...)
 	allWarnings = append(allWarnings, education.CheckTLSVersionProbeWarnings(cipherResult)...)
 
-	// Compute dual verdicts
 	baseGrade := chain.OverallGrade
 	if handshake.OverallGrade > baseGrade {
 		baseGrade = handshake.OverallGrade
 	}
 	verdicts := education.EvaluateDualVerdict(baseGrade, allWarnings)
 
-	// Strip explain/fix unless --explain
 	if !flagExplain {
 		stripped := make([]analyzer.Warning, len(allWarnings))
 		for i, w := range allWarnings {
@@ -403,7 +407,6 @@ func runScanJSON(cmd *cobra.Command, result *probe.ProbeResult, host, port strin
 		}
 		allWarnings = stripped
 	}
-	// Sanitize all warning string fields for clean JSON output
 	allWarnings = sanitizeWarnings(allWarnings)
 
 	report.Warnings = allWarnings
@@ -411,7 +414,14 @@ func runScanJSON(cmd *cobra.Command, result *probe.ProbeResult, host, port strin
 	report.Verdicts = verdicts
 	report.ScanDurationMs = time.Since(startTime).Milliseconds()
 
-	data, err := marshalCleanJSON(report)
+	if isSaveRequested(cmd) {
+		if err := saveCerts(chain, host, flagSave); err != nil {
+			printJSONError("save error: " + err.Error())
+			return newSilentExitError(err.Error())
+		}
+	}
+
+	data, err := marshalReportJSON(report)
 	if err != nil {
 		return fmt.Errorf("failed to marshal JSON: %w", err)
 	}

@@ -1,7 +1,6 @@
 package cli
 
 import (
-	"encoding/json"
 	"fmt"
 	"net"
 	"sort"
@@ -134,7 +133,15 @@ func runPortscan(cmd *cobra.Command, args []string) error {
 
 	ui.ResetSass()
 
-	host := parseHostOnly(args[0])
+	host, targetErr := parseAndValidateHostOnly(args[0])
+	if targetErr != nil {
+		if flagJSON {
+			printJSONError(targetErr.Error())
+		} else {
+			fmt.Println(ui.StripEmoji(ui.Theme.ErrorStyle.Render(fmt.Sprintf("\n[FAIL] %s", ui.SanitizeUntrusted(targetErr.Error())))))
+		}
+		return newSilentExitError(targetErr.Error())
+	}
 
 	timeout := time.Duration(flagTimeout) * time.Second
 
@@ -263,7 +270,7 @@ func renderPortscanJSON(host string, results []portScanResult, duration time.Dur
 		TotalOpen:  len(results),
 		ScanTimeMs: duration.Milliseconds(),
 	}
-	data, err := json.MarshalIndent(output, "", "  ")
+	data, err := marshalReportJSON(output)
 	if err != nil {
 		return fmt.Errorf("failed to marshal JSON: %w", err)
 	}
@@ -308,7 +315,7 @@ func renderPortScanBanner(host string, portCount int) string {
 		modeLabel = "Full"
 	}
 	lines := []string{
-		ui.Theme.BoldStyle.Render(fmt.Sprintf("  Port Scanning %s", host)),
+		ui.Theme.BoldStyle.Render(fmt.Sprintf("  Port Scanning %s", ui.SanitizeUntrusted(host))),
 		ui.Theme.MutedStyle.Render(fmt.Sprintf("  Mode: %s (%d ports)", modeLabel, portCount)),
 	}
 	return ui.ApplyBorder(lines, ui.HeaderBorder)

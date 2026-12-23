@@ -6,8 +6,11 @@
 [![License](https://img.shields.io/github/license/thexsa/peep?style=flat-square)](LICENSE)
 [![Downloads](https://img.shields.io/github/downloads/thexsa/peep/total?style=flat-square)](https://github.com/thexsa/peep/releases)
 [![Homebrew](https://img.shields.io/badge/homebrew-thexsa%2Ftap%2Fpeep-FBB040?style=flat-square&logo=homebrew)](https://github.com/thexsa/homebrew-tap)
+[![Docs](https://img.shields.io/badge/docs-thexsa.github.io%2Fpeep-818CF8?style=flat-square)](https://thexsa.github.io/peep/)
 
 peep is a TLS diagnostic tool for support engineers, SREs, platform folks, and anyone who is tired of pretending hex dumps are a personality. It peeps into TLS handshakes & certificate chains, & tells you what's broken in plain English, instead of cryptographic cave paintings — because _"PKIX path building failed"_ was not helpful.
+
+**Documentation & CLI Reference:** [https://thexsa.github.io/peep/](https://thexsa.github.io/peep/)
 
 ![peep demo](demo.gif)
 
@@ -139,9 +142,14 @@ Requires **Go 1.23+**. No CGO, no OpenSSL, no external dependencies.
 ```bash
 git clone https://github.com/thexsa/peep.git
 cd peep
-make build       # Build for your platform → ./peep
-make build-all   # Cross-compile all 8 release platforms → dist/
+make build       # Reproducible -trimpath build for your platform → ./peep
+make build-all   # Cross-compile all 8 release platforms (-trimpath) → dist/
+
+# Or build directly with go build:
+CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o peep ./cmd/peep
 ```
+
+_(On IBM AIX `ppc64`, omit `-s -w` because AIX XCOFF binaries cannot be stripped.)_
 
 ---
 
@@ -152,19 +160,19 @@ Just give peep a host and port. It figures out the rest.
 
 | Port | Protocol | What peep does |
 |------|----------|----------------|
-| 443 | HTTPS | Direct TLS handshake |
+| 443 / 8443 | HTTPS | Direct TLS handshake (also `465` SMTPS, `853` DoT, `990` FTPS, `5986` WinRM) |
 | 587/25 | SMTP | STARTTLS upgrade |
 | 3389 | RDP | X.224 negotiation → TLS _(where openssl fails!)_ |
 | 636 | LDAPS | Direct TLS |
-| 389 | LDAP | STARTTLS extended operation |
+| 389 | LDAP | ASN.1 BER STARTTLS extended operation (`1.3.6.1.4.1.1466.20037`) |
 | 993/995 | IMAPS/POP3S | Direct TLS |
-| 21 | FTP | AUTH TLS upgrade |
-| 110 | POP3 | STLS upgrade |
-| 143 | IMAP | STARTTLS upgrade |
-| 1433 | MSSQL | TDS PreLogin TLS negotiation |
-| 3306 | MySQL | SSL request negotiation |
-| 5432 | PostgreSQL | SSLRequest protocol |
-| 5222 | XMPP | XML stream STARTTLS |
+| 21 | FTP | RFC 4217 `AUTH TLS` (with `AUTH SSL` fallback) |
+| 110 | POP3 | `STLS` upgrade |
+| 143 | IMAP | `CAPABILITY` + `STARTTLS` upgrade |
+| 1433 | MSSQL | `[MS-TDS]` PreLogin negotiation + `0x12`-framed TLS handshake |
+| 3306 | MySQL | v10 `CLIENT_SSL` check + SSL Request negotiation |
+| 5432 | PostgreSQL | `SSLRequest` protocol |
+| 5222 | XMPP | XML stream `STARTTLS` |
 
 Override with `-P`/`--proto` when services run on non-standard ports:
 ```bash
@@ -211,12 +219,16 @@ peep docs rdp              # Why RDP certs are special
 peep docs troubleshooting  # Common issues checklist
 ```
 
-### 📊 JSON Output
+### 📊 JSON Output & Exit Codes
 Pipe to `jq`, feed into monitoring, or parse in CI/CD:
 ```bash
 peep --json example.com | jq '.overall_status'
 peep --json --explain example.com | jq '.warnings[].fix'
+peep scan --json example.com | jq '{ocsp: .ocsp.status_text, crl: .crl.status_text, crl_revoked: .crl.is_revoked}'
 ```
+
+- **Unicode & ASCII Hygiene:** `--json` (`-j`) strips ANSI escape sequences, control characters, and decorative UI emoji/box-drawing while **preserving valid printable UTF-8** in X.509 certificate DNs (e.g., international Organization or Subject names). Combine `-j -p` (`--json --plain-text`) to enforce strict 7-bit ASCII across all JSON fields.
+- **Exit Codes:** Completed TLS diagnostic inspections (`peep <host>`, `peep scan <host>`) exit `0` even when `overall_status` is `"fail"` so `peep --json host | jq ...` pipelines stay intact. Operational, connection, or CLI validation errors (unreachable target/probe failure, failed `-c` TCP check, invalid target/port/`--timeout`, `--save` error, `update` error, or unknown `docs` topic) exit `1`.
 
 ### 💡 Contextual Examples (`--examples`)
 Not sure how to use a command? Add `--examples` to any command for graduated usage examples — from simple to advanced — always ending with JSON + `jq` extraction queries:
@@ -245,14 +257,14 @@ peep checks for updates automatically (once every 24 hours) and notifies you aft
   💡 Update available: v1.3.0 → v1.4.0 (run `peep update` to upgrade)
 ```
 
-Update with a single command — peep auto-detects whether you installed via Homebrew or GitHub binary (and on Windows, offers user-scope `peep.exe` + `PATH` setup if you're still running a standalone `peep-windows-*.exe`):
+Update with a single command — peep auto-detects whether you installed via Homebrew or GitHub binary, verifies the SHA-256 checksum against `checksums-sha256.txt` before replacing binaries, and on Windows offers user-scope `peep.exe` + `PATH` setup if you're still running a standalone `peep-windows-*.exe`:
 ```bash
-peep update              # Update to latest
+peep update              # Update to latest (SHA-256 verified)
 peep update --check      # Just check, don't install
 peep update --install    # Windows: run user-scope PATH setup (no admin required)
 ```
 
-Disable automatic checks: set `PEEP_NO_UPDATE_CHECK=1` in your environment (or `PEEP_NO_INSTALL_PROMPT=1` on Windows to skip the interactive PATH setup offer).
+Disable automatic checks: set `PEEP_NO_UPDATE_CHECK=1` in your environment (checks are also automatically skipped in `--json` mode; set `PEEP_NO_INSTALL_PROMPT=1` on Windows to skip the interactive PATH setup offer).
 
 ---
 
@@ -362,10 +374,10 @@ Most flags also have a fun themed alias. Use whichever speaks to you.
 | `peep portscan <host>` | TCP connect scan (top 50 ports by default, `--full` for all) |
 | `peep find-certs <host>` | Protocol-aware certificate discovery across ports |
 | `peep docs [topic]` | Built-in TLS reference |
-| `peep update` | Update peep to the latest version (alias: `peep upgrade`) |
+| `peep update` | Update peep to the latest version (SHA-256 verified; alias: `peep upgrade`) |
 | `peep update --check` | Check for updates without installing |
 | `peep update --force` | Force update even if already on latest version |
-| `peep update --install` | Run Windows user-scope `peep.exe` + `PATH` setup (`install.ps1`, no admin required) |
+| `peep update --install` | Run Windows user-scope `peep.exe` + `PATH` setup (no admin required) |
 | `peep version` | Show version, install method, and platform |
 | `peep completion --install` | Install shell tab-completion (zsh, bash, fish, PowerShell) |
 
@@ -427,7 +439,7 @@ The only outbound network requests peep makes are:
 1. **TLS connections** to the host you're scanning (that's the whole point)
 2. **TCP connections** to ports on the target host (when using `portscan` or `find-certs` / `find-cert` / `-c`)
 3. **OCSP/CRL checks** to the CA's responder (in `scan` mode only, to verify revocation status)
-4. **Update checks** to the GitHub Releases API (once every 24 hours, disabled with `PEEP_NO_UPDATE_CHECK=1`)
+4. **Update checks** to the GitHub Releases API (once every 24 hours; skipped automatically in `--json` mode or disabled with `PEEP_NO_UPDATE_CHECK=1`)
 
 No hostnames, certificates, scan results, or any other data is sent anywhere. Ever. peep is a local tool that runs on your machine and talks only to the hosts you point it at.
 

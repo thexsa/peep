@@ -45,7 +45,6 @@ func saveCerts(chain analyzer.ChainAnalysis, host string, saveIndex string) erro
 
 // saveFullChain saves all certs as a single fullchain PEM file.
 func saveFullChain(chain analyzer.ChainAnalysis, safeHost string) error {
-	fmt.Println()
 	var fullChainPEM []byte
 
 	for _, cert := range chain.Certificates {
@@ -57,16 +56,21 @@ func saveFullChain(chain analyzer.ChainAnalysis, safeHost string) error {
 		return fmt.Errorf("failed to write %s: %w", fullchainFile, err)
 	}
 
+	if flagJSON {
+		return nil
+	}
+
+	fmt.Println()
+
 	// Render summary
 	var lines []string
 	lines = append(lines, ui.Theme.BoldStyle.Render("📸 POLAROID SAVED"))
 	lines = append(lines, "")
 
-	// List what's in the chain
 	for i, cert := range chain.Certificates {
-		name := cert.CommonName
+		name := ui.SanitizeUntrusted(cert.CommonName)
 		if name == "" {
-			name = cert.Subject
+			name = ui.SanitizeUntrusted(cert.Subject)
 		}
 		lines = append(lines, fmt.Sprintf("  %s [%d] %s (%s)",
 			ui.Theme.SuccessStyle.Render("✓"),
@@ -84,7 +88,6 @@ func saveFullChain(chain analyzer.ChainAnalysis, safeHost string) error {
 
 // saveSingleCert saves a single cert by index.
 func saveSingleCert(cert analyzer.CertAnalysis, safeHost string, idx int) error {
-	fmt.Println()
 	pemData := encodeCertPEM(cert)
 
 	filename := certFilename(safeHost, idx, cert.Role)
@@ -92,9 +95,15 @@ func saveSingleCert(cert analyzer.CertAnalysis, safeHost string, idx int) error 
 		return fmt.Errorf("failed to write %s: %w", filename, err)
 	}
 
-	name := cert.CommonName
+	if flagJSON {
+		return nil
+	}
+
+	fmt.Println()
+
+	name := ui.SanitizeUntrusted(cert.CommonName)
 	if name == "" {
-		name = cert.Subject
+		name = ui.SanitizeUntrusted(cert.Subject)
 	}
 
 	var lines []string

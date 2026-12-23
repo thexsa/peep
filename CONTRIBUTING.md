@@ -12,7 +12,7 @@ Thanks for your interest in contributing! peep is a small project and every cont
 ```bash
 git clone https://github.com/thexsa/peep.git
 cd peep
-make build
+make build   # CGO_ENABLED=0 go build -trimpath ...
 make test
 ```
 
@@ -27,6 +27,7 @@ make test
 | `internal/ui/`         | Terminal rendering (lipgloss)            |
 | `internal/cli/`        | Cobra commands and flag handling          |
 | `internal/updater/`    | Self-update logic                        |
+| `site/`                | Static GitHub Pages documentation site   |
 
 ## Code Style
 
@@ -37,7 +38,7 @@ make test
 1. Fork the repo
 2. Create a feature branch (`git checkout -b my-feature`)
 3. Make your changes
-4. Run `make test` and `go vet ./...`
+4. Run `go test -race ./...` and `go vet ./...` (if editing `internal/education/docs_content.go`, ensure `docs.json` stays in sync)
 5. Open a PR with a clear description of what changed and why
 
 ## What to Contribute

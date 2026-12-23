@@ -71,11 +71,22 @@ func RenderChainDiagram(chain analyzer.ChainAnalysis, verbosity int) string {
 	// Missing SANs / CN-only fallback callout on the leaf certificate
 	if len(chain.Certificates) > 0 {
 		leaf := chain.Certificates[0]
+		safeCN := SanitizeUntrusted(leaf.CommonName)
 		switch {
+		case leaf.MissingSANs && leaf.CNOnlyMatch && leaf.HasNonHostSANs:
+			lines = append(lines, "")
+			lines = append(lines, Theme.ErrorStyle.Render("[FAIL] Leaf certificate has NO DNS/IP SANs (CN-only fallback)"))
+			lines = append(lines, wrapBlock(fmt.Sprintf("This certificate puts %q in Common Name and contains only non-host SANs (URI/email/otherName) with zero DNS or IP SANs.", safeCN), noteIndent, noteW, Theme.MutedStyle)...)
+			lines = append(lines, wrapBlock(PickSass(education.MissingSANSayings), noteIndent, noteW, Theme.MutedStyle)...)
 		case leaf.MissingSANs && leaf.CNOnlyMatch:
 			lines = append(lines, "")
 			lines = append(lines, Theme.ErrorStyle.Render("[FAIL] Leaf certificate has NO SANs (CN-only fallback)"))
-			lines = append(lines, wrapBlock(fmt.Sprintf("This certificate puts %q in Common Name with zero Subject Alternative Names. Modern browsers, macOS, Linux, and Go reject CN-only certs outright — even when legacy Windows CryptoAPI lets them slide.", leaf.CommonName), noteIndent, noteW, Theme.MutedStyle)...)
+			lines = append(lines, wrapBlock(fmt.Sprintf("This certificate puts %q in Common Name with zero Subject Alternative Names. Modern browsers, macOS, Linux, and Go reject CN-only certs outright — even when legacy Windows CryptoAPI lets them slide.", safeCN), noteIndent, noteW, Theme.MutedStyle)...)
+			lines = append(lines, wrapBlock(PickSass(education.MissingSANSayings), noteIndent, noteW, Theme.MutedStyle)...)
+		case leaf.MissingSANs && leaf.HasNonHostSANs:
+			lines = append(lines, "")
+			lines = append(lines, Theme.ErrorStyle.Render("[FAIL] Leaf certificate has NO DNS or IP Subject Alternative Names"))
+			lines = append(lines, wrapBlock("This certificate carries non-host SAN entries (URI/email/otherName), but TLS server hostname verification requires DNS or IP SANs.", noteIndent, noteW, Theme.MutedStyle)...)
 			lines = append(lines, wrapBlock(PickSass(education.MissingSANSayings), noteIndent, noteW, Theme.MutedStyle)...)
 		case leaf.MissingSANs:
 			lines = append(lines, "")
@@ -85,7 +96,7 @@ func RenderChainDiagram(chain analyzer.ChainAnalysis, verbosity int) string {
 		case leaf.CNOnlyMatch:
 			lines = append(lines, "")
 			lines = append(lines, Theme.ErrorStyle.Render("[FAIL] Hostname only matches deprecated Common Name (missing from SANs)"))
-			lines = append(lines, wrapBlock(fmt.Sprintf("Common Name (%s) is ignored by modern TLS clients because it is omitted from the certificate's SAN extension.", leaf.CommonName), noteIndent, noteW, Theme.MutedStyle)...)
+			lines = append(lines, wrapBlock(fmt.Sprintf("Common Name (%s) is ignored by modern TLS clients because it is omitted from the certificate's SAN extension.", safeCN), noteIndent, noteW, Theme.MutedStyle)...)
 			lines = append(lines, wrapBlock(PickSass(education.MissingSANSayings), noteIndent, noteW, Theme.MutedStyle)...)
 		}
 	}
@@ -95,17 +106,17 @@ func RenderChainDiagram(chain analyzer.ChainAnalysis, verbosity int) string {
 		lines = append(lines, "")
 		trustLine := "[PASS] Chain verified against system trust store"
 		if chain.CustomTrustStore {
-			trustLine = fmt.Sprintf("[PASS] Chain verified against custom CA bundle (%s)", chain.CustomTrustStorePath)
+			trustLine = fmt.Sprintf("[PASS] Chain verified against custom CA bundle (%s)", SanitizeUntrusted(chain.CustomTrustStorePath))
 		}
 		if chain.TrustedRootName != "" {
-			trustLine += fmt.Sprintf(" (Trusted Root: %s)", chain.TrustedRootName)
+			trustLine += fmt.Sprintf(" (Trusted Root: %s)", SanitizeUntrusted(chain.TrustedRootName))
 		}
 		lines = append(lines, Theme.SuccessStyle.Render(trustLine))
 		// Show the CA store path used for verification
 		lines = append(lines, renderCAStorePath(chain, noteIndent)...)
 		// In verbose mode, show the root's serial and fingerprint
 		if verbosity >= 1 && chain.TrustedRootSerial != "" {
-			lines = append(lines, Theme.MutedStyle.Render(fmt.Sprintf("%sSerial: %s", noteIndent, chain.TrustedRootSerial)))
+			lines = append(lines, Theme.MutedStyle.Render(fmt.Sprintf("%sSerial: %s", noteIndent, SanitizeUntrusted(chain.TrustedRootSerial))))
 			if chain.TrustedRootFingerprint != "" {
 				fp := formatFingerprint(chain.TrustedRootFingerprint)
 				lines = append(lines, Theme.MutedStyle.Render(fmt.Sprintf("%sSHA-256: %s", noteIndent, fp)))
@@ -115,7 +126,7 @@ func RenderChainDiagram(chain analyzer.ChainAnalysis, verbosity int) string {
 	} else if chain.VerificationError != "" {
 		lines = append(lines, "")
 		lines = append(lines, Theme.ErrorStyle.Render("[FAIL] Trust store verification failed"))
-		lines = append(lines, wrapBlock(chain.VerificationError, noteIndent, noteW, Theme.MutedStyle)...)
+		lines = append(lines, wrapBlock(SanitizeUntrusted(chain.VerificationError), noteIndent, noteW, Theme.MutedStyle)...)
 		// Show the CA store path with a snarky remark about the failed verification
 		lines = append(lines, renderCAStorePathWithSnark(chain, noteIndent, noteW)...)
 	}
@@ -140,9 +151,9 @@ func renderChainNode(cert analyzer.CertAnalysis, index int, isLast bool, total i
 		prefix = "  "
 	}
 
-	name := cert.CommonName
+	name := SanitizeUntrusted(cert.CommonName)
 	if name == "" {
-		name = cert.Subject
+		name = SanitizeUntrusted(cert.Subject)
 	}
 
 	// Role + name line
@@ -161,8 +172,12 @@ func renderChainNode(cert analyzer.CertAnalysis, index int, isLast bool, total i
 	// SANs for leaf
 	if cert.Role == analyzer.RoleLeaf {
 		var sanItems []string
-		sanItems = append(sanItems, cert.DNSNames...)
-		sanItems = append(sanItems, cert.IPAddresses...)
+		for _, d := range cert.DNSNames {
+			sanItems = append(sanItems, SanitizeUntrusted(d))
+		}
+		for _, ip := range cert.IPAddresses {
+			sanItems = append(sanItems, SanitizeUntrusted(ip))
+		}
 		if len(sanItems) > 0 {
 			sans := strings.Join(sanItems, ", ")
 			sanPrefix := prefix + "Covers: "
@@ -178,12 +193,16 @@ func renderChainNode(cert analyzer.CertAnalysis, index int, isLast bool, total i
 				}
 			}
 		} else if cert.MissingSANs {
-			lines = append(lines, fmt.Sprintf("%sCovers: %s", prefix, Theme.ErrorStyle.Render("NONE (missing SAN extension!)")))
+			if cert.HasNonHostSANs {
+				lines = append(lines, fmt.Sprintf("%sCovers: %s", prefix, Theme.ErrorStyle.Render("NO DNS/IP SANs (non-host SANs only!)")))
+			} else {
+				lines = append(lines, fmt.Sprintf("%sCovers: %s", prefix, Theme.ErrorStyle.Render("NONE (missing SAN extension!)")))
+			}
 		}
 	}
 
 	lines = append(lines, fmt.Sprintf("%sKey: %s", prefix, Theme.MutedStyle.Render(cert.KeyType)))
-	lines = append(lines, fmt.Sprintf("%sSerial: %s", prefix, Theme.MutedStyle.Render(cert.SerialNumber)))
+	lines = append(lines, fmt.Sprintf("%sSerial: %s", prefix, Theme.MutedStyle.Render(SanitizeUntrusted(cert.SerialNumber))))
 
 	// Shortened fingerprint for chain view
 	fp := cert.Fingerprint
@@ -214,6 +233,9 @@ func renderChainNode(cert analyzer.CertAnalysis, index int, isLast bool, total i
 }
 
 func formatChainExpiry(cert analyzer.CertAnalysis) string {
+	if cert.IsNotYetValid {
+		return Theme.ErrorStyle.Render(fmt.Sprintf("NOT YET VALID (starts %s)", cert.NotBefore.Format("Jan 02, 2006")))
+	}
 	if cert.IsExpired {
 		return Theme.ErrorStyle.Render(fmt.Sprintf("EXPIRED %d days ago", -cert.DaysRemaining))
 	}

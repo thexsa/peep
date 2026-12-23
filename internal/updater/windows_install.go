@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
-	"net/http"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -15,7 +14,6 @@ import (
 
 const (
 	windowsInstallStateFile = "windows_install.json"
-	windowsInstallScriptURL = "https://raw.githubusercontent.com/" + githubRepo + "/main/install.ps1"
 )
 
 // WindowsInstallState records whether user-scope Windows PATH setup has been
@@ -91,21 +89,15 @@ func isWindowsInstalledWith(execPath, pathEnv, installDir, cacheDir string) bool
 		}
 	}
 
-	// 1. User is already running peep.exe and peep.exe resolves from PATH
-	// (covers install.ps1, Scoop, Winget, Chocolatey, or manual PATH setup).
 	if strings.EqualFold(base, "peep.exe") && hasPeepOnPath {
 		return true
 	}
 
-	// 2. Standard user-scope install binary exists and its directory is in PATH.
 	defaultExe := filepath.Join(installDir, "peep.exe")
 	if info, err := os.Stat(defaultExe); err == nil && !info.IsDir() && installDirOnPath {
 		return true
 	}
 
-	// 3. Setup was completed in the current terminal session (User PATH registry
-	// was updated, though this shell's in-memory %PATH% hasn't refreshed yet)
-	// and the installed peep.exe still exists on disk.
 	if cacheDir != "" {
 		if st, err := readWindowsInstallStateFromDir(cacheDir); err == nil && st.Installed {
 			checkDir := st.InstallDir
@@ -212,22 +204,18 @@ func readWindowsInstallStateFromDir(cacheDir string) (*WindowsInstallState, erro
 }
 
 func writeWindowsInstallStateToDir(cacheDir string, st *WindowsInstallState) error {
-	if err := os.MkdirAll(cacheDir, 0755); err != nil {
-		return err
-	}
 	data, err := json.MarshalIndent(st, "", "  ")
 	if err != nil {
 		return err
 	}
 	path := filepath.Join(cacheDir, windowsInstallStateFile)
-	return os.WriteFile(path, data, 0644)
+	return writeFileAtomic(path, data, 0600)
 }
 
-// RunWindowsInstall runs the non-admin Windows installation (executing
-// install.ps1 via PowerShell with SHA-256 verification and falling back to a
-// native local user-scope install + User PATH update when offline or restricted).
-// If allowReuseSourceExe is true, install.ps1 can reuse sourceExecPath when its
-// SHA-256 matches the release checksum instead of downloading the binary twice.
+// RunWindowsInstall performs non-admin Windows user-scope installation directly
+// in pure Go (verifying SHA-256 against checksums-sha256.txt when downloading a
+// release binary or reusing a verified local executable, without fetching or
+// piping any mutable remote script into PowerShell Invoke-Expression).
 func RunWindowsInstall(targetVersion, sourceExecPath string, allowReuseSourceExe bool, out io.Writer) (string, error) {
 	if runtime.GOOS != "windows" {
 		return "", fmt.Errorf("Windows installer is only supported on Windows")
@@ -243,34 +231,6 @@ func RunWindowsInstall(targetVersion, sourceExecPath string, allowReuseSourceExe
 	}
 	normVer := NormalizeVersion(targetVersion)
 
-	// 1. Primary path: invoke install.ps1 via PowerShell.
-	if psExe := findPowerShellExecutable(); psExe != "" {
-		psCmd := "[Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12; " +
-			"irm '" + windowsInstallScriptURL + "' | iex"
-		cmd := execCommand(psExe, "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", psCmd)
-		env := append([]string{}, os.Environ()...)
-		env = append(env, "PEEP_INSTALL_DIR="+installDir)
-		if normVer != "" && normVer != "dev" {
-			env = append(env, "PEEP_VERSION=v"+normVer)
-		}
-		if allowReuseSourceExe && execPath != "" {
-			env = append(env, "PEEP_SOURCE_BINARY="+execPath)
-		}
-		cmd.Env = env
-		cmd.Stdout = out
-		cmd.Stderr = out
-
-		if err := cmd.Run(); err == nil {
-			destExe := filepath.Join(installDir, "peep.exe")
-			if info, statErr := os.Stat(destExe); statErr == nil && !info.IsDir() {
-				_ = MarkWindowsInstalled(installDir)
-				return installDir, nil
-			}
-		}
-		fmt.Fprintln(out, "  [WARN] Remote install.ps1 could not complete; applying built-in local user-scope setup...")
-	}
-
-	// 2. Fallback path: native user-scope install (offline / proxy / GPO safe).
 	if err := installWindowsUserLocal(execPath, installDir, normVer, allowReuseSourceExe, out); err != nil {
 		return "", err
 	}
@@ -312,29 +272,26 @@ func installWindowsUserLocal(execPath, installDir, normVer string, useCurrentExe
 	}()
 
 	if !useCurrentExe && normVer != "" && normVer != "dev" {
-		// Download the target release binary directly when the current binary
-		// could not be updated in-place (e.g. read-only folder).
-		downloadURL, urlErr := findAssetURL(normVer, binaryAssetName())
+		assetName := binaryAssetName()
+		expectedSHA256, shaErr := FetchExpectedSHA256(normVer, assetName)
+		if shaErr != nil {
+			tmpFile.Close()
+			return fmt.Errorf("cannot verify release integrity: %w", shaErr)
+		}
+		downloadURL, urlErr := findAssetURL(normVer, assetName)
 		if urlErr != nil {
 			tmpFile.Close()
 			return urlErr
 		}
-		client := &http.Client{Timeout: 120 * time.Second}
-		resp, dlErr := client.Get(downloadURL)
+		verifiedHash, dlErr := downloadAndVerifyBinary(downloadURL, expectedSHA256, assetName, tmpFile)
 		if dlErr != nil {
 			tmpFile.Close()
-			return fmt.Errorf("failed to download release binary: %w", dlErr)
+			return dlErr
 		}
-		defer resp.Body.Close()
-		if resp.StatusCode != http.StatusOK {
-			tmpFile.Close()
-			return fmt.Errorf("download returned HTTP %d", resp.StatusCode)
+		if err := tmpFile.Close(); err != nil {
+			return fmt.Errorf("failed to finalize binary: %w", err)
 		}
-		if _, copyErr := io.Copy(tmpFile, resp.Body); copyErr != nil {
-			tmpFile.Close()
-			return fmt.Errorf("failed to save binary: %w", copyErr)
-		}
-		tmpFile.Close()
+		fmt.Fprintf(out, "[OK] SHA-256 checksum verified (%s)\n", verifiedHash)
 	} else {
 		if execPath == "" {
 			tmpFile.Close()
@@ -345,11 +302,17 @@ func installWindowsUserLocal(execPath, installDir, normVer string, useCurrentExe
 			tmpFile.Close()
 			return fmt.Errorf("cannot read current executable: %w", openErr)
 		}
-		_, copyErr := io.Copy(tmpFile, src)
+		copied, copyErr := io.Copy(tmpFile, io.LimitReader(src, maxBinaryDownloadBytes+1))
 		src.Close()
-		tmpFile.Close()
+		closeErr := tmpFile.Close()
 		if copyErr != nil {
 			return fmt.Errorf("failed to copy executable: %w", copyErr)
+		}
+		if copied > maxBinaryDownloadBytes {
+			return fmt.Errorf("local executable exceeded %d MB safety limit", maxBinaryDownloadBytes/(1024*1024))
+		}
+		if closeErr != nil {
+			return fmt.Errorf("failed to finalize executable: %w", closeErr)
 		}
 	}
 
@@ -370,8 +333,7 @@ func installWindowsUserLocal(execPath, installDir, normVer string, useCurrentExe
 	}
 	_ = os.Remove(oldExe)
 
-	// Best-effort removal of Mark-of-the-Web NTFS Alternate Data Stream so
-	// Windows SmartScreen does not block non-admin execution.
+	// Best-effort removal of Mark-of-the-Web NTFS Alternate Data Stream.
 	_ = os.Remove(destExe + ":Zone.Identifier")
 
 	fmt.Fprintf(out, "[OK] Installed peep.exe to %s\n", destExe)
@@ -391,8 +353,6 @@ func installWindowsUserLocal(execPath, installDir, normVer string, useCurrentExe
 }
 
 func ensureWindowsUserPath(installDir string) error {
-	// 1. Prefer .NET [Environment]::SetEnvironmentVariable('Path', ..., 'User')
-	// via PowerShell because it broadcasts WM_SETTINGCHANGE automatically.
 	if psExe := findPowerShellExecutable(); psExe != "" {
 		psOneLiner := `$target = $env:PEEP_TARGET_DIR.TrimEnd('\'); ` +
 			`$cur = [Environment]::GetEnvironmentVariable('Path', 'User'); ` +
@@ -406,7 +366,6 @@ func ensureWindowsUserPath(installDir string) error {
 		}
 	}
 
-	// 2. Fallback to built-in reg.exe against HKCU\Environment (no admin needed).
 	var existing string
 	outBytes, err := execCommand("reg.exe", "query", `HKCU\Environment`, "/v", "Path").Output()
 	if err == nil {

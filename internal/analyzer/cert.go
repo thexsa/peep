@@ -1,19 +1,116 @@
 package analyzer
 
 import (
+	"bytes"
 	"crypto/ecdsa"
 	"crypto/ed25519"
 	"crypto/rsa"
 	"crypto/sha256"
 	"crypto/x509"
+	"crypto/x509/pkix"
+	"encoding/asn1"
 	"fmt"
 	"net"
+	"net/netip"
 	"strings"
 	"time"
 )
 
+var subjectAltNameOID = asn1.ObjectIdentifier{2, 5, 29, 17}
+
+// CleanHostForVerify normalizes a target hostname or IP before X.509 SAN verification.
+// Specifically, it strips surrounding IPv6 brackets and any link-local IPv6 zone
+// identifier ("%en0") so x509.Certificate.VerifyHostname matches IP SANs accurately.
+func CleanHostForVerify(hostname string) string {
+	trimmed := strings.TrimSpace(hostname)
+	if len(trimmed) >= 2 && trimmed[0] == '[' && trimmed[len(trimmed)-1] == ']' {
+		trimmed = trimmed[1 : len(trimmed)-1]
+	}
+	if addr, err := netip.ParseAddr(trimmed); err == nil {
+		return addr.WithZone("").String()
+	}
+	return trimmed
+}
+
+// sameDN compares two X.509 Distinguished Names using raw DER bytes when available,
+// falling back to formatted pkix.Name strings for synthetic in-memory test structs.
+func sameDN(a, b pkix.Name, rawA, rawB []byte) bool {
+	if len(rawA) > 0 && len(rawB) > 0 {
+		return bytes.Equal(rawA, rawB)
+	}
+	return a.String() == b.String()
+}
+
+// isSelfSignedCert checks whether cert has matching Subject/Issuer DNs and (when
+// raw DER bytes are present) verifies its own signature cryptographically so
+// cross-signed root rollover certificates are not misclassified as self-signed roots.
+func isSelfSignedCert(cert *x509.Certificate) bool {
+	if cert == nil {
+		return false
+	}
+	if !sameDN(cert.Subject, cert.Issuer, cert.RawSubject, cert.RawIssuer) {
+		return false
+	}
+	if len(cert.Raw) > 0 && cert.PublicKey != nil {
+		return cert.CheckSignatureFrom(cert) == nil
+	}
+	return true
+}
+
+// extractUnhandledSANTypes inspects the raw ASN.1 SubjectAltName extension (OID 2.5.29.17)
+// for GeneralName choices not exposed by Go's crypto/x509 typed slices:
+// otherName [0], x400Address [3], directoryName [4], ediPartyName [5], registeredID [8].
+func extractUnhandledSANTypes(cert *x509.Certificate) []string {
+	if cert == nil {
+		return nil
+	}
+	for _, ext := range cert.Extensions {
+		if !ext.Id.Equal(subjectAltNameOID) {
+			continue
+		}
+		var seq asn1.RawValue
+		if _, err := asn1.Unmarshal(ext.Value, &seq); err != nil || seq.Tag != asn1.TagSequence {
+			continue
+		}
+		rest := seq.Bytes
+		seen := make(map[string]bool)
+		var types []string
+		for len(rest) > 0 {
+			var gn asn1.RawValue
+			var err error
+			rest, err = asn1.Unmarshal(rest, &gn)
+			if err != nil {
+				break
+			}
+			if gn.Class != asn1.ClassContextSpecific {
+				continue
+			}
+			var label string
+			switch gn.Tag {
+			case 0:
+				label = "otherName"
+			case 3:
+				label = "x400Address"
+			case 4:
+				label = "directoryName"
+			case 5:
+				label = "ediPartyName"
+			case 8:
+				label = "registeredID"
+			}
+			if label != "" && !seen[label] {
+				seen[label] = true
+				types = append(types, label)
+			}
+		}
+		return types
+	}
+	return nil
+}
+
 // AnalyzeCert performs a full analysis of a single certificate.
 func AnalyzeCert(cert *x509.Certificate, depth int, totalCerts int, targetHost string) CertAnalysis {
+	now := time.Now()
 	analysis := CertAnalysis{
 		Depth:        depth,
 		Role:         determineRole(cert, depth),
@@ -29,19 +126,28 @@ func AnalyzeCert(cert *x509.Certificate, depth int, totalCerts int, targetHost s
 		RawCert:      cert,
 	}
 
-	// DNS Names
-	analysis.DNSNames = cert.DNSNames
-
-	// IP Addresses
+	if len(cert.DNSNames) > 0 {
+		analysis.DNSNames = append([]string(nil), cert.DNSNames...)
+	}
 	for _, ip := range cert.IPAddresses {
 		analysis.IPAddresses = append(analysis.IPAddresses, ip.String())
 	}
+	if len(cert.EmailAddresses) > 0 {
+		analysis.EmailAddresses = append([]string(nil), cert.EmailAddresses...)
+	}
+	for _, u := range cert.URIs {
+		if u != nil {
+			analysis.URIs = append(analysis.URIs, u.String())
+		}
+	}
+	analysis.OtherSANTypes = extractUnhandledSANTypes(cert)
 
-	// Expiry analysis
-	analysis.DaysRemaining = int(time.Until(cert.NotAfter).Hours() / 24)
+	// Expiry & NotBefore validity analysis
+	analysis.DaysRemaining = int(cert.NotAfter.Sub(now).Hours() / 24)
 	analysis.ValidityDays = int(cert.NotAfter.Sub(cert.NotBefore).Hours() / 24)
-	analysis.IsExpired = time.Now().After(cert.NotAfter)
-	analysis.ExpiryGrade = gradeExpiry(analysis.DaysRemaining, analysis.IsExpired)
+	analysis.IsExpired = now.After(cert.NotAfter)
+	analysis.IsNotYetValid = now.Before(cert.NotBefore)
+	analysis.ExpiryGrade = gradeExpiry(analysis.DaysRemaining, analysis.IsExpired, analysis.IsNotYetValid)
 
 	// Signature algorithm grading
 	analysis.SignatureGrade = gradeSignatureAlg(cert.SignatureAlgorithm)
@@ -55,7 +161,7 @@ func AnalyzeCert(cert *x509.Certificate, depth int, totalCerts int, targetHost s
 	analysis.Fingerprint = fmt.Sprintf("%X", fingerprint)
 
 	// Self-signed check
-	analysis.IsSelfSigned = cert.Subject.String() == cert.Issuer.String()
+	analysis.IsSelfSigned = isSelfSignedCert(cert)
 
 	// Wildcard check
 	analysis.IsWildcard = false
@@ -75,10 +181,13 @@ func AnalyzeCert(cert *x509.Certificate, depth int, totalCerts int, targetHost s
 	// falling back to Subject CommonName.
 	if depth == 0 {
 		analysis.MissingSANs = len(cert.DNSNames) == 0 && len(cert.IPAddresses) == 0
-		if targetHost != "" {
-			analysis.HostnameMatch = checkHostnameMatch(cert, targetHost)
+		analysis.HasNonHostSANs = analysis.MissingSANs &&
+			(len(analysis.URIs) > 0 || len(analysis.EmailAddresses) > 0 || len(analysis.OtherSANTypes) > 0)
+		verifyHost := CleanHostForVerify(targetHost)
+		if verifyHost != "" {
+			analysis.HostnameMatch = checkHostnameMatch(cert, verifyHost)
 			if !analysis.HostnameMatch {
-				analysis.CNOnlyMatch = checkCNMatch(cert.Subject.CommonName, targetHost)
+				analysis.CNOnlyMatch = checkCNMatch(cert.Subject.CommonName, verifyHost)
 			}
 		} else {
 			analysis.HostnameMatch = !analysis.MissingSANs
@@ -104,19 +213,15 @@ func determineRole(cert *x509.Certificate, depth int) CertRole {
 	if depth == 0 {
 		return RoleLeaf
 	}
-	// A true root CA is self-signed (Subject == Issuer). Only classify
-	// as root if both conditions are met, regardless of chain position.
-	if cert.Subject.String() == cert.Issuer.String() {
+	if isSelfSignedCert(cert) {
 		return RoleRoot
 	}
-	// Everything else above the leaf is an intermediate / issuing CA,
-	// even if it's the last cert the server sent.
 	return RoleIntermediate
 }
 
-// gradeExpiry assigns a health status based on days remaining.
-func gradeExpiry(daysLeft int, isExpired bool) HealthStatus {
-	if isExpired {
+// gradeExpiry assigns a health status based on validity bounds and days remaining.
+func gradeExpiry(daysLeft int, isExpired bool, isNotYetValid bool) HealthStatus {
+	if isExpired || isNotYetValid {
 		return WrittenInCrayon
 	}
 	if daysLeft <= 14 {
@@ -167,9 +272,6 @@ func gradeKeyStrength(keyType string, bits int) HealthStatus {
 		if bits < 2048 {
 			return WrittenInCrayon
 		}
-		if bits < 4096 {
-			return MainCharacterEnergy // 2048 is still fine in 2025
-		}
 		return MainCharacterEnergy
 	}
 	if strings.HasPrefix(keyType, "ECDSA") {
@@ -186,25 +288,20 @@ func gradeKeyStrength(keyType string, bits int) HealthStatus {
 
 // checkHostnameMatch strictly verifies whether the certificate's Subject
 // Alternative Names (DNSNames or IPAddresses) cover the target host.
-// Legacy Subject CommonName fallback is intentionally rejected across all OSes.
 func checkHostnameMatch(cert *x509.Certificate, hostname string) bool {
-	return cert.VerifyHostname(hostname) == nil
+	return cert.VerifyHostname(CleanHostForVerify(hostname)) == nil
 }
 
 // checkCNMatch reports whether the target hostname or IP would have matched
 // the deprecated Subject CommonName field (used to diagnose CN-only fallback).
 func checkCNMatch(commonName, hostname string) bool {
 	commonName = strings.TrimSpace(commonName)
-	hostname = strings.TrimSpace(hostname)
+	hostname = CleanHostForVerify(hostname)
 	if commonName == "" || hostname == "" {
 		return false
 	}
 
-	candidateIP := hostname
-	if len(candidateIP) >= 3 && candidateIP[0] == '[' && candidateIP[len(candidateIP)-1] == ']' {
-		candidateIP = candidateIP[1 : len(candidateIP)-1]
-	}
-	if ip := net.ParseIP(candidateIP); ip != nil {
+	if ip := net.ParseIP(hostname); ip != nil {
 		cnIP := net.ParseIP(commonName)
 		return cnIP != nil && ip.Equal(cnIP)
 	}
@@ -213,7 +310,7 @@ func checkCNMatch(commonName, hostname string) bool {
 }
 
 // matchHostname checks if a certificate name matches a hostname,
-// supporting wildcard matching.
+// supporting single-label wildcard matching.
 func matchHostname(pattern, hostname string) bool {
 	pattern = strings.ToLower(pattern)
 	hostname = strings.ToLower(hostname)
@@ -222,12 +319,9 @@ func matchHostname(pattern, hostname string) bool {
 		return true
 	}
 
-	// Wildcard matching: *.example.com matches foo.example.com
-	// but NOT foo.bar.example.com
 	if strings.HasPrefix(pattern, "*.") {
 		suffix := pattern[1:] // ".example.com"
 		if strings.HasSuffix(hostname, suffix) {
-			// Make sure there's only one level of subdomain
 			prefix := hostname[:len(hostname)-len(suffix)]
 			if !strings.Contains(prefix, ".") && len(prefix) > 0 {
 				return true

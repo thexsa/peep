@@ -158,10 +158,15 @@ type CertAnalysis struct {
 	Organization   string            `json:"organization,omitempty"`
 	DNSNames       []string          `json:"dns_names,omitempty"`
 	IPAddresses    []string          `json:"ip_addresses,omitempty"`
+	EmailAddresses []string          `json:"email_addresses,omitempty"`
+	URIs           []string          `json:"uris,omitempty"`
+	OtherSANTypes  []string          `json:"other_san_types,omitempty"`
+	HasNonHostSANs bool              `json:"has_non_host_sans,omitempty"`
 	NotBefore      time.Time         `json:"not_before"`
 	NotAfter       time.Time         `json:"not_after"`
 	DaysRemaining  int               `json:"days_remaining"`
 	IsExpired      bool              `json:"is_expired"`
+	IsNotYetValid  bool              `json:"is_not_yet_valid,omitempty"`
 	ExpiryGrade    HealthStatus      `json:"expiry_grade"`
 	SerialNumber   string            `json:"serial_number"`
 	SignatureAlg   string            `json:"signature_algorithm"`

@@ -28,9 +28,9 @@ func renderSingleRawX509(cert analyzer.CertAnalysis) string {
 		return ""
 	}
 
-	name := cert.CommonName
+	name := ui.SanitizeUntrusted(cert.CommonName)
 	if name == "" {
-		name = cert.Subject
+		name = ui.SanitizeUntrusted(cert.Subject)
 	}
 
 	var lines []string
@@ -48,14 +48,14 @@ func renderSingleRawX509(cert analyzer.CertAnalysis) string {
 	lines = append(lines, rawKV("Signature Algorithm", raw.SignatureAlgorithm.String()))
 
 	// Issuer
-	lines = append(lines, rawKV("Issuer", raw.Issuer.String()))
+	lines = append(lines, rawKV("Issuer", ui.SanitizeUntrusted(raw.Issuer.String())))
 
 	// Validity
 	lines = append(lines, rawKV("Not Before", raw.NotBefore.Format("Jan 02 15:04:05 2006 MST")))
 	lines = append(lines, rawKV("Not After", raw.NotAfter.Format("Jan 02 15:04:05 2006 MST")))
 
 	// Subject
-	lines = append(lines, rawKV("Subject", raw.Subject.String()))
+	lines = append(lines, rawKV("Subject", ui.SanitizeUntrusted(raw.Subject.String())))
 
 	// Public Key Info
 	lines = append(lines, "")
@@ -65,7 +65,7 @@ func renderSingleRawX509(cert analyzer.CertAnalysis) string {
 	// X509v3 Extensions
 	lines = append(lines, "")
 	lines = append(lines, ui.Theme.BoldStyle.Render("  X509v3 Extensions:"))
-	lines = append(lines, rawExtensions(raw, cert.Role == analyzer.RoleLeaf)...)
+	lines = append(lines, rawExtensions(raw, cert, cert.Role == analyzer.RoleLeaf)...)
 
 	return ui.ApplyBorder(lines, ui.CardBorder)
 }
@@ -122,15 +122,15 @@ func rawPublicKeyInfo(cert *x509.Certificate) []string {
 }
 
 // rawExtensions renders the x509v3 extensions section.
-func rawExtensions(cert *x509.Certificate, isLeaf bool) []string {
+func rawExtensions(raw *x509.Certificate, cert analyzer.CertAnalysis, isLeaf bool) []string {
 	var lines []string
 	indent := "    "
 
 	// Basic Constraints
-	if cert.BasicConstraintsValid {
-		val := fmt.Sprintf("CA:%t", cert.IsCA)
-		if cert.MaxPathLen > 0 || cert.MaxPathLenZero {
-			val += fmt.Sprintf(", pathlen:%d", cert.MaxPathLen)
+	if raw.BasicConstraintsValid {
+		val := fmt.Sprintf("CA:%t", raw.IsCA)
+		if raw.MaxPathLen > 0 || raw.MaxPathLenZero {
+			val += fmt.Sprintf(", pathlen:%d", raw.MaxPathLen)
 		}
 		lines = append(lines, fmt.Sprintf("%s%s", indent,
 			ui.Theme.BoldStyle.Render("X509v3 Basic Constraints:")))
@@ -139,8 +139,8 @@ func rawExtensions(cert *x509.Certificate, isLeaf bool) []string {
 	}
 
 	// Key Usage
-	if cert.KeyUsage != 0 {
-		usages := formatKeyUsage(cert.KeyUsage)
+	if raw.KeyUsage != 0 {
+		usages := formatKeyUsage(raw.KeyUsage)
 		lines = append(lines, fmt.Sprintf("%s%s", indent,
 			ui.Theme.BoldStyle.Render("X509v3 Key Usage:")))
 		lines = append(lines, fmt.Sprintf("%s  %s", indent,
@@ -148,9 +148,9 @@ func rawExtensions(cert *x509.Certificate, isLeaf bool) []string {
 	}
 
 	// Extended Key Usage
-	if len(cert.ExtKeyUsage) > 0 {
+	if len(raw.ExtKeyUsage) > 0 {
 		var ekuNames []string
-		for _, eku := range cert.ExtKeyUsage {
+		for _, eku := range raw.ExtKeyUsage {
 			ekuNames = append(ekuNames, formatExtKeyUsage(eku))
 		}
 		lines = append(lines, fmt.Sprintf("%s%s", indent,
@@ -160,24 +160,29 @@ func rawExtensions(cert *x509.Certificate, isLeaf bool) []string {
 	}
 
 	// Subject Alternative Name
-	if len(cert.DNSNames) > 0 || len(cert.IPAddresses) > 0 || len(cert.EmailAddresses) > 0 || len(cert.URIs) > 0 {
+	otherSANs := cert.OtherSANTypes
+	if len(raw.DNSNames) > 0 || len(raw.IPAddresses) > 0 || len(raw.EmailAddresses) > 0 || len(raw.URIs) > 0 || len(otherSANs) > 0 {
 		lines = append(lines, fmt.Sprintf("%s%s", indent,
 			ui.Theme.BoldStyle.Render("X509v3 Subject Alternative Name:")))
 		var sans []string
-		for _, dns := range cert.DNSNames {
-			sans = append(sans, "DNS:"+dns)
+		for _, dns := range raw.DNSNames {
+			sans = append(sans, "DNS:"+ui.SanitizeUntrusted(dns))
 		}
-		for _, ip := range cert.IPAddresses {
+		for _, ip := range raw.IPAddresses {
 			sans = append(sans, "IP:"+ip.String())
 		}
-		for _, email := range cert.EmailAddresses {
-			sans = append(sans, "email:"+email)
+		for _, email := range raw.EmailAddresses {
+			sans = append(sans, "email:"+ui.SanitizeUntrusted(email))
 		}
-		for _, uri := range cert.URIs {
-			sans = append(sans, "URI:"+uri.String())
+		for _, uri := range raw.URIs {
+			if uri != nil {
+				sans = append(sans, "URI:"+ui.SanitizeUntrusted(uri.String()))
+			}
+		}
+		for _, other := range otherSANs {
+			sans = append(sans, other+":<ASN.1>")
 		}
 
-		// Word-wrap SANs
 		sanStr := strings.Join(sans, ", ")
 		sanW := ui.ContentWidth(6)
 		sanIndent := indent + "  "
@@ -192,48 +197,48 @@ func rawExtensions(cert *x509.Certificate, isLeaf bool) []string {
 		lines = append(lines, fmt.Sprintf("%s  %s", indent,
 			ui.Theme.ErrorStyle.Render("(MISSING — no DNS or IP SANs present!)")))
 	}
-	if isLeaf && len(cert.DNSNames) == 0 && len(cert.IPAddresses) == 0 && (len(cert.EmailAddresses) > 0 || len(cert.URIs) > 0) {
+	if isLeaf && len(raw.DNSNames) == 0 && len(raw.IPAddresses) == 0 && (len(raw.EmailAddresses) > 0 || len(raw.URIs) > 0 || len(otherSANs) > 0) {
 		lines = append(lines, fmt.Sprintf("%s  %s", indent,
 			ui.Theme.ErrorStyle.Render("(WARNING — no DNS or IP SANs present for TLS server auth!)")))
 	}
 
 	// Authority Key Identifier
-	if len(cert.AuthorityKeyId) > 0 {
+	if len(raw.AuthorityKeyId) > 0 {
 		lines = append(lines, fmt.Sprintf("%s%s", indent,
 			ui.Theme.BoldStyle.Render("X509v3 Authority Key Identifier:")))
 		lines = append(lines, fmt.Sprintf("%s  %s", indent,
-			ui.Theme.MutedStyle.Render(formatKeyID(cert.AuthorityKeyId))))
+			ui.Theme.MutedStyle.Render(formatKeyID(raw.AuthorityKeyId))))
 	}
 
 	// Subject Key Identifier
-	if len(cert.SubjectKeyId) > 0 {
+	if len(raw.SubjectKeyId) > 0 {
 		lines = append(lines, fmt.Sprintf("%s%s", indent,
 			ui.Theme.BoldStyle.Render("X509v3 Subject Key Identifier:")))
 		lines = append(lines, fmt.Sprintf("%s  %s", indent,
-			ui.Theme.MutedStyle.Render(formatKeyID(cert.SubjectKeyId))))
+			ui.Theme.MutedStyle.Render(formatKeyID(raw.SubjectKeyId))))
 	}
 
 	// CRL Distribution Points
-	if len(cert.CRLDistributionPoints) > 0 {
+	if len(raw.CRLDistributionPoints) > 0 {
 		lines = append(lines, fmt.Sprintf("%s%s", indent,
 			ui.Theme.BoldStyle.Render("X509v3 CRL Distribution Points:")))
-		for _, dp := range cert.CRLDistributionPoints {
+		for _, dp := range raw.CRLDistributionPoints {
 			lines = append(lines, fmt.Sprintf("%s  %s", indent,
-				ui.Theme.MutedStyle.Render(dp)))
+				ui.Theme.MutedStyle.Render(ui.SanitizeUntrusted(dp))))
 		}
 	}
 
 	// Authority Information Access (OCSP + CA Issuers)
-	if len(cert.OCSPServer) > 0 || len(cert.IssuingCertificateURL) > 0 {
+	if len(raw.OCSPServer) > 0 || len(raw.IssuingCertificateURL) > 0 {
 		lines = append(lines, fmt.Sprintf("%s%s", indent,
 			ui.Theme.BoldStyle.Render("Authority Information Access:")))
-		for _, ocsp := range cert.OCSPServer {
+		for _, ocsp := range raw.OCSPServer {
 			lines = append(lines, fmt.Sprintf("%s  %s", indent,
-				ui.Theme.MutedStyle.Render("OCSP - URI:"+ocsp)))
+				ui.Theme.MutedStyle.Render("OCSP - URI:"+ui.SanitizeUntrusted(ocsp))))
 		}
-		for _, caIssuer := range cert.IssuingCertificateURL {
+		for _, caIssuer := range raw.IssuingCertificateURL {
 			lines = append(lines, fmt.Sprintf("%s  %s", indent,
-				ui.Theme.MutedStyle.Render("CA Issuers - URI:"+caIssuer)))
+				ui.Theme.MutedStyle.Render("CA Issuers - URI:"+ui.SanitizeUntrusted(caIssuer))))
 		}
 	}
 

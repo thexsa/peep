@@ -24,12 +24,12 @@ type OCSPStapleResult struct {
 }
 
 // CheckOCSPStaple inspects the OCSP response stapled to the TLS handshake.
-// It parses the response, verifies it against the issuer, and checks freshness.
-// The leaf certificate is used to detect the Must-Staple extension (RFC 7633).
+// It parses the response, verifies both the issuer signature and target leaf
+// CertID serial number, and checks freshness.
 func CheckOCSPStaple(state *tls.ConnectionState, issuer *x509.Certificate, leaf *x509.Certificate) OCSPStapleResult {
 	mustStaple := hasMustStaple(leaf)
 
-	if len(state.OCSPResponse) == 0 {
+	if state == nil || len(state.OCSPResponse) == 0 {
 		return OCSPStapleResult{
 			Present:       false,
 			StatusText:    "No OCSP response stapled to handshake",
@@ -37,12 +37,22 @@ func CheckOCSPStaple(state *tls.ConnectionState, issuer *x509.Certificate, leaf 
 		}
 	}
 
-	resp, err := ocsp.ParseResponse(state.OCSPResponse, issuer)
+	if issuer == nil || leaf == nil {
+		return OCSPStapleResult{
+			Present:       true,
+			Status:        OCSPError,
+			StatusText:    "Cannot verify stapled OCSP response without leaf and issuer certificates",
+			HasMustStaple: mustStaple,
+			Error:         "leaf and issuer certificates are required",
+		}
+	}
+
+	resp, err := ocsp.ParseResponseForCert(state.OCSPResponse, leaf, issuer)
 	if err != nil {
 		return OCSPStapleResult{
 			Present:       true,
 			Status:        OCSPError,
-			StatusText:    "Failed to parse stapled OCSP response",
+			StatusText:    "Failed to parse or verify stapled OCSP response",
 			HasMustStaple: mustStaple,
 			Error:         err.Error(),
 		}
@@ -56,7 +66,6 @@ func CheckOCSPStaple(state *tls.ConnectionState, issuer *x509.Certificate, leaf 
 		HasMustStaple: mustStaple,
 	}
 
-	// Check freshness.
 	if !resp.NextUpdate.IsZero() && resp.NextUpdate.Before(time.Now()) {
 		result.IsStale = true
 	}
@@ -81,25 +90,22 @@ func CheckOCSPStaple(state *tls.ConnectionState, issuer *x509.Certificate, leaf 
 
 // hasMustStaple checks whether a certificate has the OCSP Must-Staple
 // extension (RFC 7633). This is the TLS Feature extension (OID 1.3.6.1.5.5.7.1.24)
-// with value 5 (status_request / OCSP stapling).
+// containing ASN.1 SEQUENCE OF INTEGER with feature ID 5 (status_request).
 func hasMustStaple(cert *x509.Certificate) bool {
 	if cert == nil {
 		return false
 	}
 
-	// OID for id-pe-tlsfeature (1.3.6.1.5.5.7.1.24)
 	tlsFeatureOID := asn1OID{1, 3, 6, 1, 5, 5, 7, 1, 24}
 
 	for _, ext := range cert.Extensions {
 		if ext.Id.Equal(tlsFeatureOID) {
-			// The extension value is an ASN.1 SEQUENCE of INTEGER.
-			// status_request (OCSP stapling) = 5.
-			// We check if byte value 5 is present in the DER encoding.
-			// The minimal valid encoding is: 30 03 02 01 05
-			// (SEQUENCE { INTEGER 5 })
-			for _, b := range ext.Value {
-				if b == 5 {
-					return true
+			var features []int
+			if rest, err := asn1.Unmarshal(ext.Value, &features); err == nil && len(rest) == 0 {
+				for _, f := range features {
+					if f == 5 {
+						return true
+					}
 				}
 			}
 		}
@@ -107,6 +113,4 @@ func hasMustStaple(cert *x509.Certificate) bool {
 	return false
 }
 
-// asn1OID is a local type alias to avoid importing encoding/asn1 just for
-// the Equal() method on pkix.Extension.Id (which is already asn1.ObjectIdentifier).
 type asn1OID = asn1.ObjectIdentifier

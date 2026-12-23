@@ -7,10 +7,14 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
+	"strings"
 	"time"
 
 	"golang.org/x/crypto/ocsp"
 )
+
+const maxOCSPResponseSize = 1 * 1024 * 1024 // 1 MB safety cap
 
 // OCSPResult holds the result of an OCSP check.
 type OCSPResult struct {
@@ -19,6 +23,7 @@ type OCSPResult struct {
 	ProducedAt   time.Time  `json:"produced_at,omitempty"`
 	ThisUpdate   time.Time  `json:"this_update,omitempty"`
 	NextUpdate   time.Time  `json:"next_update,omitempty"`
+	IsStale      bool       `json:"is_stale,omitempty"`
 	RevokedAt    time.Time  `json:"revoked_at,omitempty"`
 	RevokeReason string     `json:"revoke_reason,omitempty"`
 	ResponderURL string     `json:"responder_url,omitempty"`
@@ -35,9 +40,17 @@ const (
 	OCSPError
 )
 
-// CheckOCSP performs an OCSP check for the given certificate.
-// It requires the issuer certificate to construct the request.
+// CheckOCSP performs a live OCSP check for the given certificate, verifying
+// both the issuer signature and target leaf CertID serial number.
 func CheckOCSP(cert *x509.Certificate, issuer *x509.Certificate, timeout time.Duration) OCSPResult {
+	if cert == nil || issuer == nil {
+		return OCSPResult{
+			Status:     OCSPError,
+			StatusText: "Cannot check OCSP without certificate and issuer",
+			Error:      "certificate and issuer are required",
+		}
+	}
+
 	if len(cert.OCSPServer) == 0 {
 		return OCSPResult{
 			Status:     OCSPUnknown,
@@ -46,9 +59,16 @@ func CheckOCSP(cert *x509.Certificate, issuer *x509.Certificate, timeout time.Du
 		}
 	}
 
-	ocspURL := cert.OCSPServer[0]
+	ocspURL := strings.TrimSpace(cert.OCSPServer[0])
+	if err := validateRevocationEndpointURL(ocspURL); err != nil {
+		return OCSPResult{
+			Status:       OCSPError,
+			StatusText:   "Invalid or blocked OCSP responder URL",
+			ResponderURL: ocspURL,
+			Error:        err.Error(),
+		}
+	}
 
-	// Create OCSP request
 	ocspReq, err := ocsp.CreateRequest(cert, issuer, nil)
 	if err != nil {
 		return OCSPResult{
@@ -59,26 +79,23 @@ func CheckOCSP(cert *x509.Certificate, issuer *x509.Certificate, timeout time.Du
 		}
 	}
 
-	// Send OCSP request via HTTP GET (base64-encoded in URL)
-	// Fall back to POST if the URL would be too long
-	var resp *http.Response
-	client := &http.Client{Timeout: timeout}
+	client := newRevocationHTTPClient(timeout, false, ocspURL)
 
+	// RFC 6960 Appendix A.1.1: GET {url}/{url-encoding of base-64 of DER OCSPRequest}
 	encodedReq := base64.StdEncoding.EncodeToString(ocspReq)
-	getURL := fmt.Sprintf("%s/%s", ocspURL, encodedReq)
+	getURL := strings.TrimRight(ocspURL, "/") + "/" + url.PathEscape(encodedReq)
 
+	var resp *http.Response
 	if len(getURL) < 255 {
 		resp, err = client.Get(getURL)
-	} else {
-		// Use POST for large requests
-		resp, err = client.Post(ocspURL, "application/ocsp-request",
-			bytes.NewReader(ocspReq))
+		if err == nil && resp.StatusCode != http.StatusOK {
+			resp.Body.Close()
+			resp = nil
+		}
 	}
 
-	if err != nil {
-		// Try POST as fallback
-		resp, err = client.Post(ocspURL, "application/ocsp-request",
-			bytes.NewReader(ocspReq))
+	if resp == nil {
+		resp, err = client.Post(ocspURL, "application/ocsp-request", bytes.NewReader(ocspReq))
 		if err != nil {
 			return OCSPResult{
 				Status:       OCSPError,
@@ -90,7 +107,16 @@ func CheckOCSP(cert *x509.Certificate, issuer *x509.Certificate, timeout time.Du
 	}
 	defer resp.Body.Close()
 
-	respBytes, err := io.ReadAll(resp.Body)
+	if resp.StatusCode != http.StatusOK {
+		return OCSPResult{
+			Status:       OCSPError,
+			StatusText:   fmt.Sprintf("OCSP responder returned HTTP %d", resp.StatusCode),
+			ResponderURL: ocspURL,
+			Error:        fmt.Sprintf("OCSP responder returned HTTP %d", resp.StatusCode),
+		}
+	}
+
+	respBytes, err := io.ReadAll(io.LimitReader(resp.Body, maxOCSPResponseSize+1))
 	if err != nil {
 		return OCSPResult{
 			Status:       OCSPError,
@@ -99,29 +125,44 @@ func CheckOCSP(cert *x509.Certificate, issuer *x509.Certificate, timeout time.Du
 			Error:        err.Error(),
 		}
 	}
+	if len(respBytes) > maxOCSPResponseSize {
+		return OCSPResult{
+			Status:       OCSPError,
+			StatusText:   "OCSP response exceeded 1 MB limit",
+			ResponderURL: ocspURL,
+			Error:        "OCSP response exceeded 1 MB safety limit",
+		}
+	}
 
-	// Parse OCSP response
-	ocspResp, err := ocsp.ParseResponse(respBytes, issuer)
+	ocspResp, err := ocsp.ParseResponseForCert(respBytes, cert, issuer)
 	if err != nil {
 		return OCSPResult{
 			Status:       OCSPError,
-			StatusText:   "Failed to parse OCSP response",
+			StatusText:   "Failed to parse or verify OCSP response",
 			ResponderURL: ocspURL,
 			Error:        err.Error(),
 		}
 	}
 
+	now := time.Now()
 	result := OCSPResult{
 		ResponderURL: ocspURL,
 		ProducedAt:   ocspResp.ProducedAt,
 		ThisUpdate:   ocspResp.ThisUpdate,
 		NextUpdate:   ocspResp.NextUpdate,
 	}
+	if !ocspResp.NextUpdate.IsZero() && ocspResp.NextUpdate.Before(now) {
+		result.IsStale = true
+	}
 
 	switch ocspResp.Status {
 	case ocsp.Good:
 		result.Status = OCSPGood
-		result.StatusText = "Good — certificate is valid and not revoked"
+		if result.IsStale {
+			result.StatusText = "Good (STALE — OCSP NextUpdate has passed)"
+		} else {
+			result.StatusText = "Good — certificate is valid and not revoked"
+		}
 	case ocsp.Revoked:
 		result.Status = OCSPRevoked
 		result.StatusText = "REVOKED — certificate has been revoked!"

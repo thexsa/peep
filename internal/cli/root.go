@@ -1,7 +1,9 @@
 package cli
 
 import (
+	"encoding/json"
 	"encoding/pem"
+	"errors"
 	"fmt"
 	"os"
 	"strconv"
@@ -17,23 +19,56 @@ import (
 	"github.com/thexsa/peep/internal/updater"
 )
 
+// silentExitError marks an operational/CLI error whose formatted message
+// (human or JSON) has already been written, so Execute() returns non-nil
+// (exit code 1) without printing duplicate error or usage text.
+type silentExitError struct {
+	msg string
+}
+
+func (e silentExitError) Error() string {
+	return e.msg
+}
+
+func newSilentExitError(msg string) error {
+	return silentExitError{msg: msg}
+}
+
+func formatJSONError(msg string) string {
+	payload := struct {
+		Error string `json:"error"`
+	}{
+		Error: sanitizeReportString(msg, flagPlainText),
+	}
+	data, err := json.Marshal(payload)
+	if err != nil {
+		return `{"error":"internal error"}`
+	}
+	return string(data)
+}
+
+func printJSONError(msg string) {
+	fmt.Println(formatJSONError(msg))
+}
+
 var (
 	// Flags
-	flagProto       string
-	flagTimeout     int
-	flagJSON        bool
-	flagPlainText   bool
-	flagInsecure    bool
-	flagVerbose     bool   // -v/--verbose/--stare: PEM certs + raw x509
-	flagDetails     bool   // -d/--details: cert detail cards
-	flagExplain     bool   // -e/--explain/--whytho
-	flagSave        string // -s/--save/--polaroid: "all" or index number
-	flagSaveSet     bool   // tracks whether --save was explicitly set
-	flagRaw         bool   // -r/--raw: raw x509 text output
-	flagInternalCA  bool   // --internal-ca: adjust grading for internal/private CA certs
-	flagCABundle    string // --ca-bundle: path to custom CA bundle (replaces system trust store)
-	flagConnCheck   bool   // -c/--connect: TCP connectivity check only
-	executedCmdName string // tracks active Cobra subcommand for post-run hooks
+	flagProto          string
+	flagTimeout        int
+	flagJSON           bool
+	flagPlainText      bool
+	flagInsecure       bool
+	flagVerbose        bool   // -v/--verbose/--stare: PEM certs + raw x509
+	flagDetails        bool   // -d/--details: cert detail cards
+	flagExplain        bool   // -e/--explain/--whytho
+	flagSave           string // -s/--save/--polaroid: "all" or index number
+	flagSaveSet        bool   // tracks whether --save was explicitly set
+	flagRaw            bool   // -r/--raw: raw x509 text output
+	flagInternalCA     bool   // --internal-ca: adjust grading for internal/private CA certs
+	flagCABundle       string // --ca-bundle: path to custom CA bundle (replaces system trust store)
+	flagConnCheck      bool   // -c/--connect: TCP connectivity check only
+	executedCmdName    string // tracks active Cobra subcommand for post-run hooks
+	backgroundUpdateCh <-chan *updater.UpdateInfo
 )
 
 var rootCmd = &cobra.Command{
@@ -62,7 +97,7 @@ Examples:
   peep -P smtp server:2525      Force SMTP protocol on non-standard port
   peep --save example.com       Save all cert PEMs to files
   peep --save 0 example.com     Save just the leaf cert PEM
-  peep --raw example.com        Raw x509 output for each cert
+  peep --raw example.com        Raw x509 text output for each cert
   peep docs                     Browse the built-in TLS reference guide
   peep docs --search java       Search docs for a keyword
   peep docs --all               Show all docs at once (man-page style)
@@ -74,12 +109,19 @@ Use --examples on any command for detailed usage examples with jq queries:
   peep portscan --examples      Show port scan examples
   peep find-certs --examples    Show cert discovery examples
   peep docs --examples          Show examples for the docs browser`,
-	Args: cobra.MaximumNArgs(1),
-	PersistentPreRun: func(cmd *cobra.Command, args []string) {
+	Args:          cobra.MaximumNArgs(1),
+	SilenceUsage:  true,
+	SilenceErrors: true,
+	PersistentPreRunE: func(cmd *cobra.Command, args []string) error {
 		executedCmdName = cmd.Name()
 		if flagPlainText {
 			ui.EnablePlainText()
 		}
+		if flagTimeout <= 0 {
+			return fmt.Errorf("invalid --timeout %d: must be greater than 0 seconds", flagTimeout)
+		}
+		backgroundUpdateCh = startBackgroundUpdateCheck(executedCmdName)
+		return nil
 	},
 	RunE: runPeep,
 }
@@ -164,15 +206,23 @@ func init() {
 func Execute() error {
 	updater.CleanupOldBinary()
 	preprocessSaveArgs()
-
-	// Start background update check (non-blocking)
-	updateCh := startBackgroundUpdateCheck()
+	backgroundUpdateCh = nil
 
 	err := rootCmd.Execute()
+	if err != nil {
+		var silent silentExitError
+		if !errors.As(err, &silent) {
+			if flagJSON {
+				printJSONError(err.Error())
+			} else {
+				fmt.Fprintln(os.Stderr, ui.StripEmoji(ui.Theme.ErrorStyle.Render("Error: "+ui.SanitizeUntrusted(err.Error()))))
+			}
+		}
+	}
 
 	// Print update notification after all output (skip in JSON mode)
 	if !flagJSON {
-		printUpdateNotification(updateCh)
+		printUpdateNotification(backgroundUpdateCh)
 		switch executedCmdName {
 		case "whatsnew", "completion", "update":
 			// Skip: whatsnew is internal, completion prints shell scripts, and
@@ -185,14 +235,17 @@ func Execute() error {
 	return err
 }
 
-// startBackgroundUpdateCheck kicks off a goroutine that checks
-// GitHub for a newer version. Returns a channel that will receive
-// the result (or be closed on skip/error).
-func startBackgroundUpdateCheck() <-chan *updater.UpdateInfo {
+// startBackgroundUpdateCheck kicks off a goroutine that checks GitHub for a
+// newer version after flags and subcommands have been parsed.
+func startBackgroundUpdateCheck(cmdName string) <-chan *updater.UpdateInfo {
 	ch := make(chan *updater.UpdateInfo, 1)
 
-	// Skip conditions
-	if Version == "dev" || Version == "" {
+	if Version == "dev" || Version == "" || flagJSON || flagExamples {
+		close(ch)
+		return ch
+	}
+	switch cmdName {
+	case "update", "upgrade", "completion", "whatsnew", "docs", "version":
 		close(ch)
 		return ch
 	}
@@ -204,7 +257,6 @@ func startBackgroundUpdateCheck() <-chan *updater.UpdateInfo {
 	go func() {
 		defer close(ch)
 
-		// Check cache first — already checked recently?
 		if !updater.ShouldCheck() {
 			if latest, ok := updater.GetCachedResult(); ok {
 				current := updater.NormalizeVersion(Version)
@@ -219,14 +271,12 @@ func startBackgroundUpdateCheck() <-chan *updater.UpdateInfo {
 			return
 		}
 
-		// Not cached or stale — check GitHub
 		info, err := updater.CheckForUpdate(Version)
 		if err != nil {
-			return // silent fail
+			return
 		}
 
-		// Save to cache regardless of result
-		updater.SaveCheckResult(info.LatestVersion)
+		_ = updater.SaveCheckResult(info.LatestVersion)
 
 		if info.UpdateAvailable {
 			ch <- info
@@ -243,42 +293,58 @@ func printUpdateNotification(ch <-chan *updater.UpdateInfo) {
 		return
 	}
 
-	// Non-blocking read with a short timeout so we don't delay exit
 	select {
 	case info, ok := <-ch:
 		if ok && info != nil && info.UpdateAvailable {
 			fmt.Print(ui.RenderUpdateNotification(info.CurrentVersion, info.LatestVersion))
 		}
 	case <-time.After(3 * time.Second):
-		// Check took too long, skip notification
 	}
 }
 
-// preprocessSaveArgs rewrites os.Args so that `-s 0` and `--save 2` work
-// as expected. Cobra's NoOptDefVal makes the value optional, but that means
-// `-s 0` treats `0` as a positional arg instead of the flag value.
-// This function detects that pattern and rewrites it to `-s=0`.
+// preprocessSaveArgs rewrites os.Args so that `-s 0` and `--save 2` work as
+// expected without corrupting arguments after `--` or values of other string flags.
 func preprocessSaveArgs() {
-	args := os.Args[1:]
-	var newArgs []string
+	os.Args = rewriteSaveArgs(os.Args)
+}
+
+func rewriteSaveArgs(rawArgs []string) []string {
+	if len(rawArgs) <= 1 {
+		return rawArgs
+	}
+	args := rawArgs[1:]
+	newArgs := make([]string, 0, len(args))
+	valueFlags := map[string]bool{
+		"-P": true, "--proto": true,
+		"-t": true, "--timeout": true, "--blink": true,
+		"--ca-bundle": true,
+		"--search":    true,
+	}
+
 	for i := 0; i < len(args); i++ {
 		arg := args[i]
-		// Check if this is -s, --save, or --polaroid without `=` and the next arg is a number or "all"
+		if arg == "--" {
+			newArgs = append(newArgs, args[i:]...)
+			break
+		}
+		if valueFlags[arg] && i+1 < len(args) {
+			newArgs = append(newArgs, arg, args[i+1])
+			i++
+			continue
+		}
 		if (arg == "-s" || arg == "--save" || arg == "--polaroid") && i+1 < len(args) {
 			next := args[i+1]
 			if _, err := strconv.Atoi(next); err == nil || strings.EqualFold(next, "all") {
 				newArgs = append(newArgs, arg+"="+next)
-				i++ // skip the next arg, it's now part of the flag
+				i++
 				continue
 			}
 		}
 		newArgs = append(newArgs, arg)
 	}
-	os.Args = append([]string{os.Args[0]}, newArgs...)
+	return append([]string{rawArgs[0]}, newArgs...)
 }
 
-// isSaveRequested checks if --save or --polaroid was explicitly passed
-// (even without a value, to distinguish from the default empty string).
 func isSaveRequested(cmd *cobra.Command) bool {
 	return cmd.Flags().Changed("save") || cmd.Flags().Changed("polaroid")
 }
@@ -298,20 +364,23 @@ func runPeep(cmd *cobra.Command, args []string) error {
 
 	ui.ResetSass()
 
-	target := args[0]
-	host, port := parseTarget(target)
+	host, port, targetErr := parseAndValidateTarget(args[0])
+	if targetErr != nil {
+		if flagJSON {
+			printJSONError(targetErr.Error())
+		} else {
+			fmt.Println(ui.StripEmoji(ui.Theme.ErrorStyle.Render(fmt.Sprintf("\n[FAIL] %s", ui.SanitizeUntrusted(targetErr.Error())))))
+		}
+		return newSilentExitError(targetErr.Error())
+	}
 
 	// -c / --connect: TCP connectivity check only — no TLS
 	if flagConnCheck {
-		if flagPlainText {
-			ui.EnablePlainText()
-		}
 		return runConnectivityCheck(host, port, time.Duration(flagTimeout)*time.Second)
 	}
 
 	startTime := time.Now()
 
-	// Probe
 	result, err := probe.Probe(probe.ProbeOptions{
 		Host:    host,
 		Port:    port,
@@ -320,20 +389,17 @@ func runPeep(cmd *cobra.Command, args []string) error {
 	})
 	if err != nil {
 		if flagJSON {
-			fmt.Printf(`{"error": %q}`, err.Error())
-			fmt.Println()
+			printJSONError(err.Error())
 		} else {
-			fmt.Println(ui.StripEmoji(ui.Theme.ErrorStyle.Render(fmt.Sprintf("\n[FAIL] Failed to connect: %s", err))))
+			fmt.Println(ui.StripEmoji(ui.Theme.ErrorStyle.Render(fmt.Sprintf("\n[FAIL] Failed to connect: %s", ui.SanitizeUntrusted(err.Error())))))
 			fmt.Println(ui.StripEmoji(ui.Theme.MutedStyle.Render("       Maybe try checking if the server is actually running? Just a thought.")))
 		}
-		return nil
+		return newSilentExitError(err.Error())
 	}
 
-	// Analyze
 	handshake := analyzer.AnalyzeHandshake(result.ConnState)
 	chain := analyzer.AnalyzeChain(result.ConnState, host, flagInsecure, flagCABundle)
 
-	// Build report
 	report := &analyzer.DiagnosticReport{
 		Target: analyzer.TargetInfo{
 			Host:      result.Host,
@@ -350,25 +416,28 @@ func runPeep(cmd *cobra.Command, args []string) error {
 		InternalCAMode: flagInternalCA,
 	}
 
-	// Build warnings
 	report.Warnings = education.BuildWarnings(report, flagInternalCA)
 
-	// Calculate dual verdicts (browser + service)
 	baseGrade := analyzer.HealthStatus(max(int(report.Handshake.OverallGrade), int(report.Chain.OverallGrade)))
 	report.Verdicts = education.EvaluateDualVerdict(baseGrade, report.Warnings)
-	report.OverallStatus = report.Verdicts.ServiceVerdict // backwards compat
+	report.OverallStatus = report.Verdicts.ServiceVerdict
 
-	// Render output
 	if flagJSON {
+		if isSaveRequested(cmd) {
+			if err := saveCerts(chain, host, flagSave); err != nil {
+				printJSONError("save error: " + err.Error())
+				return newSilentExitError(err.Error())
+			}
+		}
 		return renderJSON(report)
 	}
 
 	renderReport(report)
 
-	// Save certs if requested
 	if isSaveRequested(cmd) {
 		if err := saveCerts(chain, host, flagSave); err != nil {
-			fmt.Println(ui.StripEmoji(ui.Theme.ErrorStyle.Render(fmt.Sprintf("\n[FAIL] Save error: %s", err))))
+			fmt.Println(ui.StripEmoji(ui.Theme.ErrorStyle.Render(fmt.Sprintf("\n[FAIL] Save error: %s", ui.SanitizeUntrusted(err.Error())))))
+			return newSilentExitError(err.Error())
 		}
 	}
 
@@ -392,8 +461,6 @@ func max(a, b int) int {
 	return b
 }
 
-// verbosityLevel returns a numeric verbosity for functions that still
-// take an int (like RenderChainDiagram). 0 = default, 1 = details, 2 = PEM.
 func verbosityLevel() int {
 	if flagVerbose {
 		return 2
@@ -405,7 +472,6 @@ func verbosityLevel() int {
 }
 
 func renderReport(report *analyzer.DiagnosticReport) {
-	// Always: Summary header (connection info + verdict + findings at a glance)
 	fmt.Println(ui.RenderSummaryHeader(
 		report.Target.Host,
 		report.Target.Port,
@@ -414,22 +480,19 @@ func renderReport(report *analyzer.DiagnosticReport) {
 		report,
 	))
 
-	// -d / --details: Show detailed cert cards
 	if flagDetails {
 		for _, cert := range report.Chain.Certificates {
 			fmt.Println(ui.RenderCertCard(cert))
 		}
 	}
 
-	// Always: Chain diagram (with serial/fingerprint)
 	fmt.Println(ui.RenderChainDiagram(report.Chain, verbosityLevel()))
 
-	// -v / --verbose / --stare: Show PEM encoded certs + raw x509 (after chain)
 	if flagVerbose {
 		for _, cert := range report.Chain.Certificates {
-			name := cert.CommonName
+			name := ui.SanitizeUntrusted(cert.CommonName)
 			if name == "" {
-				name = cert.Subject
+				name = ui.SanitizeUntrusted(cert.Subject)
 			}
 			pemBlock := &pem.Block{
 				Type:  "CERTIFICATE",
@@ -442,21 +505,17 @@ func renderReport(report *analyzer.DiagnosticReport) {
 			lines = append(lines, ui.Theme.MutedStyle.Render(string(pemData)))
 			fmt.Println(ui.ApplyBorder(lines, ui.CardBorder))
 		}
-		// -v also includes raw x509 output
 		renderRawX509(report.Chain)
 	}
 
-	// -r / --raw: Show raw x509 text output (standalone, without PEM)
 	if flagRaw && !flagVerbose {
 		renderRawX509(report.Chain)
 	}
 
-	// FINDINGS section: only with -d/--details/--explain (default already shows in header + chain)
 	if len(report.Warnings) > 0 && (flagDetails || flagExplain) {
 		fmt.Println(ui.RenderWarnings(report.Warnings, flagExplain))
 	}
 
-	// Scan duration
 	duration := fmt.Sprintf("  Scan completed in %s", report.ScanDuration.Round(time.Millisecond))
 	if flagExplain {
 		duration += ui.Theme.MutedStyle.Render(fmt.Sprintf(" — %s", ui.RandomScanComment()))
@@ -464,35 +523,74 @@ func renderReport(report *analyzer.DiagnosticReport) {
 	fmt.Println(ui.StripEmoji(ui.Theme.MutedStyle.Render(duration)))
 }
 
+// jsonCert is the enriched JSON representation of a certificate (including optional
+// -d role_explanation and -v pem fields) shared by root and scan JSON outputs.
+type jsonCert struct {
+	analyzer.CertAnalysis
+	RoleExplanation string `json:"role_explanation,omitempty"`
+	PEM             string `json:"pem,omitempty"`
+}
+
+// jsonChain is the enriched JSON representation of ChainAnalysis.
+type jsonChain struct {
+	Certificates                []jsonCert            `json:"certificates"`
+	ChainLength                 int                   `json:"chain_length"`
+	HasMissingIntermediate      bool                  `json:"has_missing_intermediate"`
+	HasWrongIntermediate        bool                  `json:"has_wrong_intermediate"`
+	HasUnnecessaryRoot          bool                  `json:"has_unnecessary_root"`
+	LeafOnlyMissingIntermediate bool                  `json:"leaf_only_missing_intermediate"`
+	NoIssuingCAInResponse       bool                  `json:"no_issuing_ca_in_response"`
+	ChainOrderCorrect           bool                  `json:"chain_order_correct"`
+	TrustStoreVerified          bool                  `json:"trust_store_verified"`
+	VerificationError           string                `json:"verification_error,omitempty"`
+	TrustedRootName             string                `json:"trusted_root_name,omitempty"`
+	TrustedRootSerial           string                `json:"trusted_root_serial,omitempty"`
+	TrustedRootFingerprint      string                `json:"trusted_root_fingerprint,omitempty"`
+	CustomTrustStore            bool                  `json:"custom_trust_store,omitempty"`
+	CustomTrustStorePath        string                `json:"custom_trust_store_path,omitempty"`
+	SystemCAStorePath           string                `json:"system_ca_store_path,omitempty"`
+	OverallGrade                analyzer.HealthStatus `json:"overall_grade"`
+}
+
+func buildEnrichedJSONChain(src analyzer.ChainAnalysis) jsonChain {
+	var certs []jsonCert
+	for _, c := range src.Certificates {
+		jc := jsonCert{CertAnalysis: c}
+		if flagDetails {
+			jc.RoleExplanation = c.Role.RoleExplanation()
+		}
+		if flagVerbose && c.RawCert != nil {
+			pemData := pem.EncodeToMemory(&pem.Block{
+				Type:  "CERTIFICATE",
+				Bytes: c.RawCert.Raw,
+			})
+			jc.PEM = string(pemData)
+		}
+		certs = append(certs, jc)
+	}
+
+	return jsonChain{
+		Certificates:                certs,
+		ChainLength:                 src.ChainLength,
+		HasMissingIntermediate:      src.HasMissingIntermediate,
+		HasWrongIntermediate:        src.HasWrongIntermediate,
+		HasUnnecessaryRoot:          src.HasUnnecessaryRoot,
+		LeafOnlyMissingIntermediate: src.LeafOnlyMissingIntermediate,
+		NoIssuingCAInResponse:       src.NoIssuingCAInResponse,
+		ChainOrderCorrect:           src.ChainOrderCorrect,
+		TrustStoreVerified:          src.TrustStoreVerified,
+		VerificationError:           src.VerificationError,
+		TrustedRootName:             src.TrustedRootName,
+		TrustedRootSerial:           src.TrustedRootSerial,
+		TrustedRootFingerprint:      src.TrustedRootFingerprint,
+		CustomTrustStore:            src.CustomTrustStore,
+		CustomTrustStorePath:        src.CustomTrustStorePath,
+		SystemCAStorePath:           src.SystemCAStorePath,
+		OverallGrade:                src.OverallGrade,
+	}
+}
+
 func renderJSON(report *analyzer.DiagnosticReport) error {
-	// JSON cert with optional PEM and role explanation
-	type jsonCert struct {
-		analyzer.CertAnalysis
-		RoleExplanation string `json:"role_explanation,omitempty"`
-		PEM             string `json:"pem,omitempty"`
-	}
-
-	// JSON chain with enriched certs (parity with analyzer.ChainAnalysis)
-	type jsonChain struct {
-		Certificates                []jsonCert            `json:"certificates"`
-		ChainLength                 int                   `json:"chain_length"`
-		HasMissingIntermediate      bool                  `json:"has_missing_intermediate"`
-		HasWrongIntermediate        bool                  `json:"has_wrong_intermediate"`
-		HasUnnecessaryRoot          bool                  `json:"has_unnecessary_root"`
-		LeafOnlyMissingIntermediate bool                  `json:"leaf_only_missing_intermediate"`
-		NoIssuingCAInResponse       bool                  `json:"no_issuing_ca_in_response"`
-		ChainOrderCorrect           bool                  `json:"chain_order_correct"`
-		TrustStoreVerified          bool                  `json:"trust_store_verified"`
-		VerificationError           string                `json:"verification_error,omitempty"`
-		TrustedRootName             string                `json:"trusted_root_name,omitempty"`
-		TrustedRootSerial           string                `json:"trusted_root_serial,omitempty"`
-		TrustedRootFingerprint      string                `json:"trusted_root_fingerprint,omitempty"`
-		CustomTrustStore            bool                  `json:"custom_trust_store,omitempty"`
-		CustomTrustStorePath        string                `json:"custom_trust_store_path,omitempty"`
-		SystemCAStorePath           string                `json:"system_ca_store_path,omitempty"`
-		OverallGrade                analyzer.HealthStatus `json:"overall_grade"`
-	}
-
 	type jsonReport struct {
 		Target         analyzer.TargetInfo        `json:"target"`
 		Handshake      analyzer.HandshakeAnalysis `json:"handshake"`
@@ -506,48 +604,8 @@ func renderJSON(report *analyzer.DiagnosticReport) error {
 		Timestamp      time.Time                  `json:"timestamp"`
 	}
 
-	// Build enriched cert list
-	var certs []jsonCert
-	for _, c := range report.Chain.Certificates {
-		jc := jsonCert{CertAnalysis: c}
+	chain := buildEnrichedJSONChain(report.Chain)
 
-		// -d/--details: include role explanation
-		if flagDetails {
-			jc.RoleExplanation = c.Role.RoleExplanation()
-		}
-
-		// -v/--verbose: include PEM encoded cert
-		if flagVerbose && c.RawCert != nil {
-			pemData := pem.EncodeToMemory(&pem.Block{
-				Type:  "CERTIFICATE",
-				Bytes: c.RawCert.Raw,
-			})
-			jc.PEM = string(pemData)
-		}
-
-		certs = append(certs, jc)
-	}
-
-	chain := jsonChain{
-		Certificates:                certs,
-		ChainLength:                 report.Chain.ChainLength,
-		HasMissingIntermediate:      report.Chain.HasMissingIntermediate,
-		HasWrongIntermediate:        report.Chain.HasWrongIntermediate,
-		HasUnnecessaryRoot:          report.Chain.HasUnnecessaryRoot,
-		LeafOnlyMissingIntermediate: report.Chain.LeafOnlyMissingIntermediate,
-		NoIssuingCAInResponse:       report.Chain.NoIssuingCAInResponse,
-		ChainOrderCorrect:           report.Chain.ChainOrderCorrect,
-		TrustStoreVerified:          report.Chain.TrustStoreVerified,
-		VerificationError:           report.Chain.VerificationError,
-		TrustedRootName:             report.Chain.TrustedRootName,
-		TrustedRootSerial:           report.Chain.TrustedRootSerial,
-		TrustedRootFingerprint:      report.Chain.TrustedRootFingerprint,
-		CustomTrustStore:            report.Chain.CustomTrustStore,
-		CustomTrustStorePath:        report.Chain.CustomTrustStorePath,
-		SystemCAStorePath:           report.Chain.SystemCAStorePath,
-		OverallGrade:                report.Chain.OverallGrade,
-	}
-	// Warnings: strip explain/fix/doc_ref unless --explain is set
 	warnings := report.Warnings
 	if !flagExplain {
 		stripped := make([]analyzer.Warning, len(warnings))
@@ -561,7 +619,6 @@ func renderJSON(report *analyzer.DiagnosticReport) error {
 		}
 		warnings = stripped
 	}
-	// Sanitize all warning string fields for clean JSON output
 	warnings = sanitizeWarnings(warnings)
 
 	out := jsonReport{
@@ -577,7 +634,7 @@ func renderJSON(report *analyzer.DiagnosticReport) error {
 		Timestamp:      report.Timestamp,
 	}
 
-	data, err := marshalCleanJSON(out)
+	data, err := marshalReportJSON(out)
 	if err != nil {
 		return fmt.Errorf("failed to marshal JSON: %w", err)
 	}
