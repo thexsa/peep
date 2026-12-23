@@ -88,6 +88,8 @@ func RenderCertCard(cert analyzer.CertAnalysis) string {
 	// Hostname match for leaf
 	if cert.Role == analyzer.RoleLeaf {
 		switch {
+		case !cert.HostChecked && !cert.MissingSANs:
+			lines = append(lines, renderKV("Host Match", Theme.MutedStyle.Render("Skipped (no --sni hostname specified)")))
 		case cert.HostnameMatch:
 			lines = append(lines, renderKV("Host Match", Theme.SuccessStyle.Render("Yes")))
 		case cert.MissingSANs && cert.CNOnlyMatch && cert.HasNonHostSANs:
@@ -129,6 +131,15 @@ func RenderCertCard(cert analyzer.CertAnalysis) string {
 		fp = formatFingerprint(fp)
 	}
 	lines = append(lines, renderKV("SHA-256", Theme.MutedStyle.Render(fp)))
+
+	// AIA CA Issuers URLs (if embedded)
+	if len(cert.IssuingCertURLs) > 0 {
+		safeAIA := make([]string, len(cert.IssuingCertURLs))
+		for i, u := range cert.IssuingCertURLs {
+			safeAIA[i] = SanitizeUntrusted(u)
+		}
+		lines = append(lines, renderKV("CA Issuers", Theme.MutedStyle.Render(strings.Join(safeAIA, ", "))))
+	}
 
 	// Flags
 	var flags []string

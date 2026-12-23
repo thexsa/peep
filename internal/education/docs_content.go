@@ -243,6 +243,28 @@ data (like HTTP requests) can be sent.
       inside the TLS handshake.
     • If you see HTTP/1.1 when you expected HTTP/2, check if the server's
       TLS config advertises ALPN "h2".
+    * On Direct TLS probes, peep passively offers ALPN ["h2", "http/1.1"]
+      (automatically falling back without ALPN if a non-HTTP appliance
+      rejects ALPN) and displays the negotiated protocol in the summary
+      header, handshake card, and JSON ("alpn").
+
+------------------------------------------------------
+MUTUAL TLS (mTLS) -- CLIENT CERTIFICATE REQUESTS
+------------------------------------------------------
+
+  In standard TLS, only the server presents a certificate. In mutual TLS
+  (mTLS), the server sends a CertificateRequest message during the
+  handshake asking the client to authenticate with an X.509 certificate too:
+
+    * Optional mTLS (MTLS_CLIENT_CERT_REQUESTED):
+      The server asks for a client cert but still completes the handshake
+      if none is sent (e.g. nginx 'ssl_verify_client optional').
+
+    * Mandatory mTLS (MTLS_CLIENT_CERT_REQUIRED):
+      The server requires a valid client cert and aborts the handshake if
+      none is sent. peep passively captures and audits the server's
+      certificate chain and decodes the server's AcceptableCAs list
+      before the handshake terminates.
 
 ──────────────────────────────────────────────────────
 📊 SIDE-BY-SIDE SUMMARY
@@ -1228,7 +1250,24 @@ When something's wrong with TLS, here's your checklist:
   • SNI misconfiguration: multi-domain servers must serve the right
     cert based on the requested hostname (SNI). If SNI is missing or
     the server ignores it, clients get the wrong (default) cert.
-    Test with: peep <host> (peep sends SNI by default)
+    Test with:
+      peep 192.0.2.10:443 --sni api.example.com
+      peep api.example.com --connect-to 192.0.2.10
+
+  * Pre-flight bundle & private-key mismatch before reload:
+    Audit local PEM/DER files and verify private-key match offline before
+    restarting nginx, Apache, HAProxy, or Envoy:
+      peep ./fullchain.pem --key ./privkey.pem --sni api.example.com
+
+  * Fleet certificate drift across load-balanced backends:
+    Verify every node behind a load balancer serves the same serial:
+      peep web1.example.com web2.example.com web3.example.com
+      peep --targets hosts.txt
+
+  * CI & monitoring renewal gates (exit code 2):
+    Use --fail and --min-days <N> in cron/CI pipelines (0 = pass,
+    1 = operational/connection error, 2 = fail verdict or < N days left):
+      peep --fail --min-days 30 api.example.com
 
   • HSTS + cert renewal failure = locked out users.
     If HSTS (Strict-Transport-Security) is enabled and your cert
@@ -1774,6 +1813,12 @@ Example (from a cert's extensions):
     ⚠️  Leaf + Intermediate + Root (works, but root is dead weight)
 
   The root cert belongs in the trust store, not in the TLS handshake.
+
+  Tip: When a server omits an intermediate certificate and embeds an
+  Authority Information Access (AIA) CA Issuers URL, run:
+    peep --explain <host>
+  peep will print the exact sanitized curl + openssl command to fetch and
+  convert the missing intermediate without silently trusting it on the wire.
 
   See also: peep docs chain, peep docs ocsp, peep docs crl
 `,

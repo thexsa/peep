@@ -47,6 +47,21 @@ func (h HealthStatus) MarshalJSON() ([]byte, error) {
 	return []byte(`"` + s + `"`), nil
 }
 
+// UnmarshalJSON parses a JSON health status string ("pass", "warn", "fail").
+func (h *HealthStatus) UnmarshalJSON(data []byte) error {
+	switch string(data) {
+	case `"pass"`, "0":
+		*h = MainCharacterEnergy
+	case `"warn"`, "1":
+		*h = MallCopCredentials
+	case `"fail"`, "2":
+		*h = WrittenInCrayon
+	default:
+		*h = WrittenInCrayon
+	}
+	return nil
+}
+
 // Warning represents a single diagnostic finding.
 type Warning struct {
 	Code     string       `json:"code"`
@@ -77,17 +92,35 @@ type TargetInfo struct {
 	IP        string `json:"ip"`
 	Protocol  string `json:"protocol"`
 	ProbeType string `json:"probe_type"`
+	SNI       string `json:"sni,omitempty"`
+	ConnectTo string `json:"connect_to,omitempty"`
+	File      string `json:"file,omitempty"`
 }
 
 // HandshakeAnalysis holds the TLS handshake assessment.
 type HandshakeAnalysis struct {
-	TLSVersion     string       `json:"tls_version"`
-	TLSVersionRaw  uint16       `json:"tls_version_raw"`
-	CipherSuite    string       `json:"cipher_suite"`
-	CipherSuiteRaw uint16       `json:"cipher_suite_raw"`
-	CipherGrade    HealthStatus `json:"cipher_grade"`
-	VersionGrade   HealthStatus `json:"version_grade"`
-	OverallGrade   HealthStatus `json:"overall_grade"`
+	TLSVersion          string       `json:"tls_version"`
+	TLSVersionRaw       uint16       `json:"tls_version_raw"`
+	CipherSuite         string       `json:"cipher_suite"`
+	CipherSuiteRaw      uint16       `json:"cipher_suite_raw"`
+	ALPN                string       `json:"alpn,omitempty"`
+	ClientCertRequested bool         `json:"client_cert_requested,omitempty"`
+	ClientCertRequired  bool         `json:"client_cert_required,omitempty"`
+	AcceptableCAs       []string     `json:"acceptable_cas,omitempty"`
+	CipherGrade         HealthStatus `json:"cipher_grade"`
+	VersionGrade        HealthStatus `json:"version_grade"`
+	OverallGrade        HealthStatus `json:"overall_grade"`
+}
+
+// KeyMatchResult holds the result of verifying a local private key against a certificate.
+type KeyMatchResult struct {
+	Checked     bool   `json:"checked"`
+	Matched     bool   `json:"matched"`
+	KeyType     string `json:"key_type"`
+	KeyBits     int    `json:"key_bits,omitempty"`
+	CertKeyType string `json:"cert_key_type"`
+	CertKeyBits int    `json:"cert_key_bits,omitempty"`
+	Detail      string `json:"detail"`
 }
 
 // CertRole identifies a certificate's position in the chain.
@@ -129,6 +162,21 @@ func (r CertRole) MarshalJSON() ([]byte, error) {
 	return []byte(`"` + s + `"`), nil
 }
 
+// UnmarshalJSON parses a JSON certificate role string ("leaf", "intermediate", "root").
+func (r *CertRole) UnmarshalJSON(data []byte) error {
+	switch string(data) {
+	case `"leaf"`, "0":
+		*r = RoleLeaf
+	case `"intermediate"`, "1":
+		*r = RoleIntermediate
+	case `"root"`, "2":
+		*r = RoleRoot
+	default:
+		*r = RoleLeaf
+	}
+	return nil
+}
+
 // RoleExplanation returns a plain-English explanation of what this role means.
 func (r CertRole) RoleExplanation() string {
 	switch r {
@@ -150,40 +198,42 @@ func (r CertRole) RoleExplanation() string {
 
 // CertAnalysis holds the assessment of a single certificate.
 type CertAnalysis struct {
-	Depth          int               `json:"depth"`
-	Role           CertRole          `json:"role"`
-	Subject        string            `json:"subject"`
-	Issuer         string            `json:"issuer"`
-	CommonName     string            `json:"common_name"`
-	Organization   string            `json:"organization,omitempty"`
-	DNSNames       []string          `json:"dns_names,omitempty"`
-	IPAddresses    []string          `json:"ip_addresses,omitempty"`
-	EmailAddresses []string          `json:"email_addresses,omitempty"`
-	URIs           []string          `json:"uris,omitempty"`
-	OtherSANTypes  []string          `json:"other_san_types,omitempty"`
-	HasNonHostSANs bool              `json:"has_non_host_sans,omitempty"`
-	NotBefore      time.Time         `json:"not_before"`
-	NotAfter       time.Time         `json:"not_after"`
-	DaysRemaining  int               `json:"days_remaining"`
-	IsExpired      bool              `json:"is_expired"`
-	IsNotYetValid  bool              `json:"is_not_yet_valid,omitempty"`
-	ExpiryGrade    HealthStatus      `json:"expiry_grade"`
-	SerialNumber   string            `json:"serial_number"`
-	SignatureAlg   string            `json:"signature_algorithm"`
-	SignatureGrade HealthStatus      `json:"signature_grade"`
-	KeyType        string            `json:"key_type"`
-	KeyBits        int               `json:"key_bits"`
-	KeyGrade       HealthStatus      `json:"key_grade"`
-	Fingerprint    string            `json:"fingerprint_sha256"`
-	IsSelfSigned   bool              `json:"is_self_signed"`
-	IsWildcard     bool              `json:"is_wildcard"`
-	IsCA           bool              `json:"is_ca"`
-	HostnameMatch  bool              `json:"hostname_match"`
-	MissingSANs    bool              `json:"missing_sans"`
-	CNOnlyMatch    bool              `json:"cn_only_match"`
-	ValidityDays   int               `json:"validity_days"`
-	OverallGrade   HealthStatus      `json:"overall_grade"`
-	RawCert        *x509.Certificate `json:"-"`
+	Depth           int               `json:"depth"`
+	Role            CertRole          `json:"role"`
+	Subject         string            `json:"subject"`
+	Issuer          string            `json:"issuer"`
+	CommonName      string            `json:"common_name"`
+	Organization    string            `json:"organization,omitempty"`
+	DNSNames        []string          `json:"dns_names,omitempty"`
+	IPAddresses     []string          `json:"ip_addresses,omitempty"`
+	EmailAddresses  []string          `json:"email_addresses,omitempty"`
+	URIs            []string          `json:"uris,omitempty"`
+	OtherSANTypes   []string          `json:"other_san_types,omitempty"`
+	HasNonHostSANs  bool              `json:"has_non_host_sans,omitempty"`
+	IssuingCertURLs []string          `json:"issuing_cert_urls,omitempty"`
+	NotBefore       time.Time         `json:"not_before"`
+	NotAfter        time.Time         `json:"not_after"`
+	DaysRemaining   int               `json:"days_remaining"`
+	IsExpired       bool              `json:"is_expired"`
+	IsNotYetValid   bool              `json:"is_not_yet_valid,omitempty"`
+	ExpiryGrade     HealthStatus      `json:"expiry_grade"`
+	SerialNumber    string            `json:"serial_number"`
+	SignatureAlg    string            `json:"signature_algorithm"`
+	SignatureGrade  HealthStatus      `json:"signature_grade"`
+	KeyType         string            `json:"key_type"`
+	KeyBits         int               `json:"key_bits"`
+	KeyGrade        HealthStatus      `json:"key_grade"`
+	Fingerprint     string            `json:"fingerprint_sha256"`
+	IsSelfSigned    bool              `json:"is_self_signed"`
+	IsWildcard      bool              `json:"is_wildcard"`
+	IsCA            bool              `json:"is_ca"`
+	HostnameMatch   bool              `json:"hostname_match"`
+	HostChecked     bool              `json:"-"`
+	MissingSANs     bool              `json:"missing_sans"`
+	CNOnlyMatch     bool              `json:"cn_only_match"`
+	ValidityDays    int               `json:"validity_days"`
+	OverallGrade    HealthStatus      `json:"overall_grade"`
+	RawCert         *x509.Certificate `json:"-"`
 }
 
 // ChainAnalysis holds the assessment of the entire certificate chain.
@@ -212,6 +262,7 @@ type DiagnosticReport struct {
 	Target         TargetInfo        `json:"target"`
 	Handshake      HandshakeAnalysis `json:"handshake"`
 	Chain          ChainAnalysis     `json:"chain"`
+	KeyMatch       *KeyMatchResult   `json:"key_match,omitempty"`
 	CAOrigin       *CAOriginResult   `json:"ca_origin,omitempty"`
 	Warnings       []Warning         `json:"warnings"`
 	OverallStatus  HealthStatus      `json:"overall_status"`
@@ -226,6 +277,7 @@ type ScanReport struct {
 	Target         TargetInfo        `json:"target"`
 	Handshake      HandshakeAnalysis `json:"handshake"`
 	Chain          ChainAnalysis     `json:"chain"`
+	KeyMatch       *KeyMatchResult   `json:"key_match,omitempty"`
 	OCSPStaple     *OCSPStapleResult `json:"ocsp_staple,omitempty"`
 	OCSP           *OCSPResult       `json:"ocsp,omitempty"`
 	CRL            *CRLResult        `json:"crl,omitempty"`

@@ -31,7 +31,11 @@ Because `openssl s_client` was designed for cryptographers, not for the person a
 | "It works in Chrome" (because Chrome does AIA chasing) | peep shows what `curl`, Go, Java, and Python actually see |
 | "It passed on Windows" (legacy Common Name fallback with no SANs) | peep deterministically flags missing SANs & CN-only certs across every OS |
 | Output designed for robots | Output designed for humans (with `--json` for the robots too) |
-| No fix recommendations | `peep --explain host` tells you exactly what to do |
+| No fix recommendations | `peep --explain host` tells you exactly what to do (including AIA `curl`/`openssl` commands) |
+| Testing an unrouted IP or origin behind a CDN (`curl --resolve`) | `peep api.example.com --connect-to 192.0.2.10` or `peep 192.0.2.10 --sni api.example.com` |
+| Checking if `fullchain.pem` is reversed or matches `privkey.pem` | `peep ./fullchain.pem --key ./privkey.pem` (100% offline pre-flight) |
+| Catching one load-balancer node serving an old cert | `peep web1.example.com web2.example.com web3.example.com` (certificate drift check) |
+| CI/CD certificate health & renewal gates | `peep --fail --min-days 30 api.example.com` (exits `2` on threshold breach) |
 
 **Zero dependencies. Zero telemetry. Single binary. Runs locally.**
 
@@ -71,6 +75,19 @@ peep -c example.com:3389
 
 # Scan common ports for open TCP connections
 peep portscan example.com
+
+# Test a specific backend IP directly or override SNI
+peep api.example.com --connect-to 192.0.2.10
+peep 192.0.2.10:443 --sni api.example.com
+
+# Offline pre-flight: inspect local PEM/DER bundle order, SANs & private-key match
+peep ./fullchain.pem --key ./privkey.pem --sni api.example.com
+
+# CI/CD gate: exit code 2 if status is fail or any chain cert has < 30 days left
+peep --fail --min-days 30 example.com
+
+# Multi-host batch inspection & load-balancer certificate drift check
+peep web1.example.com web2.example.com web3.example.com
 
 # See graduated examples for any command (simple → advanced → JSON + jq)
 peep --examples
@@ -174,10 +191,34 @@ Just give peep a host and port. It figures out the rest.
 | 5432 | PostgreSQL | `SSLRequest` protocol |
 | 5222 | XMPP | XML stream `STARTTLS` |
 
-Override with `-P`/`--proto` when services run on non-standard ports:
+Override with `-P`/`--proto` when services run on non-standard ports, or route to a specific backend IP / override SNI without editing `/etc/hosts`:
 ```bash
 peep -P smtp mailserver:2525
+peep api.example.com --connect-to 192.0.2.10
+peep 192.0.2.10:443 --sni api.example.com
 ```
+
+### Offline PEM / DER Bundle & Private-Key Pre-Flight
+Validate certificate bundles and private keys locally before reloading nginx, Envoy, or Kubernetes secrets — with zero network calls:
+```bash
+peep ./fullchain.pem
+peep ./fullchain.pem --key ./privkey.pem --sni api.example.com
+peep -f /etc/ssl/certs/service.der -k /etc/ssl/private/service.key
+```
+Preserves exact file certificate order (catching reversed `[Intermediate, Leaf]` files as `CHAIN_WRONG_ORDER`), checks SANs, expiry, embedded CT SCTs, and verifies RSA, ECDSA, and Ed25519 private keys (PKCS#8, PKCS#1, SEC1) without ever printing or serializing private key bytes.
+
+### Multi-Host Batch & Certificate Drift Detection
+Pass multiple hosts on the command line or via `--targets` (file or `-` stdin) to inspect a fleet concurrently and catch nodes serving stale leaf serials or divergent verdicts behind load balancers:
+```bash
+peep web1.example.com web2.example.com web3.example.com
+peep --targets hosts.txt --fail --min-days 14
+peep --targets hosts.txt --json | jq '{drift_detected, unique_serials, failed}'
+```
+
+### Passive ALPN, Mutual-TLS (mTLS) Detection & Exact AIA Hints
+- **ALPN:** Direct TLS probes passively negotiate `h2` / `http/1.1` (with automatic non-ALPN retry fallback if a custom appliance rejects ALPN) and surface `ALPN` in CLI and `--json` output.
+- **Mutual-TLS (mTLS):** Passively detects TLS `CertificateRequest` frames, distinguishing optional client auth (`MTLS_CLIENT_CERT_REQUESTED`) from mandatory client auth (`MTLS_CLIENT_CERT_REQUIRED`), decoding up to 16 `AcceptableCAs` Distinguished Names, and still capturing the server's certificate chain even when mandatory mTLS terminates the handshake.
+- **Exact AIA Remediation:** When an intermediate CA is omitted on the wire or in a local bundle and an HTTP(S) AIA `CA Issuers` URL is present, `--explain` prints a sanitized `curl -sL '...' | openssl x509 -inform DER -outform PEM` command to download and append the exact intermediate without silently auto-chasing it during verification.
 
 ### 🔗 Chain of Trust Visualization
 See exactly who signed what, whether the chain is complete, and what role each cert plays — with serial numbers and SHA-256 fingerprints.
@@ -220,15 +261,20 @@ peep docs troubleshooting  # Common issues checklist
 ```
 
 ### 📊 JSON Output & Exit Codes
-Pipe to `jq`, feed into monitoring, or parse in CI/CD:
+Pipe to `jq`, feed into monitoring, or gate deployments in CI/CD:
 ```bash
 peep --json example.com | jq '.overall_status'
 peep --json --explain example.com | jq '.warnings[].fix'
+peep --fail --min-days 30 --json example.com | jq '{overall_status, verdicts}'
+peep --targets hosts.txt --json | jq '{drift_detected, unique_serials, failed}'
 peep scan --json example.com | jq '{ocsp: .ocsp.status_text, crl: .crl.status_text, crl_revoked: .crl.is_revoked}'
 ```
 
 - **Unicode & ASCII Hygiene:** `--json` (`-j`) strips ANSI escape sequences, control characters, and decorative UI emoji/box-drawing while **preserving valid printable UTF-8** in X.509 certificate DNs (e.g., international Organization or Subject names). Combine `-j -p` (`--json --plain-text`) to enforce strict 7-bit ASCII across all JSON fields.
-- **Exit Codes:** Completed TLS diagnostic inspections (`peep <host>`, `peep scan <host>`) exit `0` even when `overall_status` is `"fail"` so `peep --json host | jq ...` pipelines stay intact. Operational, connection, or CLI validation errors (unreachable target/probe failure, failed `-c` TCP check, invalid target/port/`--timeout`, `--save` error, `update` error, or unknown `docs` topic) exit `1`.
+- **Exit Codes (`0` / `1` / `2`):**
+  - **`0`:** Completed TLS diagnostic inspection (default behavior even when `overall_status` is `"fail"`, keeping `peep --json host | jq ...` pipelines intact, or when `--fail` / `--min-days` gates pass).
+  - **`1`:** Operational, connection, file/key read/parse, or CLI validation error (unreachable target/probe failure, failed `-c` TCP check, invalid target/port/`--timeout`/`--min-days`, missing or encrypted `--key`/`--file`, `--save` error, `update` error, unknown `docs` topic, or any unreachable host in a multi-target batch).
+  - **`2`:** Opt-in CI/monitoring gate tripped via `--fail` (`overall_status == "fail"`) and/or `--min-days <N>` (`CERT_EXPIRING_THRESHOLD`). Full human or `--json` output is emitted cleanly to stdout before exiting `2`.
 
 ### 💡 Contextual Examples (`--examples`)
 Not sure how to use a command? Add `--examples` to any command for graduated usage examples — from simple to advanced — always ending with JSON + `jq` extraction queries:
@@ -329,6 +375,20 @@ peep find-certs example.com
 # Skip trust store verification (for self-signed certs)
 peep -i internal-server.local:443
 
+# Override SNI or dial a specific backend IP directly
+peep 192.0.2.10:443 --sni api.example.com
+peep api.example.com --connect-to 192.0.2.10
+
+# Inspect a local PEM/DER bundle offline and verify private-key match
+peep ./fullchain.pem --key ./privkey.pem --sni api.example.com
+
+# CI/CD health and 30-day renewal threshold gate (exits 2 if breached)
+peep --fail --min-days 30 example.com
+
+# Multi-host batch inspection and certificate drift check
+peep web1.example.com web2.example.com web3.example.com
+peep --targets hosts.txt
+
 # Built-in docs
 peep docs certs
 
@@ -350,26 +410,34 @@ Most flags also have a fun themed alias. Use whichever speaks to you.
 
 | Short | Flag | Themed Alias | Description |
 |-------|------|-------------|-------------|
-| `-c` | `--connect` | | TCP-only reachability test (no TLS handshake) |
+| `-c` | `--connect` | | TCP-only reachability test (no TLS handshake; honors `--connect-to`) |
 | `-d` | `--details` | | Show detailed cert info cards |
 | `-e` | `--explain` | `--whytho` | Explain each issue with fix recommendations and doc references |
+| `-f` | `--file` | | Inspect a local PEM bundle or DER certificate file offline (also auto-detected for `.pem`, `.crt`, `.cer`, `.der` paths) |
 | `-h` | `--help` | | Show help |
 | `-i` | `--insecure` | `--blindfold` | Skip system trust store verification |
-| `-j` | `--json` | | JSON output for scripting (respects -d, -v, -e) |
+| `-j` | `--json` | | JSON output for scripting (respects `-d`, `-v`, `-e`, and multi-target mode) |
+| `-k` | `--key` | | Verify offline that a local RSA, ECDSA, or Ed25519 private key (PKCS#8, PKCS#1, SEC1) matches the leaf certificate |
 | `-p` | `--plain-text` | `--shades` | Strictly clean 7-bit ASCII output — zero color, zero emoji, zero Unicode (safe for CI logs, Windows `cmd.exe`, and AIX terminals) |
 | `-P` | `--proto` | | Force protocol: `tls`, `smtp`, `rdp`, `ldap`, `ftp`, `pop3`, `imap`, `mssql`, `mysql`, `postgres`, `xmpp` |
 | `-r` | `--raw` | | Raw x509 text output for each cert (like `openssl x509 -text`) |
 | `-s` | `--save` | `--polaroid` | Save cert PEM(s) to files. No value = all, or specify index |
 | `-t` | `--timeout` | `--blink` | Connection timeout in seconds (default: 5) |
 | `-v` | `--verbose` | `--stare` | Show base64 PEM encoded certs and raw x509 output |
+| | `--ca-bundle` | | Path to CA certificate bundle (`.pem`, `.crt`, `.cer`, `.der`) — replaces system trust store |
+| | `--connect-to` | | Dial a specific backend IP or `host[:port]` while keeping target host for SNI and SAN verification |
 | | `--examples` | `--show-me` | Show contextual usage examples with jq queries |
+| | `--fail` | | Exit with code `2` when overall diagnostic status is `fail` |
 | | `--internal-ca` | | Adjust grading for internal/private CA certs (skips SCT and 398-day checks) |
-| | `--ca-bundle` | | Path to CA certificate bundle (.pem, .crt, .cer, .der) — replaces system trust store |
+| | `--min-days` | | Require at least `N` days remaining on chain certificates (exits with code `2` if below) |
+| | `--sni` | | Override TLS SNI `ServerName` and X.509 SAN verification hostname |
+| | `--targets` | | Read newline-delimited targets from a file (or `-` for stdin) |
 
-#### Subcommands
+#### Commands & Subcommands
 
 | Command | Description |
 |---------|-------------|
+| `peep <host>[:<port>] [host2...]` | Quick TLS inspection, offline PEM/DER pre-flight, or multi-host batch & certificate drift check |
 | `peep scan <host>` | Deep scan with cipher enumeration, OCSP, CRL, CT logs |
 | `peep portscan <host>` | TCP connect scan (top 50 ports by default, `--full` for all) |
 | `peep find-certs <host>` | Protocol-aware certificate discovery across ports |
@@ -441,7 +509,7 @@ The only outbound network requests peep makes are:
 3. **OCSP/CRL checks** to the CA's responder (in `scan` mode only, to verify revocation status)
 4. **Update checks** to the GitHub Releases API (once every 24 hours; skipped automatically in `--json` mode or disabled with `PEEP_NO_UPDATE_CHECK=1`)
 
-No hostnames, certificates, scan results, or any other data is sent anywhere. Ever. peep is a local tool that runs on your machine and talks only to the hosts you point it at.
+No hostnames, certificates, private keys, scan results, or any other data is sent anywhere. Ever. Offline certificate and key checks (`peep ./fullchain.pem --key ./privkey.pem`) open zero network sockets and never print or serialize private key bytes. peep is a local tool that runs on your machine and talks only to the hosts you point it at.
 
 ---
 

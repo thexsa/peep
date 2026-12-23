@@ -3,6 +3,7 @@ package cli
 import (
 	"encoding/pem"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/spf13/cobra"
@@ -47,6 +48,9 @@ and documentation references for every finding. Works on all peep commands.
 Examples:
   peep scan example.com
   peep scan --explain example.com
+  peep scan 192.0.2.10:443 --sni api.example.com
+  peep scan api.example.com --connect-to 192.0.2.10
+  peep scan --fail --min-days 30 example.com
   peep scan --whytho internal-server.local
   peep scan --examples          Show detailed scan examples with jq queries`,
 	Args: cobra.MaximumNArgs(1),
@@ -70,7 +74,7 @@ func runScan(cmd *cobra.Command, args []string) error {
 		return nil
 	}
 
-	if len(args) == 0 {
+	if len(args) == 0 && strings.TrimSpace(flagFile) == "" {
 		return cmd.Help()
 	}
 
@@ -80,14 +84,24 @@ func runScan(cmd *cobra.Command, args []string) error {
 
 	ui.ResetSass()
 
-	host, port, targetErr := parseAndValidateTarget(args[0])
-	if targetErr != nil {
-		if flagJSON {
-			printJSONError(targetErr.Error())
-		} else {
-			fmt.Println(ui.StripEmoji(ui.Theme.ErrorStyle.Render(fmt.Sprintf("\n[FAIL] %s", ui.SanitizeUntrusted(targetErr.Error())))))
+	// Support offline local file inspection via `peep scan -f cert.pem` or `peep scan ./cert.pem`
+	rawArg := ""
+	if len(args) > 0 {
+		rawArg = args[0]
+	}
+	if strings.TrimSpace(flagFile) != "" && len(args) > 0 {
+		return emitCLIError("cannot combine --file with positional target arguments (use --sni <hostname> to check SANs against a local file)")
+	}
+	if filePath, isFile, fileErr := resolveLocalFileTarget(rawArg, flagFile); isFile {
+		if fileErr != nil {
+			return emitCLIError(fileErr.Error())
 		}
-		return newSilentExitError(targetErr.Error())
+		return finishSingleInspection(cmd, filePath, true, resolvedEndpoint{})
+	}
+
+	ep, targetErr := resolveTargetEndpoint(args[0], flagSNI, flagConnectTo)
+	if targetErr != nil {
+		return emitCLIError(targetErr.Error())
 	}
 
 	timeout := time.Duration(flagTimeout) * time.Second
@@ -100,8 +114,9 @@ func runScan(cmd *cobra.Command, args []string) error {
 	startTime := time.Now()
 
 	result, err := probe.Probe(probe.ProbeOptions{
-		Host:    host,
-		Port:    port,
+		Host:    ep.DialHost,
+		Port:    ep.DialPort,
+		SNI:     ep.SNIHost,
 		Timeout: timeout,
 		Proto:   flagProto,
 	})
@@ -114,25 +129,44 @@ func runScan(cmd *cobra.Command, args []string) error {
 		return newSilentExitError(err.Error())
 	}
 
-	if flagJSON {
-		return runScanJSON(cmd, result, host, port, timeout, startTime)
+	var keyMatch *analyzer.KeyMatchResult
+	if strings.TrimSpace(flagKey) != "" {
+		leaf := analyzer.FindLeafCert(result.ConnState.PeerCertificates)
+		km, kmErr := analyzer.CheckPrivateKeyMatch(leaf, expandTildePath(strings.TrimSpace(flagKey)))
+		if kmErr != nil {
+			return emitCLIError(kmErr.Error())
+		}
+		keyMatch = km
 	}
 
-	fmt.Println(ui.RenderBanner(result.Host, result.Port, result.IP, result.Protocol))
+	if flagJSON {
+		return runScanJSON(cmd, result, ep, keyMatch, timeout, startTime)
+	}
 
-	handshake := analyzer.AnalyzeHandshake(result.ConnState)
-	chain := analyzer.AnalyzeChain(result.ConnState, host, flagInsecure, flagCABundle)
+	targetInfo := analyzer.TargetInfo{
+		Host:      ep.TargetHost,
+		Port:      ep.TargetPort,
+		IP:        result.IP,
+		Protocol:  result.Protocol,
+		ProbeType: result.ProbeType,
+		SNI:       ep.SNIOverride,
+		ConnectTo: ep.ConnectToLabel,
+	}
+	fmt.Println(ui.RenderBannerWithTarget(targetInfo))
+
+	handshake := analyzer.AnalyzeHandshakeWithClientAuth(
+		result.ConnState,
+		result.ClientCertRequested,
+		result.ClientCertRequired,
+		result.AcceptableCAs,
+	)
+	chain := analyzer.AnalyzeChain(result.ConnState, ep.VerifyHost, flagInsecure, flagCABundle)
 
 	report := &analyzer.DiagnosticReport{
-		Target: analyzer.TargetInfo{
-			Host:      result.Host,
-			Port:      result.Port,
-			IP:        result.IP,
-			Protocol:  result.Protocol,
-			ProbeType: result.ProbeType,
-		},
+		Target:    targetInfo,
 		Handshake: handshake,
 		Chain:     chain,
+		KeyMatch:  keyMatch,
 	}
 
 	var allWarnings []analyzer.Warning
@@ -144,11 +178,25 @@ func runScan(cmd *cobra.Command, args []string) error {
 	}
 
 	fmt.Println(ui.RenderHandshakeCard(handshake))
+	if keyMatch != nil && keyMatch.Checked {
+		var kmLines []string
+		kmLines = append(kmLines, ui.Theme.BoldStyle.Render("PRIVATE KEY PRE-FLIGHT"))
+		kmLines = append(kmLines, "")
+		if keyMatch.Matched {
+			kmLines = append(kmLines, fmt.Sprintf("  %s %s", ui.Theme.SuccessStyle.Render("[PASS]"), ui.SanitizeUntrusted(keyMatch.Detail)))
+			kmLines = append(kmLines, fmt.Sprintf("         %s", ui.Theme.MutedStyle.Render(ui.PickSass(education.KeyMatchPassSayings))))
+		} else {
+			kmLines = append(kmLines, fmt.Sprintf("  %s %s", ui.Theme.ErrorStyle.Render("[FAIL]"), ui.SanitizeUntrusted(keyMatch.Detail)))
+			kmLines = append(kmLines, fmt.Sprintf("         %s", ui.Theme.MutedStyle.Render(ui.PickSass(education.KeyMatchFailSayings))))
+		}
+		fmt.Println(ui.ApplyBorder(kmLines, ui.SectionBorder))
+		fmt.Println()
+	}
 	fmt.Println(ui.RenderChainDiagram(chain, verbosityLevel()))
 
 	if len(chain.Certificates) > 0 && len(result.ConnState.PeerCertificates) > 0 {
-		leaf := chain.Certificates[0]
-		leafCert := result.ConnState.PeerCertificates[0]
+		leaf := analyzer.FindLeafAnalysis(chain)
+		leafCert := analyzer.FindLeafCert(result.ConnState.PeerCertificates)
 		issuerCert := analyzer.FindIssuerCert(leafCert, result.ConnState.PeerCertificates)
 
 		// OCSP Staple check
@@ -237,11 +285,14 @@ func runScan(cmd *cobra.Command, args []string) error {
 	}
 
 	fmt.Println(ui.Theme.MutedStyle.Render("  Enumerating supported cipher suites (this may take a moment)..."))
-	cipherResult := analyzer.EnumerateCiphersWithProto(host, port, result.ProbeType, timeout)
+	cipherResult := analyzer.EnumerateCiphersWithOptions(ep.DialHost, ep.DialPort, ep.SNIHost, result.ProbeType, timeout)
 	fmt.Println(ui.RenderCipherEnum(cipherResult))
 
 	allWarnings = append(allWarnings, education.CheckCipherEnumWarnings(cipherResult)...)
 	allWarnings = append(allWarnings, education.CheckTLSVersionProbeWarnings(cipherResult)...)
+
+	var minDaysTripped bool
+	allWarnings, minDaysTripped = education.ApplyMinDaysThreshold(allWarnings, chain, flagMinDays)
 
 	for _, cert := range chain.Certificates {
 		fmt.Println(ui.RenderCertCard(cert))
@@ -279,7 +330,7 @@ func runScan(cmd *cobra.Command, args []string) error {
 
 	duration := fmt.Sprintf("  Scan completed in %s", time.Since(startTime).Round(time.Millisecond))
 	if flagExplain {
-		duration += ui.Theme.MutedStyle.Render(fmt.Sprintf(" — %s", ui.RandomScanComment()))
+		duration += ui.Theme.MutedStyle.Render(fmt.Sprintf(" -- %s", ui.RandomScanComment()))
 	}
 	fmt.Println(ui.StripEmoji(ui.Theme.MutedStyle.Render(duration)))
 	fmt.Println()
@@ -287,23 +338,32 @@ func runScan(cmd *cobra.Command, args []string) error {
 	fmt.Println(ui.RenderDualVerdict(verdicts))
 
 	if isSaveRequested(cmd) {
-		if err := saveCerts(chain, host, flagSave); err != nil {
+		if err := saveCerts(chain, ep.TargetHost, flagSave); err != nil {
 			fmt.Println(ui.StripEmoji(ui.Theme.ErrorStyle.Render(fmt.Sprintf("\n[FAIL] Save error: %s", ui.SanitizeUntrusted(err.Error())))))
 			return newSilentExitError(err.Error())
 		}
 	}
 
+	if minDaysTripped || (flagFail && verdicts.ServiceVerdict == analyzer.WrittenInCrayon) {
+		return newThresholdExitError("diagnostic threshold check failed")
+	}
 	return nil
 }
 
-func runScanJSON(cmd *cobra.Command, result *probe.ProbeResult, host, port string, timeout time.Duration, startTime time.Time) error {
-	handshake := analyzer.AnalyzeHandshake(result.ConnState)
-	chain := analyzer.AnalyzeChain(result.ConnState, host, flagInsecure, flagCABundle)
+func runScanJSON(cmd *cobra.Command, result *probe.ProbeResult, ep resolvedEndpoint, keyMatch *analyzer.KeyMatchResult, timeout time.Duration, startTime time.Time) error {
+	handshake := analyzer.AnalyzeHandshakeWithClientAuth(
+		result.ConnState,
+		result.ClientCertRequested,
+		result.ClientCertRequired,
+		result.AcceptableCAs,
+	)
+	chain := analyzer.AnalyzeChain(result.ConnState, ep.VerifyHost, flagInsecure, flagCABundle)
 
 	type jsonScanReport struct {
 		Target         analyzer.TargetInfo        `json:"target"`
 		Handshake      analyzer.HandshakeAnalysis `json:"handshake"`
 		Chain          jsonChain                  `json:"chain"`
+		KeyMatch       *analyzer.KeyMatchResult   `json:"key_match,omitempty"`
 		OCSPStaple     *analyzer.OCSPStapleResult `json:"ocsp_staple,omitempty"`
 		OCSP           *analyzer.OCSPResult       `json:"ocsp,omitempty"`
 		CRL            *analyzer.CRLResult        `json:"crl,omitempty"`
@@ -321,33 +381,35 @@ func runScanJSON(cmd *cobra.Command, result *probe.ProbeResult, host, port strin
 
 	report := jsonScanReport{
 		Target: analyzer.TargetInfo{
-			Host:      result.Host,
-			Port:      result.Port,
+			Host:      ep.TargetHost,
+			Port:      ep.TargetPort,
 			IP:        result.IP,
 			Protocol:  result.Protocol,
 			ProbeType: result.ProbeType,
+			SNI:       ep.SNIOverride,
+			ConnectTo: ep.ConnectToLabel,
 		},
 		Handshake: handshake,
 		Chain:     buildEnrichedJSONChain(chain),
+		KeyMatch:  keyMatch,
 		Details:   flagDetails,
 		Verbose:   flagVerbose,
 		Timestamp: time.Now(),
 	}
 
 	diagReport := &analyzer.DiagnosticReport{
+		Target:    report.Target,
 		Handshake: handshake,
 		Chain:     chain,
+		KeyMatch:  keyMatch,
 	}
 	var allWarnings []analyzer.Warning
 	allWarnings = append(allWarnings, education.BuildWarnings(diagReport, flagInternalCA)...)
 
-	var leafCert = (*analyzer.CertAnalysis)(nil)
-	if len(chain.Certificates) > 0 {
-		leafCert = &chain.Certificates[0]
-	}
+	leafCert := analyzer.FindLeafAnalysis(chain)
 
 	if len(result.ConnState.PeerCertificates) > 0 {
-		rawLeaf := result.ConnState.PeerCertificates[0]
+		rawLeaf := analyzer.FindLeafCert(result.ConnState.PeerCertificates)
 		issuerCert := analyzer.FindIssuerCert(rawLeaf, result.ConnState.PeerCertificates)
 		if issuerCert != nil {
 			stapleResult := analyzer.CheckOCSPStaple(result.ConnState, issuerCert, rawLeaf)
@@ -384,10 +446,13 @@ func runScanJSON(cmd *cobra.Command, result *probe.ProbeResult, host, port strin
 		}
 	}
 
-	cipherResult := analyzer.EnumerateCiphersWithProto(host, port, result.ProbeType, timeout)
+	cipherResult := analyzer.EnumerateCiphersWithOptions(ep.DialHost, ep.DialPort, ep.SNIHost, result.ProbeType, timeout)
 	report.Ciphers = &cipherResult
 	allWarnings = append(allWarnings, education.CheckCipherEnumWarnings(cipherResult)...)
 	allWarnings = append(allWarnings, education.CheckTLSVersionProbeWarnings(cipherResult)...)
+
+	var minDaysTripped bool
+	allWarnings, minDaysTripped = education.ApplyMinDaysThreshold(allWarnings, chain, flagMinDays)
 
 	baseGrade := chain.OverallGrade
 	if handshake.OverallGrade > baseGrade {
@@ -415,7 +480,7 @@ func runScanJSON(cmd *cobra.Command, result *probe.ProbeResult, host, port strin
 	report.ScanDurationMs = time.Since(startTime).Milliseconds()
 
 	if isSaveRequested(cmd) {
-		if err := saveCerts(chain, host, flagSave); err != nil {
+		if err := saveCerts(chain, ep.TargetHost, flagSave); err != nil {
 			printJSONError("save error: " + err.Error())
 			return newSilentExitError(err.Error())
 		}
@@ -426,5 +491,9 @@ func runScanJSON(cmd *cobra.Command, result *probe.ProbeResult, host, port strin
 		return fmt.Errorf("failed to marshal JSON: %w", err)
 	}
 	fmt.Println(string(data))
+
+	if minDaysTripped || (flagFail && verdicts.ServiceVerdict == analyzer.WrittenInCrayon) {
+		return newThresholdExitError("diagnostic threshold check failed")
+	}
 	return nil
 }

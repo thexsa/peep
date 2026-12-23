@@ -11,15 +11,14 @@ import (
 	"strings"
 )
 
-// FindIssuerCert locates the certificate in chain[1:] that signed child.
-// It checks chain[1] first (standard ordered chain), then searches remaining
-// peer certificates so out-of-order chains still resolve the true signing CA
-// for OCSP and CRL verification.
+// FindIssuerCert locates the certificate in chain that signed child.
+// It checks chain[1] first (standard ordered chain), then searches all other
+// peer certificates so out-of-order or reversed bundles still resolve the true signing CA.
 func FindIssuerCert(child *x509.Certificate, chain []*x509.Certificate) *x509.Certificate {
 	if child == nil || len(chain) < 2 {
 		return nil
 	}
-	for _, candidate := range chain[1:] {
+	for _, candidate := range chain {
 		if candidate == nil || candidate.Equal(child) {
 			continue
 		}
@@ -28,12 +27,58 @@ func FindIssuerCert(child *x509.Certificate, chain []*x509.Certificate) *x509.Ce
 		}
 	}
 	// Fallback: match Subject DN == child.Issuer DN if signature failed (e.g. re-keyed CA)
-	for _, candidate := range chain[1:] {
-		if candidate != nil && sameDN(child.Issuer, candidate.Subject, child.RawIssuer, candidate.RawSubject) {
+	for _, candidate := range chain {
+		if candidate != nil && !candidate.Equal(child) && sameDN(child.Issuer, candidate.Subject, child.RawIssuer, candidate.RawSubject) {
 			return candidate
 		}
 	}
-	return chain[1]
+	if !chain[1].Equal(child) {
+		return chain[1]
+	}
+	return chain[0]
+}
+
+// findLeafIndex returns the index of the end-entity leaf certificate in certs.
+// For valid chains (or [Leaf, Root, Intermediate]), this is 0. For reversed bundles
+// like [Intermediate, Leaf] or [Root, Intermediate, Leaf], certs[0] is a CA while
+// the end-entity leaf appears later in the slice.
+func findLeafIndex(certs []*x509.Certificate) int {
+	if len(certs) <= 1 || certs[0] == nil || !certs[0].IsCA {
+		return 0
+	}
+	for i := 1; i < len(certs); i++ {
+		if certs[i] != nil && !certs[i].IsCA {
+			return i
+		}
+	}
+	for i := len(certs) - 1; i >= 1; i-- {
+		if certs[i] != nil && !isSelfSignedCert(certs[i]) && certs[i].CheckSignatureFrom(certs[0]) == nil {
+			return i
+		}
+	}
+	return 0
+}
+
+// FindLeafCert returns the end-entity leaf *x509.Certificate from certs
+// (accounting for reversed local PEM bundles where a CA was placed first).
+func FindLeafCert(certs []*x509.Certificate) *x509.Certificate {
+	if len(certs) == 0 {
+		return nil
+	}
+	return certs[findLeafIndex(certs)]
+}
+
+// FindLeafAnalysis returns a pointer to the RoleLeaf CertAnalysis entry in chain.
+func FindLeafAnalysis(chain ChainAnalysis) *CertAnalysis {
+	for i := range chain.Certificates {
+		if chain.Certificates[i].Role == RoleLeaf {
+			return &chain.Certificates[i]
+		}
+	}
+	if len(chain.Certificates) > 0 {
+		return &chain.Certificates[0]
+	}
+	return nil
 }
 
 func certDisplayName(cert *x509.Certificate) string {
@@ -57,16 +102,17 @@ func AnalyzeChain(state *tls.ConnectionState, targetHost string, skipVerify bool
 	certs := state.PeerCertificates
 	totalCerts := len(certs)
 	analysis := ChainAnalysis{ChainLength: totalCerts}
+	leafIdx := findLeafIndex(certs)
 
 	for i, cert := range certs {
-		certAnalysis := AnalyzeCert(cert, i, totalCerts, targetHost)
+		certAnalysis := analyzeCertWithLeafIndex(cert, i, leafIdx, totalCerts, targetHost)
 		analysis.Certificates = append(analysis.Certificates, certAnalysis)
 	}
 
-	analysis.ChainOrderCorrect = verifyChainOrder(certs)
-	analysis.HasWrongIntermediate = checkWrongIntermediate(certs)
-	analysis.HasMissingIntermediate = !analysis.HasWrongIntermediate && checkMissingIntermediate(certs, analysis.ChainOrderCorrect)
-	analysis.HasUnnecessaryRoot = checkUnnecessaryRoot(certs)
+	analysis.ChainOrderCorrect = leafIdx == 0 && verifyChainOrder(certs)
+	analysis.HasWrongIntermediate = checkWrongIntermediateWithLeaf(certs, leafIdx)
+	analysis.HasMissingIntermediate = !analysis.HasWrongIntermediate && checkMissingIntermediateWithLeaf(certs, leafIdx, analysis.ChainOrderCorrect)
+	analysis.HasUnnecessaryRoot = checkUnnecessaryRootWithLeaf(certs, leafIdx)
 	analysis.LeafOnlyMissingIntermediate = checkLeafOnlyMissingIntermediate(certs)
 
 	// NoIssuingCAInResponse: true if the server sent only the leaf cert
@@ -107,6 +153,10 @@ func verifyChainOrder(certs []*x509.Certificate) bool {
 }
 
 func checkMissingIntermediate(certs []*x509.Certificate, orderCorrect bool) bool {
+	return checkMissingIntermediateWithLeaf(certs, findLeafIndex(certs), orderCorrect)
+}
+
+func checkMissingIntermediateWithLeaf(certs []*x509.Certificate, leafIdx int, orderCorrect bool) bool {
 	if len(certs) == 1 && !isSelfSignedCert(certs[0]) {
 		return true
 	}
@@ -122,19 +172,19 @@ func checkMissingIntermediate(certs []*x509.Certificate, orderCorrect bool) bool
 		return false
 	}
 
-	// Out-of-order wire chain: walk cryptographic signatures from leaf upward through
-	// any presented peer certificate so a shuffled-but-complete chain is reported as
-	// CHAIN_WRONG_ORDER rather than falsely missing an intermediate.
+	// Out-of-order or reversed wire/file chain: walk cryptographic signatures from
+	// leafIdx upward through any presented certificate so a shuffled-but-complete
+	// bundle is reported as CHAIN_WRONG_ORDER rather than falsely missing an intermediate.
 	visited := make(map[int]bool)
-	cur := 0
+	cur := leafIdx
 	for steps := 0; steps < len(certs); steps++ {
 		visited[cur] = true
 		if isSelfSignedCert(certs[cur]) {
 			return false
 		}
 		next := -1
-		for j := 1; j < len(certs); j++ {
-			if visited[j] {
+		for j := 0; j < len(certs); j++ {
+			if j == leafIdx || visited[j] {
 				continue
 			}
 			if certs[cur].CheckSignatureFrom(certs[j]) == nil {
@@ -145,7 +195,7 @@ func checkMissingIntermediate(certs []*x509.Certificate, orderCorrect bool) bool
 		if next == -1 {
 			// Top reached; if at least one intermediate signed the leaf path, the
 			// remaining link to a trusted root will be checked by verifyTrustStoreWithWireCheck.
-			return cur == 0
+			return cur == leafIdx
 		}
 		cur = next
 	}
@@ -164,6 +214,10 @@ func checkLeafOnlyMissingIntermediate(certs []*x509.Certificate) bool {
 // checkWrongIntermediate detects when the server sends an intermediate whose
 // subject DN matches a child cert's issuer DN, but whose key did NOT sign it.
 func checkWrongIntermediate(certs []*x509.Certificate) bool {
+	return checkWrongIntermediateWithLeaf(certs, findLeafIndex(certs))
+}
+
+func checkWrongIntermediateWithLeaf(certs []*x509.Certificate, leafIdx int) bool {
 	if len(certs) < 2 {
 		return false
 	}
@@ -174,8 +228,8 @@ func checkWrongIntermediate(certs []*x509.Certificate) bool {
 		}
 		matchedDN := false
 		signedByAny := false
-		for j := 1; j < len(certs); j++ {
-			if i == j {
+		for j := 0; j < len(certs); j++ {
+			if i == j || j == leafIdx {
 				continue
 			}
 			parent := certs[j]
@@ -195,10 +249,17 @@ func checkWrongIntermediate(certs []*x509.Certificate) bool {
 }
 
 func checkUnnecessaryRoot(certs []*x509.Certificate) bool {
+	return checkUnnecessaryRootWithLeaf(certs, findLeafIndex(certs))
+}
+
+func checkUnnecessaryRootWithLeaf(certs []*x509.Certificate, leafIdx int) bool {
 	if len(certs) <= 1 {
 		return false
 	}
-	for i := 1; i < len(certs); i++ {
+	for i := 0; i < len(certs); i++ {
+		if i == leafIdx {
+			continue
+		}
 		if certs[i].IsCA && isSelfSignedCert(certs[i]) {
 			return true
 		}
@@ -217,6 +278,13 @@ func verifyTrustStore(certs []*x509.Certificate, hostname string, caBundlePath s
 func verifyTrustStoreWithWireCheck(certs []*x509.Certificate, hostname string, caBundlePath string) (bool, string, string, string, string, bool) {
 	if len(certs) == 0 {
 		return false, "no certificates presented", "", "", "", false
+	}
+
+	if leafIdx := findLeafIndex(certs); leafIdx != 0 {
+		return false, fmt.Sprintf(
+			"invalid chain order: certificate at position 0 (%s) is a CA certificate, not the server leaf certificate (leaf %s is at position %d)",
+			certDisplayName(certs[0]), certDisplayName(certs[leafIdx]), leafIdx,
+		), "", "", "", false
 	}
 
 	if len(certs) == 1 && !isSelfSignedCert(certs[0]) {

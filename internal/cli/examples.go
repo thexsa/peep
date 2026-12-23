@@ -83,6 +83,30 @@ func rootExamples() exampleSet {
 				command:     "peep \"[2607:f8b0:4005:801::200e]:443\"",
 			},
 			{
+				description: "Override TLS SNI and SAN verification hostname against a raw IP:",
+				command:     "peep 192.0.2.10:443 --sni api.example.com",
+			},
+			{
+				description: "Test a specific backend node IP while verifying api.example.com:",
+				command:     "peep api.example.com --connect-to 192.0.2.10",
+			},
+			{
+				description: "Offline pre-flight audit of a local PEM/DER bundle and private key match:",
+				command:     "peep ./fullchain.pem --key ./privkey.pem --sni api.example.com",
+			},
+			{
+				description: "CI / monitoring gate (exits 2 on fail verdict or < 30 days remaining):",
+				command:     "peep --fail --min-days 30 api.example.com",
+			},
+			{
+				description: "Multi-host fleet inspection & certificate serial drift check:",
+				command:     "peep web1.example.com web2.example.com web3.example.com",
+			},
+			{
+				description: "Batch inspection from a newline-delimited targets file (or '-' for stdin):",
+				command:     "peep --targets hosts.txt --json | jq '{drift_detected, unique_serials, failed}'",
+			},
+			{
 				description: "Get detailed cert cards and explanations for every finding:",
 				command:     "peep your.endpoint.com --whytho --details",
 			},
@@ -153,6 +177,14 @@ func scanExamples() exampleSet {
 			{
 				description: "Scan an internal server with a custom CA bundle:",
 				command:     "peep scan internal.corp.local --internal-ca --ca-bundle /path/to/ca.pem",
+			},
+			{
+				description: "Deep scan a specific backend IP using --connect-to or --sni:",
+				command:     "peep scan api.example.com --connect-to 192.0.2.10",
+			},
+			{
+				description: "Deep scan with CI threshold gate (exit code 2 on fail or < 30 days left):",
+				command:     "peep scan --fail --min-days 30 your.endpoint.com",
 			},
 			{
 				description: "Output as JSON and extract supported cipher suites:",

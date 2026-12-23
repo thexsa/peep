@@ -5,12 +5,16 @@ import (
 	"bytes"
 	"context"
 	"crypto/tls"
+	"crypto/x509"
+	"crypto/x509/pkix"
+	"encoding/asn1"
 	"errors"
 	"fmt"
 	"io"
 	"net"
 	"net/netip"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -24,26 +28,201 @@ const (
 	maxControlLines = 256
 	// maxMySQLHandshakeBytes caps the MySQL Initial Handshake packet payload.
 	maxMySQLHandshakeBytes = 16 * 1024
+	// maxAcceptableCAs caps decoded mTLS CertificateRequest CA Distinguished Names.
+	maxAcceptableCAs = 16
 )
 
 // ProbeResult is the raw result from probing a target.
 type ProbeResult struct {
-	ConnState  *tls.ConnectionState
-	Host       string
-	Port       string
-	IP         string
-	Protocol   string   // Human-readable: "HTTPS", "SMTP/STARTTLS", "RDP", etc.
-	ProbeType  string   // "tls", "smtp", "rdp", "ldap", etc.
-	ProbeNotes []string // Any interesting observations during probing
+	ConnState           *tls.ConnectionState
+	Host                string
+	Port                string
+	IP                  string
+	SNI                 string
+	Protocol            string   // Human-readable: "HTTPS", "SMTP/STARTTLS", "RDP", etc.
+	ProbeType           string   // "tls", "smtp", "rdp", "ldap", etc.
+	ProbeNotes          []string // Any interesting observations during probing
+	ClientCertRequested bool     // True if peer sent TLS CertificateRequest
+	ClientCertRequired  bool     // True if peer aborted handshake after empty client cert
+	AcceptableCAs       []string // Up to 16 decoded AcceptableCAs Subject DNs
+	ClientAuthAlert     string   // Post-CertificateRequest TLS alert string if required
 }
 
 // ProbeOptions configures the probe behavior.
 type ProbeOptions struct {
 	Host      string
 	Port      string
+	SNI       string // Optional TLS SNI / protocol virtual-host override (defaults to Host)
 	Timeout   time.Duration
 	Proto     string      // Force protocol: "", "tls", "smtp", "rdp", "ldap", etc.
 	TLSConfig *tls.Config // Optional custom TLS configuration (e.g., for version/cipher probing)
+}
+
+// tlsCapture passively records server certificates and mTLS CertificateRequest
+// metadata during a TLS handshake so server certs are still recoverable even if
+// the server aborts post-CertificateRequest due to mandatory client auth.
+type tlsCapture struct {
+	mu            sync.Mutex
+	certs         []*x509.Certificate
+	requested     bool
+	required      bool
+	acceptableCAs []string
+	alertErr      string
+	partialState  tls.ConnectionState
+	hasPartial    bool
+}
+
+func newCapturedTLSConfig(base *tls.Config, hostname string) (*tls.Config, *tlsCapture) {
+	cap := &tlsCapture{}
+	cfg := buildTLSConfig(base, hostname)
+
+	prevVerify := cfg.VerifyPeerCertificate
+	cfg.VerifyPeerCertificate = func(rawCerts [][]byte, verifiedChains [][]*x509.Certificate) error {
+		var parsed []*x509.Certificate
+		for _, raw := range rawCerts {
+			if c, err := x509.ParseCertificate(raw); err == nil {
+				parsed = append(parsed, c)
+			}
+		}
+		if len(parsed) > 0 {
+			cap.mu.Lock()
+			cap.certs = parsed
+			cap.mu.Unlock()
+		}
+		if prevVerify != nil {
+			return prevVerify(rawCerts, verifiedChains)
+		}
+		return nil
+	}
+
+	if cfg.GetClientCertificate == nil {
+		cfg.GetClientCertificate = func(cri *tls.CertificateRequestInfo) (*tls.Certificate, error) {
+			var cas []string
+			if cri != nil {
+				limit := len(cri.AcceptableCAs)
+				if limit > maxAcceptableCAs {
+					limit = maxAcceptableCAs
+				}
+				for i := 0; i < limit; i++ {
+					var rdnSeq pkix.RDNSequence
+					if _, err := asn1.Unmarshal(cri.AcceptableCAs[i], &rdnSeq); err == nil {
+						dn := strings.TrimSpace(rdnSeq.String())
+						if dn != "" {
+							cas = append(cas, dn)
+						}
+					}
+				}
+			}
+			cap.mu.Lock()
+			cap.requested = true
+			cap.acceptableCAs = cas
+			cap.mu.Unlock()
+			return &tls.Certificate{}, nil
+		}
+	}
+
+	return cfg, cap
+}
+
+func (c *tlsCapture) isRequested() bool {
+	if c == nil {
+		return false
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.requested
+}
+
+func (c *tlsCapture) markRequired(alert string) {
+	if c == nil {
+		return
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.required = true
+	c.alertErr = alert
+}
+
+func (c *tlsCapture) recordPartialState(st tls.ConnectionState) {
+	if c == nil {
+		return
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.partialState = st
+	c.hasPartial = true
+	if len(st.PeerCertificates) > 0 && len(c.certs) == 0 {
+		c.certs = st.PeerCertificates
+	}
+}
+
+func (c *tlsCapture) snapshot() (certs []*x509.Certificate, req, required bool, cas []string, alert string, partial tls.ConnectionState, hasPartial bool) {
+	if c == nil {
+		return nil, false, false, nil, "", tls.ConnectionState{}, false
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	certsCopy := append([]*x509.Certificate(nil), c.certs...)
+	casCopy := append([]string(nil), c.acceptableCAs...)
+	return certsCopy, c.requested, c.required, casCopy, c.alertErr, c.partialState, c.hasPartial
+}
+
+func isMTLSAlertError(err error) bool {
+	if err == nil {
+		return false
+	}
+	var netErr net.Error
+	if errors.As(err, &netErr) && netErr.Timeout() {
+		return false
+	}
+	if errors.Is(err, io.EOF) {
+		return false
+	}
+	lower := strings.ToLower(err.Error())
+	for _, pat := range []string{
+		"certificate required",
+		"bad certificate",
+		"unknown certificate",
+		"certificate unknown",
+		"access denied",
+		"handshake failure",
+		"decrypt error",
+		"alert",
+		"remote error: tls:",
+	} {
+		if strings.Contains(lower, pat) {
+			return true
+		}
+	}
+	return false
+}
+
+func isDialOrTimeoutError(err error) bool {
+	if err == nil {
+		return false
+	}
+	var netErr net.Error
+	if errors.As(err, &netErr) && netErr.Timeout() {
+		return true
+	}
+	var opErr *net.OpError
+	if errors.As(err, &opErr) && opErr.Op == "dial" {
+		return true
+	}
+	lower := strings.ToLower(err.Error())
+	for _, pat := range []string{
+		"connection refused",
+		"no such host",
+		"network is unreachable",
+		"no route to host",
+		"i/o timeout",
+		"operation not permitted",
+	} {
+		if strings.Contains(lower, pat) {
+			return true
+		}
+	}
+	return false
 }
 
 // CleanHostForSNI returns an RFC 6066 Section 3 compliant TLS ServerName:
@@ -275,8 +454,36 @@ func Probe(opts ProbeOptions) (*ProbeResult, error) {
 	}
 
 	target := net.JoinHostPort(opts.Host, opts.Port)
+	sniHost := opts.Host
+	if strings.TrimSpace(opts.SNI) != "" {
+		sniHost = strings.TrimSpace(opts.SNI)
+	}
 
-	state, remoteIP, notes, err := runProtocolProbe(proto, target, opts.Host, timeout, opts.TLSConfig)
+	capturedCfg, cap := newCapturedTLSConfig(opts.TLSConfig, sniHost)
+	offerALPN := opts.TLSConfig == nil && (proto == "" || proto == "tls")
+
+	state, remoteIP, notes, err := runProtocolProbeWithCapture(proto, target, sniHost, timeout, capturedCfg, offerALPN, cap)
+	capturedCerts, certReq, certRequired, acceptableCAs, alertErr, partialState, hasPartial := cap.snapshot()
+
+	if err != nil && certReq {
+		certRequired = true
+		if alertErr == "" {
+			alertErr = err.Error()
+		}
+		if len(capturedCerts) > 0 {
+			recovered := partialState
+			if !hasPartial {
+				recovered = tls.ConnectionState{}
+			}
+			recovered.PeerCertificates = capturedCerts
+			state = &recovered
+			notes = append(notes, "Server aborted handshake after requesting client certificate (mandatory mTLS); server certificate chain recovered")
+			err = nil
+		} else {
+			err = fmt.Errorf("server requires a client certificate for mutual TLS (mTLS) and aborted handshake before presenting server certificates: %w", err)
+		}
+	}
+
 	if err != nil {
 		protoLabel := protocolNames[proto]
 		if protoLabel == "" {
@@ -295,13 +502,18 @@ func Probe(opts ProbeOptions) (*ProbeResult, error) {
 	}
 
 	return &ProbeResult{
-		ConnState:  state,
-		Host:       opts.Host,
-		Port:       opts.Port,
-		IP:         remoteIP,
-		Protocol:   protocolName,
-		ProbeType:  proto,
-		ProbeNotes: notes,
+		ConnState:           state,
+		Host:                opts.Host,
+		Port:                opts.Port,
+		IP:                  remoteIP,
+		SNI:                 CleanHostForSNI(sniHost),
+		Protocol:            protocolName,
+		ProbeType:           proto,
+		ProbeNotes:          notes,
+		ClientCertRequested: certReq,
+		ClientCertRequired:  certRequired,
+		AcceptableCAs:       acceptableCAs,
+		ClientAuthAlert:     alertErr,
 	}, nil
 }
 
@@ -317,12 +529,20 @@ func TestHandshake(opts ProbeOptions) error {
 		proto = detectProtocol(opts.Port)
 	}
 	target := net.JoinHostPort(opts.Host, opts.Port)
+	sniHost := opts.Host
+	if strings.TrimSpace(opts.SNI) != "" {
+		sniHost = strings.TrimSpace(opts.SNI)
+	}
 
-	_, _, _, err := runProtocolProbe(proto, target, opts.Host, timeout, opts.TLSConfig)
+	_, _, _, err := runProtocolProbeWithCapture(proto, target, sniHost, timeout, opts.TLSConfig, false, nil)
 	return err
 }
 
 func runProtocolProbe(proto, target, host string, timeout time.Duration, tlsCfg *tls.Config) (*tls.ConnectionState, string, []string, error) {
+	return runProtocolProbeWithCapture(proto, target, host, timeout, tlsCfg, false, nil)
+}
+
+func runProtocolProbeWithCapture(proto, target, host string, timeout time.Duration, tlsCfg *tls.Config, offerALPN bool, cap *tlsCapture) (*tls.ConnectionState, string, []string, error) {
 	switch proto {
 	case "smtp":
 		return probeSTARTTLS(target, host, timeout, tlsCfg)
@@ -345,7 +565,7 @@ func runProtocolProbe(proto, target, host string, timeout time.Duration, tlsCfg 
 	case "xmpp":
 		return probeXMPPStartTLS(target, host, timeout, tlsCfg)
 	default:
-		return probeDirectTLS(target, host, timeout, tlsCfg)
+		return probeDirectTLSWithOptions(target, host, timeout, tlsCfg, offerALPN, cap)
 	}
 }
 

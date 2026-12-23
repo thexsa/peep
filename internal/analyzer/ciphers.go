@@ -43,6 +43,15 @@ func EnumerateCiphers(host, port string, timeout time.Duration) CipherEnumResult
 // EnumerateCiphersWithProto probes the target using the given protocol strategy
 // to determine supported TLS versions and cipher suites.
 func EnumerateCiphersWithProto(host, port, proto string, timeout time.Duration) CipherEnumResult {
+	return EnumerateCiphersWithOptions(host, port, host, proto, timeout)
+}
+
+// EnumerateCiphersWithOptions probes dialHost:dialPort using sniHost for TLS SNI
+// and virtual-host negotiation across the given protocol strategy.
+func EnumerateCiphersWithOptions(dialHost, dialPort, sniHost, proto string, timeout time.Duration) CipherEnumResult {
+	if strings.TrimSpace(sniHost) == "" {
+		sniHost = dialHost
+	}
 	result := CipherEnumResult{}
 
 	versions := []struct {
@@ -60,7 +69,7 @@ func EnumerateCiphersWithProto(host, port, proto string, timeout time.Duration) 
 	anySupportedVersion := false
 
 	for _, v := range versions {
-		supported, probeErr := testTLSVersion(host, port, proto, v.id, timeout)
+		supported, probeErr := testTLSVersion(dialHost, dialPort, sniHost, proto, v.id, timeout)
 		if supported {
 			anySupportedVersion = true
 		} else if firstTransportErr == "" && isTransportDialError(probeErr) {
@@ -76,7 +85,7 @@ func EnumerateCiphersWithProto(host, port, proto string, timeout time.Duration) 
 	}
 
 	var suiteTransportErr string
-	result.SupportedSuites, suiteTransportErr = enumerateTLS12Ciphers(host, port, proto, timeout)
+	result.SupportedSuites, suiteTransportErr = enumerateTLS12Ciphers(dialHost, dialPort, sniHost, proto, timeout)
 	if firstTransportErr == "" && suiteTransportErr != "" {
 		firstTransportErr = suiteTransportErr
 	}
@@ -125,17 +134,18 @@ func isTransportDialError(err error) bool {
 	return false
 }
 
-func testTLSVersion(host, port, proto string, version uint16, timeout time.Duration) (bool, error) {
+func testTLSVersion(dialHost, dialPort, sniHost, proto string, version uint16, timeout time.Duration) (bool, error) {
 	conf := &tls.Config{
 		InsecureSkipVerify: true,
-		ServerName:         probe.CleanHostForSNI(host),
+		ServerName:         probe.CleanHostForSNI(sniHost),
 		MinVersion:         version,
 		MaxVersion:         version,
 	}
 
 	err := probe.TestHandshake(probe.ProbeOptions{
-		Host:      host,
-		Port:      port,
+		Host:      dialHost,
+		Port:      dialPort,
+		SNI:       sniHost,
 		Timeout:   timeout,
 		Proto:     proto,
 		TLSConfig: conf,
@@ -143,12 +153,12 @@ func testTLSVersion(host, port, proto string, version uint16, timeout time.Durat
 	return err == nil, err
 }
 
-func enumerateTLS12Ciphers(host, port, proto string, timeout time.Duration) ([]CipherSuiteInfo, string) {
+func enumerateTLS12Ciphers(dialHost, dialPort, sniHost, proto string, timeout time.Duration) ([]CipherSuiteInfo, string) {
 	var supported []CipherSuiteInfo
 	var firstTransportErr string
 
 	for _, suite := range tls.CipherSuites() {
-		ok, err := testCipherSuite(host, port, proto, suite.ID, timeout)
+		ok, err := testCipherSuite(dialHost, dialPort, sniHost, proto, suite.ID, timeout)
 		if ok {
 			supported = append(supported, CipherSuiteInfo{
 				ID:      suite.ID,
@@ -163,7 +173,7 @@ func enumerateTLS12Ciphers(host, port, proto string, timeout time.Duration) ([]C
 	}
 
 	for _, suite := range tls.InsecureCipherSuites() {
-		ok, err := testCipherSuite(host, port, proto, suite.ID, timeout)
+		ok, err := testCipherSuite(dialHost, dialPort, sniHost, proto, suite.ID, timeout)
 		if ok {
 			supported = append(supported, CipherSuiteInfo{
 				ID:      suite.ID,
@@ -180,18 +190,19 @@ func enumerateTLS12Ciphers(host, port, proto string, timeout time.Duration) ([]C
 	return supported, firstTransportErr
 }
 
-func testCipherSuite(host, port, proto string, suiteID uint16, timeout time.Duration) (bool, error) {
+func testCipherSuite(dialHost, dialPort, sniHost, proto string, suiteID uint16, timeout time.Duration) (bool, error) {
 	conf := &tls.Config{
 		InsecureSkipVerify: true,
-		ServerName:         probe.CleanHostForSNI(host),
+		ServerName:         probe.CleanHostForSNI(sniHost),
 		MinVersion:         tls.VersionTLS12,
 		MaxVersion:         tls.VersionTLS12,
 		CipherSuites:       []uint16{suiteID},
 	}
 
 	err := probe.TestHandshake(probe.ProbeOptions{
-		Host:      host,
-		Port:      port,
+		Host:      dialHost,
+		Port:      dialPort,
+		SNI:       sniHost,
 		Timeout:   timeout,
 		Proto:     proto,
 		TLSConfig: conf,

@@ -11,13 +11,14 @@ import (
 	"github.com/thexsa/peep/internal/ui"
 )
 
-// runConnectivityCheck performs a TCP-only connectivity test to the target host:port.
-// Exits with code 0 when reachable and non-zero (1) when unreachable.
-func runConnectivityCheck(host, port string, timeout time.Duration) error {
-	target := net.JoinHostPort(host, port)
+// runConnectivityCheck performs a TCP-only connectivity test to the target host:port
+// (honoring --connect-to when specified). Exits with code 0 when reachable and 1 when unreachable.
+func runConnectivityCheck(ep resolvedEndpoint, timeout time.Duration) error {
+	logicalTarget := net.JoinHostPort(ep.TargetHost, ep.TargetPort)
+	dialTarget := net.JoinHostPort(ep.DialHost, ep.DialPort)
 	start := time.Now()
 
-	conn, err := net.DialTimeout("tcp", target, timeout)
+	conn, err := net.DialTimeout("tcp", dialTarget, timeout)
 	latency := time.Since(start)
 
 	ipStr := "Unknown"
@@ -27,7 +28,7 @@ func runConnectivityCheck(host, port string, timeout time.Duration) error {
 		}
 		conn.Close()
 	} else {
-		ipStr = lookupIPBounded(host, timeout)
+		ipStr = lookupIPBounded(ep.DialHost, timeout)
 	}
 
 	if flagJSON {
@@ -35,13 +36,15 @@ func runConnectivityCheck(host, port string, timeout time.Duration) error {
 			type result struct {
 				Host      string `json:"host"`
 				Port      string `json:"port"`
+				ConnectTo string `json:"connect_to,omitempty"`
 				IP        string `json:"ip"`
 				Reachable bool   `json:"reachable"`
 				LatencyMs int64  `json:"latency_ms"`
 			}
 			res := result{
-				Host:      host,
-				Port:      port,
+				Host:      ep.TargetHost,
+				Port:      ep.TargetPort,
+				ConnectTo: ep.ConnectToLabel,
 				IP:        ipStr,
 				Reachable: true,
 				LatencyMs: latency.Milliseconds(),
@@ -57,13 +60,15 @@ func runConnectivityCheck(host, port string, timeout time.Duration) error {
 		type result struct {
 			Host      string `json:"host"`
 			Port      string `json:"port"`
+			ConnectTo string `json:"connect_to,omitempty"`
 			IP        string `json:"ip"`
 			Reachable bool   `json:"reachable"`
 			Error     string `json:"error"`
 		}
 		res := result{
-			Host:      host,
-			Port:      port,
+			Host:      ep.TargetHost,
+			Port:      ep.TargetPort,
+			ConnectTo: ep.ConnectToLabel,
 			IP:        ipStr,
 			Reachable: false,
 			Error:     err.Error(),
@@ -78,7 +83,10 @@ func runConnectivityCheck(host, port string, timeout time.Duration) error {
 
 	var lines []string
 	lines = append(lines, ui.Theme.BoldStyle.Render("CONNECTIVITY CHECK"))
-	lines = append(lines, fmt.Sprintf("Target:    %s", ui.SanitizeUntrusted(target)))
+	lines = append(lines, fmt.Sprintf("Target:    %s", ui.SanitizeUntrusted(logicalTarget)))
+	if ep.ConnectToLabel != "" {
+		lines = append(lines, fmt.Sprintf("Dialed:    %s", ui.SanitizeUntrusted(ep.ConnectToLabel)))
+	}
 	lines = append(lines, fmt.Sprintf("IP:        %s", ui.SanitizeUntrusted(ipStr)))
 	lines = append(lines, "")
 

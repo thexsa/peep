@@ -3,7 +3,10 @@ package education
 import (
 	"fmt"
 	"math/rand"
+	"net/url"
 	"strings"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/thexsa/peep/internal/analyzer"
 )
@@ -161,8 +164,11 @@ func EvaluateBrowserVerdict(baseGrade analyzer.HealthStatus, warnings []analyzer
 func BuildWarnings(report *analyzer.DiagnosticReport, internalCA bool) []analyzer.Warning {
 	var warnings []analyzer.Warning
 
-	warnings = append(warnings, checkTLSVersion(report.Handshake)...)
-	warnings = append(warnings, checkCipherSuite(report.Handshake)...)
+	if report.Target.ProbeType != "file" {
+		warnings = append(warnings, checkTLSVersion(report.Handshake)...)
+		warnings = append(warnings, checkCipherSuite(report.Handshake)...)
+		warnings = append(warnings, CheckMTLSWarnings(report.Handshake)...)
+	}
 
 	for _, cert := range report.Chain.Certificates {
 		warnings = append(warnings, checkCert(cert)...)
@@ -170,6 +176,7 @@ func BuildWarnings(report *analyzer.DiagnosticReport, internalCA bool) []analyze
 	}
 
 	warnings = append(warnings, checkChain(report.Chain)...)
+	warnings = append(warnings, CheckKeyMatchWarnings(report.KeyMatch)...)
 
 	return warnings
 }
@@ -388,38 +395,50 @@ func checkChain(chain analyzer.ChainAnalysis) []analyzer.Warning {
 		})
 	case chain.LeafOnlyMissingIntermediate:
 		// Most specific: server sent ONLY the leaf, and its issuer isn't a root.
+		fix := "Add the intermediate certificate to your server's cert chain. Concatenate them: cat leaf.crt intermediate.crt > fullchain.crt. In nginx: ssl_certificate should contain the full chain. In Apache: use SSLCertificateFile with the full bundle. Download the intermediate from your CA's repository. Do NOT rely on clients having the intermediate pre-installed. Verify with: peep <host>"
+		if hint := chainAIADownloadHint(chain); hint != "" {
+			fix += " " + hint
+		}
 		w = append(w, analyzer.Warning{
 			Code:     "CHAIN_LEAF_ONLY",
 			Severity: analyzer.WrittenInCrayon,
-			Title:    "Incomplete Chain — Server Sent Only the Leaf Certificate",
+			Title:    "Incomplete Chain -- Server Sent Only the Leaf Certificate",
 			Detail:   "Only the leaf cert was sent. Its issuer is NOT a root CA, so the intermediate must be included.",
 			Why:      pick(leafOnlySayings),
-			Explain:  "During the TLS handshake, the server is expected to send the complete certificate chain: the leaf cert plus any intermediate CA certs that signed it. This server sent ONLY the leaf certificate — no issuing CA was included. The issuing CA is an intermediate CA (not a root), which means clients cannot verify the chain unless they happen to have the intermediate already installed — and most don't. Some browsers can fetch missing intermediates via AIA, but most applications, APIs, curl, mobile apps, and IoT devices will fail with a trust error.",
-			Fix:      "Add the intermediate certificate to your server's cert chain. Concatenate them: cat leaf.crt intermediate.crt > fullchain.crt. In nginx: ssl_certificate should contain the full chain. In Apache: use SSLCertificateChainFile. Download the intermediate from your CA's repository. Do NOT rely on clients having the intermediate pre-installed. Verify with: peep <host>",
+			Explain:  "During the TLS handshake, the server is expected to send the complete certificate chain: the leaf cert plus any intermediate CA certs that signed it. This server sent ONLY the leaf certificate -- no issuing CA was included. The issuing CA is an intermediate CA (not a root), which means clients cannot verify the chain unless they happen to have the intermediate already installed -- and most don't. Some browsers can fetch missing intermediates via AIA, but most applications, APIs, curl, mobile apps, and IoT devices will fail with a trust error.",
+			Fix:      fix,
 			DocRef:   "peep docs chain",
 		})
 	case chain.HasMissingIntermediate:
 		// Server sent multiple certs but an intermediate is still missing.
+		fix := "Download the full intermediate certificate chain from your CA's website and concatenate every intermediate with your leaf cert (leaf first, then intermediates in order). In nginx: ssl_certificate should contain the full chain. In Apache: include the full chain in SSLCertificateFile. Verify with: peep <host>"
+		if hint := chainAIADownloadHint(chain); hint != "" {
+			fix += " " + hint
+		}
 		w = append(w, analyzer.Warning{
 			Code:     "CHAIN_MISSING_INTERMEDIATE",
 			Severity: analyzer.WrittenInCrayon,
 			Title:    "Missing Intermediate Certificate",
 			Detail:   "The server did not send all required intermediate certificates.",
 			Why:      pick(missingIntermediateSayings),
-			Explain:  "The server must send the complete certificate chain: leaf cert + intermediate cert(s). Without every intermediate on the wire, strict clients can't build a path from your leaf cert to a trusted root CA. Even if macOS Keychain (SecTrust) or Windows CryptoAPI silently resolves a missing link via AIA fetching or cached intermediates, Linux, Docker, curl, Go, Java, Python, and mobile/API clients cannot — they will fail.",
-			Fix:      "Download the full intermediate certificate chain from your CA's website and concatenate every intermediate with your leaf cert (leaf first, then intermediates in order). In nginx: ssl_certificate should contain the full chain. In Apache: include the full chain in SSLCertificateFile. Verify with: peep <host>",
+			Explain:  "The server must send the complete certificate chain: leaf cert + intermediate cert(s). Without every intermediate on the wire, strict clients can't build a path from your leaf cert to a trusted root CA. Even if macOS Keychain (SecTrust) or Windows CryptoAPI silently resolves a missing link via AIA fetching or cached intermediates, Linux, Docker, curl, Go, Java, Python, and mobile/API clients cannot -- they will fail.",
+			Fix:      fix,
 			DocRef:   "peep docs aia",
 		})
 	case chain.NoIssuingCAInResponse:
 		// Broadest: no issuing CA present (shouldn't fire if the above two didn't, but just in case).
+		fix := "Add the issuing CA (intermediate) certificate to the server's cert chain. Concatenate them: cat leaf.crt intermediate.crt > fullchain.crt. In nginx: ssl_certificate should contain the full chain. In Apache: use SSLCertificateFile with the full bundle. If this is a self-signed cert, either replace it with a CA-signed cert or distribute it to all client trust stores."
+		if hint := chainAIADownloadHint(chain); hint != "" {
+			fix += " " + hint
+		}
 		w = append(w, analyzer.Warning{
 			Code:     "CHAIN_NO_ISSUING_CA",
 			Severity: analyzer.WrittenInCrayon,
 			Title:    "No Issuing CA in Server Response",
 			Detail:   "The server did not include the issuing CA certificate in its TLS response.",
 			Why:      pick(noIssuingCASayings),
-			Explain:  "During the TLS handshake, the server is expected to send the complete certificate chain: the leaf cert plus any intermediate CA certs that signed it. This server sent only the leaf certificate — no issuing CA was included. Without the issuing CA, clients cannot build a trust path to a root CA. Some browsers may work (they can fetch intermediates via AIA), but most applications, APIs, curl, mobile apps, and IoT devices will fail with a trust error.",
-			Fix:      "Add the issuing CA (intermediate) certificate to the server's cert chain. Concatenate them: cat leaf.crt intermediate.crt > fullchain.crt. In nginx: ssl_certificate should contain the full chain. In Apache: use SSLCertificateChainFile. If this is a self-signed cert, either replace it with a CA-signed cert or distribute it to all client trust stores.",
+			Explain:  "During the TLS handshake, the server is expected to send the complete certificate chain: the leaf cert plus any intermediate CA certs that signed it. This server sent only the leaf certificate -- no issuing CA was included. Without the issuing CA, clients cannot build a trust path to a root CA. Some browsers may work (they can fetch intermediates via AIA), but most applications, APIs, curl, mobile apps, and IoT devices will fail with a trust error.",
+			Fix:      fix,
 			DocRef:   "peep docs chain",
 		})
 	}
@@ -487,6 +506,291 @@ func pluralDays(n int) string {
 
 func pick(pool []string) string {
 	return pool[rand.Intn(len(pool))]
+}
+
+// SanitizeAIAURLForShell validates that rawURL is an http:// or https:// URL and
+// strips/percent-encodes control bytes, ANSI escapes, and shell metacharacters so
+// the returned URL is 100% safe inside POSIX single quotes ('...').
+func SanitizeAIAURLForShell(rawURL string) string {
+	var clean strings.Builder
+	trimmed := strings.TrimSpace(rawURL)
+	for i := 0; i < len(trimmed); {
+		r, size := utf8.DecodeRuneInString(trimmed[i:])
+		i += size
+		if (r == utf8.RuneError && size == 1) || r <= 0x20 || r == 0x7f || (r >= 0x80 && r <= 0x9f) || !unicode.IsPrint(r) {
+			continue
+		}
+		switch r {
+		case '\'':
+			clean.WriteString("%27")
+		case '"':
+			clean.WriteString("%22")
+		case '`':
+			clean.WriteString("%60")
+		case '$':
+			clean.WriteString("%24")
+		case '\\':
+			clean.WriteString("%5C")
+		case ';':
+			clean.WriteString("%3B")
+		case '|':
+			clean.WriteString("%7C")
+		case '&':
+			clean.WriteString("%26")
+		case '<':
+			clean.WriteString("%3C")
+		case '>':
+			clean.WriteString("%3E")
+		default:
+			clean.WriteRune(r)
+		}
+	}
+
+	candidate := clean.String()
+	parsed, err := url.Parse(candidate)
+	if err != nil || parsed.Hostname() == "" {
+		return ""
+	}
+	scheme := strings.ToLower(parsed.Scheme)
+	if scheme != "http" && scheme != "https" {
+		return ""
+	}
+	return candidate
+}
+
+// FormatAIADownloadHint builds a shell-safe curl + openssl hint for downloading
+// a missing intermediate CA certificate from an X.509 AIA CA Issuers URL.
+func FormatAIADownloadHint(rawURL string) string {
+	safeURL := SanitizeAIAURLForShell(rawURL)
+	if safeURL == "" {
+		return ""
+	}
+	return fmt.Sprintf(
+		"AIA CA Issuers URL found in certificate: curl -sL '%s' | openssl x509 -inform DER -outform PEM > intermediate.pem && cat leaf.pem intermediate.pem > fullchain.pem (if the CA serves PEM directly, omit -inform DER).",
+		safeURL,
+	)
+}
+
+func chainAIADownloadHint(chain analyzer.ChainAnalysis) string {
+	// Prefer the deepest non-root presented certificate's AIA IssuingCertificateURL
+	// (e.g. Inter1's AIA pointing to omitted Inter2, or Leaf's AIA on a leaf-only chain).
+	for i := len(chain.Certificates) - 1; i >= 0; i-- {
+		c := chain.Certificates[i]
+		if c.IsSelfSigned {
+			continue
+		}
+		for _, u := range c.IssuingCertURLs {
+			if hint := FormatAIADownloadHint(u); hint != "" {
+				return hint
+			}
+		}
+	}
+	return ""
+}
+
+// CheckKeyMatchWarnings returns a CERT_KEY_MISMATCH warning when a local private
+// key does not match the leaf certificate's public key.
+func CheckKeyMatchWarnings(km *analyzer.KeyMatchResult) []analyzer.Warning {
+	if km == nil || !km.Checked || km.Matched {
+		return nil
+	}
+	return []analyzer.Warning{{
+		Code:     "CERT_KEY_MISMATCH",
+		Severity: analyzer.WrittenInCrayon,
+		Title:    "Private Key Does NOT Match Leaf Certificate",
+		Detail:   km.Detail,
+		Why:      pick(KeyMatchFailSayings),
+		Explain:  "A TLS server cannot complete handshakes unless its private key is the exact cryptographic counterpart to the public key embedded in the leaf certificate. Deploying a mismatched key/cert pair causes nginx ('SSL_CTX_check_private_key: key values mismatch'), Apache, HAProxy, Envoy, and Go's tls.LoadX509KeyPair to refuse startup or fail reload immediately.",
+		Fix:      "Locate the private key generated alongside this certificate's CSR (for example, during the latest certbot/ACME renewal) or reissue the certificate using the private key you intend to deploy. Re-verify offline before reloading your server: peep -f fullchain.pem -k privkey.pem",
+		DocRef:   "peep docs certs",
+	}}
+}
+
+// CheckMTLSWarnings generates findings when the server requests or requires a
+// client certificate for mutual TLS (mTLS).
+func CheckMTLSWarnings(hs analyzer.HandshakeAnalysis) []analyzer.Warning {
+	if !hs.ClientCertRequested && !hs.ClientCertRequired {
+		return nil
+	}
+
+	caDetail := "No specific AcceptableCAs list advertised by server."
+	if len(hs.AcceptableCAs) > 0 {
+		caDetail = "Acceptable client CA(s): " + strings.Join(hs.AcceptableCAs, " | ")
+	}
+
+	if hs.ClientCertRequired {
+		return []analyzer.Warning{{
+			Code:     "MTLS_CLIENT_CERT_REQUIRED",
+			Severity: analyzer.MallCopCredentials,
+			Title:    "Mutual TLS (mTLS) Client Certificate Required",
+			Detail:   "The server requested a client certificate and aborted the handshake when none was sent. " + caDetail,
+			Why:      pick(MTLSBouncerSayings),
+			Explain:  "This endpoint enforces mandatory mutual TLS (mTLS): both the server and the client must authenticate with X.509 certificates during the TLS handshake. peep passively captured and audited the server's certificate chain before the handshake terminated, but any caller connecting without a valid client certificate signed by an accepted CA will be rejected.",
+			Fix:      "Configure calling services or curl (--cert client.pem --key client.key) to present a valid client certificate issued by one of the server's accepted CAs. If public unauthenticated clients are meant to reach this endpoint, change your server's client auth policy from required to disabled or optional.",
+			DocRef:   "peep docs tls-handshake",
+		}}
+	}
+
+	return []analyzer.Warning{{
+		Code:     "MTLS_CLIENT_CERT_REQUESTED",
+		Severity: analyzer.MainCharacterEnergy,
+		Title:    "Server Requested an Optional Client Certificate (mTLS)",
+		Detail:   "The server sent a TLS CertificateRequest but allowed the handshake to complete without a client certificate. " + caDetail,
+		Why:      pick(MTLSBouncerSayings),
+		Explain:  "The server advertised optional mutual TLS (for example, nginx 'ssl_verify_client optional' or Go 'tls.VerifyClientCertIfGiven'). Browsers may pop up a client-certificate selection dialog if the user has matching certificates installed in their OS keychain, while API clients without a client cert can still complete the TLS handshake (though application-layer routes may enforce auth afterward).",
+		Fix:      "No fix needed if optional mTLS is intentional. If browser users are seeing unexpected certificate picker prompts, restrict CertificateRequest to dedicated mTLS subdomains or ports.",
+		DocRef:   "peep docs tls-handshake",
+	}}
+}
+
+// ApplyMinDaysThreshold evaluates --min-days against leaf and intermediate chain
+// certificates. When tripped, it appends CERT_EXPIRING_THRESHOLD (WrittenInCrayon),
+// removes redundant generic CERT_EXPIRING_SOON / CERT_EXPIRING warnings on the
+// same certificate, and returns tripped=true so the CLI can exit with code 2.
+func ApplyMinDaysThreshold(warnings []analyzer.Warning, chain analyzer.ChainAnalysis, minDays int) ([]analyzer.Warning, bool) {
+	if minDays <= 0 {
+		return warnings, false
+	}
+
+	var thresholdWarnings []analyzer.Warning
+	trippedPrefixes := make(map[string]bool)
+	tripped := false
+
+	for _, cert := range chain.Certificates {
+		if cert.Role != analyzer.RoleLeaf && cert.Role != analyzer.RoleIntermediate {
+			continue
+		}
+		if !cert.IsExpired && cert.DaysRemaining >= minDays {
+			continue
+		}
+
+		tripped = true
+		prefix := certPrefix(cert)
+		trippedPrefixes[prefix] = true
+
+		var detail string
+		if cert.IsExpired {
+			detail = fmt.Sprintf("Certificate expired %s ago (required minimum: %d days remaining).", pluralDays(-cert.DaysRemaining), minDays)
+		} else {
+			detail = fmt.Sprintf("Certificate has %s remaining, below the required --min-days %d threshold.", pluralDays(cert.DaysRemaining), minDays)
+		}
+
+		thresholdWarnings = append(thresholdWarnings, analyzer.Warning{
+			Code:     "CERT_EXPIRING_THRESHOLD",
+			Severity: analyzer.WrittenInCrayon,
+			Title:    fmt.Sprintf("%sCertificate Below %d-Day Minimum Threshold", prefix, minDays),
+			Detail:   detail,
+			Why:      pick(MinDaysSayings),
+			Explain:  fmt.Sprintf("You set --min-days %d as a renewal or CI policy gate. At least one active certificate in the chain (leaf or intermediate CA) has fewer than %d days of validity left before expiration.", minDays, minDays),
+			Fix:      "Trigger automated renewal (ACME/cert-manager/Vault) or reissue and deploy the updated certificate chain now so remaining validity exceeds your monitoring threshold.",
+			DocRef:   "peep docs certs",
+		})
+	}
+
+	if !tripped {
+		return warnings, false
+	}
+
+	filtered := make([]analyzer.Warning, 0, len(warnings)+len(thresholdWarnings))
+	for _, w := range warnings {
+		if w.Code == "CERT_EXPIRING_SOON" || w.Code == "CERT_EXPIRING" {
+			matched := false
+			for p := range trippedPrefixes {
+				if p == "" {
+					if !strings.HasPrefix(w.Title, "[") {
+						matched = true
+						break
+					}
+				} else if strings.HasPrefix(w.Title, p) {
+					matched = true
+					break
+				}
+			}
+			if matched {
+				continue
+			}
+		}
+		filtered = append(filtered, w)
+	}
+	filtered = append(filtered, thresholdWarnings...)
+	return filtered, true
+}
+
+// --- v0.9.0 Quippy Saying Pools (strictly zero-emoji ASCII) ---
+
+var KeyMatchPassSayings = []string{
+	"The private key and leaf cert actually belong together. A rare PKI love story.",
+	"Public key math checks out. nginx won't scream on reload today.",
+	"Key pair verified. You did not grab last year's .key file by mistake.",
+	"Cryptographic soulmates. Safe to reload the load balancer.",
+	"The private key fits the lock. Deploy away.",
+	"Key and certificate match. Your 2am maintenance window stays peaceful.",
+	"Math doesn't lie: this private key signed up for this exact leaf cert.",
+	"Pre-flight key check passed. Zero 'key values mismatch' drama ahead.",
+}
+
+var KeyMatchFailSayings = []string{
+	"Wrong private key. Reloading nginx with this pair is an instant outage.",
+	"This key and this cert have never met in their entire cryptographic lives.",
+	"Key mismatch! Somebody rotated the cert and kept last year's private key.",
+	"Trying to unlock your front door with a car key. The modulus says absolutely not.",
+	"Public parameters do not match. Thank goodness you checked before restarting prod.",
+	"Right filename, wrong math. That key belongs to a completely different certificate.",
+	"If you deploy this pair together, your TLS listener won't even boot.",
+	"Classic renewal mix-up: new certificate, stale private key. Do not ship this.",
+}
+
+var MTLSBouncerSayings = []string{
+	"Velvet rope detected: the server asked to see our client ID at the door.",
+	"Bouncer mode active -- this server checks client badges before talking.",
+	"Mutual TLS: the server showed its cert, then immediately demanded ours.",
+	"VIP entrance only. No client certificate, no backstage pass.",
+	"Server said 'I'll show you mine if you show me yours.' That's mTLS.",
+	"Zero-trust bouncer on duty: bring a client cert signed by an approved CA.",
+	"This endpoint doesn't talk to strangers without a client certificate.",
+	"Club mTLS: your name isn't on the AcceptableCAs list without a client cert.",
+}
+
+var MinDaysSayings = []string{
+	"Your --min-days policy gate just pulled the fire alarm. Time to renew.",
+	"Below your renewal threshold. Future-you set this alarm for a reason -- listen to them.",
+	"The countdown clock crossed your red line. Kick off cert rotation.",
+	"CI policy says renew now, before this turns into a weekend incident.",
+	"Not dead yet, but officially inside your danger window. Rotate the cert.",
+	"Your --min-days guardrail caught this early. That's what guardrails are for.",
+	"Tick tock -- remaining validity dipped under your policy floor.",
+	"Threshold breached. Fix the renewal pipeline while you still have runway.",
+}
+
+var LocalFileSayings = []string{
+	"Offline pre-flight mode: inspecting the bundle BEFORE it breaks production. Smart.",
+	"Zero packets sent, 100% of the ASN.1 judged locally on disk.",
+	"Checking the PEM file before reloading nginx? Look at you being responsible.",
+	"Local bundle audit complete -- no network sockets were harmed in this inspection.",
+	"Pre-deployment sanity check: catching bad cert chains before your users do.",
+	"Straight from disk to verdict. Faster than memorizing openssl x509 flags.",
+	"Auditing the file on disk first. Your incident pager appreciates the courtesy.",
+	"Air-gapped cert inspection: all the judgment, none of the TCP packets.",
+}
+
+var DriftDetectedSayings = []string{
+	"Fleet drift! At least one node missed cert-renewal day and is serving a different serial.",
+	"Your load balancer is playing Russian roulette with mismatched certificates across nodes.",
+	"Mixed certificate serials detected -- somebody forgot to reload node 3 again.",
+	"Split-brain PKI: half the fleet got the memo, the other half is living in the past.",
+	"Round-robin roulette: every fifth request gets a surprise certificate.",
+	"Cert rollout stopped halfway through the cluster. Finish the deployment.",
+	"Not all backends are serving the same cert. Intermittent TLS tickets incoming.",
+	"One of these nodes is not like the others. Check your config management run.",
+}
+
+var DriftCleanSayings = []string{
+	"Every reachable node is serving the exact same certificate. Load-balancer zen.",
+	"Zero cert drift across the fleet. Every backend actually reloaded on schedule.",
+	"Identical serials across the board. Your deployment pipeline did its job.",
+	"Fleet in lockstep -- no stray stale cert hiding behind the load balancer.",
+	"Same leaf SHA-256 on every target. Consistent, predictable, boring -- perfection.",
+	"Every node matches. No round-robin TLS surprises lurking here.",
 }
 
 // --- Saying pools ---
