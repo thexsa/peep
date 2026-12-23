@@ -75,8 +75,8 @@ jobs:
               html,
               flags=re.DOTALL | re.IGNORECASE,
           )
-          if len(blocks) < 2:
-              sys.exit(f"ERROR: expected at least 2 JSON-LD blocks, found {len(blocks)}")
+          if len(blocks) < 3:
+              sys.exit(f"ERROR: expected at least 3 JSON-LD blocks, found {len(blocks)}")
 
           seen_types = {}
           for idx, block in enumerate(blocks, 1):
@@ -92,12 +92,27 @@ jobs:
               if "@type" in parsed:
                   seen_types[parsed["@type"]] = parsed
 
-          for expected_type in ("SoftwareApplication", "SoftwareSourceCode"):
+          for expected_type in ("SoftwareApplication", "SoftwareSourceCode", "FAQPage"):
               if expected_type not in seen_types:
                   sys.exit(f"ERROR: missing Schema.org JSON-LD @type {expected_type!r}")
 
           if seen_types["SoftwareApplication"].get("screenshot") != "https://thexsa.github.io/peep/demo.gif":
               sys.exit("ERROR: SoftwareApplication JSON-LD missing canonical screenshot URL")
+
+          faq_entities = seen_types["FAQPage"].get("mainEntity")
+          if not isinstance(faq_entities, list) or not faq_entities:
+              sys.exit("ERROR: FAQPage JSON-LD missing non-empty mainEntity list")
+          for q_idx, q in enumerate(faq_entities, 1):
+              ans = q.get("acceptedAnswer") if isinstance(q, dict) else None
+              if (
+                  not isinstance(q, dict)
+                  or q.get("@type") != "Question"
+                  or not q.get("name")
+                  or not isinstance(ans, dict)
+                  or ans.get("@type") != "Answer"
+                  or not ans.get("text")
+              ):
+                  sys.exit(f"ERROR: invalid FAQPage Question/Answer entry #{q_idx}")
 
           # 3. Subpath (/peep/) safety & zero external JS rendering barrier check
           if re.search(r'\b(?:href|src)\s*=\s*"/(?!/)', html, flags=re.IGNORECASE):

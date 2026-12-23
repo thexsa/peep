@@ -3,12 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>peep — Pure-Go TLS Certificate, X.509 SAN &amp; Chain Inspector CLI</title>
-  <meta name="description" content="Pure-Go CLI to inspect TLS handshakes, X.509 SANs, wire-complete certificate chains, STARTTLS, RDP, OCSP, CRL, and ciphers in plain English or JSON.">
+  <title>Check TLS Certs, SANs &amp; Chain Order in Terminal | peep</title>
+  <meta name="description" content="Check TLS/SSL certificates from your terminal with peep—a pure-Go alternative to openssl s_client to inspect X.509 SANs, expiration, and wire-order chains.">
   <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
-  <meta name="color-scheme" content="dark light">
-  <meta name="theme-color" content="#0B0F19" media="(prefers-color-scheme: dark)">
-  <meta name="theme-color" content="#F8FAFC" media="(prefers-color-scheme: light)">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#090D16">
   <link rel="canonical" href="https://thexsa.github.io/peep/">
   <link rel="icon" type="image/svg+xml" href="./favicon.svg">
   <link rel="stylesheet" href="./styles.css">
@@ -16,21 +15,21 @@
   <!-- Open Graph -->
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="peep">
-  <meta property="og:title" content="peep — Pure-Go TLS Certificate, X.509 SAN &amp; Chain Inspector CLI">
-  <meta property="og:description" content="Pure-Go CLI to inspect TLS handshakes, X.509 SANs, wire-complete certificate chains, STARTTLS, RDP, OCSP, CRL, and ciphers in plain English or JSON.">
+  <meta property="og:title" content="Check TLS Certs, SANs &amp; Chain Order in Terminal | peep">
+  <meta property="og:description" content="Check TLS/SSL certificates from your terminal with peep—a pure-Go alternative to openssl s_client to inspect X.509 SANs, expiration, and wire-order chains.">
   <meta property="og:url" content="https://thexsa.github.io/peep/">
   <meta property="og:locale" content="en_US">
   <meta property="og:image" content="https://thexsa.github.io/peep/demo.gif">
-  <meta property="og:image:alt" content="peep CLI terminal demo inspecting TLS handshakes, X.509 SANs, and certificate chains in plain English">
+  <meta property="og:image:alt" content="Terminal animation running peep to inspect a live TLS certificate chain in wire order, Subject Alternative Names (SANs), expiration dates, and cryptographic trust status">
   <meta property="og:image:width" content="2560">
   <meta property="og:image:height" content="2560">
 
   <!-- X / Twitter Card -->
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="peep — Pure-Go TLS Certificate, X.509 SAN &amp; Chain Inspector CLI">
-  <meta name="twitter:description" content="Pure-Go CLI to inspect TLS handshakes, X.509 SANs, wire-complete certificate chains, STARTTLS, RDP, OCSP, CRL, and ciphers in plain English or JSON.">
+  <meta name="twitter:title" content="Check TLS Certs, SANs &amp; Chain Order in Terminal | peep">
+  <meta name="twitter:description" content="Check TLS/SSL certificates from your terminal with peep—a pure-Go alternative to openssl s_client to inspect X.509 SANs, expiration, and wire-order chains.">
   <meta name="twitter:image" content="https://thexsa.github.io/peep/demo.gif">
-  <meta name="twitter:image:alt" content="peep CLI terminal demo inspecting TLS handshakes, X.509 SANs, and certificate chains in plain English">
+  <meta name="twitter:image:alt" content="Terminal animation running peep to inspect a live TLS certificate chain in wire order, Subject Alternative Names (SANs), expiration dates, and cryptographic trust status">
 
   <!-- Structured Data: SoftwareApplication -->
   <script type="application/ld+json">
@@ -84,6 +83,76 @@
     }
   }
   </script>
+
+  <!-- Structured Data: FAQPage -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "How do I check a TLS/SSL certificate and its SANs from the command line?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Run peep example.com to inspect the negotiated TLS version, cipher suite, leaf and intermediate certificates in wire order, all DNS and IP Subject Alternative Names (SANs), expiration countdown, and system trust store verdict in a single command. Add -d (--details) for per-certificate cards or -e (--explain) for plain-English remediation steps."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "How does peep compare to openssl s_client for certificate chain checks?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Unlike openssl s_client piped into openssl x509—which requires manual piping, suppresses errors, and parses only the first leaf certificate—peep audits the full peer certificate chain in wire order using a single pure-Go binary with zero OpenSSL or CGO dependencies. It detects omitted, out-of-order, or re-keyed intermediates even when macOS Keychain or Windows CryptoAPI hides them via AIA chasing or local caching."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "How do I check a TLS certificate on a non-standard port like 8443?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Pass host and port directly, such as peep example.com:8443, or provide a full URL like peep https://example.com:8443/health (for IPv6, use peep \"[2001:db8::1]:8443\"). peep auto-detects direct TLS and STARTTLS/database protocols on standard ports, and you can force any of 11 supported protocols on a custom port with -P / --proto (for example, peep -P smtp mail.example.com:2525)."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "How can I find all Subject Alternative Names (SANs) or check cert expiry in CI scripts?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Run peep --json example.com and pipe to jq to extract dns_names, ip_addresses, missing_sans, cn_only_match, days_remaining, not_after, and overall_status from the structured JSON output. Completed inspections exit 0 (even when overall_status is \"fail\", keeping peep -j host | jq pipelines intact) while connection or CLI errors exit 1; combine with -p for strict 7-bit ASCII logs."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "How does peep inspect untrusted, expired, or misordered certificate chains?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "peep completes the TLS handshake even on broken or expired endpoints so you always see the exact certificates presented on the wire, then reports structured findings (CERT_EXPIRED, CERT_NOT_YET_VALID, CERT_MISSING_SANS, CERT_CN_ONLY, CHAIN_LEAF_ONLY, CHAIN_WRONG_ORDER, CHAIN_WRONG_INTERMEDIATE) with dual Browser vs. Service/API verdicts. Use --explain for fix commands, --ca-bundle or SSL_CERT_FILE / SSL_CERT_DIR for private roots, --internal-ca for enterprise PKI grading, or -i (--insecure) to skip trust-store verification while still enforcing X.509 SAN checks."
+        }
+      }
+    ]
+  }
+  </script>
+
+  <noscript>
+    <style>
+      .terminal-tabs-bar,
+      .copy-wrap,
+      .toggle-all-btn {
+        display: none !important;
+      }
+      .tab-panels {
+        display: flex !important;
+        flex-direction: column;
+        gap: 1px;
+        background: rgba(148, 163, 184, 0.2);
+      }
+      .tab-panel[hidden] {
+        display: block !important;
+        content-visibility: visible !important;
+      }
+    </style>
+  </noscript>
 </head>
 <body>
   <a class="skip-link" href="#main-content">Skip to main content</a>
@@ -91,18 +160,22 @@
   <header class="site-header">
     <div class="container header-inner">
       <a class="brand" href="./">
-        <img src="./favicon.svg" width="28" height="28" alt="">
+        <img src="./favicon.svg" width="26" height="26" alt="">
         <span>peep</span>
         <span class="version-pill">v0.8.1</span>
       </a>
       <nav class="site-nav" aria-label="Primary">
-        <a href="#install">Install</a>
-        <a href="#capabilities">SAN &amp; Chain</a>
-        <a href="#protocols">Protocols</a>
-        <a href="#examples">Output Samples</a>
-        <a href="#cli-reference">CLI Reference</a>
-        <a href="#privacy">Privacy</a>
-        <a class="nav-cta" href="https://github.com/thexsa/peep">GitHub Repo</a>
+        <a href="#why-peep">Why peep</a>
+        <a href="#compare">Compare</a>
+        <a href="#output">Output</a>
+        <a href="#reference">Reference</a>
+        <a href="#faq">FAQ</a>
+        <a class="nav-cta" href="https://github.com/thexsa/peep">
+          <svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+            <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/>
+          </svg>
+          <span>GitHub</span>
+        </a>
       </nav>
     </div>
   </header>
@@ -110,214 +183,321 @@
   <main id="main-content">
     <section class="hero">
       <div class="container">
-        <p class="eyebrow">100% Pure Go &middot; Zero OpenSSL / CGO &middot; Zero Telemetry &middot; Runs Locally</p>
-        <h1>peep — Pure-Go TLS Certificate, X.509 SAN &amp; Wire-Chain Diagnostic CLI</h1>
-        <p class="hero-lead">
-          <code>peep</code> inspects live TLS handshakes, X.509 Subject Alternative Names (SANs), wire-presented certificate chains, revocation status (OCSP &amp; CRL), Certificate Transparency SCTs, and cipher suites across 11 protocols—explaining exactly what is broken and how to fix it in plain English or structured JSON.
-        </p>
-        <div class="hero-actions">
-          <a class="btn btn-primary" href="#install">Install peep</a>
-          <a class="btn btn-secondary" href="https://github.com/thexsa/peep">View Source on GitHub</a>
-          <a class="btn btn-secondary" href="https://github.com/thexsa/peep/releases">Download Releases</a>
-        </div>
-        <ul class="quick-badges" aria-label="Key technical specifications">
-          <li>Go 1.23.4+ (CGO_ENABLED=0)</li>
-          <li>Deterministic RFC 6125 SAN Enforcement</li>
-          <li>Wire-Complete Chain Verification</li>
-          <li>11 Protocol Probes (HTTPS, STARTTLS, RDP, SQL)</li>
-          <li>macOS &middot; Linux &middot; Windows &middot; AIX &middot; FreeBSD</li>
-          <li>Apache-2.0 License</li>
-        </ul>
+        <div class="hero-top">
+          <p class="eyebrow">
+            <span class="eyebrow-dot" aria-hidden="true"></span>
+            <span>Pure-Go TLS CLI &middot; Zero OpenSSL / CGO &middot; Zero Telemetry</span>
+          </p>
+          <h1>See the real TLS chain on the wire—<span class="h1-accent">without wrestling <code>openssl s_client</code>.</span></h1>
+          <p class="hero-lead">
+            <code>peep</code> is a pure-Go TLS certificate CLI and X.509 SAN inspector for wire-chain diagnostics. Inspect wire-order chains, deterministic SAN validation, STARTTLS, RDP, OCSP, CRL, and cipher suites in one command—with plain-English fixes or script-ready JSON.
+          </p>
 
-        <figure class="terminal hero-demo">
+          <div class="hero-cta-row">
+            <div class="install-pill">
+              <span class="install-pill-prompt" aria-hidden="true">$</span>
+              <code id="hero-install-cmd">go install github.com/thexsa/peep/cmd/peep@latest</code>
+              <span class="copy-wrap">
+                <button
+                  type="button"
+                  class="copy-btn"
+                  command="--copy"
+                  commandfor="hero-install-cmd"
+                >
+                  <svg class="icon-copy" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/>
+                    <path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/>
+                  </svg>
+                  <svg class="icon-check" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M3 8.5 6.5 12 13 4.5"/>
+                  </svg>
+                  <span class="copy-label">Copy</span>
+                  <span class="sr-only"> go install command</span>
+                </button>
+                <span class="sr-only" role="status"></span>
+              </span>
+            </div>
+
+            <a class="btn btn-primary" href="https://github.com/thexsa/peep">
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/>
+              </svg>
+              <span>View on GitHub</span>
+            </a>
+
+            <a class="btn-ghost" href="#build-from-source" data-open-drawer="build-from-source">Build from source &rarr;</a>
+          </div>
+
+          <p class="hero-meta">
+            <span>Go 1.23.4+ (<code>CGO_ENABLED=0</code>)</span>
+            <span>&middot;</span>
+            <span>macOS, Linux, Windows, AIX, FreeBSD</span>
+            <span>&middot;</span>
+            <a href="#build-from-source" data-open-drawer="build-from-source">Homebrew, Shell &amp; PowerShell installers</a>
+          </p>
+        </div>
+
+        <figure class="hero-demo">
           <figcaption>
-            <span>Live CLI Walkthrough &mdash; TLS Handshake, Wire-Chain &amp; Certificate Diagnostics</span>
-            <span class="badge badge-pass">peep in action</span>
+            <span class="hero-demo-title">peep — self-signed check, missing-intermediate remediation, and deep TLS scan</span>
+            <span class="badge badge-pass">Live CLI Capture</span>
           </figcaption>
           <img
             src="./demo.gif"
             width="2560"
             height="2560"
+            fetchpriority="high"
             decoding="async"
-            alt="Animated terminal recording of peep inspecting incomplete certificate chains, expired and self-signed TLS certificates, and running a deep TLS scan in plain English"
+            alt="Terminal animation running peep to inspect a live TLS certificate chain in wire order, Subject Alternative Names (SANs), expiration dates, missing intermediates, and cryptographic trust status in plain English"
           >
         </figure>
       </div>
     </section>
 
-    <section id="install">
+    <section id="why-peep" class="section">
       <div class="container">
-        <h2>Install peep (Go, Homebrew, Shell, PowerShell, or Source)</h2>
-        <p class="section-intro">
-          Single static pure-Go binary with zero external runtime dependencies—no OpenSSL, no CGO, and no root or Administrator privileges required.
-        </p>
+        <div class="section-header">
+          <p class="section-kicker">Why peep</p>
+          <h2>Built for what strict TLS clients actually receive</h2>
+          <p class="section-intro">
+            Browsers quietly chase missing intermediates via AIA and legacy OS verifiers fall back to Common Name. <code>peep</code> audits the exact handshake bytes that break <code>curl</code>, Go, Java, and Python.
+          </p>
+        </div>
 
         <div class="grid-2">
-          <article class="card">
-            <h3>Go Install &amp; Reproducible Source Build (<code>go build -trimpath</code>)</h3>
-            <p>Install directly from module <code>github.com/thexsa/peep</code> (requires Go 1.23.4+):</p>
-            <pre><code>go install github.com/thexsa/peep/cmd/peep@latest</code></pre>
-            <p>Or build a reproducible, path-trimmed static binary from source:</p>
-            <pre><code>git clone https://github.com/thexsa/peep.git
-cd peep
-CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o peep ./cmd/peep
-# Or via Makefile (applies -trimpath and version ldflag; omits -s -w on AIX XCOFF):
-make build</code></pre>
+          <article class="feature-card">
+            <span class="feature-cue">CHAIN_LEAF_ONLY &middot; CHAIN_WRONG_ORDER</span>
+            <h3>True Wire Order</h3>
+            <p>
+              Verifies that every non-root intermediate CA along the trusted path was actually sent on the wire—catching leaf-only responses, shuffled chains, re-keyed intermediates, and extra root certs even when macOS Keychain or Windows CryptoAPI caches them locally.
+            </p>
           </article>
 
-          <article class="card">
-            <h3>Homebrew, POSIX Shell, Windows PowerShell &amp; Release Binaries</h3>
-            <p><strong>Homebrew (macOS &amp; Linux):</strong></p>
-            <pre><code>brew install thexsa/tap/peep</code></pre>
-            <p><strong>POSIX Shell Installer (macOS, Linux, IBM AIX — SHA-256 verified):</strong></p>
-            <pre><code>curl -sSfL https://raw.githubusercontent.com/thexsa/peep/main/install.sh | sh</code></pre>
-            <p><strong>Windows PowerShell (<code>amd64</code> &amp; <code>arm64</code> — User-Scope, No Admin):</strong></p>
-            <pre><code>irm https://raw.githubusercontent.com/thexsa/peep/main/install.ps1 | iex</code></pre>
+          <article class="feature-card">
+            <span class="feature-cue">CERT_MISSING_SANS &middot; CERT_CN_ONLY</span>
+            <h3>Complete SAN Visibility</h3>
             <p>
-              Prebuilt checksum-verified binaries for <code>darwin/arm64</code>, <code>darwin/amd64</code>, <code>linux/amd64</code>, <code>linux/arm64</code>, <code>linux/ppc64le</code>, <code>aix/ppc64</code>, <code>windows/amd64</code>, and <code>windows/arm64</code> are published on <a href="https://github.com/thexsa/peep/releases">GitHub Releases</a>.
+              Enforces deterministic RFC 6125 DNS and IP Subject Alternative Name checks on every OS—flagging CN-only fallback, zero-SAN leaves (even when URI/email/<code>otherName</code> SANs exist), hostname mismatches, and future <code>NotBefore</code> dates.
+            </p>
+          </article>
+
+          <article class="feature-card">
+            <span class="feature-cue">Browser vs. Service/API &middot; 11 Protocols</span>
+            <h3>Explicit Trust Boundaries</h3>
+            <p>
+              Grades dual Browser vs. Service/API verdicts, honors <code>--ca-bundle</code>, <code>SSL_CERT_FILE</code>, and <code>SSL_CERT_DIR</code> uniformly across OSes, detects private CAs, and negotiates HTTPS, STARTTLS (SMTP, LDAP, IMAP, POP3, FTP, XMPP), RDP X.224, MSSQL, MySQL, and PostgreSQL.
+            </p>
+          </article>
+
+          <article class="feature-card">
+            <span class="feature-cue">--json &middot; -p ASCII &middot; Exit 0 / 1</span>
+            <h3>Script-Ready JSON &amp; Exit Codes</h3>
+            <p>
+              Emits clean <code>jq</code>-ready JSON and ANSI-sanitized 7-bit ASCII (<code>-p</code>) for CI logs, Windows <code>cmd.exe</code>, and IBM AIX—with deterministic exit codes (<code>0</code> on completed inspections, <code>1</code> on connection or CLI errors).
             </p>
           </article>
         </div>
       </div>
     </section>
 
-    <section id="capabilities">
+    <section id="compare" class="section">
       <div class="container">
-        <h2>Deterministic X.509 SAN, Wire-Chain &amp; Multi-Protocol TLS Inspection</h2>
-        <p class="section-intro">
-          Browsers and OS verifiers silently mask broken server configurations via AIA chasing, cached intermediates, or legacy Common Name fallback. <code>peep</code> audits what strict TLS clients actually receive on the wire.
-        </p>
-
-        <div class="grid-2">
-          <article class="card">
-            <h3>Strict RFC 6125 SAN Verification &amp; Deprecated Common Name (CN) Detection</h3>
-            <ul>
-              <li>Enforces DNS and IP <code>SubjectAltName</code> matching deterministically across macOS, Linux, Windows, AIX, and FreeBSD—defeating Windows CryptoAPI's silent Common Name fallback.</li>
-              <li>Distinguishes <code>CERT_MISSING_SANS</code> (zero DNS/IP SANs, including leaf certs carrying only URI/SPIFFE, email, or ASN.1 <code>otherName</code> SANs), <code>CERT_CN_ONLY</code> (target only in deprecated CN), <code>CERT_HOSTNAME_MISMATCH</code>, and <code>CERT_NOT_YET_VALID</code> (future <code>NotBefore</code>).</li>
-              <li>Enforced consistently across <code>peep</code>, <code>peep scan</code>, <code>peep find-certs</code>, <code>--insecure</code>, <code>--internal-ca</code>, and <code>--ca-bundle</code>.</li>
-            </ul>
-          </article>
-
-          <article class="card">
-            <h3>Wire-Complete Certificate Chain Auditing (Defeating Silent OS AIA &amp; Keychain Caching)</h3>
-            <ul>
-              <li>Verifies that every non-root intermediate CA along the trusted path was actually presented by the server during the TLS handshake—catching omitted intermediates even when macOS Keychain (<code>SecTrust</code>) or Windows CryptoAPI has cached them locally.</li>
-              <li>Detects single-leaf responses (<code>CHAIN_LEAF_ONLY</code>), out-of-order chains (<code>CHAIN_WRONG_ORDER</code>), re-keyed mismatched intermediates (<code>CHAIN_WRONG_INTERMEDIATE</code>), and unnecessary wire roots (<code>CHAIN_UNNECESSARY_ROOT</code>).</li>
-              <li>Honors <code>SSL_CERT_FILE</code>, <code>SSL_CERT_DIR</code>, and <code>--ca-bundle</code> uniformly across every supported operating system.</li>
-            </ul>
-          </article>
-
-          <article class="card">
-            <h3>Deep Scan: OCSP Stapling, CRL, Certificate Transparency SCTs, Ciphers &amp; Dual Verdicts</h3>
-            <ul>
-              <li><code>peep scan</code> verifies stapled and live OCSP responses against the leaf certificate's exact serial number (<code>CertID</code>), checks freshness, and enforces RFC 7633 ASN.1 OCSP Must-Staple.</li>
-              <li>Fetches HTTP/HTTPS CRLs (verifying CA signatures), detects Active Directory <code>ldap://</code> CDPs with ready-to-run <code>ldapsearch</code> and <code>certutil -URL</code> commands, and parses embedded CT SCTs offline.</li>
-              <li>Probes SSLv3 and TLS 1.0–1.3 plus cipher suites over any of the 11 protocols and scores dual <strong>Browser</strong> vs. <strong>Service/API</strong> compatibility verdicts.</li>
-            </ul>
-          </article>
-
-          <article class="card">
-            <h3>Private CA Intelligence &amp; Hardened Terminal Output</h3>
-            <ul>
-              <li>Confidence-scores private/enterprise PKI indicators (AD CS LDAP URIs, enterprise policy OIDs, internal suffixes) to suppress public-CA-only 398-day and CT warnings while still strictly requiring X.509 SANs.</li>
-              <li>Sanitizes untrusted X.509 certificate fields and remote banners against ANSI CSI/OSC/DCS escape and control-character injection across all output modes.</li>
-              <li><code>-p</code> / <code>--plain-text</code> guarantees strict 7-bit ASCII with zero ANSI color and zero emoji for CI logs, Windows <code>cmd.exe</code>, and IBM AIX terminals.</li>
-            </ul>
-          </article>
+        <div class="section-header">
+          <p class="section-kicker">openssl &amp; nmap &rarr; peep</p>
+          <h2>Skip the pipe gymnastics for terminal TLS checks</h2>
+          <p class="section-intro">
+            Compare familiar <code>openssl s_client</code> and <code>nmap --script ssl-cert</code> invocations against the equivalent verified <code>peep</code> command.
+          </p>
         </div>
 
-        <div id="protocols">
-          <h3>11 Protocol Probes: HTTPS, STARTTLS (SMTP, LDAP, IMAP, POP3, FTP, XMPP), RDP X.224 &amp; Databases</h3>
-          <p class="section-intro">
-            <code>peep</code> auto-detects the pre-TLS negotiation protocol from the target port (or forces any protocol on custom ports via <code>-P</code> / <code>--proto</code>) and sends RFC 6066-compliant SNI (automatically omitting IPv4, IPv6, and zoned IPv6 literals).
-          </p>
+        <div class="rosetta-card" data-tabs-root>
+          <div class="terminal-tabs-bar">
+            <div class="tablist" role="tablist" focusgroup="tablist nomemory" aria-label="Compare openssl and nmap commands with peep">
+              <button
+                type="button"
+                class="tab-btn"
+                role="tab"
+                id="tab-openssl"
+                aria-selected="true"
+                tabindex="0"
+                focusgroupstart
+                data-tab-target="panel-openssl"
+              >
+                <span class="tab-dot tab-dot-pass" aria-hidden="true"></span>
+                <span>openssl s_client &rarr; peep</span>
+              </button>
+              <button
+                type="button"
+                class="tab-btn"
+                role="tab"
+                id="tab-nmap"
+                aria-selected="false"
+                tabindex="-1"
+                data-tab-target="panel-nmap"
+              >
+                <span class="tab-dot tab-dot-json" aria-hidden="true"></span>
+                <span>nmap ssl-cert &rarr; peep</span>
+              </button>
+            </div>
+          </div>
 
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th><code>--proto</code> Value</th>
-                  <th>Auto-Detected Port(s)</th>
-                  <th>Wire Negotiation Before TLS Handshake</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <td><code>tls</code></td>
-                  <td><code>443</code>, <code>8443</code>, <code>465</code>, <code>636</code>, <code>853</code>, <code>990</code>, <code>993</code>, <code>995</code>, <code>5986</code> (and default)</td>
-                  <td>Direct implicit TLS handshake (HTTPS, SMTPS, LDAPS, DNS-over-TLS, FTPS, IMAPS, POP3S, WinRM HTTPS)</td>
-                </tr>
-                <tr>
-                  <td><code>smtp</code></td>
-                  <td><code>25</code>, <code>587</code></td>
-                  <td>Plaintext SMTP banner &rarr; <code>EHLO peep</code> &rarr; <code>STARTTLS</code> upgrade</td>
-                </tr>
-                <tr>
-                  <td><code>rdp</code></td>
-                  <td><code>3389</code></td>
-                  <td>Binary TPKT + X.224 Connection Request (<code>PROTOCOL_SSL | PROTOCOL_HYBRID</code>) &rarr; TLS (decodes <code>RDP_NEG_FAILURE</code> codes)</td>
-                </tr>
-                <tr>
-                  <td><code>ldap</code></td>
-                  <td><code>389</code></td>
-                  <td>ASN.1 BER Extended Request for LDAP StartTLS OID <code>1.3.6.1.4.1.1466.20037</code> &rarr; TLS</td>
-                </tr>
-                <tr>
-                  <td><code>ftp</code></td>
-                  <td><code>21</code></td>
-                  <td>RFC 4217 FTP greeting &rarr; <code>AUTH TLS</code> (with <code>AUTH SSL</code> fallback) &rarr; TLS</td>
-                </tr>
-                <tr>
-                  <td><code>pop3</code></td>
-                  <td><code>110</code></td>
-                  <td>POP3 <code>+OK</code> greeting &rarr; <code>STLS</code> upgrade &rarr; TLS</td>
-                </tr>
-                <tr>
-                  <td><code>imap</code></td>
-                  <td><code>143</code></td>
-                  <td>IMAP greeting &rarr; sequential tagged <code>a001 CAPABILITY</code> &amp; <code>a002 STARTTLS</code> &rarr; TLS</td>
-                </tr>
-                <tr>
-                  <td><code>mssql</code></td>
-                  <td><code>1433</code></td>
-                  <td>Microsoft SQL Server <code>[MS-TDS]</code> PreLogin negotiation + 8-byte <code>0x12</code>-framed TLS handshake</td>
-                </tr>
-                <tr>
-                  <td><code>mysql</code></td>
-                  <td><code>3306</code></td>
-                  <td>MySQL v10 handshake greeting (<code>CLIENT_SSL</code> check) + 32-byte SSL Request packet &rarr; TLS</td>
-                </tr>
-                <tr>
-                  <td><code>postgres</code></td>
-                  <td><code>5432</code></td>
-                  <td>8-byte PostgreSQL <code>SSLRequest</code> (<code>0x04D2162F</code>, expecting <code>'S'</code>) &rarr; TLS</td>
-                </tr>
-                <tr>
-                  <td><code>xmpp</code></td>
-                  <td><code>5222</code></td>
-                  <td>Jabber XML stream features negotiation + <code>&lt;starttls xmlns='urn:ietf:params:xml:ns:xmpp-tls'/&gt;</code> &rarr; TLS</td>
-                </tr>
-              </tbody>
-            </table>
+          <div class="tab-panels">
+            <div class="tab-panel" role="tabpanel" id="panel-openssl" aria-labelledby="tab-openssl">
+              <div class="rosetta-panel-inner">
+                <div class="rosetta-grid">
+                  <div class="rosetta-pane">
+                    <div class="rosetta-pane-head">
+                      <span class="rosetta-label">Before &middot; openssl s_client</span>
+                    </div>
+                    <pre><code>openssl s_client -showcerts -connect example.com:443 &lt;/dev/null 2&gt;/dev/null | openssl x509 -noout -subject -issuer -dates -ext subjectAltName</code></pre>
+                  </div>
+
+                  <div class="rosetta-pane rosetta-pane-peep">
+                    <div class="rosetta-pane-head">
+                      <span class="rosetta-label">With peep</span>
+                      <span class="copy-wrap">
+                        <button type="button" class="copy-btn copy-btn-subtle" command="--copy" commandfor="rosetta-peep-openssl">
+                          <svg class="icon-copy" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg>
+                          <svg class="icon-check" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>
+                          <span class="copy-label">Copy</span>
+                          <span class="sr-only"> peep example.com command</span>
+                        </button>
+                        <span class="sr-only" role="status"></span>
+                      </span>
+                    </div>
+                    <pre><code id="rosetta-peep-openssl">peep example.com</code></pre>
+                  </div>
+                </div>
+                <p class="rosetta-takeaway">
+                  <strong>Why switch:</strong> No manual piping—<code>peep</code> inspects the entire peer chain in wire order (instead of leaf-only <code>openssl x509</code> parsing) with instant SAN, expiry, and cryptographic trust verdicts.
+                </p>
+              </div>
+            </div>
+
+            <div class="tab-panel" role="tabpanel" id="panel-nmap" aria-labelledby="tab-nmap" hidden="until-found">
+              <div class="rosetta-panel-inner">
+                <div class="rosetta-grid">
+                  <div class="rosetta-pane">
+                    <div class="rosetta-pane-head">
+                      <span class="rosetta-label">Before &middot; nmap ssl-cert</span>
+                    </div>
+                    <pre><code>nmap -p 443 --script ssl-cert example.com
+nmap -p 8443 --script ssl-cert example.com</code></pre>
+                  </div>
+
+                  <div class="rosetta-pane rosetta-pane-peep">
+                    <div class="rosetta-pane-head">
+                      <span class="rosetta-label">With peep</span>
+                      <span class="copy-wrap">
+                        <button type="button" class="copy-btn copy-btn-subtle" command="--copy" commandfor="rosetta-peep-nmap">
+                          <svg class="icon-copy" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg>
+                          <svg class="icon-check" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>
+                          <span class="copy-label">Copy</span>
+                          <span class="sr-only"> peep custom-port commands</span>
+                        </button>
+                        <span class="sr-only" role="status"></span>
+                      </span>
+                    </div>
+                    <pre><code id="rosetta-peep-nmap">peep example.com
+peep example.com:8443</code></pre>
+                  </div>
+                </div>
+                <p class="rosetta-takeaway">
+                  <strong>Why switch:</strong> Purpose-built TLS wire-chain and SAN diagnostics with deterministic exit codes (<code>0</code>/<code>1</code>) and <code>--json</code> when you want deep cert verification rather than a port scanner—and <code>peep find-certs example.com</code> covers multi-port discovery without root.
+                </p>
+              </div>
+            </div>
           </div>
         </div>
       </div>
     </section>
 
-    <section id="examples">
+    <section id="output" class="section">
       <div class="container">
-        <h2>Verbatim Terminal &amp; JSON Output Examples</h2>
-        <p class="section-intro">
-          Actual <code>peep</code> CLI and JSON outputs rendered using RFC 2606 (<code>example.com</code>) domains and RFC 5737 (<code>192.0.2.0/24</code>) documentation IPs.
-        </p>
+        <div class="section-header">
+          <p class="section-kicker">Interactive Output Explorer</p>
+          <h2>Readable for humans. Structured for pipelines.</h2>
+          <p class="section-intro">
+            Switch between verbatim CLI, structured JSON, and remediation outputs rendered against RFC 2606 (<code>example.com</code>) domains and RFC 5737 documentation IPs.
+          </p>
+        </div>
 
-        <h3>Healthy Wire-Complete TLS 1.3 Handshake (<code>peep example.com</code>)</h3>
-        <figure class="terminal">
-          <figcaption>
-            <span>peep example.com</span>
-            <span class="badge badge-pass">PASS &middot; Exit 0</span>
-          </figcaption>
-          <pre><code>$ peep example.com
+        <div class="terminal-explorer" data-tabs-root>
+          <div class="terminal-tabs-bar">
+            <div class="tablist" role="tablist" focusgroup="tablist nomemory" aria-label="peep output samples">
+              <button
+                type="button"
+                class="tab-btn"
+                role="tab"
+                id="tab-cli"
+                aria-selected="true"
+                tabindex="0"
+                focusgroupstart
+                data-tab-target="panel-cli"
+              >
+                <span class="tab-dot tab-dot-pass" aria-hidden="true"></span>
+                <span>CLI Output</span>
+              </button>
+              <button
+                type="button"
+                class="tab-btn"
+                role="tab"
+                id="tab-json"
+                aria-selected="false"
+                tabindex="-1"
+                data-tab-target="panel-json"
+              >
+                <span class="tab-dot tab-dot-json" aria-hidden="true"></span>
+                <span>JSON Output</span>
+              </button>
+              <button
+                type="button"
+                class="tab-btn"
+                role="tab"
+                id="tab-diagnostic"
+                aria-selected="false"
+                tabindex="-1"
+                data-tab-target="panel-diagnostic"
+              >
+                <span class="tab-dot tab-dot-fail" aria-hidden="true"></span>
+                <span>Untrusted / Diagnostic Case</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="tab-panels">
+            <div class="tab-panel" role="tabpanel" id="panel-cli" aria-labelledby="tab-cli">
+              <div class="panel-inner">
+                <div class="panel-subbar">
+                  <span class="panel-cmd">
+                    <span class="panel-cmd-prompt" aria-hidden="true">$</span>
+                    <span>peep example.com</span>
+                  </span>
+                  <div class="panel-actions">
+                    <span class="badge badge-pass">PASS &middot; Exit 0</span>
+                    <span class="copy-wrap">
+                      <button
+                        type="button"
+                        class="copy-btn copy-btn-subtle"
+                        command="--copy"
+                        commandfor="code-cli"
+                      >
+                        <svg class="icon-copy" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                          <rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/>
+                          <path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/>
+                        </svg>
+                        <svg class="icon-check" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                          <path d="M3 8.5 6.5 12 13 4.5"/>
+                        </svg>
+                        <span class="copy-label">Copy</span>
+                        <span class="sr-only"> CLI output</span>
+                      </button>
+                      <span class="sr-only" role="status"></span>
+                    </span>
+                  </div>
+                </div>
+                <div class="terminal-viewport" tabindex="0" aria-label="Healthy TLS handshake CLI output">
+                  <pre><code id="code-cli">$ peep example.com
 ┃    Peeping at example.com:443
 ┃    IP: 192.0.2.10
 ┃    Protocol: Direct TLS
@@ -351,15 +531,115 @@ make build</code></pre>
 ┃         Verified against the system trust store. No drama here.
 
   Scan completed in 42ms</code></pre>
-        </figure>
+                </div>
+              </div>
+            </div>
 
-        <h3>Diagnosing Missing SANs &amp; Incomplete Chains (<code>peep --explain legacy.example.com</code>)</h3>
-        <figure class="terminal">
-          <figcaption>
-            <span>peep --explain legacy.example.com</span>
-            <span class="badge badge-fail">FAIL VERDICT &middot; Remediation Guide</span>
-          </figcaption>
-          <pre><code>$ peep --explain legacy.example.com
+            <div class="tab-panel" role="tabpanel" id="panel-json" aria-labelledby="tab-json" hidden="until-found">
+              <div class="panel-inner">
+                <div class="panel-subbar">
+                  <span class="panel-cmd">
+                    <span class="panel-cmd-prompt" aria-hidden="true">$</span>
+                    <span>peep --json example.com | jq ...</span>
+                  </span>
+                  <div class="panel-actions">
+                    <span class="badge badge-info">Structured JSON &middot; Exit 0</span>
+                    <span class="copy-wrap">
+                      <button
+                        type="button"
+                        class="copy-btn copy-btn-subtle"
+                        command="--copy"
+                        commandfor="code-json"
+                      >
+                        <svg class="icon-copy" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                          <rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/>
+                          <path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/>
+                        </svg>
+                        <svg class="icon-check" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                          <path d="M3 8.5 6.5 12 13 4.5"/>
+                        </svg>
+                        <span class="copy-label">Copy</span>
+                        <span class="sr-only"> JSON output</span>
+                      </button>
+                      <span class="sr-only" role="status"></span>
+                    </span>
+                  </div>
+                </div>
+                <div class="terminal-viewport" tabindex="0" aria-label="Structured JSON and jq output">
+                  <pre><code id="code-json">$ peep --json example.com | jq '{
+  target: {host: .target.host, port: .target.port, ip: .target.ip, protocol: .target.protocol},
+  overall_status,
+  verdicts,
+  tls: .handshake.tls_version,
+  cipher: .handshake.cipher_suite,
+  wire_verified: .chain.trust_store_verified,
+  trusted_root: .chain.trusted_root_name,
+  leaf: (.chain.certificates[0] | {role, common_name, dns_names, missing_sans, cn_only_match, days_remaining})
+}'
+{
+  "target": {
+    "host": "example.com",
+    "port": "443",
+    "ip": "192.0.2.10",
+    "protocol": "Direct TLS"
+  },
+  "overall_status": "pass",
+  "verdicts": {
+    "browser_verdict": "pass",
+    "service_verdict": "pass"
+  },
+  "tls": "TLSv1.3",
+  "cipher": "TLS_AES_256_GCM_SHA384",
+  "wire_verified": true,
+  "trusted_root": "Example Root CA R1",
+  "leaf": {
+    "role": "leaf",
+    "common_name": "example.com",
+    "dns_names": [
+      "example.com",
+      "www.example.com"
+    ],
+    "missing_sans": false,
+    "cn_only_match": false,
+    "days_remaining": 95
+  }
+}</code></pre>
+                </div>
+              </div>
+            </div>
+
+            <div class="tab-panel" role="tabpanel" id="panel-diagnostic" aria-labelledby="tab-diagnostic" hidden="until-found">
+              <div class="panel-inner">
+                <div class="panel-subbar">
+                  <span class="panel-cmd">
+                    <span class="panel-cmd-prompt" aria-hidden="true">$</span>
+                    <span>peep --explain legacy.example.com</span>
+                  </span>
+                  <div class="panel-actions">
+                    <span class="badge badge-fail">FAIL Verdict &middot; Remediation Guide</span>
+                    <span class="copy-wrap">
+                      <button
+                        type="button"
+                        class="copy-btn copy-btn-subtle"
+                        command="--copy"
+                        commandfor="code-diagnostic"
+                      >
+                        <svg class="icon-copy" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                          <rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/>
+                          <path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/>
+                        </svg>
+                        <svg class="icon-check" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                          <path d="M3 8.5 6.5 12 13 4.5"/>
+                        </svg>
+                        <span class="copy-label">Copy</span>
+                        <span class="sr-only"> diagnostic output</span>
+                      </button>
+                      <span class="sr-only" role="status"></span>
+                    </span>
+                  </div>
+                </div>
+                <div class="terminal-viewport" tabindex="0" aria-label="Untrusted missing SAN and incomplete chain diagnostic output">
+                  <pre><code id="code-diagnostic">$ peep --explain legacy.example.com
 ┃    Peeping at legacy.example.com:443
 ┃    IP: 192.0.2.20
 ┃    Protocol: Direct TLS
@@ -474,289 +754,752 @@ make build</code></pre>
 ┃  
 
   Scan completed in 38ms — Faster than reading the man page for openssl s_client.</code></pre>
-        </figure>
-
-        <h3>CI/CD Scripting &amp; <code>jq</code> Queries (<code>peep --json example.com</code>)</h3>
-        <figure class="terminal">
-          <figcaption>
-            <span>peep --json example.com | jq ...</span>
-            <span class="badge badge-pass">Structured JSON</span>
-          </figcaption>
-          <pre><code>$ peep --json example.com | jq '{
-  target: {host: .target.host, port: .target.port, ip: .target.ip, protocol: .target.protocol},
-  overall_status,
-  verdicts,
-  tls: .handshake.tls_version,
-  cipher: .handshake.cipher_suite,
-  wire_verified: .chain.trust_store_verified,
-  trusted_root: .chain.trusted_root_name,
-  leaf: (.chain.certificates[0] | {role, common_name, dns_names, missing_sans, cn_only_match, days_remaining})
-}'
-{
-  "target": {
-    "host": "example.com",
-    "port": "443",
-    "ip": "192.0.2.10",
-    "protocol": "Direct TLS"
-  },
-  "overall_status": "pass",
-  "verdicts": {
-    "browser_verdict": "pass",
-    "service_verdict": "pass"
-  },
-  "tls": "TLSv1.3",
-  "cipher": "TLS_AES_256_GCM_SHA384",
-  "wire_verified": true,
-  "trusted_root": "Example Root CA R1",
-  "leaf": {
-    "role": "leaf",
-    "common_name": "example.com",
-    "dns_names": [
-      "example.com",
-      "www.example.com"
-    ],
-    "missing_sans": false,
-    "cn_only_match": false,
-    "days_remaining": 95
-  }
-}</code></pre>
-        </figure>
-      </div>
-    </section>
-
-    <section id="cli-reference">
-      <div class="container">
-        <h2>Complete CLI Subcommand, Flag &amp; Environment Reference</h2>
-        <p class="section-intro">
-          Every flag and subcommand below is verified directly against <code>internal/cli/</code> in <code>peep v0.8.1</code>. Flags combine freely in any order.
-        </p>
-
-        <h3>Commands &amp; Subcommands</h3>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Command</th>
-                <th>Local Flags / Aliases</th>
-                <th>Behavior</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td><code>peep &lt;host&gt;[:&lt;port&gt;]</code></td>
-                <td><em>(all global flags)</em></td>
-                <td>Quick TLS handshake, wire-complete certificate chain verification, SAN audit, and dual verdicts (defaults to port <code>443</code>).</td>
-              </tr>
-              <tr>
-                <td><code>peep scan &lt;host&gt;[:&lt;port&gt;]</code></td>
-                <td><em>(all global flags)</em></td>
-                <td>Deep scan: handshake, chain, OCSP staple, live OCSP, CRL (HTTP/HTTPS/AD LDAP), embedded CT SCTs, private CA origin scoring, and protocol-aware SSLv3/TLS 1.0–1.3 &amp; cipher enumeration.</td>
-              </tr>
-              <tr>
-                <td><code>peep portscan &lt;host&gt;</code></td>
-                <td><code>--full</code></td>
-                <td>Unprivileged concurrent TCP connect scan across the top 50 TLS/service ports (or all 65,535 ports with <code>--full</code>).</td>
-              </tr>
-              <tr>
-                <td><code>peep find-certs &lt;host&gt;</code></td>
-                <td>Alias: <code>find-cert</code>; <code>--full</code></td>
-                <td>Protocol-aware certificate discovery across the top 50 ports (or all 65,535 with <code>--full</code>), flagging <code>valid</code>, <code>expiring</code>, <code>expired</code>, <code>not-yet-valid</code>, <code>missing-sans</code>, <code>cn-only</code>, and <code>hostname-mismatch</code>.</td>
-              </tr>
-              <tr>
-                <td><code>peep docs [topic]</code></td>
-                <td><code>--search &lt;term&gt;</code>, <code>--all</code></td>
-                <td>Offline 12-topic TLS guide: <code>tls</code>, <code>tls-handshake</code>, <code>certs</code>, <code>chain</code>, <code>ciphers</code>, <code>crl</code>, <code>ocsp</code>, <code>aia</code>, <code>verdicts</code>, <code>starttls</code>, <code>rdp</code>, <code>troubleshooting</code> (supports <code>--json</code>).</td>
-              </tr>
-              <tr>
-                <td><code>peep update</code></td>
-                <td>Alias: <code>upgrade</code>; <code>--check</code>, <code>--force</code>, <code>--install</code></td>
-                <td>Self-update via Homebrew or SHA-256-verified GitHub release binary; <code>--install</code> runs non-admin Windows user-scope <code>peep.exe</code> + <code>PATH</code> setup.</td>
-              </tr>
-              <tr>
-                <td><code>peep version</code></td>
-                <td>—</td>
-                <td>Prints version, detected install method (<code>GitHub binary</code>, <code>Homebrew</code>, <code>dev build</code>), and <code>GOOS/GOARCH</code> platform.</td>
-              </tr>
-              <tr>
-                <td><code>peep completion [shell]</code></td>
-                <td><code>--install</code></td>
-                <td>Prints or idempotently installs shell tab-completion for <code>bash</code>, <code>zsh</code>, <code>fish</code>, or <code>powershell</code> (<code>pwsh</code>).</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-
-        <h3>Persistent Global Flags (Defaults, Short Flags &amp; Themed Aliases)</h3>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Short</th>
-                <th>Long Flag</th>
-                <th>Themed Alias</th>
-                <th>Default</th>
-                <th>Description</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td><code>-c</code></td>
-                <td><code>--connect</code></td>
-                <td>—</td>
-                <td><code>false</code></td>
-                <td>TCP-only reachability and latency check (no TLS handshake); supports <code>-j</code> / <code>--json</code>.</td>
-              </tr>
-              <tr>
-                <td><code>-d</code></td>
-                <td><code>--details</code></td>
-                <td>—</td>
-                <td><code>false</code></td>
-                <td>Show per-certificate detail cards, <code>FINDINGS</code> section, trusted-root serial/SHA-256, and JSON <code>role_explanation</code>.</td>
-              </tr>
-              <tr>
-                <td><code>-e</code></td>
-                <td><code>--explain</code></td>
-                <td><code>--whytho</code></td>
-                <td><code>false</code></td>
-                <td>Add plain-English explanations, concrete fix commands, and <code>peep docs</code> references (populates <code>explain</code>, <code>fix</code>, <code>doc_ref</code> in JSON).</td>
-              </tr>
-              <tr>
-                <td><code>-i</code></td>
-                <td><code>--insecure</code></td>
-                <td><code>--blindfold</code></td>
-                <td><code>false</code></td>
-                <td>Skip trust-store chain verification while still enforcing leaf X.509 SAN and hostname checks.</td>
-              </tr>
-              <tr>
-                <td><code>-j</code></td>
-                <td><code>--json</code></td>
-                <td>—</td>
-                <td><code>false</code></td>
-                <td>Structured JSON output (strips ANSI/control/emoji runes while preserving printable UTF-8 in X.509 DNs; combine with <code>-p</code> for strict 7-bit ASCII).</td>
-              </tr>
-              <tr>
-                <td><code>-p</code></td>
-                <td><code>--plain-text</code></td>
-                <td><code>--shades</code></td>
-                <td><code>false</code></td>
-                <td>Strict 7-bit ASCII output—zero ANSI color, zero emoji, zero Unicode box-drawing.</td>
-              </tr>
-              <tr>
-                <td><code>-P</code></td>
-                <td><code>--proto &lt;name&gt;</code></td>
-                <td>—</td>
-                <td><code>""</code> (auto)</td>
-                <td>Force protocol: <code>tls</code>, <code>smtp</code>, <code>rdp</code>, <code>ldap</code>, <code>ftp</code>, <code>pop3</code>, <code>imap</code>, <code>mssql</code>, <code>mysql</code>, <code>postgres</code>, <code>xmpp</code>.</td>
-              </tr>
-              <tr>
-                <td><code>-r</code></td>
-                <td><code>--raw</code></td>
-                <td>—</td>
-                <td><code>false</code></td>
-                <td>Render <code>openssl x509 -text</code>-style raw X.509 fields and v3 extensions for each certificate.</td>
-              </tr>
-              <tr>
-                <td><code>-s</code></td>
-                <td><code>--save [all|idx]</code></td>
-                <td><code>--polaroid</code></td>
-                <td><code>""</code></td>
-                <td>Save certificate PEM(s): no value or <code>all</code> writes <code>&lt;host&gt;_fullchain.pem</code>; index (<code>0</code>, <code>1</code>, &hellip;) writes <code>&lt;host&gt;_&lt;idx&gt;_&lt;role&gt;.pem</code>.</td>
-              </tr>
-              <tr>
-                <td><code>-t</code></td>
-                <td><code>--timeout &lt;sec&gt;</code></td>
-                <td><code>--blink</code></td>
-                <td><code>5</code></td>
-                <td>Connection and handshake timeout in seconds (must be <code>&gt; 0</code>).</td>
-              </tr>
-              <tr>
-                <td><code>-v</code></td>
-                <td><code>--verbose</code></td>
-                <td><code>--stare</code></td>
-                <td><code>false</code></td>
-                <td>Render base64 PEM blocks + raw X.509 output (and include <code>pem</code> per certificate in <code>--json</code>).</td>
-              </tr>
-              <tr>
-                <td>—</td>
-                <td><code>--ca-bundle &lt;path&gt;</code></td>
-                <td>—</td>
-                <td><code>""</code></td>
-                <td>Replace system trust store with a custom CA bundle (<code>.pem</code>, <code>.crt</code>, <code>.cer</code>, <code>.der</code>).</td>
-              </tr>
-              <tr>
-                <td>—</td>
-                <td><code>--internal-ca</code></td>
-                <td>—</td>
-                <td><code>false</code></td>
-                <td>Adjust grading for private/internal CA certificates (skips CT SCT and 398-day validity warnings; still enforces SANs).</td>
-              </tr>
-              <tr>
-                <td>—</td>
-                <td><code>--examples</code></td>
-                <td><code>--show-me</code></td>
-                <td><code>false</code></td>
-                <td>Print graduated usage examples ending with JSON + <code>jq</code> queries for the active command.</td>
-              </tr>
-              <tr>
-                <td><code>-h</code></td>
-                <td><code>--help</code></td>
-                <td>—</td>
-                <td><code>false</code></td>
-                <td>Display command usage and flag reference (honors <code>-p</code> strict ASCII mode).</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-
-        <div class="grid-3">
-          <article class="card">
-            <h3>Target Syntax</h3>
-            <ul>
-              <li><code>example.com</code> (defaults to port <code>443</code>)</li>
-              <li><code>example.com:8443</code> or <code>https://example.com:8443/health</code></li>
-              <li>IPv4: <code>192.0.2.10</code> or <code>192.0.2.10:636</code></li>
-              <li>IPv6: <code>[2001:db8::1]:443</code>, <code>[2001:db8::1]</code>, or <code>2001:db8::1</code></li>
-              <li>IDN domains: pass Punycode A-labels (<code>xn--...</code>)</li>
-            </ul>
-          </article>
-
-          <article class="card">
-            <h3>Trust Store &amp; Runtime Env Vars</h3>
-            <ul>
-              <li><code>SSL_CERT_FILE</code>: Custom root CA PEM/DER file honored on all OSes (including macOS &amp; Windows).</li>
-              <li><code>SSL_CERT_DIR</code>: Custom root CA directory list honored on all OSes.</li>
-              <li><code>PEEP_NO_UPDATE_CHECK=1</code>: Disable 24-hour GitHub Releases version check.</li>
-              <li><code>PEEP_NO_INSTALL_PROMPT=1</code>: Suppress interactive Windows user <code>PATH</code> prompt.</li>
-            </ul>
-          </article>
-
-          <article class="card">
-            <h3>Exit Codes</h3>
-            <ul>
-              <li><span class="badge badge-pass">0</span> Completed TLS diagnostic inspection (including when certificate/chain findings report <code>overall_status: "fail"</code>, keeping <code>peep -j host | jq</code> pipelines intact), reachable <code>-c</code> check, or help/docs output.</li>
-              <li><span class="badge badge-fail">1</span> Operational, connection, or CLI validation error: unreachable host/probe failure, failed <code>-c</code> check, invalid target/port/flag, <code>--save</code> write failure, <code>update</code> failure, or unknown <code>docs</code> topic.</li>
-            </ul>
-          </article>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     </section>
 
-    <section id="privacy">
+    <section id="quick-start" class="section">
       <div class="container">
-        <h2>Zero-Telemetry Local Architecture &amp; Apache-2.0 License</h2>
+        <div class="section-header">
+          <p class="section-kicker">Quick Start</p>
+          <h2>Common commands &amp; everyday flags</h2>
+          <p class="section-intro">
+            Give <code>peep</code> a host and port—it auto-detects the pre-TLS negotiation and validates wire-order chains immediately. Expand the reference drawers below for the full specification.
+          </p>
+        </div>
+
         <div class="grid-2">
-          <article class="card">
-            <h3>Local-Only Execution — Zero Analytics or Tracking</h3>
-            <p>
-              <code>peep</code> collects zero telemetry, zero analytics, and zero scan history. Outbound sockets connect solely to the target endpoint you specify (plus CA OCSP/CRL responders during <code>peep scan</code>, and a 24-hour GitHub Releases version check skipped automatically in <code>--json</code> mode or when <code>PEEP_NO_UPDATE_CHECK=1</code> is set).
-            </p>
+          <article class="cheat-card">
+            <div class="cheat-card-head">
+              <h3>Common Commands</h3>
+              <span class="cheat-card-tag">everyday workflows</span>
+            </div>
+            <ul class="cmd-list">
+              <li class="cmd-row">
+                <div class="cmd-row-top">
+                  <code id="qs-cmd-1">peep example.com</code>
+                  <span class="copy-wrap">
+                    <button type="button" class="copy-btn copy-btn-subtle copy-btn-icon" command="--copy" commandfor="qs-cmd-1" aria-label="Copy command: peep example.com">
+                      <svg class="icon-copy" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg>
+                      <svg class="icon-check" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>
+                    </button>
+                    <span class="sr-only" role="status"></span>
+                  </span>
+                </div>
+                <span>Quick TLS handshake, X.509 SAN audit, and wire-complete chain check</span>
+              </li>
+              <li class="cmd-row">
+                <div class="cmd-row-top">
+                  <code id="qs-cmd-2">peep --explain example.com</code>
+                  <span class="copy-wrap">
+                    <button type="button" class="copy-btn copy-btn-subtle copy-btn-icon" command="--copy" commandfor="qs-cmd-2" aria-label="Copy command: peep --explain example.com">
+                      <svg class="icon-copy" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg>
+                      <svg class="icon-check" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>
+                    </button>
+                    <span class="sr-only" role="status"></span>
+                  </span>
+                </div>
+                <span>Plain-English root-cause breakdown with concrete fix commands</span>
+              </li>
+              <li class="cmd-row">
+                <div class="cmd-row-top">
+                  <code id="qs-cmd-3">peep scan example.com</code>
+                  <span class="copy-wrap">
+                    <button type="button" class="copy-btn copy-btn-subtle copy-btn-icon" command="--copy" commandfor="qs-cmd-3" aria-label="Copy command: peep scan example.com">
+                      <svg class="icon-copy" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg>
+                      <svg class="icon-check" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>
+                    </button>
+                    <span class="sr-only" role="status"></span>
+                  </span>
+                </div>
+                <span>Deep scan: OCSP staple/live, CRL, embedded CT SCTs, TLS versions &amp; ciphers</span>
+              </li>
+              <li class="cmd-row">
+                <div class="cmd-row-top">
+                  <code id="qs-cmd-4">peep mail.example.com:587</code>
+                  <span class="copy-wrap">
+                    <button type="button" class="copy-btn copy-btn-subtle copy-btn-icon" command="--copy" commandfor="qs-cmd-4" aria-label="Copy command: peep mail.example.com:587">
+                      <svg class="icon-copy" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg>
+                      <svg class="icon-check" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>
+                    </button>
+                    <span class="sr-only" role="status"></span>
+                  </span>
+                </div>
+                <span>Auto-detects STARTTLS, RDP X.224 (<code>:3389</code>), LDAP, Postgres, MySQL, MSSQL</span>
+              </li>
+              <li class="cmd-row">
+                <div class="cmd-row-top">
+                  <code id="qs-cmd-5">peep -j example.com | jq '.verdicts'</code>
+                  <span class="copy-wrap">
+                    <button type="button" class="copy-btn copy-btn-subtle copy-btn-icon" command="--copy" commandfor="qs-cmd-5" aria-label="Copy command: peep -j example.com | jq '.verdicts'">
+                      <svg class="icon-copy" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg>
+                      <svg class="icon-check" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>
+                    </button>
+                    <span class="sr-only" role="status"></span>
+                  </span>
+                </div>
+                <span>Structured JSON output for CI gates, monitoring, and automation</span>
+              </li>
+              <li class="cmd-row">
+                <div class="cmd-row-top">
+                  <code id="qs-cmd-6">peep find-certs example.com</code>
+                  <span class="copy-wrap">
+                    <button type="button" class="copy-btn copy-btn-subtle copy-btn-icon" command="--copy" commandfor="qs-cmd-6" aria-label="Copy command: peep find-certs example.com">
+                      <svg class="icon-copy" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg>
+                      <svg class="icon-check" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>
+                    </button>
+                    <span class="sr-only" role="status"></span>
+                  </span>
+                </div>
+                <span>Protocol-aware certificate discovery across the top 50 TLS/service ports</span>
+              </li>
+            </ul>
           </article>
-          <article class="card">
-            <h3>Open-Source Software (Apache License 2.0)</h3>
-            <p>
-              Created by <a href="https://github.com/thexsa">thexsa</a> and licensed under the <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache License, Version 2.0</a>. Inspect the Go source code, report issues, or download checksum-verified release artifacts at <a href="https://github.com/thexsa/peep">github.com/thexsa/peep</a>.
-            </p>
+
+          <article class="cheat-card">
+            <div class="cheat-card-head">
+              <h3>Top Flags</h3>
+              <span class="cheat-card-tag">combinable in any order</span>
+            </div>
+            <dl class="flag-dl">
+              <div class="flag-row">
+                <dt><code>-e</code>, <code>--explain</code></dt>
+                <dd>Add plain-English explanations, fix commands, and <code>peep docs</code> links (alias <code>--whytho</code>).</dd>
+              </div>
+              <div class="flag-row">
+                <dt><code>-j</code>, <code>--json</code></dt>
+                <dd>Emit structured JSON (combine with <code>-p</code> for strict 7-bit ASCII).</dd>
+              </div>
+              <div class="flag-row">
+                <dt><code>-d</code>, <code>--details</code></dt>
+                <dd>Show per-cert detail cards, findings, and trusted-root serial/SHA-256.</dd>
+              </div>
+              <div class="flag-row">
+                <dt><code>-p</code>, <code>--plain-text</code></dt>
+                <dd>Strict 7-bit ASCII with zero ANSI color, emoji, or box drawing (alias <code>--shades</code>).</dd>
+              </div>
+              <div class="flag-row">
+                <dt><code>-P</code>, <code>--proto</code></dt>
+                <dd>Force protocol on custom ports (<code>tls</code>, <code>smtp</code>, <code>rdp</code>, <code>ldap</code>, <code>postgres</code>, &hellip;).</dd>
+              </div>
+              <div class="flag-row">
+                <dt><code>--ca-bundle</code></dt>
+                <dd>Verify against a custom root CA bundle (<code>.pem</code>, <code>.crt</code>, <code>.cer</code>, <code>.der</code>).</dd>
+              </div>
+              <div class="flag-row">
+                <dt><code>--internal-ca</code></dt>
+                <dd>Skip public-CA CT &amp; 398-day warnings for private PKI (still enforces SANs).</dd>
+              </div>
+              <div class="flag-row">
+                <dt><code>-s</code>, <code>--save</code></dt>
+                <dd>Export PEMs: full chain (<code>-s</code>) or single index (<code>-s 0</code> for leaf).</dd>
+              </div>
+            </dl>
           </article>
+        </div>
+
+        <div id="reference" class="reference-block">
+          <div class="accordion-toolbar">
+            <h3>Full Technical Reference</h3>
+            <button
+              type="button"
+              class="toggle-all-btn"
+              command="--toggle-all"
+              commandfor="reference-accordion"
+              aria-expanded="false"
+            >
+              <span class="label-expand">Expand all</span>
+              <span class="label-collapse">Collapse all</span>
+            </button>
+          </div>
+
+          <div class="accordion" id="reference-accordion">
+            <details class="drawer" id="cli-reference">
+              <summary>
+                <span>Full CLI Flags, Subcommands &amp; Target Syntax</span>
+                <span class="summary-meta">8 commands &middot; 15 flags</span>
+              </summary>
+              <div class="drawer-body">
+                <p>
+                  Every subcommand and flag below is verified directly against <code>internal/cli/</code> in <code>peep v0.8.1</code>. Persistent flags combine freely in any order.
+                </p>
+
+                <h4>Commands &amp; Subcommands</h4>
+                <div class="table-wrap" tabindex="0" role="region" aria-label="CLI commands and subcommands">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th scope="col">Command</th>
+                        <th scope="col">Local Flags / Aliases</th>
+                        <th scope="col">Behavior</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr>
+                        <td><code>peep &lt;host&gt;[:&lt;port&gt;]</code></td>
+                        <td><em>(all global flags)</em></td>
+                        <td>Quick TLS handshake, wire-complete certificate chain verification, SAN audit, and dual verdicts (defaults to port <code>443</code>).</td>
+                      </tr>
+                      <tr>
+                        <td><code>peep scan &lt;host&gt;[:&lt;port&gt;]</code></td>
+                        <td><em>(all global flags)</em></td>
+                        <td>Deep scan: handshake, chain, OCSP staple, live OCSP, CRL (HTTP/HTTPS/AD LDAP), embedded CT SCTs, private CA origin scoring, and protocol-aware SSLv3/TLS 1.0–1.3 &amp; cipher enumeration.</td>
+                      </tr>
+                      <tr>
+                        <td><code>peep portscan &lt;host&gt;</code></td>
+                        <td><code>--full</code></td>
+                        <td>Unprivileged concurrent TCP connect scan across the top 50 TLS/service ports (or all 65,535 ports with <code>--full</code>).</td>
+                      </tr>
+                      <tr>
+                        <td><code>peep find-certs &lt;host&gt;</code></td>
+                        <td>Alias: <code>find-cert</code>; <code>--full</code></td>
+                        <td>Protocol-aware certificate discovery across the top 50 ports (or all 65,535 with <code>--full</code>), flagging <code>valid</code>, <code>expiring</code>, <code>expired</code>, <code>not-yet-valid</code>, <code>missing-sans</code>, <code>cn-only</code>, and <code>hostname-mismatch</code>.</td>
+                      </tr>
+                      <tr>
+                        <td><code>peep docs [topic]</code></td>
+                        <td><code>--search &lt;term&gt;</code>, <code>--all</code></td>
+                        <td>Offline 12-topic TLS guide: <code>tls</code>, <code>tls-handshake</code>, <code>certs</code>, <code>chain</code>, <code>ciphers</code>, <code>crl</code>, <code>ocsp</code>, <code>aia</code>, <code>verdicts</code>, <code>starttls</code>, <code>rdp</code>, <code>troubleshooting</code> (supports <code>--json</code>).</td>
+                      </tr>
+                      <tr>
+                        <td><code>peep update</code></td>
+                        <td>Alias: <code>upgrade</code>; <code>--check</code>, <code>--force</code>, <code>--install</code></td>
+                        <td>Self-update via Homebrew or SHA-256-verified GitHub release binary; <code>--install</code> runs non-admin Windows user-scope <code>peep.exe</code> + <code>PATH</code> setup.</td>
+                      </tr>
+                      <tr>
+                        <td><code>peep version</code></td>
+                        <td>&mdash;</td>
+                        <td>Prints version, detected install method (<code>GitHub binary</code>, <code>Homebrew</code>, <code>dev build</code>), and <code>GOOS/GOARCH</code> platform.</td>
+                      </tr>
+                      <tr>
+                        <td><code>peep completion [shell]</code></td>
+                        <td><code>--install</code></td>
+                        <td>Prints or idempotently installs shell tab-completion for <code>bash</code>, <code>zsh</code>, <code>fish</code>, or <code>powershell</code> (<code>pwsh</code>).</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+
+                <h4>Persistent Global Flags</h4>
+                <div class="table-wrap" tabindex="0" role="region" aria-label="Persistent global CLI flags">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th scope="col">Short</th>
+                        <th scope="col">Long Flag</th>
+                        <th scope="col">Themed Alias</th>
+                        <th scope="col">Default</th>
+                        <th scope="col">Description</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr>
+                        <td><code>-c</code></td>
+                        <td><code>--connect</code></td>
+                        <td>&mdash;</td>
+                        <td><code>false</code></td>
+                        <td>TCP-only reachability and latency check (no TLS handshake); supports <code>-j</code> / <code>--json</code>.</td>
+                      </tr>
+                      <tr>
+                        <td><code>-d</code></td>
+                        <td><code>--details</code></td>
+                        <td>&mdash;</td>
+                        <td><code>false</code></td>
+                        <td>Show per-certificate detail cards, <code>FINDINGS</code> section, trusted-root serial/SHA-256, and JSON <code>role_explanation</code>.</td>
+                      </tr>
+                      <tr>
+                        <td><code>-e</code></td>
+                        <td><code>--explain</code></td>
+                        <td><code>--whytho</code></td>
+                        <td><code>false</code></td>
+                        <td>Add plain-English explanations, concrete fix commands, and <code>peep docs</code> references (populates <code>explain</code>, <code>fix</code>, <code>doc_ref</code> in JSON).</td>
+                      </tr>
+                      <tr>
+                        <td><code>-i</code></td>
+                        <td><code>--insecure</code></td>
+                        <td><code>--blindfold</code></td>
+                        <td><code>false</code></td>
+                        <td>Skip trust-store chain verification while still enforcing leaf X.509 SAN and hostname checks.</td>
+                      </tr>
+                      <tr>
+                        <td><code>-j</code></td>
+                        <td><code>--json</code></td>
+                        <td>&mdash;</td>
+                        <td><code>false</code></td>
+                        <td>Structured JSON output (strips ANSI/control/emoji runes while preserving printable UTF-8 in X.509 DNs; combine with <code>-p</code> for strict 7-bit ASCII).</td>
+                      </tr>
+                      <tr>
+                        <td><code>-p</code></td>
+                        <td><code>--plain-text</code></td>
+                        <td><code>--shades</code></td>
+                        <td><code>false</code></td>
+                        <td>Strict 7-bit ASCII output—zero ANSI color, zero emoji, zero Unicode box-drawing.</td>
+                      </tr>
+                      <tr>
+                        <td><code>-P</code></td>
+                        <td><code>--proto &lt;name&gt;</code></td>
+                        <td>&mdash;</td>
+                        <td><code>""</code> (auto)</td>
+                        <td>Force protocol: <code>tls</code>, <code>smtp</code>, <code>rdp</code>, <code>ldap</code>, <code>ftp</code>, <code>pop3</code>, <code>imap</code>, <code>mssql</code>, <code>mysql</code>, <code>postgres</code>, <code>xmpp</code>.</td>
+                      </tr>
+                      <tr>
+                        <td><code>-r</code></td>
+                        <td><code>--raw</code></td>
+                        <td>&mdash;</td>
+                        <td><code>false</code></td>
+                        <td>Render <code>openssl x509 -text</code>-style raw X.509 fields and v3 extensions for each certificate.</td>
+                      </tr>
+                      <tr>
+                        <td><code>-s</code></td>
+                        <td><code>--save [all|idx]</code></td>
+                        <td><code>--polaroid</code></td>
+                        <td><code>""</code></td>
+                        <td>Save certificate PEM(s): no value or <code>all</code> writes <code>&lt;host&gt;_fullchain.pem</code>; index (<code>0</code>, <code>1</code>, &hellip;) writes <code>&lt;host&gt;_&lt;idx&gt;_&lt;role&gt;.pem</code>.</td>
+                      </tr>
+                      <tr>
+                        <td><code>-t</code></td>
+                        <td><code>--timeout &lt;sec&gt;</code></td>
+                        <td><code>--blink</code></td>
+                        <td><code>5</code></td>
+                        <td>Connection and handshake timeout in seconds (must be <code>&gt; 0</code>).</td>
+                      </tr>
+                      <tr>
+                        <td><code>-v</code></td>
+                        <td><code>--verbose</code></td>
+                        <td><code>--stare</code></td>
+                        <td><code>false</code></td>
+                        <td>Render base64 PEM blocks + raw X.509 output (and include <code>pem</code> per certificate in <code>--json</code>).</td>
+                      </tr>
+                      <tr>
+                        <td>&mdash;</td>
+                        <td><code>--ca-bundle &lt;path&gt;</code></td>
+                        <td>&mdash;</td>
+                        <td><code>""</code></td>
+                        <td>Replace system trust store with a custom CA bundle (<code>.pem</code>, <code>.crt</code>, <code>.cer</code>, <code>.der</code>).</td>
+                      </tr>
+                      <tr>
+                        <td>&mdash;</td>
+                        <td><code>--internal-ca</code></td>
+                        <td>&mdash;</td>
+                        <td><code>false</code></td>
+                        <td>Adjust grading for private/internal CA certificates (skips CT SCT and 398-day validity warnings; still enforces SANs).</td>
+                      </tr>
+                      <tr>
+                        <td>&mdash;</td>
+                        <td><code>--examples</code></td>
+                        <td><code>--show-me</code></td>
+                        <td><code>false</code></td>
+                        <td>Print graduated usage examples ending with JSON + <code>jq</code> queries for the active command.</td>
+                      </tr>
+                      <tr>
+                        <td><code>-h</code></td>
+                        <td><code>--help</code></td>
+                        <td>&mdash;</td>
+                        <td><code>false</code></td>
+                        <td>Display command usage and flag reference (honors <code>-p</code> strict ASCII mode).</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+
+                <h4>Target Syntax</h4>
+                <ul>
+                  <li><code>example.com</code> (defaults to port <code>443</code>)</li>
+                  <li><code>example.com:8443</code> or <code>https://example.com:8443/health</code></li>
+                  <li>IPv4: <code>192.0.2.10</code> or <code>192.0.2.10:636</code></li>
+                  <li>IPv6: <code>[2001:db8::1]:443</code>, <code>[2001:db8::1]</code>, or <code>2001:db8::1</code></li>
+                  <li>IDN domains: pass Punycode A-labels (<code>xn--...</code>)</li>
+                </ul>
+              </div>
+            </details>
+
+            <details class="drawer" id="protocols">
+              <summary>
+                <span>11 Supported Protocols &amp; Deep Scan Capabilities</span>
+                <span class="summary-meta">HTTPS &middot; STARTTLS &middot; RDP &middot; SQL</span>
+              </summary>
+              <div class="drawer-body">
+                <p>
+                  <code>peep</code> auto-detects the pre-TLS negotiation protocol from the target port (or forces any protocol on custom ports via <code>-P</code> / <code>--proto</code>) and sends RFC 6066-compliant SNI (automatically omitting IPv4, IPv6, and zoned IPv6 literals).
+                </p>
+
+                <h4>Protocol Probes &amp; Auto-Detected Ports</h4>
+                <div class="table-wrap" tabindex="0" role="region" aria-label="Supported TLS and STARTTLS protocols">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th scope="col"><code>--proto</code> Value</th>
+                        <th scope="col">Auto-Detected Port(s)</th>
+                        <th scope="col">Wire Negotiation Before TLS Handshake</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr>
+                        <td><code>tls</code></td>
+                        <td><code>443</code>, <code>8443</code>, <code>465</code>, <code>636</code>, <code>853</code>, <code>990</code>, <code>993</code>, <code>995</code>, <code>5986</code> (and default)</td>
+                        <td>Direct implicit TLS handshake (HTTPS, SMTPS, LDAPS, DNS-over-TLS, FTPS, IMAPS, POP3S, WinRM HTTPS)</td>
+                      </tr>
+                      <tr>
+                        <td><code>smtp</code></td>
+                        <td><code>25</code>, <code>587</code></td>
+                        <td>Plaintext SMTP banner &rarr; <code>EHLO peep</code> &rarr; <code>STARTTLS</code> upgrade</td>
+                      </tr>
+                      <tr>
+                        <td><code>rdp</code></td>
+                        <td><code>3389</code></td>
+                        <td>Binary TPKT + X.224 Connection Request (<code>PROTOCOL_SSL | PROTOCOL_HYBRID</code>) &rarr; TLS (decodes <code>RDP_NEG_FAILURE</code> codes)</td>
+                      </tr>
+                      <tr>
+                        <td><code>ldap</code></td>
+                        <td><code>389</code></td>
+                        <td>ASN.1 BER Extended Request for LDAP StartTLS OID <code>1.3.6.1.4.1.1466.20037</code> &rarr; TLS</td>
+                      </tr>
+                      <tr>
+                        <td><code>ftp</code></td>
+                        <td><code>21</code></td>
+                        <td>RFC 4217 FTP greeting &rarr; <code>AUTH TLS</code> (with <code>AUTH SSL</code> fallback) &rarr; TLS</td>
+                      </tr>
+                      <tr>
+                        <td><code>pop3</code></td>
+                        <td><code>110</code></td>
+                        <td>POP3 <code>+OK</code> greeting &rarr; <code>STLS</code> upgrade &rarr; TLS</td>
+                      </tr>
+                      <tr>
+                        <td><code>imap</code></td>
+                        <td><code>143</code></td>
+                        <td>IMAP greeting &rarr; sequential tagged <code>a001 CAPABILITY</code> &amp; <code>a002 STARTTLS</code> &rarr; TLS</td>
+                      </tr>
+                      <tr>
+                        <td><code>mssql</code></td>
+                        <td><code>1433</code></td>
+                        <td>Microsoft SQL Server <code>[MS-TDS]</code> PreLogin negotiation + 8-byte <code>0x12</code>-framed TLS handshake</td>
+                      </tr>
+                      <tr>
+                        <td><code>mysql</code></td>
+                        <td><code>3306</code></td>
+                        <td>MySQL v10 handshake greeting (<code>CLIENT_SSL</code> check) + 32-byte SSL Request packet &rarr; TLS</td>
+                      </tr>
+                      <tr>
+                        <td><code>postgres</code></td>
+                        <td><code>5432</code></td>
+                        <td>8-byte PostgreSQL <code>SSLRequest</code> (<code>0x04D2162F</code>, expecting <code>'S'</code>) &rarr; TLS</td>
+                      </tr>
+                      <tr>
+                        <td><code>xmpp</code></td>
+                        <td><code>5222</code></td>
+                        <td>Jabber XML stream features negotiation + <code>&lt;starttls xmlns='urn:ietf:params:xml:ns:xmpp-tls'/&gt;</code> &rarr; TLS</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+
+                <h4>Deep Scan (<code>peep scan</code>) &amp; Enterprise PKI Intelligence</h4>
+                <ul>
+                  <li><strong>OCSP &amp; Must-Staple:</strong> Verifies stapled and live OCSP responses against the leaf certificate's exact serial number (<code>CertID</code>), checks freshness, and enforces RFC 7633 ASN.1 OCSP Must-Staple.</li>
+                  <li><strong>CRL &amp; AD CS Detection:</strong> Fetches HTTP/HTTPS CRLs (verifying CA signatures against the issuer) and detects Active Directory <code>ldap://</code> CDPs with ready-to-run <code>ldapsearch</code> and Windows <code>certutil -URL</code> commands.</li>
+                  <li><strong>Certificate Transparency &amp; Cipher Enumeration:</strong> Parses embedded CT SCTs offline (zero external API calls) and probes SSLv3 and TLS 1.0–1.3 plus cipher suites across all 11 protocols.</li>
+                  <li><strong>Private CA &amp; Output Hardening:</strong> Confidence-scores private/enterprise PKI indicators (AD CS LDAP URIs, enterprise policy OIDs, internal suffixes) to suppress public-CA-only 398-day and CT warnings while still strictly requiring X.509 SANs. Untrusted X.509 fields and remote banners are sanitized against ANSI CSI/OSC/DCS escape injection in every output mode.</li>
+                </ul>
+              </div>
+            </details>
+
+            <details class="drawer" id="trust-diagnostics">
+              <summary>
+                <span>Exit Codes, JSON / Trust Field Definitions &amp; Privacy</span>
+                <span class="summary-meta">Exit 0 / 1 &middot; JSON schema &middot; Env vars</span>
+              </summary>
+              <div class="drawer-body">
+                <div class="sub-grid">
+                  <div class="sub-box">
+                    <h4>Exit Codes</h4>
+                    <ul>
+                      <li><span class="badge badge-pass">0</span> Completed TLS diagnostic inspection (including when certificate or chain findings report <code>overall_status: "fail"</code>, keeping <code>peep -j host | jq</code> pipelines intact), reachable <code>-c</code> check, or help/docs output.</li>
+                      <li><span class="badge badge-fail">1</span> Operational, connection, or CLI validation error: unreachable host/probe failure, failed <code>-c</code> check, invalid target/port/flag, <code>--save</code> write failure, <code>update</code> failure, or unknown <code>docs</code> topic.</li>
+                    </ul>
+                  </div>
+
+                  <div class="sub-box">
+                    <h4>Trust Store &amp; Runtime Env Vars</h4>
+                    <ul>
+                      <li><code>SSL_CERT_FILE</code>: Custom root CA PEM/DER file honored on all OSes (including macOS &amp; Windows).</li>
+                      <li><code>SSL_CERT_DIR</code>: Custom root CA directory list honored on all OSes.</li>
+                      <li><code>PEEP_NO_UPDATE_CHECK=1</code>: Disable the 24-hour GitHub Releases version check.</li>
+                      <li><code>PEEP_NO_INSTALL_PROMPT=1</code>: Suppress the interactive Windows user <code>PATH</code> prompt.</li>
+                    </ul>
+                  </div>
+                </div>
+
+                <h4>Key JSON &amp; Trust Diagnostic Fields</h4>
+                <div class="table-wrap" tabindex="0" role="region" aria-label="JSON schema and trust diagnostic fields">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th scope="col">Field / Code</th>
+                        <th scope="col">Type / Values</th>
+                        <th scope="col">Meaning</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr>
+                        <td><code>overall_status</code></td>
+                        <td><code>"pass"</code> | <code>"warn"</code> | <code>"fail"</code></td>
+                        <td>Top-level service/API grade (mirrors <code>verdicts.service_verdict</code>).</td>
+                      </tr>
+                      <tr>
+                        <td><code>verdicts.browser_verdict</code><br><code>verdicts.service_verdict</code></td>
+                        <td><code>"pass"</code> | <code>"warn"</code> | <code>"fail"</code></td>
+                        <td>Dual grading separating lenient browser behavior (AIA self-healing) from strict Go/OpenSSL/Java clients, plus differing <code>root_causes</code> codes.</td>
+                      </tr>
+                      <tr>
+                        <td><code>chain.trust_store_verified</code><br><code>chain.chain_order_correct</code></td>
+                        <td><code>bool</code></td>
+                        <td>Confirms wire-complete chain verification against the system store or <code>--ca-bundle</code>, and whether server certificates arrived in RFC-compliant leaf-to-issuer order.</td>
+                      </tr>
+                      <tr>
+                        <td><code>chain.leaf_only_missing_intermediate</code><br><code>chain.has_missing_intermediate</code><br><code>chain.has_wrong_intermediate</code><br><code>chain.has_unnecessary_root</code></td>
+                        <td><code>bool</code></td>
+                        <td>Wire-chain anomaly flags backing warning codes <code>CHAIN_LEAF_ONLY</code>, <code>CHAIN_MISSING_INTERMEDIATE</code>, <code>CHAIN_WRONG_INTERMEDIATE</code>, <code>CHAIN_WRONG_ORDER</code>, and <code>CHAIN_UNNECESSARY_ROOT</code>.</td>
+                      </tr>
+                      <tr>
+                        <td><code>chain.certificates[].dns_names</code><br><code>chain.certificates[].ip_addresses</code><br><code>chain.certificates[].missing_sans</code><br><code>chain.certificates[].cn_only_match</code><br><code>chain.certificates[].hostname_match</code></td>
+                        <td><code>[]string</code> / <code>bool</code></td>
+                        <td>Deterministic RFC 6125 SAN inspection fields powering <code>CERT_MISSING_SANS</code>, <code>CERT_CN_ONLY</code>, <code>CERT_HOSTNAME_MISMATCH</code>, and <code>CERT_NOT_YET_VALID</code> (<code>is_not_yet_valid</code>).</td>
+                      </tr>
+                      <tr>
+                        <td><code>chain.trusted_root_name</code><br><code>chain.trusted_root_serial</code><br><code>chain.trusted_root_fingerprint</code><br><code>chain.system_ca_store_path</code><br><code>chain.custom_trust_store_path</code></td>
+                        <td><code>string</code></td>
+                        <td>Identifies the exact trust store file/path and root CA anchor (name, serial, SHA-256 fingerprint) that verified the chain (root serial/SHA-256 shown in CLI output with <code>-d</code>/<code>-v</code>; <code>-d</code> adds <code>role_explanation</code> per cert in JSON).</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+
+                <div class="sub-grid">
+                  <div class="sub-box">
+                    <h4>Zero-Telemetry Local Architecture</h4>
+                    <p>
+                      <code>peep</code> collects zero telemetry, zero analytics, and zero scan history. Outbound sockets connect solely to the target endpoint you specify (plus CA OCSP/CRL responders during <code>peep scan</code>, and a 24-hour GitHub Releases version check skipped automatically in <code>--json</code> mode or when <code>PEEP_NO_UPDATE_CHECK=1</code> is set).
+                    </p>
+                  </div>
+                  <div class="sub-box">
+                    <h4>Apache-2.0 Open Source</h4>
+                    <p>
+                      Created by <a href="https://github.com/thexsa">thexsa</a> and licensed under the <a href="https://www.apache.org/licenses/LICENSE-2.0">Apache License, Version 2.0</a>. Inspect the Go source, report issues, or verify checksum-signed release artifacts at <a href="https://github.com/thexsa/peep">github.com/thexsa/peep</a>.
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </details>
+
+            <details class="drawer" id="build-from-source">
+              <summary>
+                <span>Build from Source, Alternative Installers &amp; Verification</span>
+                <span class="summary-meta">go build -trimpath &middot; Homebrew &middot; Shell &middot; PS1</span>
+              </summary>
+              <div class="drawer-body">
+                <p>
+                  Single static pure-Go binary with zero external runtime dependencies—no OpenSSL, no CGO, and no root or Administrator privileges required.
+                </p>
+
+                <div class="sub-grid">
+                  <div class="sub-box">
+                    <h4>Go Install &amp; Reproducible Source Build</h4>
+                    <div class="snippet-bar">
+                      <strong>Go Install (Go 1.23.4+)</strong>
+                      <span class="copy-wrap">
+                        <button type="button" class="copy-btn copy-btn-subtle" command="--copy" commandfor="cmd-go-install">
+                          <span class="copy-label">Copy</span>
+                          <span class="sr-only"> go install command</span>
+                        </button>
+                        <span class="sr-only" role="status"></span>
+                      </span>
+                    </div>
+                    <pre><code id="cmd-go-install">go install github.com/thexsa/peep/cmd/peep@latest</code></pre>
+
+                    <div class="snippet-bar">
+                      <strong>Reproducible Path-Trimmed Source Build</strong>
+                      <span class="copy-wrap">
+                        <button type="button" class="copy-btn copy-btn-subtle" command="--copy" commandfor="cmd-source-build">
+                          <span class="copy-label">Copy</span>
+                          <span class="sr-only"> source build commands</span>
+                        </button>
+                        <span class="sr-only" role="status"></span>
+                      </span>
+                    </div>
+                    <pre><code id="cmd-source-build">git clone https://github.com/thexsa/peep.git
+cd peep
+CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o peep ./cmd/peep
+# Or via Makefile (applies -trimpath and version ldflag; omits -s -w on AIX XCOFF):
+make build
+go test ./...</code></pre>
+                  </div>
+
+                  <div class="sub-box">
+                    <h4>Homebrew, Shell, PowerShell &amp; Releases</h4>
+                    <div class="snippet-bar">
+                      <strong>Homebrew (macOS &amp; Linux)</strong>
+                      <span class="copy-wrap">
+                        <button type="button" class="copy-btn copy-btn-subtle" command="--copy" commandfor="cmd-brew">
+                          <span class="copy-label">Copy</span>
+                          <span class="sr-only"> Homebrew command</span>
+                        </button>
+                        <span class="sr-only" role="status"></span>
+                      </span>
+                    </div>
+                    <pre><code id="cmd-brew">brew install thexsa/tap/peep</code></pre>
+
+                    <div class="snippet-bar">
+                      <strong>POSIX Shell (macOS, Linux, IBM AIX — SHA-256 verified)</strong>
+                      <span class="copy-wrap">
+                        <button type="button" class="copy-btn copy-btn-subtle" command="--copy" commandfor="cmd-shell">
+                          <span class="copy-label">Copy</span>
+                          <span class="sr-only"> POSIX shell install command</span>
+                        </button>
+                        <span class="sr-only" role="status"></span>
+                      </span>
+                    </div>
+                    <pre><code id="cmd-shell">curl -sSfL https://raw.githubusercontent.com/thexsa/peep/main/install.sh | sh</code></pre>
+
+                    <div class="snippet-bar">
+                      <strong>Windows PowerShell (amd64 &amp; arm64 — User-Scope, No Admin)</strong>
+                      <span class="copy-wrap">
+                        <button type="button" class="copy-btn copy-btn-subtle" command="--copy" commandfor="cmd-ps1">
+                          <span class="copy-label">Copy</span>
+                          <span class="sr-only"> PowerShell install command</span>
+                        </button>
+                        <span class="sr-only" role="status"></span>
+                      </span>
+                    </div>
+                    <pre><code id="cmd-ps1">irm https://raw.githubusercontent.com/thexsa/peep/main/install.ps1 | iex</code></pre>
+
+                    <p class="release-note">
+                      Prebuilt SHA-256-verified binaries for <code>darwin/arm64</code>, <code>darwin/amd64</code>, <code>linux/amd64</code>, <code>linux/arm64</code>, <code>linux/ppc64le</code>, <code>aix/ppc64</code>, <code>windows/amd64</code>, and <code>windows/arm64</code> are published on <a href="https://github.com/thexsa/peep/releases">GitHub Releases</a>.
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </details>
+          </div>
+        </div>
+
+        <div id="faq" class="faq-block">
+          <div class="section-header">
+            <p class="section-kicker">FAQ</p>
+            <h2>Common TLS &amp; Certificate Check Questions</h2>
+            <p class="section-intro">
+              Direct answers for everyday terminal TLS checks, custom ports, SAN extraction, and broken certificate chains.
+            </p>
+          </div>
+
+          <div class="accordion" id="faq-accordion">
+            <details class="drawer">
+              <summary>
+                <span>How do I check a TLS/SSL certificate and its SANs from the command line?</span>
+              </summary>
+              <div class="drawer-body faq-body">
+                <p>
+                  Run <code>peep example.com</code> to inspect the negotiated TLS version, cipher suite, leaf and intermediate certificates in wire order, all DNS and IP Subject Alternative Names (SANs), expiration countdown, and system trust store verdict in a single command. Add <code>-d</code> (<code>--details</code>) for per-certificate cards or <code>-e</code> (<code>--explain</code>) for plain-English remediation steps.
+                </p>
+                <pre><code>peep example.com
+peep -d -e example.com</code></pre>
+              </div>
+            </details>
+
+            <details class="drawer">
+              <summary>
+                <span>How does peep compare to openssl s_client for certificate chain checks?</span>
+              </summary>
+              <div class="drawer-body faq-body">
+                <p>
+                  Unlike <code>openssl s_client</code> piped into <code>openssl x509</code>—which requires manual piping, suppresses errors, and parses only the first leaf certificate—<code>peep</code> audits the full peer certificate chain in wire order using a single pure-Go binary with zero OpenSSL or CGO dependencies. It detects omitted, out-of-order, or re-keyed intermediates even when macOS Keychain or Windows CryptoAPI hides them via AIA chasing or local caching.
+                </p>
+                <pre><code>peep example.com
+peep --raw example.com</code></pre>
+              </div>
+            </details>
+
+            <details class="drawer">
+              <summary>
+                <span>How do I check a TLS certificate on a non-standard port like 8443?</span>
+              </summary>
+              <div class="drawer-body faq-body">
+                <p>
+                  Pass host and port directly, such as <code>peep example.com:8443</code>, or provide a full URL like <code>peep https://example.com:8443/health</code> (for IPv6, use <code>peep "[2001:db8::1]:8443"</code>). <code>peep</code> auto-detects direct TLS and STARTTLS/database protocols on standard ports, and you can force any of 11 supported protocols on a custom port with <code>-P</code> / <code>--proto</code> (for example, <code>peep -P smtp mail.example.com:2525</code>).
+                </p>
+                <pre><code>peep example.com:8443
+peep -P smtp mail.example.com:2525</code></pre>
+              </div>
+            </details>
+
+            <details class="drawer">
+              <summary>
+                <span>How can I find all Subject Alternative Names (SANs) or check cert expiry in CI scripts?</span>
+              </summary>
+              <div class="drawer-body faq-body">
+                <p>
+                  Run <code>peep --json example.com</code> and pipe to <code>jq</code> to extract <code>dns_names</code>, <code>ip_addresses</code>, <code>missing_sans</code>, <code>cn_only_match</code>, <code>days_remaining</code>, <code>not_after</code>, and <code>overall_status</code> from the structured JSON output. Completed inspections exit <code>0</code> (even when <code>overall_status</code> is <code>"fail"</code>, keeping <code>peep -j host | jq</code> pipelines intact) while connection or CLI errors exit <code>1</code>; combine with <code>-p</code> for strict 7-bit ASCII logs.
+                </p>
+                <pre><code>peep --json example.com | jq '.chain.certificates[0] | {common_name, dns_names, ip_addresses, days_remaining, not_after, missing_sans}'</code></pre>
+              </div>
+            </details>
+
+            <details class="drawer">
+              <summary>
+                <span>How does peep inspect untrusted, expired, or misordered certificate chains?</span>
+              </summary>
+              <div class="drawer-body faq-body">
+                <p>
+                  <code>peep</code> completes the TLS handshake even on broken or expired endpoints so you always see the exact certificates presented on the wire, then reports structured findings (<code>CERT_EXPIRED</code>, <code>CERT_NOT_YET_VALID</code>, <code>CERT_MISSING_SANS</code>, <code>CERT_CN_ONLY</code>, <code>CHAIN_LEAF_ONLY</code>, <code>CHAIN_WRONG_ORDER</code>, <code>CHAIN_WRONG_INTERMEDIATE</code>) with dual Browser vs. Service/API verdicts. Use <code>--explain</code> for fix commands, <code>--ca-bundle</code> or <code>SSL_CERT_FILE</code> / <code>SSL_CERT_DIR</code> for private roots, <code>--internal-ca</code> for enterprise PKI grading, or <code>-i</code> (<code>--insecure</code>) to skip trust-store verification while still enforcing X.509 SAN checks.
+                </p>
+                <pre><code>peep --explain example.com
+peep --ca-bundle /path/to/root.pem --internal-ca example.com</code></pre>
+              </div>
+            </details>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="closing-cta" aria-label="Install peep">
+      <div class="container">
+        <div class="closing-card">
+          <div>
+            <h2>Inspect your next TLS handshake in 30 seconds.</h2>
+            <p>
+              Install the single static Go binary—zero OpenSSL dependencies, zero telemetry, Apache-2.0 licensed.
+            </p>
+          </div>
+          <div class="hero-cta-row">
+            <div class="install-pill">
+              <span class="install-pill-prompt" aria-hidden="true">$</span>
+              <code id="footer-install-cmd">go install github.com/thexsa/peep/cmd/peep@latest</code>
+              <span class="copy-wrap">
+                <button
+                  type="button"
+                  class="copy-btn"
+                  command="--copy"
+                  commandfor="footer-install-cmd"
+                >
+                  <svg class="icon-copy" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/>
+                    <path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/>
+                  </svg>
+                  <svg class="icon-check" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M3 8.5 6.5 12 13 4.5"/>
+                  </svg>
+                  <span class="copy-label">Copy</span>
+                  <span class="sr-only"> go install command</span>
+                </button>
+                <span class="sr-only" role="status"></span>
+              </span>
+            </div>
+
+            <a class="btn btn-primary" href="https://github.com/thexsa/peep">View on GitHub</a>
+            <a class="btn btn-secondary" href="https://github.com/thexsa/peep/releases">Releases</a>
+          </div>
         </div>
       </div>
     </section>
@@ -764,14 +1507,205 @@ make build</code></pre>
 
   <footer class="site-footer">
     <div class="container footer-inner">
-      <p><strong>peep</strong> &mdash; Pure-Go TLS diagnostics in plain English. Built with Go, zero OpenSSL required.</p>
+      <p><strong>peep</strong> v0.8.1 &mdash; Pure-Go TLS diagnostics in plain English. Built by <a href="https://github.com/thexsa">thexsa</a>.</p>
       <ul class="footer-links">
-        <li><a href="https://github.com/thexsa/peep">GitHub Repository</a></li>
+        <li><a href="https://github.com/thexsa/peep">GitHub</a></li>
+        <li><a href="https://chromewebstore.google.com/detail/headerquarters/bjdldfnaippodjmmkgjhpbjghhjodeik">HeaderQuarters &mdash; HTTP Security Header Inspector</a></li>
         <li><a href="https://github.com/thexsa/peep/releases">Releases &amp; Checksums</a></li>
         <li><a href="https://github.com/thexsa/peep/blob/main/LICENSE">Apache-2.0 License</a></li>
         <li><a href="./sitemap.xml">Sitemap</a></li>
       </ul>
     </div>
   </footer>
+
+  <script>
+    (() => {
+      const timers = new WeakMap();
+      let lastStatusMsg = "";
+
+      function legacyCopy(text) {
+        const previousFocus = document.activeElement;
+        const field = document.createElement("textarea");
+        field.value = text;
+        field.setAttribute("readonly", "");
+        field.style.cssText = "position:fixed;inset-block-start:0;opacity:0";
+        document.body.append(field);
+        field.select();
+        try {
+          return document.execCommand("copy");
+        } catch {
+          return false;
+        } finally {
+          field.remove();
+          if (previousFocus && typeof previousFocus.focus === "function") {
+            previousFocus.focus({ preventScroll: true });
+          }
+        }
+      }
+
+      function reportCopy(button, ok) {
+        const status = button.nextElementSibling;
+        const label = button.querySelector(".copy-label");
+        clearTimeout(timers.get(button));
+        button.removeAttribute("data-copied");
+        button.removeAttribute("data-failed");
+        if (label) label.textContent = ok ? "Copied!" : "Failed";
+        let msg = ok ? "Copied" : "Copy failed";
+        if (msg === lastStatusMsg) msg += "\u00A0";
+        lastStatusMsg = msg;
+        if (status) status.textContent = "";
+        void button.offsetWidth;
+        button.setAttribute(ok ? "data-copied" : "data-failed", "");
+        requestAnimationFrame(() => {
+          if (status) status.textContent = msg;
+        });
+        timers.set(
+          button,
+          setTimeout(() => {
+            button.removeAttribute("data-copied");
+            button.removeAttribute("data-failed");
+            if (label) label.textContent = "Copy";
+            if (status) status.textContent = "";
+          }, 2000)
+        );
+      }
+
+      async function copyTarget(button, target) {
+        if (!button || !target) return;
+        const text = (target.innerText || target.textContent || "").trim();
+        if (!text) return;
+        let ok = false;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          try {
+            await navigator.clipboard.writeText(text);
+            ok = true;
+          } catch {
+            ok = legacyCopy(text);
+          }
+        } else {
+          ok = legacyCopy(text);
+        }
+        reportCopy(button, ok);
+      }
+
+      function toggleAllDrawers(button, container) {
+        if (!button || !container) return;
+        const expand = button.getAttribute("aria-expanded") !== "true";
+        for (const d of container.querySelectorAll(":scope > details")) {
+          d.open = expand;
+        }
+        button.setAttribute("aria-expanded", String(expand));
+      }
+
+      if ("CommandEvent" in window) {
+        document.addEventListener(
+          "command",
+          (event) => {
+            if (event.command === "--copy") {
+              copyTarget(event.source, event.target);
+            } else if (event.command === "--toggle-all") {
+              toggleAllDrawers(event.source, event.target);
+            }
+          },
+          true
+        );
+      } else {
+        document.addEventListener("click", (event) => {
+          if (event.defaultPrevented) return;
+          const btn = event.target.closest('button[command="--copy"], button[command="--toggle-all"]');
+          if (!btn) return;
+          const target = document.getElementById(btn.getAttribute("commandfor"));
+          if (!target) return;
+          if (btn.getAttribute("command") === "--copy") {
+            copyTarget(btn, target);
+          } else {
+            toggleAllDrawers(btn, target);
+          }
+        });
+      }
+
+      // Sync Expand/Collapse all button when drawers are toggled individually
+      const accordion = document.getElementById("reference-accordion");
+      const toggleAllBtn = document.querySelector('[command="--toggle-all"]');
+      if (accordion && toggleAllBtn) {
+        accordion.addEventListener(
+          "toggle",
+          () => {
+            const items = accordion.querySelectorAll(":scope > details");
+            const allOpen = items.length > 0 && Array.prototype.every.call(items, (d) => d.open);
+            toggleAllBtn.setAttribute("aria-expanded", String(allOpen));
+          },
+          true
+        );
+      }
+
+      // Auto-open target <details> drawer when jumping from hero links or hash
+      function openDrawerById(id) {
+        const el = id ? document.getElementById(id) : null;
+        if (el && el.tagName === "DETAILS") el.open = true;
+      }
+
+      document.addEventListener("click", (event) => {
+        const link = event.target.closest("a[data-open-drawer]");
+        if (!link) return;
+        openDrawerById(link.getAttribute("data-open-drawer"));
+      });
+
+      if (location.hash.length > 1) {
+        openDrawerById(location.hash.slice(1));
+      }
+
+      // Interactive Terminal Output Tabs (roving focus + selection follows focus + beforematch)
+      for (const root of document.querySelectorAll("[data-tabs-root]")) {
+        const tabs = Array.from(root.querySelectorAll('[role="tab"]'));
+        const panels = Array.from(root.querySelectorAll('[role="tabpanel"]'));
+        if (!tabs.length) continue;
+
+        function selectTab(nextTab, moveFocus) {
+          const targetId = nextTab.getAttribute("data-tab-target");
+          for (const tab of tabs) {
+            const selected = tab === nextTab;
+            tab.setAttribute("aria-selected", String(selected));
+            tab.setAttribute("tabindex", selected ? "0" : "-1");
+            tab.toggleAttribute("focusgroupstart", selected);
+          }
+          for (const panel of panels) {
+            if (panel.id === targetId) {
+              panel.removeAttribute("hidden");
+            } else {
+              panel.setAttribute("hidden", "until-found");
+            }
+          }
+          if (typeof nextTab.scrollIntoView === "function") {
+            nextTab.scrollIntoView({ block: "nearest", inline: "nearest" });
+          }
+          if (moveFocus) nextTab.focus();
+        }
+
+        for (const tab of tabs) {
+          tab.addEventListener("click", () => selectTab(tab, false));
+          tab.addEventListener("keydown", (event) => {
+            const idx = tabs.indexOf(tab);
+            let nextIdx = -1;
+            if (event.key === "ArrowRight") nextIdx = (idx + 1) % tabs.length;
+            else if (event.key === "ArrowLeft") nextIdx = (idx - 1 + tabs.length) % tabs.length;
+            else if (event.key === "Home") nextIdx = 0;
+            else if (event.key === "End") nextIdx = tabs.length - 1;
+            if (nextIdx !== -1) {
+              event.preventDefault();
+              selectTab(tabs[nextIdx], true);
+            }
+          });
+        }
+
+        root.addEventListener("beforematch", (event) => {
+          const panel = event.target.closest('[role="tabpanel"]');
+          if (!panel) return;
+          const tab = tabs.find((t) => t.getAttribute("data-tab-target") === panel.id);
+          if (tab) selectTab(tab, false);
+        });
+      }
+    })();
+  </script>
 </body>
 </html>
