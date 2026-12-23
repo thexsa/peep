@@ -13,6 +13,12 @@ import (
 // Add a new entry for each release. The key is the version WITHOUT the "v" prefix.
 // The blurb should be brief — detailed changelog is in CHANGELOG.md and on GitHub.
 var releaseNotes = map[string]string{
+	"0.9.0": `* SNI & backend dial overrides (--sni <hostname>, --connect-to <host[:port]>)
+* Offline PEM/DER bundle & private-key match pre-flight (peep ./fullchain.pem -k ./privkey.pem)
+* Passive ALPN (h2 / http/1.1) & mutual-TLS (mTLS) client-cert bouncer detection
+* Exact AIA CA Issuers curl/openssl download hints when intermediates are missing
+* CI & monitoring exit code 2 gates (--fail and --min-days <N>)
+* Multi-host fleet inspection & certificate drift detection (peep host1 host2 ... / --targets)`,
 	"0.8.1": `* Guided Windows user-scope setup on first run & peep update (no admin required)
 * Installs peep.exe to %LOCALAPPDATA%\Programs\peep + user PATH so 'peep <host>' just works
 * Added 'peep update --install' + offline/GPO local fallback & local SHA-256 binary reuse

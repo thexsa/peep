@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"time"
@@ -19,19 +20,40 @@ import (
 	"github.com/thexsa/peep/internal/updater"
 )
 
-// silentExitError marks an operational/CLI error whose formatted message
-// (human or JSON) has already been written, so Execute() returns non-nil
-// (exit code 1) without printing duplicate error or usage text.
-type silentExitError struct {
-	msg string
+// exitCodeError carries an explicit process exit code (1 for operational/CLI/connection
+// errors, 2 for opt-in --fail or --min-days threshold failures) and an optional silent
+// flag when the formatted diagnostic or error has already been rendered.
+type exitCodeError struct {
+	code   int
+	msg    string
+	silent bool
 }
 
-func (e silentExitError) Error() string {
+func (e exitCodeError) Error() string {
 	return e.msg
 }
 
 func newSilentExitError(msg string) error {
-	return silentExitError{msg: msg}
+	return exitCodeError{code: 1, msg: msg, silent: true}
+}
+
+func newThresholdExitError(msg string) error {
+	return exitCodeError{code: 2, msg: msg, silent: true}
+}
+
+// ExitCode extracts the intended process exit code from an Execute() error:
+//   - 0 when err == nil
+//   - 2 when --fail or --min-days tripped
+//   - 1 for all operational, CLI flag, file, or network connection errors
+func ExitCode(err error) int {
+	if err == nil {
+		return 0
+	}
+	var ec exitCodeError
+	if errors.As(err, &ec) && ec.code > 0 {
+		return ec.code
+	}
+	return 1
 }
 
 func formatJSONError(msg string) string {
@@ -67,12 +89,19 @@ var (
 	flagInternalCA     bool   // --internal-ca: adjust grading for internal/private CA certs
 	flagCABundle       string // --ca-bundle: path to custom CA bundle (replaces system trust store)
 	flagConnCheck      bool   // -c/--connect: TCP connectivity check only
+	flagSNI            string // --sni: override TLS SNI ServerName & SAN hostname verification
+	flagConnectTo      string // --connect-to: dial specific backend IP/host[:port]
+	flagFile           string // -f/--file: inspect local PEM/DER certificate file offline
+	flagKey            string // -k/--key: verify local private key matches leaf certificate
+	flagFail           bool   // --fail: exit code 2 when overall status is fail
+	flagMinDays        int    // --min-days: exit code 2 when remaining days < N
+	flagTargets        string // --targets: file or '-' with newline-delimited targets
 	executedCmdName    string // tracks active Cobra subcommand for post-run hooks
 	backgroundUpdateCh <-chan *updater.UpdateInfo
 )
 
 var rootCmd = &cobra.Command{
-	Use:   "peep <host>[:<port>]",
+	Use:   "peep <host>[:<port>] [host2...]",
 	Short: "peep -- your digital eyes for TLS diagnostics",
 	Long: `peep is a TLS diagnostic tool for support engineers, SREs, platform
 folks, and anyone who is tired of pretending hex dumps are a personality.
@@ -81,16 +110,22 @@ broken in plain English, instead of cryptographic cave paintings -- because
 "PKIX path building failed" was not helpful.
 
 Smart protocol detection: peep handles HTTPS, SMTP, RDP, LDAP,
-FTP, POP3, IMAP, MSSQL, MySQL, PostgreSQL, XMPP, and more.
-Just give it a host and port.
+FTP, POP3, IMAP, MSSQL, MySQL, PostgreSQL, XMPP, and local PEM/DER files.
+Just give it a host, port, or local certificate path.
 
 Examples:
-  peep example.com              Quick check on port 443
-  peep example.com:8443         Check a specific port
-  peep -c server:3389           TCP connectivity check (like telnet/nc)
-  peep -d example.com           Cert detail cards
-  peep -v example.com           Full details + base64 PEM certs
-  peep --whytho example.com     Explain issues with fixes & doc refs
+  peep example.com                          Quick check on port 443
+  peep example.com:8443                     Check a specific port
+  peep 192.0.2.10:443 --sni api.example.com Override SNI & SAN verification host
+  peep api.example.com --connect-to 192.0.2.10  Test a specific backend IP directly
+  peep ./fullchain.pem --key ./privkey.pem  Offline PEM/DER + private-key match check
+  peep --fail --min-days 30 example.com     CI gate (exits 2 on fail or <30d remaining)
+  peep web1.example.com web2.example.com    Multi-host check & certificate drift audit
+  peep --targets hosts.txt                  Batch check from file (or '-' for stdin)
+  peep -c server:3389                       TCP connectivity check (like telnet/nc)
+  peep -d example.com                       Cert detail cards
+  peep -v example.com                       Full details + base64 PEM certs
+  peep --whytho example.com                 Explain issues with fixes & doc refs
   peep scan example.com         Deep scan with cipher enumeration
   peep portscan example.com     TCP port scan (top 50 ports)
   peep find-certs example.com   Discover TLS certificates across ports
@@ -109,7 +144,7 @@ Use --examples on any command for detailed usage examples with jq queries:
   peep portscan --examples      Show port scan examples
   peep find-certs --examples    Show cert discovery examples
   peep docs --examples          Show examples for the docs browser`,
-	Args:          cobra.MaximumNArgs(1),
+	Args:          cobra.ArbitraryArgs,
 	SilenceUsage:  true,
 	SilenceErrors: true,
 	PersistentPreRunE: func(cmd *cobra.Command, args []string) error {
@@ -119,6 +154,9 @@ Use --examples on any command for detailed usage examples with jq queries:
 		}
 		if flagTimeout <= 0 {
 			return fmt.Errorf("invalid --timeout %d: must be greater than 0 seconds", flagTimeout)
+		}
+		if flagMinDays < 0 {
+			return fmt.Errorf("invalid --min-days %d: must be 0 or a positive integer", flagMinDays)
 		}
 		backgroundUpdateCh = startBackgroundUpdateCheck(executedCmdName)
 		return nil
@@ -174,7 +212,43 @@ func init() {
 		"Path to a CA certificate bundle (.pem, .crt, .cer, .der) — replaces system trust store")
 
 	// -c / --connect
-	rootCmd.PersistentFlags().BoolVarP(&flagConnCheck, "connect", "c", false, "TCP connectivity check only — no TLS")
+	rootCmd.PersistentFlags().BoolVarP(&flagConnCheck, "connect", "c", false, "TCP connectivity check only -- no TLS")
+
+	// --sni / --connect-to
+	rootCmd.PersistentFlags().StringVar(&flagSNI, "sni", "", "Override TLS SNI ServerName and X.509 SAN verification hostname")
+	rootCmd.PersistentFlags().StringVar(&flagConnectTo, "connect-to", "", "Dial this backend IP or host[:port] while keeping target host for SNI and SAN verification")
+
+	// -f / --file & -k / --key (offline bundle & private-key match pre-flight)
+	rootCmd.PersistentFlags().StringVarP(&flagFile, "file", "f", "", "Inspect a local PEM bundle or DER certificate file offline")
+	rootCmd.PersistentFlags().StringVarP(&flagKey, "key", "k", "", "Verify that a local RSA, ECDSA, or Ed25519 private key matches the leaf certificate")
+
+	// --fail & --min-days (CI / monitoring exit code 2 gates)
+	rootCmd.PersistentFlags().BoolVar(&flagFail, "fail", false, "Exit with code 2 when overall diagnostic status is fail")
+	rootCmd.PersistentFlags().IntVar(&flagMinDays, "min-days", 0, "Require at least N days remaining on chain certificates (exits with code 2 if below)")
+
+	// --targets (multi-host batch input)
+	rootCmd.PersistentFlags().StringVar(&flagTargets, "targets", "", "Read newline-delimited targets from file (or '-' for stdin)")
+
+	// Shell completion hints for file and protocol flags
+	_ = rootCmd.MarkPersistentFlagFilename("file", "pem", "crt", "cer", "der")
+	_ = rootCmd.MarkPersistentFlagFilename("key", "key", "pem", "der")
+	_ = rootCmd.MarkPersistentFlagFilename("ca-bundle", "pem", "crt", "cer", "der")
+	_ = rootCmd.MarkPersistentFlagFilename("targets", "txt", "list")
+	_ = rootCmd.RegisterFlagCompletionFunc("proto", func(cmd *cobra.Command, args []string, toComplete string) ([]string, cobra.ShellCompDirective) {
+		return []string{
+			"tls\tDirect TLS (HTTPS, LDAPS, IMAPS, FTPS)",
+			"smtp\tSMTP STARTTLS upgrade (ports 25, 587)",
+			"rdp\tRDP X.224 TLS negotiation (port 3389)",
+			"ldap\tLDAP STARTTLS extended operation (port 389)",
+			"ftp\tFTP AUTH TLS/SSL upgrade (port 21)",
+			"pop3\tPOP3 STLS upgrade (port 110)",
+			"imap\tIMAP STARTTLS upgrade (port 143)",
+			"mssql\tMSSQL TDS 0x12 TLS handshake (port 1433)",
+			"mysql\tMySQL SSL negotiation (port 3306)",
+			"postgres\tPostgreSQL SSLRequest (port 5432)",
+			"xmpp\tXMPP STARTTLS stream upgrade (port 5222)",
+		}, cobra.ShellCompDirectiveNoFileComp
+	})
 
 	// --examples / --show-me
 	rootCmd.PersistentFlags().BoolVar(&flagExamples, "examples", false, "Show contextual usage examples with jq queries")
@@ -210,8 +284,8 @@ func Execute() error {
 
 	err := rootCmd.Execute()
 	if err != nil {
-		var silent silentExitError
-		if !errors.As(err, &silent) {
+		var ec exitCodeError
+		if !errors.As(err, &ec) || !ec.silent {
 			if flagJSON {
 				printJSONError(err.Error())
 			} else {
@@ -317,8 +391,14 @@ func rewriteSaveArgs(rawArgs []string) []string {
 	valueFlags := map[string]bool{
 		"-P": true, "--proto": true,
 		"-t": true, "--timeout": true, "--blink": true,
-		"--ca-bundle": true,
-		"--search":    true,
+		"--ca-bundle":  true,
+		"--search":     true,
+		"--sni":        true,
+		"--connect-to": true,
+		"-f":           true, "--file": true,
+		"-k": true, "--key": true,
+		"--min-days": true,
+		"--targets":  true,
 	}
 
 	for i := 0; i < len(args); i++ {
@@ -349,13 +429,82 @@ func isSaveRequested(cmd *cobra.Command) bool {
 	return cmd.Flags().Changed("save") || cmd.Flags().Changed("polaroid")
 }
 
+func emitCLIError(msg string) error {
+	if flagJSON {
+		printJSONError(msg)
+	} else {
+		fmt.Println(ui.StripEmoji(ui.Theme.ErrorStyle.Render(fmt.Sprintf("\n[FAIL] %s", ui.SanitizeUntrusted(msg)))))
+	}
+	return newSilentExitError(msg)
+}
+
+func buildLiveDiagnosticReport(ep resolvedEndpoint) (*analyzer.DiagnosticReport, bool, error) {
+	startTime := time.Now()
+
+	result, err := probe.Probe(probe.ProbeOptions{
+		Host:    ep.DialHost,
+		Port:    ep.DialPort,
+		SNI:     ep.SNIHost,
+		Timeout: time.Duration(flagTimeout) * time.Second,
+		Proto:   flagProto,
+	})
+	if err != nil {
+		return nil, false, err
+	}
+
+	handshake := analyzer.AnalyzeHandshakeWithClientAuth(
+		result.ConnState,
+		result.ClientCertRequested,
+		result.ClientCertRequired,
+		result.AcceptableCAs,
+	)
+	chain := analyzer.AnalyzeChain(result.ConnState, ep.VerifyHost, flagInsecure, flagCABundle)
+
+	var keyMatch *analyzer.KeyMatchResult
+	if strings.TrimSpace(flagKey) != "" {
+		leaf := analyzer.FindLeafCert(result.ConnState.PeerCertificates)
+		km, kmErr := analyzer.CheckPrivateKeyMatch(leaf, expandTildePath(strings.TrimSpace(flagKey)))
+		if kmErr != nil {
+			return nil, false, kmErr
+		}
+		keyMatch = km
+	}
+
+	report := &analyzer.DiagnosticReport{
+		Target: analyzer.TargetInfo{
+			Host:      ep.TargetHost,
+			Port:      ep.TargetPort,
+			IP:        result.IP,
+			Protocol:  result.Protocol,
+			ProbeType: result.ProbeType,
+			SNI:       ep.SNIOverride,
+			ConnectTo: ep.ConnectToLabel,
+		},
+		Handshake:      handshake,
+		Chain:          chain,
+		KeyMatch:       keyMatch,
+		OverallStatus:  analyzer.MainCharacterEnergy,
+		ScanDuration:   time.Since(startTime),
+		Timestamp:      time.Now(),
+		InternalCAMode: flagInternalCA,
+	}
+
+	allWarnings := education.BuildWarnings(report, flagInternalCA)
+	var minDaysTripped bool
+	allWarnings, minDaysTripped = education.ApplyMinDaysThreshold(allWarnings, report.Chain, flagMinDays)
+	report.Warnings = allWarnings
+
+	baseGrade := analyzer.HealthStatus(max(int(report.Handshake.OverallGrade), int(report.Chain.OverallGrade)))
+	report.Verdicts = education.EvaluateDualVerdict(baseGrade, report.Warnings)
+	report.OverallStatus = report.Verdicts.ServiceVerdict
+	report.ScanDuration = time.Since(startTime)
+
+	return report, minDaysTripped, nil
+}
+
 func runPeep(cmd *cobra.Command, args []string) error {
 	if showExamples(cmd.Name()) {
 		return nil
-	}
-
-	if len(args) == 0 {
-		return cmd.Help()
 	}
 
 	if flagPlainText {
@@ -364,83 +513,118 @@ func runPeep(cmd *cobra.Command, args []string) error {
 
 	ui.ResetSass()
 
-	host, port, targetErr := parseAndValidateTarget(args[0])
+	// Explicit --file / -f mode
+	if strings.TrimSpace(flagFile) != "" {
+		if len(args) > 0 || strings.TrimSpace(flagTargets) != "" {
+			return emitCLIError("cannot combine --file with positional targets or --targets (use --sni <hostname> to check SANs against a local file)")
+		}
+		if flagConnCheck {
+			return emitCLIError("cannot combine --connect (-c) with --file (local certificate inspection is offline)")
+		}
+		filePath, _, err := resolveLocalFileTarget("", flagFile)
+		if err != nil {
+			return emitCLIError(err.Error())
+		}
+		return finishSingleInspection(cmd, filePath, true, resolvedEndpoint{})
+	}
+
+	targets, collectErr := collectTargets(args, flagTargets)
+	if collectErr != nil {
+		return emitCLIError(collectErr.Error())
+	}
+
+	if len(targets) == 0 {
+		return cmd.Help()
+	}
+
+	// Multi-target batch & drift mode (>= 2 targets)
+	if len(targets) >= 2 {
+		if flagConnCheck {
+			return emitCLIError("cannot combine --connect (-c) with multi-target inspection")
+		}
+		return runMultiTargetBatch(targets)
+	}
+
+	// Single target: check if it resolves to a local PEM/DER file first
+	if filePath, isFile, fileErr := resolveLocalFileTarget(targets[0], ""); isFile {
+		if fileErr != nil {
+			return emitCLIError(fileErr.Error())
+		}
+		if flagConnCheck {
+			return emitCLIError("cannot combine --connect (-c) with a local certificate file")
+		}
+		return finishSingleInspection(cmd, filePath, true, resolvedEndpoint{})
+	}
+
+	ep, targetErr := resolveTargetEndpoint(targets[0], flagSNI, flagConnectTo)
 	if targetErr != nil {
-		if flagJSON {
-			printJSONError(targetErr.Error())
-		} else {
-			fmt.Println(ui.StripEmoji(ui.Theme.ErrorStyle.Render(fmt.Sprintf("\n[FAIL] %s", ui.SanitizeUntrusted(targetErr.Error())))))
-		}
-		return newSilentExitError(targetErr.Error())
+		return emitCLIError(targetErr.Error())
 	}
 
-	// -c / --connect: TCP connectivity check only — no TLS
+	// -c / --connect: TCP connectivity check only -- no TLS
 	if flagConnCheck {
-		return runConnectivityCheck(host, port, time.Duration(flagTimeout)*time.Second)
+		return runConnectivityCheck(ep, time.Duration(flagTimeout)*time.Second)
 	}
 
-	startTime := time.Now()
+	return finishSingleInspection(cmd, "", false, ep)
+}
 
-	result, err := probe.Probe(probe.ProbeOptions{
-		Host:    host,
-		Port:    port,
-		Timeout: time.Duration(flagTimeout) * time.Second,
-		Proto:   flagProto,
-	})
-	if err != nil {
-		if flagJSON {
-			printJSONError(err.Error())
-		} else {
-			fmt.Println(ui.StripEmoji(ui.Theme.ErrorStyle.Render(fmt.Sprintf("\n[FAIL] Failed to connect: %s", ui.SanitizeUntrusted(err.Error())))))
-			fmt.Println(ui.StripEmoji(ui.Theme.MutedStyle.Render("       Maybe try checking if the server is actually running? Just a thought.")))
+func finishSingleInspection(cmd *cobra.Command, filePath string, isFile bool, ep resolvedEndpoint) error {
+	var (
+		report         *analyzer.DiagnosticReport
+		minDaysTripped bool
+		err            error
+	)
+
+	if isFile {
+		report, minDaysTripped, err = buildLocalFileReport(filePath)
+		if err != nil {
+			return emitCLIError(err.Error())
 		}
-		return newSilentExitError(err.Error())
-	}
-
-	handshake := analyzer.AnalyzeHandshake(result.ConnState)
-	chain := analyzer.AnalyzeChain(result.ConnState, host, flagInsecure, flagCABundle)
-
-	report := &analyzer.DiagnosticReport{
-		Target: analyzer.TargetInfo{
-			Host:      result.Host,
-			Port:      result.Port,
-			IP:        result.IP,
-			Protocol:  result.Protocol,
-			ProbeType: result.ProbeType,
-		},
-		Handshake:      handshake,
-		Chain:          chain,
-		OverallStatus:  analyzer.MainCharacterEnergy,
-		ScanDuration:   time.Since(startTime),
-		Timestamp:      time.Now(),
-		InternalCAMode: flagInternalCA,
-	}
-
-	report.Warnings = education.BuildWarnings(report, flagInternalCA)
-
-	baseGrade := analyzer.HealthStatus(max(int(report.Handshake.OverallGrade), int(report.Chain.OverallGrade)))
-	report.Verdicts = education.EvaluateDualVerdict(baseGrade, report.Warnings)
-	report.OverallStatus = report.Verdicts.ServiceVerdict
-
-	if flagJSON {
-		if isSaveRequested(cmd) {
-			if err := saveCerts(chain, host, flagSave); err != nil {
-				printJSONError("save error: " + err.Error())
-				return newSilentExitError(err.Error())
+	} else {
+		report, minDaysTripped, err = buildLiveDiagnosticReport(ep)
+		if err != nil {
+			if flagJSON {
+				printJSONError(err.Error())
+			} else {
+				fmt.Println(ui.StripEmoji(ui.Theme.ErrorStyle.Render(fmt.Sprintf("\n[FAIL] Failed to connect: %s", ui.SanitizeUntrusted(err.Error())))))
+				fmt.Println(ui.StripEmoji(ui.Theme.MutedStyle.Render("       Maybe try checking if the server is actually running? Just a thought.")))
 			}
-		}
-		return renderJSON(report)
-	}
-
-	renderReport(report)
-
-	if isSaveRequested(cmd) {
-		if err := saveCerts(chain, host, flagSave); err != nil {
-			fmt.Println(ui.StripEmoji(ui.Theme.ErrorStyle.Render(fmt.Sprintf("\n[FAIL] Save error: %s", ui.SanitizeUntrusted(err.Error())))))
 			return newSilentExitError(err.Error())
 		}
 	}
 
+	saveHost := report.Target.Host
+	if isFile {
+		saveHost = strings.TrimSuffix(filepath.Base(filePath), filepath.Ext(filePath))
+		if saveHost == "" {
+			saveHost = "local-cert"
+		}
+	}
+
+	if flagJSON {
+		if isSaveRequested(cmd) {
+			if err := saveCerts(report.Chain, saveHost, flagSave); err != nil {
+				printJSONError("save error: " + err.Error())
+				return newSilentExitError(err.Error())
+			}
+		}
+		if err := renderJSON(report); err != nil {
+			return err
+		}
+	} else {
+		renderReport(report)
+		if isSaveRequested(cmd) {
+			if err := saveCerts(report.Chain, saveHost, flagSave); err != nil {
+				fmt.Println(ui.StripEmoji(ui.Theme.ErrorStyle.Render(fmt.Sprintf("\n[FAIL] Save error: %s", ui.SanitizeUntrusted(err.Error())))))
+				return newSilentExitError(err.Error())
+			}
+		}
+	}
+
+	if minDaysTripped || (flagFail && report.OverallStatus == analyzer.WrittenInCrayon) {
+		return newThresholdExitError("diagnostic threshold check failed")
+	}
 	return nil
 }
 
@@ -595,6 +779,7 @@ func renderJSON(report *analyzer.DiagnosticReport) error {
 		Target         analyzer.TargetInfo        `json:"target"`
 		Handshake      analyzer.HandshakeAnalysis `json:"handshake"`
 		Chain          jsonChain                  `json:"chain"`
+		KeyMatch       *analyzer.KeyMatchResult   `json:"key_match,omitempty"`
 		Warnings       []analyzer.Warning         `json:"warnings"`
 		OverallStatus  analyzer.HealthStatus      `json:"overall_status"`
 		Verdicts       analyzer.DualVerdict       `json:"verdicts"`
@@ -625,6 +810,7 @@ func renderJSON(report *analyzer.DiagnosticReport) error {
 		Target:         report.Target,
 		Handshake:      report.Handshake,
 		Chain:          chain,
+		KeyMatch:       report.KeyMatch,
 		Warnings:       warnings,
 		OverallStatus:  report.OverallStatus,
 		Verdicts:       report.Verdicts,

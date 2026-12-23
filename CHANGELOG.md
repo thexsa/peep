@@ -2,6 +2,16 @@
 
 All notable changes to peep will be documented in this file.
 
+## [0.9.0] -- 2026-12-23
+
+### Added
+- **SNI & Connect-Address Overrides (`--sni <hostname>` and `--connect-to <host[:port]>`)** -- override the TLS `ServerName` and X.509 SAN verification target (`peep 192.0.2.10:443 --sni api.example.com`) or dial a specific backend IP/host[:port] directly while keeping the logical hostname for SNI and SAN verification (`peep api.example.com --connect-to 192.0.2.10`), threaded across `peep`, `peep scan`, `peep -c`, multi-target batches, cipher enumeration, and all 11 protocol probes.
+- **Offline PEM / DER Bundle & Private-Key Match Pre-Flight (`-f` / `--file` and `-k` / `--key`)** -- inspect local PEM bundles (preserving exact file certificate order, including reversed `[Intermediate, Leaf]` detection) and DER certificates offline with zero network calls (`peep ./fullchain.pem` or `peep -f bundle.pem`), plus cryptographic RSA/ECDSA/Ed25519 private-key public-key match verification (`--key ./privkey.pem`, `CERT_KEY_MISMATCH`) across PKCS#8, PKCS#1, and SEC1 keys without ever printing or serializing private key bytes.
+- **Exact AIA (`IssuingCertificateURL`) Download Hint** -- when an intermediate CA certificate is omitted on the wire or in a bundle and an HTTP(S) Authority Information Access `CA Issuers` URL is present, `--explain` outputs a sanitized, POSIX single-quoted `curl -sL '...' | openssl x509 -inform DER -outform PEM` remediation command without silently chasing or trusting the missing intermediate.
+- **Passive ALPN (`h2` / `http/1.1`) & Mutual-TLS (mTLS) Detection** -- Direct TLS probes passively negotiate ALPN (`h2`, `http/1.1`) with automatic non-ALPN fallback retry for custom appliances, while `GetClientCertificate` / `VerifyPeerCertificate` hooks passively detect optional (`MTLS_CLIENT_CERT_REQUESTED`) and mandatory (`MTLS_CLIENT_CERT_REQUIRED`) client-certificate requests, decode up to 16 `AcceptableCAs` Distinguished Names, and recover the server's certificate chain even when mandatory mTLS aborts the handshake.
+- **Opt-In CI & Monitoring Exit Thresholds (`--fail` and `--min-days <N>`)** -- exit with code `2` when `OverallStatus == fail` (`--fail`) or when any leaf/intermediate certificate has fewer than `N` days remaining (`--min-days <N>`, `CERT_EXPIRING_THRESHOLD`), while keeping operational/connection/CLI errors at exit code `1` and default completed inspections at exit code `0`.
+- **Multi-Host Batch Inspection & Certificate Drift Detection (`peep host1 host2 ...` and `--targets <file|->`)** -- concurrently inspect multiple endpoints (or newline-delimited `--targets` files / `-` stdin) with deterministic input ordering, a fleet summary table, and a Certificate Drift Summary (`drift_detected`, `unique_serials`) catching mixed leaf serials/SHA-256 fingerprints or divergent verdicts behind load balancers.
+
 ## [0.8.1] — 2026-11-10
 
 ### Added

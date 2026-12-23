@@ -2,8 +2,10 @@ package ui
 
 import (
 	"fmt"
+	"strings"
 
 	"github.com/thexsa/peep/internal/analyzer"
+	"github.com/thexsa/peep/internal/education"
 )
 
 // RenderHandshakeCard renders the TLS handshake summary.
@@ -16,7 +18,7 @@ func RenderHandshakeCard(hs analyzer.HandshakeAnalysis) string {
 
 	// TLS Version
 	versionGrade := StatusIcon(hs.VersionGrade)
-	lines = append(lines, renderKV("TLS Version", fmt.Sprintf("%s  %s", hs.TLSVersion, versionGrade)))
+	lines = append(lines, renderKV("TLS Version", fmt.Sprintf("%s  %s", SanitizeUntrusted(hs.TLSVersion), versionGrade)))
 	comment := tlsVersionComment(hs.TLSVersion)
 	if comment != "" {
 		lines = append(lines, fmt.Sprintf("                   %s", Theme.MutedStyle.Render(comment)))
@@ -24,7 +26,38 @@ func RenderHandshakeCard(hs analyzer.HandshakeAnalysis) string {
 
 	// Cipher Suite
 	cipherGrade := StatusIcon(hs.CipherGrade)
-	lines = append(lines, renderKV("Cipher Suite", fmt.Sprintf("%s  %s", hs.CipherSuite, cipherGrade)))
+	lines = append(lines, renderKV("Cipher Suite", fmt.Sprintf("%s  %s", SanitizeUntrusted(hs.CipherSuite), cipherGrade)))
+
+	// ALPN negotiated application protocol (h2 / http/1.1)
+	if hs.ALPN != "" {
+		lines = append(lines, renderKV("ALPN", fmt.Sprintf("%s  %s", SanitizeUntrusted(hs.ALPN), Theme.SuccessStyle.Render("[PASS]"))))
+	}
+
+	// Passive mTLS client-certificate request / requirement
+	if hs.ClientCertRequired || hs.ClientCertRequested {
+		if hs.ClientCertRequired {
+			lines = append(lines, renderKV("Client Auth", Theme.WarningStyle.Render("Required (mandatory mTLS -- empty client cert rejected)")))
+		} else {
+			lines = append(lines, renderKV("Client Auth", Theme.InfoStyle.Render("Requested (optional mTLS)")))
+		}
+		lines = append(lines, fmt.Sprintf("                   %s", Theme.MutedStyle.Render(PickSass(education.MTLSBouncerSayings))))
+		if len(hs.AcceptableCAs) > 0 {
+			safeCAs := make([]string, len(hs.AcceptableCAs))
+			for i, ca := range hs.AcceptableCAs {
+				safeCAs[i] = SanitizeUntrusted(ca)
+			}
+			kvIndent := "                   "
+			caW := ContentWidth(19)
+			wrapped := WrapText(strings.Join(safeCAs, " | "), kvIndent, caW)
+			for i, wl := range wrapped {
+				if i == 0 {
+					lines = append(lines, renderKV("Acceptable CAs", Theme.MutedStyle.Render(wl)))
+				} else {
+					lines = append(lines, kvIndent+Theme.MutedStyle.Render(wl))
+				}
+			}
+		}
+	}
 
 	return ApplyBorder(lines, SectionBorder) + "\n"
 }

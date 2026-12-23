@@ -110,10 +110,15 @@ func extractUnhandledSANTypes(cert *x509.Certificate) []string {
 
 // AnalyzeCert performs a full analysis of a single certificate.
 func AnalyzeCert(cert *x509.Certificate, depth int, totalCerts int, targetHost string) CertAnalysis {
+	return analyzeCertWithLeafIndex(cert, depth, 0, totalCerts, targetHost)
+}
+
+func analyzeCertWithLeafIndex(cert *x509.Certificate, depth int, leafIdx int, totalCerts int, targetHost string) CertAnalysis {
 	now := time.Now()
+	isLeaf := depth == leafIdx
 	analysis := CertAnalysis{
 		Depth:        depth,
-		Role:         determineRole(cert, depth),
+		Role:         determineRoleWithLeaf(cert, isLeaf),
 		Subject:      cert.Subject.String(),
 		Issuer:       cert.Issuer.String(),
 		CommonName:   cert.Subject.CommonName,
@@ -138,6 +143,13 @@ func AnalyzeCert(cert *x509.Certificate, depth int, totalCerts int, targetHost s
 	for _, u := range cert.URIs {
 		if u != nil {
 			analysis.URIs = append(analysis.URIs, u.String())
+		}
+	}
+	for _, rawAIA := range cert.IssuingCertificateURL {
+		trimmed := strings.TrimSpace(rawAIA)
+		lower := strings.ToLower(trimmed)
+		if strings.HasPrefix(lower, "http://") || strings.HasPrefix(lower, "https://") {
+			analysis.IssuingCertURLs = append(analysis.IssuingCertURLs, trimmed)
 		}
 	}
 	analysis.OtherSANTypes = extractUnhandledSANTypes(cert)
@@ -179,17 +191,19 @@ func AnalyzeCert(cert *x509.Certificate, depth int, totalCerts int, targetHost s
 	// Modern TLS (RFC 6125 / RFC 9525 / CA-B Forum BRs) requires server leaf
 	// certificates to carry DNS or IP Subject Alternative Names and forbids
 	// falling back to Subject CommonName.
-	if depth == 0 {
+	if isLeaf {
 		analysis.MissingSANs = len(cert.DNSNames) == 0 && len(cert.IPAddresses) == 0
 		analysis.HasNonHostSANs = analysis.MissingSANs &&
 			(len(analysis.URIs) > 0 || len(analysis.EmailAddresses) > 0 || len(analysis.OtherSANTypes) > 0)
 		verifyHost := CleanHostForVerify(targetHost)
 		if verifyHost != "" {
+			analysis.HostChecked = true
 			analysis.HostnameMatch = checkHostnameMatch(cert, verifyHost)
 			if !analysis.HostnameMatch {
 				analysis.CNOnlyMatch = checkCNMatch(cert.Subject.CommonName, verifyHost)
 			}
 		} else {
+			analysis.HostChecked = false
 			analysis.HostnameMatch = !analysis.MissingSANs
 		}
 	} else {
@@ -198,10 +212,10 @@ func AnalyzeCert(cert *x509.Certificate, depth int, totalCerts int, targetHost s
 
 	// Overall grade for this cert
 	analysis.OverallGrade = worstOf(analysis.ExpiryGrade, analysis.SignatureGrade, analysis.KeyGrade)
-	if depth == 0 && (analysis.MissingSANs || !analysis.HostnameMatch) {
+	if isLeaf && (analysis.MissingSANs || !analysis.HostnameMatch) {
 		analysis.OverallGrade = WrittenInCrayon
 	}
-	if analysis.IsSelfSigned && depth == 0 {
+	if analysis.IsSelfSigned && isLeaf {
 		analysis.OverallGrade = worst(analysis.OverallGrade, MallCopCredentials)
 	}
 
@@ -210,7 +224,11 @@ func AnalyzeCert(cert *x509.Certificate, depth int, totalCerts int, targetHost s
 
 // determineRole identifies a certificate's role in the chain.
 func determineRole(cert *x509.Certificate, depth int) CertRole {
-	if depth == 0 {
+	return determineRoleWithLeaf(cert, depth == 0)
+}
+
+func determineRoleWithLeaf(cert *x509.Certificate, isLeaf bool) CertRole {
+	if isLeaf {
 		return RoleLeaf
 	}
 	if isSelfSignedCert(cert) {

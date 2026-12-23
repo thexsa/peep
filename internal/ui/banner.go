@@ -6,16 +6,47 @@ import (
 	"strings"
 
 	"github.com/thexsa/peep/internal/analyzer"
+	"github.com/thexsa/peep/internal/education"
 )
 
 // RenderBanner displays the header section with connection info.
 func RenderBanner(host, port, ip, protocol string) string {
-	lines := []string{
-		Theme.BoldStyle.Render(fmt.Sprintf("  Peeping at %s", net.JoinHostPort(host, port))),
-		Theme.MutedStyle.Render(fmt.Sprintf("  IP: %s", ip)),
-		Theme.MutedStyle.Render(fmt.Sprintf("  Protocol: %s", protocol)),
-		Theme.SuccessStyle.Render(fmt.Sprintf("  %s handshake completed successfully", protocol)),
+	return RenderBannerWithTarget(analyzer.TargetInfo{
+		Host:     host,
+		Port:     port,
+		IP:       ip,
+		Protocol: protocol,
+	})
+}
+
+// RenderBannerWithTarget displays the header section including optional SNI,
+// Connect-To, or offline local-file metadata.
+func RenderBannerWithTarget(t analyzer.TargetInfo) string {
+	var lines []string
+	if t.ProbeType == "file" {
+		fileLabel := t.File
+		if fileLabel == "" {
+			fileLabel = t.Host
+		}
+		lines = append(lines, Theme.BoldStyle.Render(fmt.Sprintf("  Peeping at local file %s", SanitizeUntrusted(fileLabel))))
+		if t.SNI != "" {
+			lines = append(lines, Theme.MutedStyle.Render(fmt.Sprintf("  Verify Host (--sni): %s", SanitizeUntrusted(t.SNI))))
+		}
+		lines = append(lines, Theme.MutedStyle.Render(fmt.Sprintf("  Format: %s", SanitizeUntrusted(t.Protocol))))
+		lines = append(lines, Theme.InfoStyle.Render(fmt.Sprintf("  %s", PickSass(education.LocalFileSayings))))
+		return ApplyBorder(lines, HeaderBorder)
 	}
+
+	lines = append(lines, Theme.BoldStyle.Render(fmt.Sprintf("  Peeping at %s", SanitizeUntrusted(net.JoinHostPort(t.Host, t.Port)))))
+	if t.ConnectTo != "" {
+		lines = append(lines, Theme.MutedStyle.Render(fmt.Sprintf("  Connect-To: %s", SanitizeUntrusted(t.ConnectTo))))
+	}
+	if t.SNI != "" {
+		lines = append(lines, Theme.MutedStyle.Render(fmt.Sprintf("  SNI: %s", SanitizeUntrusted(t.SNI))))
+	}
+	lines = append(lines, Theme.MutedStyle.Render(fmt.Sprintf("  IP: %s", SanitizeUntrusted(t.IP))))
+	lines = append(lines, Theme.MutedStyle.Render(fmt.Sprintf("  Protocol: %s", SanitizeUntrusted(t.Protocol))))
+	lines = append(lines, Theme.SuccessStyle.Render(fmt.Sprintf("  %s handshake completed", SanitizeUntrusted(t.Protocol))))
 
 	return ApplyBorder(lines, HeaderBorder)
 }
@@ -24,11 +55,34 @@ func RenderBanner(host, port, ip, protocol string) string {
 func RenderSummaryHeader(host, port, ip, protocol string, report *analyzer.DiagnosticReport) string {
 	var lines []string
 
-	// Connection info
-	lines = append(lines, Theme.BoldStyle.Render(fmt.Sprintf("  Peeping at %s", net.JoinHostPort(host, port))))
-	lines = append(lines, Theme.MutedStyle.Render(fmt.Sprintf("  IP: %s", ip)))
-	lines = append(lines, Theme.MutedStyle.Render(fmt.Sprintf("  Protocol: %s", protocol)))
-	lines = append(lines, Theme.SuccessStyle.Render(fmt.Sprintf("  %s handshake completed successfully", protocol)))
+	// Connection or offline file info
+	if report.Target.ProbeType == "file" {
+		fileLabel := report.Target.File
+		if fileLabel == "" {
+			fileLabel = host
+		}
+		lines = append(lines, Theme.BoldStyle.Render(fmt.Sprintf("  Peeping at local file %s", SanitizeUntrusted(fileLabel))))
+		if report.Target.SNI != "" {
+			lines = append(lines, Theme.MutedStyle.Render(fmt.Sprintf("  Verify Host (--sni): %s", SanitizeUntrusted(report.Target.SNI))))
+		}
+		lines = append(lines, Theme.MutedStyle.Render(fmt.Sprintf("  Format: %s", SanitizeUntrusted(protocol))))
+		lines = append(lines, Theme.InfoStyle.Render(fmt.Sprintf("  %s", PickSass(education.LocalFileSayings))))
+	} else {
+		lines = append(lines, Theme.BoldStyle.Render(fmt.Sprintf("  Peeping at %s", SanitizeUntrusted(net.JoinHostPort(host, port)))))
+		if report.Target.ConnectTo != "" {
+			lines = append(lines, Theme.MutedStyle.Render(fmt.Sprintf("  Connect-To: %s", SanitizeUntrusted(report.Target.ConnectTo))))
+		}
+		if report.Target.SNI != "" {
+			lines = append(lines, Theme.MutedStyle.Render(fmt.Sprintf("  SNI: %s", SanitizeUntrusted(report.Target.SNI))))
+		}
+		lines = append(lines, Theme.MutedStyle.Render(fmt.Sprintf("  IP: %s", SanitizeUntrusted(ip))))
+		lines = append(lines, Theme.MutedStyle.Render(fmt.Sprintf("  Protocol: %s", SanitizeUntrusted(protocol))))
+		if report.Handshake.ClientCertRequired {
+			lines = append(lines, Theme.WarningStyle.Render("  Server certificate captured before mandatory mTLS termination"))
+		} else {
+			lines = append(lines, Theme.SuccessStyle.Render(fmt.Sprintf("  %s handshake completed successfully", SanitizeUntrusted(protocol))))
+		}
+	}
 
 	// Prominent callout: server didn't include issuing CA
 	if report.Chain.NoIssuingCAInResponse {
@@ -71,12 +125,38 @@ func RenderSummaryHeader(host, port, ip, protocol string, report *analyzer.Diagn
 		lines = append(lines, Theme.SuccessStyle.Render("  No issues found."))
 	}
 
-	// TLS version + cipher one-liner
-	lines = append(lines, "")
-	vGrade := StatusIcon(report.Handshake.VersionGrade)
-	cGrade := StatusIcon(report.Handshake.CipherGrade)
-	lines = append(lines, fmt.Sprintf("  %s TLS: %s", vGrade, report.Handshake.TLSVersion))
-	lines = append(lines, fmt.Sprintf("  %s Cipher: %s", cGrade, report.Handshake.CipherSuite))
+	// Private-key pre-flight match result (when --key / -k is provided)
+	if report.KeyMatch != nil && report.KeyMatch.Checked {
+		lines = append(lines, "")
+		if report.KeyMatch.Matched {
+			lines = append(lines, fmt.Sprintf("  %s Key Match: %s",
+				Theme.SuccessStyle.Render("[PASS]"),
+				SanitizeUntrusted(report.KeyMatch.Detail)))
+			lines = append(lines, wrapBlock(PickSass(education.KeyMatchPassSayings), "    ", maxW, Theme.MutedStyle)...)
+		} else {
+			lines = append(lines, fmt.Sprintf("  %s Key Match: %s",
+				Theme.ErrorStyle.Render("[FAIL]"),
+				SanitizeUntrusted(report.KeyMatch.Detail)))
+			lines = append(lines, wrapBlock(PickSass(education.KeyMatchFailSayings), "    ", maxW, Theme.MutedStyle)...)
+		}
+	}
+
+	// TLS version + cipher + ALPN + passive mTLS summary (live network probes only)
+	if report.Target.ProbeType != "file" {
+		lines = append(lines, "")
+		vGrade := StatusIcon(report.Handshake.VersionGrade)
+		cGrade := StatusIcon(report.Handshake.CipherGrade)
+		lines = append(lines, fmt.Sprintf("  %s TLS: %s", vGrade, SanitizeUntrusted(report.Handshake.TLSVersion)))
+		lines = append(lines, fmt.Sprintf("  %s Cipher: %s", cGrade, SanitizeUntrusted(report.Handshake.CipherSuite)))
+		if report.Handshake.ALPN != "" {
+			lines = append(lines, fmt.Sprintf("  %s ALPN: %s", Theme.SuccessStyle.Render("[PASS]"), SanitizeUntrusted(report.Handshake.ALPN)))
+		}
+		if report.Handshake.ClientCertRequired {
+			lines = append(lines, fmt.Sprintf("  %s Client Auth: Required (mandatory mTLS)", Theme.WarningStyle.Render("[WARN]")))
+		} else if report.Handshake.ClientCertRequested {
+			lines = append(lines, fmt.Sprintf("  %s Client Auth: Requested (optional mTLS)", Theme.InfoStyle.Render("[INFO]")))
+		}
+	}
 
 	return ApplyBorder(lines, HeaderBorder)
 }

@@ -219,6 +219,55 @@ func TestPlainTextMappingsAndZeroEmojiHardRule(t *testing.T) {
 	for _, topic := range education.GetTopics() {
 		assertStrict7BitASCIIAndNoEmoji(t, "docs."+topic.Name, StripEmoji(topic.Content))
 	}
+
+	// Verify v0.9.0 UI renderers (ALPN, mTLS, KeyMatch, Local File, Multi-Target Drift) emit strict 7-bit ASCII
+	v090Handshake := analyzer.HandshakeAnalysis{
+		TLSVersion:          "TLSv1.3",
+		VersionGrade:        analyzer.MainCharacterEnergy,
+		CipherSuite:         "TLS_AES_256_GCM_SHA384",
+		CipherGrade:         analyzer.MainCharacterEnergy,
+		ALPN:                "h2",
+		ClientCertRequested: true,
+		ClientCertRequired:  true,
+		AcceptableCAs:       []string{"CN=Corp Client Issuing CA,O=Example Corp"},
+		OverallGrade:        analyzer.MainCharacterEnergy,
+	}
+	assertStrict7BitASCIIAndNoEmoji(t, "RenderHandshakeCard_v090_ALPN_mTLS", RenderHandshakeCard(v090Handshake))
+
+	localReport := *report
+	localReport.Target = analyzer.TargetInfo{
+		Host:      "api.example.com",
+		Port:      "local",
+		IP:        "local file",
+		Protocol:  "Local PEM File",
+		ProbeType: "file",
+		SNI:       "api.example.com",
+		File:      "./fullchain.pem",
+	}
+	localReport.KeyMatch = &analyzer.KeyMatchResult{
+		Checked: true,
+		Matched: true,
+		KeyType: "ECDSA (P-256)",
+		Detail:  "Private key (ECDSA P-256) matches leaf certificate public key",
+	}
+	assertStrict7BitASCIIAndNoEmoji(t, "RenderSummaryHeader_v090_LocalFile_KeyMatch",
+		RenderSummaryHeader("api.example.com", "local", "local file", "Local PEM File", &localReport))
+
+	multiOut := RenderMultiTargetSummary(
+		[]MultiTargetRow{
+			{Target: "web1.example.com:443", IP: "192.0.2.10", Proto: "TLS", TLS: "TLSv1.3", Status: "[PASS]", Grade: "pass", Serial: "AA01", Expires: "90d (2027-03-23)", Notes: "ALPN h2"},
+			{Target: "web2.example.com:443", IP: "192.0.2.11", Proto: "TLS", TLS: "TLSv1.3", Status: "[WARN]", Grade: "warn", Serial: "9900", Expires: "20d (2027-01-12)", Notes: "CERT_EXPIRING"},
+		},
+		1, 1, 0, 0,
+		[]DriftGroup{
+			{Serial: "AA01", ShortSHA256: "0123456789AB", NotAfter: "2027-03-23", Targets: []string{"web1.example.com:443"}},
+			{Serial: "9900", ShortSHA256: "FEDCBA987654", NotAfter: "2027-01-12", Targets: []string{"web2.example.com:443"}, IsEarliestExp: true},
+		},
+		true,
+		false,
+		15*time.Millisecond,
+	)
+	assertStrict7BitASCIIAndNoEmoji(t, "RenderMultiTargetSummary_v090_Drift", multiOut)
 }
 
 func TestSanitizeUntrusted_TerminalInjectionAndUTF8Preservation(t *testing.T) {
