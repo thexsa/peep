@@ -1,19 +1,19 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
-    <loc>https://thexsa.github.io/peep/</loc>
+    <loc>https://peepcli.com/</loc>
     <lastmod>2026-12-23</lastmod>
   </url>
   <url>
-    <loc>https://thexsa.github.io/peep/guides/missing-intermediate-aia.html</loc>
+    <loc>https://peepcli.com/guides/missing-intermediate-aia.html</loc>
     <lastmod>2026-12-23</lastmod>
   </url>
   <url>
-    <loc>https://thexsa.github.io/peep/guides/rdp-mssql-tls-cert-cli.html</loc>
+    <loc>https://peepcli.com/guides/rdp-mssql-tls-cert-cli.html</loc>
     <lastmod>2026-12-23</lastmod>
   </url>
   <url>
-    <loc>https://thexsa.github.io/peep/guides/cn-only-missing-sans-ci.html</loc>
+    <loc>https://peepcli.com/guides/cn-only-missing-sans-ci.html</loc>
     <lastmod>2026-12-23</lastmod>
   </url>
 </urlset>
