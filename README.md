@@ -6,11 +6,11 @@
 [![License](https://img.shields.io/github/license/thexsa/peep?style=flat-square)](LICENSE)
 [![Downloads](https://img.shields.io/github/downloads/thexsa/peep/total?style=flat-square)](https://github.com/thexsa/peep/releases)
 [![Homebrew](https://img.shields.io/badge/homebrew-thexsa%2Ftap%2Fpeep-FBB040?style=flat-square&logo=homebrew)](https://github.com/thexsa/homebrew-tap)
-[![Docs](https://img.shields.io/badge/docs-thexsa.github.io%2Fpeep-818CF8?style=flat-square)](https://thexsa.github.io/peep/)
+[![Docs](https://img.shields.io/badge/docs-peepcli.com-34D399?style=flat-square)](https://peepcli.com/)
 
 peep is a TLS diagnostic tool for support engineers, SREs, platform folks, and anyone who is tired of pretending hex dumps are a personality. It peeps into TLS handshakes & certificate chains, & tells you what's broken in plain English, instead of cryptographic cave paintings — because _"PKIX path building failed"_ was not helpful.
 
-**Inspect TLS certs, X.509 SANs & wire-order chains from your terminal:** [peep CLI Guide, `openssl s_client` Comparisons & Reference](https://thexsa.github.io/peep/)
+**Inspect TLS certs, X.509 SANs & wire-order chains from your terminal:** [peep CLI Guide, `openssl s_client` Comparisons & Reference](https://peepcli.com/)
 
 ![peep demo](demo.gif)
 

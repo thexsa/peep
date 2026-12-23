@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://thexsa.github.io/peep/sitemap.xml
+Sitemap: https://peepcli.com/sitemap.xml

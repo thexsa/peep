@@ -47,12 +47,17 @@ jobs:
               site / "styles.css",
               site / "favicon.svg",
               site / "demo.gif",
+              site / "og-card.png",
+              site / "CNAME",
               site / "robots.txt",
               site / "sitemap.xml",
           ]
           for p in required_non_empty:
               if not p.is_file() or p.stat().st_size == 0:
                   sys.exit(f"ERROR: missing or empty required file: {p}")
+
+          if (site / "CNAME").read_text(encoding="utf-8").strip() != "peepcli.com":
+              sys.exit("ERROR: site/CNAME must contain 'peepcli.com'")
 
           if not (site / ".nojekyll").is_file():
               sys.exit("ERROR: missing site/.nojekyll")
@@ -96,7 +101,7 @@ jobs:
               if expected_type not in seen_types:
                   sys.exit(f"ERROR: missing Schema.org JSON-LD @type {expected_type!r}")
 
-          if seen_types["SoftwareApplication"].get("screenshot") != "https://thexsa.github.io/peep/demo.gif":
+          if seen_types["SoftwareApplication"].get("screenshot") != "https://peepcli.com/demo.gif":
               sys.exit("ERROR: SoftwareApplication JSON-LD missing canonical screenshot URL")
 
           faq_entities = seen_types["FAQPage"].get("mainEntity")
@@ -122,14 +127,14 @@ jobs:
 
           # 4. Validate robots.txt and sitemap.xml
           robots = (site / "robots.txt").read_text(encoding="utf-8")
-          if "Sitemap: https://thexsa.github.io/peep/sitemap.xml" not in robots:
+          if "Sitemap: https://peepcli.com/sitemap.xml" not in robots:
               sys.exit("ERROR: site/robots.txt missing canonical Sitemap directive")
 
           tree = ET.parse(site / "sitemap.xml")
           ns = {"sm": "http://www.sitemaps.org/schemas/sitemap/0.9"}
           locs = [el.text for el in tree.getroot().findall("sm:url/sm:loc", ns)]
           lastmods = [el.text for el in tree.getroot().findall("sm:url/sm:lastmod", ns)]
-          if "https://thexsa.github.io/peep/" not in locs:
+          if "https://peepcli.com/" not in locs:
               sys.exit(f"ERROR: canonical URL missing from sitemap.xml <loc>: {locs}")
           iso_re = re.compile(r"^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}:\d{2}(?:Z|[+-]\d{2}:\d{2}))?$")
           if not lastmods or not all(lm and iso_re.match(lm) for lm in lastmods):
