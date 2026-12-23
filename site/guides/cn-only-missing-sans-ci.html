@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fix CN-Only Certs &amp; Missing X.509 SANs in CI | peep Guide</title>
+  <meta name="description" content="Windows silently falls back to Common Name while Chrome, Go, and Linux reject CN-only certs. Detect CERT_MISSING_SANS and CERT_CN_ONLY in CI with peep.">
+  <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#090D16">
+  <link rel="canonical" href="https://thexsa.github.io/peep/guides/cn-only-missing-sans-ci.html">
+  <link rel="icon" type="image/svg+xml" href="../favicon.svg">
+  <link rel="stylesheet" href="../styles.css">
+
+  <!-- Open Graph -->
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="peep">
+  <meta property="og:title" content="Fix CN-Only Certs &amp; Missing X.509 SANs in CI | peep Guide">
+  <meta property="og:description" content="Windows silently falls back to Common Name while Chrome, Go, and Linux reject CN-only certs. Detect CERT_MISSING_SANS and CERT_CN_ONLY in CI with peep.">
+  <meta property="og:url" content="https://thexsa.github.io/peep/guides/cn-only-missing-sans-ci.html">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:image" content="https://thexsa.github.io/peep/og-card.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1280">
+  <meta property="og:image:height" content="640">
+  <meta property="og:image:alt" content="peep pure-Go CLI detecting missing X.509 SANs and CN-only fallback certificates">
+
+  <!-- X / Twitter Card -->
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Fix CN-Only Certs &amp; Missing X.509 SANs in CI | peep Guide">
+  <meta name="twitter:description" content="Windows silently falls back to Common Name while Chrome, Go, and Linux reject CN-only certs. Detect CERT_MISSING_SANS and CERT_CN_ONLY in CI with peep.">
+  <meta name="twitter:image" content="https://thexsa.github.io/peep/og-card.png">
+  <meta name="twitter:image:alt" content="peep pure-Go CLI detecting missing X.509 SANs and CN-only fallback certificates">
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "TechArticle",
+    "headline": "Why Windows Accepts CN-Only Certificates That Break Chrome, Go & Linux (and How to Catch Them in CI)",
+    "description": "Why legacy Common Name fallback passes on Windows CryptoAPI but hard-fails in modern browsers and Go/Linux clients, and how to detect CERT_MISSING_SANS and CERT_CN_ONLY deterministically in CI with peep.",
+    "url": "https://thexsa.github.io/peep/guides/cn-only-missing-sans-ci.html",
+    "image": "https://thexsa.github.io/peep/og-card.png",
+    "datePublished": "2026-12-23",
+    "dateModified": "2026-12-23",
+    "author": {
+      "@type": "Person",
+      "name": "thexsa",
+      "url": "https://github.com/thexsa"
+    },
+    "publisher": {
+      "@type": "Person",
+      "name": "thexsa",
+      "url": "https://github.com/thexsa"
+    },
+    "about": [
+      "Subject Alternative Name (SAN)",
+      "RFC 6125",
+      "X.509 Common Name deprecation",
+      "CI/CD TLS validation"
+    ]
+  }
+  </script>
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+      {
+        "@type": "ListItem",
+        "position": 1,
+        "name": "peep CLI",
+        "item": "https://thexsa.github.io/peep/"
+      },
+      {
+        "@type": "ListItem",
+        "position": 2,
+        "name": "CN-Only & Missing SANs in CI",
+        "item": "https://thexsa.github.io/peep/guides/cn-only-missing-sans-ci.html"
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="../">
+        <img src="../favicon.svg" width="26" height="26" alt="">
+        <span>peep</span>
+        <span class="version-pill">v0.9.0</span>
+      </a>
+      <nav class="site-nav" aria-label="Primary">
+        <a href="../">Overview</a>
+        <a href="../#compare">Compare</a>
+        <a href="../#reference">CLI Reference</a>
+        <a class="nav-cta" href="https://github.com/thexsa/peep">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main-content">
+    <article class="section guide-article">
+      <div class="container guide-container">
+        <nav class="breadcrumb" aria-label="Breadcrumb">
+          <a href="../">peep</a>
+          <span aria-hidden="true">/</span>
+          <span>Guides</span>
+          <span aria-hidden="true">/</span>
+          <span aria-current="page">CN-Only &amp; Missing SANs in CI</span>
+        </nav>
+
+        <header class="guide-header">
+          <p class="section-kicker">X.509 &amp; CI Guide</p>
+          <h1>Why Windows Accepts CN-Only Certs That Break Chrome, Go &amp; Linux</h1>
+          <p class="hero-lead">
+            RFC 2818 deprecated matching hostnames against the Subject Common Name (CN) in 2000, yet legacy Windows CryptoAPI still silently falls back to CN when no <code>SubjectAltName</code> extension exists—causing internal certificates that "worked on Windows" to hard-fail everywhere else.
+          </p>
+        </header>
+
+        <section class="guide-section">
+          <h2>The Cross-OS Trap</h2>
+          <p>
+            Chrome (since v58), Edge, Firefox, Safari, Go (since 1.15), Rustls, and modern OpenSSL/Python/curl all enforce RFC 6125 and require DNS or IP entries in the X.509 <code>SubjectAltName</code> (SAN) extension—even for private/internal CAs. If an internal PKI template puts <code>legacy.example.com</code> only in the Subject <code>CN</code>, legacy Windows clients may silently accept it while every browser, Linux container, and Go microservice rejects it with <code>x509: certificate relies on legacy Common Name field, use SANs instead</code>.
+          </p>
+        </section>
+
+        <section class="guide-section">
+          <h2>1. Detect Missing SANs Deterministically Across Every OS</h2>
+          <p>
+            <code>peep</code> enforces RFC 6125 DNS and IP SAN validation identically on macOS, Linux, Windows, IBM AIX, and FreeBSD—across live handshakes, <code>peep scan</code>, <code>peep find-certs</code>, offline bundles, <code>--internal-ca</code>, <code>--ca-bundle</code>, and even <code>--insecure</code>:
+          </p>
+          <div class="guide-cmd">
+            <pre><code id="g3-cmd-1">peep --explain legacy.example.com
+peep ./server.pem --sni legacy.example.com --internal-ca</code></pre>
+            <span class="copy-wrap">
+              <button type="button" class="copy-btn copy-btn-subtle" command="--copy" commandfor="g3-cmd-1">
+                <span class="copy-label">Copy</span>
+                <span class="sr-only"> SAN detection commands</span>
+              </button>
+              <span class="sr-only" role="status"></span>
+            </span>
+          </div>
+          <ul>
+            <li><code>CERT_CN_ONLY</code> — Hostname matches only the deprecated Common Name; zero DNS/IP SANs present.</li>
+            <li><code>CERT_MISSING_SANS</code> — Leaf certificate contains zero DNS or IP SANs (including certs that only carry URI/SPIFFE, email, or ASN.1 <code>otherName</code> SAN entries).</li>
+            <li><code>CERT_HOSTNAME_MISMATCH</code> — SAN extension exists, but none of the DNS/IP entries cover the target host.</li>
+          </ul>
+        </section>
+
+        <section class="guide-section">
+          <h2>2. Reissue With Explicit SANs &amp; Validate Before Deploying</h2>
+          <p>
+            Always populate <code>subjectAltName</code> with every DNS hostname and IP address clients dial (even when already listed in <code>/CN=</code>), then pre-flight the new certificate and private key locally before rolling out:
+          </p>
+          <div class="guide-cmd">
+            <pre><code id="g3-cmd-2">openssl req -new -key server.key -subj '/CN=example.com' \
+  -addext 'subjectAltName = DNS:example.com,DNS:www.example.com' -out server.csr
+peep ./fullchain.pem --key ./server.key --sni example.com</code></pre>
+            <span class="copy-wrap">
+              <button type="button" class="copy-btn copy-btn-subtle" command="--copy" commandfor="g3-cmd-2">
+                <span class="copy-label">Copy</span>
+                <span class="sr-only"> OpenSSL SAN reissue and peep pre-flight commands</span>
+              </button>
+              <span class="sr-only" role="status"></span>
+            </span>
+          </div>
+        </section>
+
+        <section class="guide-section">
+          <h2>3. Enforce SAN &amp; Expiry Gates in CI/CD</h2>
+          <p>
+            Use <code>--fail</code> and <code>--min-days</code> for a zero-script exit-code-<code>2</code> gate, or pipe <code>--json</code> into <code>jq</code> for structured reporting (combining with <code>-p</code> for clean 7-bit ASCII CI logs):
+          </p>
+          <div class="guide-cmd">
+            <pre><code id="g3-cmd-3">peep -p --fail --min-days 30 example.com
+peep --json example.com | jq '.chain.certificates[0] | {common_name, dns_names, ip_addresses, missing_sans, cn_only_match, days_remaining}'</code></pre>
+            <span class="copy-wrap">
+              <button type="button" class="copy-btn copy-btn-subtle" command="--copy" commandfor="g3-cmd-3">
+                <span class="copy-label">Copy</span>
+                <span class="sr-only"> CI gate and jq SAN check commands</span>
+              </button>
+              <span class="sr-only" role="status"></span>
+            </span>
+          </div>
+        </section>
+
+        <aside class="guide-next">
+          <h2>Related Guides &amp; Install</h2>
+          <div class="guide-links-grid">
+            <a class="guide-link-card" href="./missing-intermediate-aia.html">
+              <strong>Missing Intermediates &amp; AIA Chasing</strong>
+              <span>Why TLS works in Chrome but fails in curl, Go, and Python.</span>
+            </a>
+            <a class="guide-link-card" href="./rdp-mssql-tls-cert-cli.html">
+              <strong>Check RDP (3389) &amp; MSSQL (1433) TLS Certs</strong>
+              <span>Negotiate X.224 and TDS framing where openssl s_client fails.</span>
+            </a>
+          </div>
+          <div class="hero-cta-row" style="margin-top: 1.25rem;">
+            <div class="install-pill">
+              <span class="install-pill-prompt" aria-hidden="true">$</span>
+              <code id="g3-install">go install github.com/thexsa/peep/cmd/peep@latest</code>
+              <span class="copy-wrap">
+                <button type="button" class="copy-btn" command="--copy" commandfor="g3-install">
+                  <span class="copy-label">Copy</span>
+                  <span class="sr-only"> go install command</span>
+                </button>
+                <span class="sr-only" role="status"></span>
+              </span>
+            </div>
+            <a class="btn btn-primary" href="../">Back to peep Home</a>
+          </div>
+        </aside>
+      </div>
+    </article>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p><strong>peep</strong> v0.9.0 &mdash; Pure-Go TLS diagnostics in plain English. Built by <a href="https://github.com/thexsa">thexsa</a>.</p>
+      <ul class="footer-links">
+        <li><a href="../">Home</a></li>
+        <li><a href="https://github.com/thexsa/peep">GitHub</a></li>
+        <li><a href="https://chromewebstore.google.com/detail/headerquarters/bjdldfnaippodjmmkgjhpbjghhjodeik">HeaderQuarters &mdash; HTTP Security Header Inspector</a></li>
+        <li><a href="../sitemap.xml">Sitemap</a></li>
+      </ul>
+    </div>
+  </footer>
+
+  <script>
+    (() => {
+      const timers = new WeakMap();
+      function legacyCopy(text) {
+        const f = document.createElement("textarea");
+        f.value = text;
+        f.setAttribute("readonly", "");
+        f.style.cssText = "position:fixed;inset-block-start:0;opacity:0";
+        document.body.append(f);
+        f.select();
+        try { return document.execCommand("copy"); } catch { return false; } finally { f.remove(); }
+      }
+      function report(btn, ok) {
+        const status = btn.nextElementSibling;
+        const label = btn.querySelector(".copy-label");
+        clearTimeout(timers.get(btn));
+        btn.removeAttribute("data-copied");
+        btn.removeAttribute("data-failed");
+        if (label) label.textContent = ok ? "Copied!" : "Failed";
+        btn.setAttribute(ok ? "data-copied" : "data-failed", "");
+        if (status) status.textContent = ok ? "Copied" : "Copy failed";
+        timers.set(btn, setTimeout(() => {
+          btn.removeAttribute("data-copied");
+          btn.removeAttribute("data-failed");
+          if (label) label.textContent = "Copy";
+          if (status) status.textContent = "";
+        }, 2000));
+      }
+      async function runCopy(btn, target) {
+        if (!btn || !target) return;
+        const text = (target.innerText || target.textContent || "").trim();
+        if (!text) return;
+        let ok = false;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          try { await navigator.clipboard.writeText(text); ok = true; } catch { ok = legacyCopy(text); }
+        } else { ok = legacyCopy(text); }
+        report(btn, ok);
+      }
+      if ("CommandEvent" in window) {
+        document.addEventListener("command", (e) => { if (e.command === "--copy") runCopy(e.source, e.target); }, true);
+      } else {
+        document.addEventListener("click", (e) => {
+          const btn = e.target.closest('button[command="--copy"]');
+          if (!btn) return;
+          runCopy(btn, document.getElementById(btn.getAttribute("commandfor")));
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

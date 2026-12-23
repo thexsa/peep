@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TLS Works in Chrome, Fails in curl/Go: Missing Intermediates</title>
+  <meta name="description" content="Fix TLS chains that pass in Chrome via AIA chasing but fail in curl, Go, and Python. Audit wire-order intermediates and exact AIA download hints with peep.">
+  <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#090D16">
+  <link rel="canonical" href="https://thexsa.github.io/peep/guides/missing-intermediate-aia.html">
+  <link rel="icon" type="image/svg+xml" href="../favicon.svg">
+  <link rel="stylesheet" href="../styles.css">
+
+  <!-- Open Graph -->
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="peep">
+  <meta property="og:title" content="TLS Works in Chrome, Fails in curl/Go: Missing Intermediates">
+  <meta property="og:description" content="Fix TLS chains that pass in Chrome via AIA chasing but fail in curl, Go, and Python. Audit wire-order intermediates and exact AIA download hints with peep.">
+  <meta property="og:url" content="https://thexsa.github.io/peep/guides/missing-intermediate-aia.html">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:image" content="https://thexsa.github.io/peep/og-card.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1280">
+  <meta property="og:image:height" content="640">
+  <meta property="og:image:alt" content="peep pure-Go CLI inspecting TLS certificates, SANs, and wire-order certificate chains">
+
+  <!-- X / Twitter Card -->
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="TLS Works in Chrome, Fails in curl/Go: Missing Intermediates">
+  <meta name="twitter:description" content="Fix TLS chains that pass in Chrome via AIA chasing but fail in curl, Go, and Python. Audit wire-order intermediates and exact AIA download hints with peep.">
+  <meta name="twitter:image" content="https://thexsa.github.io/peep/og-card.png">
+  <meta name="twitter:image:alt" content="peep pure-Go CLI inspecting TLS certificates, SANs, and wire-order certificate chains">
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "TechArticle",
+    "headline": "Why TLS Works in Chrome but Fails in curl, Go, and Python (AIA Chasing & Missing Intermediates)",
+    "description": "How browser AIA chasing and OS intermediate caching hide missing intermediate certificates, and how to audit wire-order chains and build a verified fullchain.pem with peep.",
+    "url": "https://thexsa.github.io/peep/guides/missing-intermediate-aia.html",
+    "image": "https://thexsa.github.io/peep/og-card.png",
+    "datePublished": "2026-12-23",
+    "dateModified": "2026-12-23",
+    "author": {
+      "@type": "Person",
+      "name": "thexsa",
+      "url": "https://github.com/thexsa"
+    },
+    "publisher": {
+      "@type": "Person",
+      "name": "thexsa",
+      "url": "https://github.com/thexsa"
+    },
+    "about": [
+      "TLS certificate chain",
+      "Authority Information Access (AIA)",
+      "Missing intermediate CA",
+      "X.509 verification"
+    ]
+  }
+  </script>
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+      {
+        "@type": "ListItem",
+        "position": 1,
+        "name": "peep CLI",
+        "item": "https://thexsa.github.io/peep/"
+      },
+      {
+        "@type": "ListItem",
+        "position": 2,
+        "name": "Missing Intermediates & AIA Chasing",
+        "item": "https://thexsa.github.io/peep/guides/missing-intermediate-aia.html"
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="../">
+        <img src="../favicon.svg" width="26" height="26" alt="">
+        <span>peep</span>
+        <span class="version-pill">v0.9.0</span>
+      </a>
+      <nav class="site-nav" aria-label="Primary">
+        <a href="../">Overview</a>
+        <a href="../#compare">Compare</a>
+        <a href="../#reference">CLI Reference</a>
+        <a class="nav-cta" href="https://github.com/thexsa/peep">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main-content">
+    <article class="section guide-article">
+      <div class="container guide-container">
+        <nav class="breadcrumb" aria-label="Breadcrumb">
+          <a href="../">peep</a>
+          <span aria-hidden="true">/</span>
+          <span>Guides</span>
+          <span aria-hidden="true">/</span>
+          <span aria-current="page">Missing Intermediates &amp; AIA Chasing</span>
+        </nav>
+
+        <header class="guide-header">
+          <p class="section-kicker">Troubleshooting Guide</p>
+          <h1>Why TLS Works in Chrome but Fails in <code>curl</code>, Go, and Python</h1>
+          <p class="hero-lead">
+            When a server omits its intermediate CA certificate on the wire, browsers often self-heal via Authority Information Access (AIA) chasing or local OS caches while strict TLS clients immediately fail with <code>x509: certificate signed by unknown authority</code> or <code>unable to get local issuer certificate</code>.
+          </p>
+        </header>
+
+        <section class="guide-section">
+          <h2>What Is Happening on the Wire</h2>
+          <p>
+            During a TLS handshake, the server is responsible for sending the complete chain from leaf certificate up to (but not including) the trusted Root CA. When an nginx, Apache, HAProxy, or ingress configuration points at <code>leaf.crt</code> instead of <code>fullchain.pem</code>, the server transmits only a single leaf certificate.
+          </p>
+          <p>
+            Desktop browsers mask this bug in two ways: Chrome, Edge, and Safari inspect the leaf certificate's <strong>AIA (<code>CA Issuers</code>)</strong> URL and download the missing intermediate over HTTP in the background, or macOS Keychain (<code>SecTrust</code>) and Windows CryptoAPI reuse a previously cached copy of that intermediate. Programmatic clients—Go <code>crypto/tls</code>, <code>curl</code>, Python, Node.js, Java, and mobile SDKs—do not perform AIA chasing and reject the handshake.
+          </p>
+        </section>
+
+        <section class="guide-section">
+          <h2>1. Audit the Exact Wire Chain with <code>peep</code></h2>
+          <p>
+            Unlike OS-cached checks or leaf-only <code>openssl s_client | openssl x509</code> pipelines, <code>peep</code> verifies that every non-root intermediate along the trusted path was actually sent by the server on the wire—and surfaces separate <strong>Browser</strong> vs. <strong>Service/API</strong> verdicts.
+          </p>
+          <div class="guide-cmd">
+            <pre><code id="g1-cmd-1">peep --explain example.com</code></pre>
+            <span class="copy-wrap">
+              <button type="button" class="copy-btn copy-btn-subtle" command="--copy" commandfor="g1-cmd-1">
+                <span class="copy-label">Copy</span>
+                <span class="sr-only"> peep explain command</span>
+              </button>
+              <span class="sr-only" role="status"></span>
+            </span>
+          </div>
+          <p>
+            <code>peep</code> distinguishes four exact chain defects so you know what to repair immediately:
+          </p>
+          <ul>
+            <li><code>CHAIN_LEAF_ONLY</code> — Server sent only the leaf certificate and omitted its issuing intermediate CA.</li>
+            <li><code>CHAIN_MISSING_INTERMEDIATE</code> — Multi-cert response still skipped a required intermediate link (caught even if cached by macOS Keychain or Windows CryptoAPI).</li>
+            <li><code>CHAIN_WRONG_ORDER</code> — Certificates arrived out of leaf-to-issuer order (for example, intermediate before leaf).</li>
+            <li><code>CHAIN_WRONG_INTERMEDIATE</code> — Server sent an intermediate with a matching Subject DN whose public key did not sign the leaf (common after a CA re-key).</li>
+          </ul>
+          <p>
+            When a missing intermediate carries an HTTP(S) AIA <code>IssuingCertificateURL</code>, <code>peep --explain</code> also prints a sanitized, ready-to-run <code>curl -sL '...' | openssl x509 -inform DER -outform PEM</code> command to fetch the exact intermediate without silently trusting it during verification.
+          </p>
+        </section>
+
+        <section class="guide-section">
+          <h2>2. Fix the Bundle &amp; Pre-Flight Offline Before Reloading</h2>
+          <p>
+            Concatenate the leaf certificate followed by each intermediate CA in order (leaf first, issuing CA next, root omitted):
+          </p>
+          <div class="guide-cmd">
+            <pre><code id="g1-cmd-2">cat leaf.crt intermediate.crt &gt; fullchain.pem
+peep ./fullchain.pem --key ./privkey.pem --sni example.com</code></pre>
+            <span class="copy-wrap">
+              <button type="button" class="copy-btn copy-btn-subtle" command="--copy" commandfor="g1-cmd-2">
+                <span class="copy-label">Copy</span>
+                <span class="sr-only"> fullchain build and offline verification commands</span>
+              </button>
+              <span class="sr-only" role="status"></span>
+            </span>
+          </div>
+          <p>
+            The second command runs completely offline (zero network sockets): it validates certificate ordering (catching reversed <code>[Intermediate, Leaf]</code> bundles), verifies SAN coverage against <code>example.com</code>, checks chain trust, and proves that <code>./privkey.pem</code> cryptographically matches the leaf public key without printing or serializing private key material.
+          </p>
+        </section>
+
+        <section class="guide-section">
+          <h2>3. Verify Behind Load Balancers &amp; Block Regressions in CI</h2>
+          <p>
+            Before switching DNS or after reloading one backend node behind a CDN or load balancer, probe that exact backend IP while preserving SNI and SAN verification—or audit every node at once for certificate drift:
+          </p>
+          <div class="guide-cmd">
+            <pre><code id="g1-cmd-3">peep api.example.com --connect-to 192.0.2.10
+peep --fail --min-days 30 api.example.com
+peep --json api.example.com | jq '{verified: .chain.trust_store_verified, order_ok: .chain.chain_order_correct, leaf_only: .chain.leaf_only_missing_intermediate}'</code></pre>
+            <span class="copy-wrap">
+              <button type="button" class="copy-btn copy-btn-subtle" command="--copy" commandfor="g1-cmd-3">
+                <span class="copy-label">Copy</span>
+                <span class="sr-only"> backend connect-to and CI gate commands</span>
+              </button>
+              <span class="sr-only" role="status"></span>
+            </span>
+          </div>
+          <p>
+            With <code>--fail</code> and <code>--min-days 30</code>, <code>peep</code> emits the full diagnostic output and exits with code <code>2</code> whenever the wire chain fails or expires within 30 days (while reserving exit code <code>1</code> for network/CLI errors).
+          </p>
+        </section>
+
+        <aside class="guide-next">
+          <h2>Related Guides &amp; Install</h2>
+          <div class="guide-links-grid">
+            <a class="guide-link-card" href="./rdp-mssql-tls-cert-cli.html">
+              <strong>Check RDP (3389) &amp; MSSQL (1433) TLS Certs</strong>
+              <span>Negotiate X.224 and TDS framing where openssl s_client fails.</span>
+            </a>
+            <a class="guide-link-card" href="./cn-only-missing-sans-ci.html">
+              <strong>Catch CN-Only &amp; Missing-SAN Certs in CI</strong>
+              <span>Defeat silent Windows Common Name fallback across every OS.</span>
+            </a>
+          </div>
+          <div class="hero-cta-row" style="margin-top: 1.25rem;">
+            <div class="install-pill">
+              <span class="install-pill-prompt" aria-hidden="true">$</span>
+              <code id="g1-install">go install github.com/thexsa/peep/cmd/peep@latest</code>
+              <span class="copy-wrap">
+                <button type="button" class="copy-btn" command="--copy" commandfor="g1-install">
+                  <span class="copy-label">Copy</span>
+                  <span class="sr-only"> go install command</span>
+                </button>
+                <span class="sr-only" role="status"></span>
+              </span>
+            </div>
+            <a class="btn btn-primary" href="../">Back to peep Home</a>
+          </div>
+        </aside>
+      </div>
+    </article>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p><strong>peep</strong> v0.9.0 &mdash; Pure-Go TLS diagnostics in plain English. Built by <a href="https://github.com/thexsa">thexsa</a>.</p>
+      <ul class="footer-links">
+        <li><a href="../">Home</a></li>
+        <li><a href="https://github.com/thexsa/peep">GitHub</a></li>
+        <li><a href="https://chromewebstore.google.com/detail/headerquarters/bjdldfnaippodjmmkgjhpbjghhjodeik">HeaderQuarters &mdash; HTTP Security Header Inspector</a></li>
+        <li><a href="../sitemap.xml">Sitemap</a></li>
+      </ul>
+    </div>
+  </footer>
+
+  <script>
+    (() => {
+      const timers = new WeakMap();
+      function legacyCopy(text) {
+        const f = document.createElement("textarea");
+        f.value = text;
+        f.setAttribute("readonly", "");
+        f.style.cssText = "position:fixed;inset-block-start:0;opacity:0";
+        document.body.append(f);
+        f.select();
+        try { return document.execCommand("copy"); } catch { return false; } finally { f.remove(); }
+      }
+      function report(btn, ok) {
+        const status = btn.nextElementSibling;
+        const label = btn.querySelector(".copy-label");
+        clearTimeout(timers.get(btn));
+        btn.removeAttribute("data-copied");
+        btn.removeAttribute("data-failed");
+        if (label) label.textContent = ok ? "Copied!" : "Failed";
+        btn.setAttribute(ok ? "data-copied" : "data-failed", "");
+        if (status) status.textContent = ok ? "Copied" : "Copy failed";
+        timers.set(btn, setTimeout(() => {
+          btn.removeAttribute("data-copied");
+          btn.removeAttribute("data-failed");
+          if (label) label.textContent = "Copy";
+          if (status) status.textContent = "";
+        }, 2000));
+      }
+      async function runCopy(btn, target) {
+        if (!btn || !target) return;
+        const text = (target.innerText || target.textContent || "").trim();
+        if (!text) return;
+        let ok = false;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          try { await navigator.clipboard.writeText(text); ok = true; } catch { ok = legacyCopy(text); }
+        } else { ok = legacyCopy(text); }
+        report(btn, ok);
+      }
+      if ("CommandEvent" in window) {
+        document.addEventListener("command", (e) => { if (e.command === "--copy") runCopy(e.source, e.target); }, true);
+      } else {
+        document.addEventListener("click", (e) => {
+          const btn = e.target.closest('button[command="--copy"]');
+          if (!btn) return;
+          runCopy(btn, document.getElementById(btn.getAttribute("commandfor")));
+        });
+      }
+    })();
+  </script>
+</body>
+</html>
