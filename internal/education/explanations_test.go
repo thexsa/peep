@@ -160,6 +160,10 @@ func TestCNOnlyWarning_WhenOtherSANsExist(t *testing.T) {
 	}
 }
 
+func normalizeDocsJSONBytes(b []byte) []byte {
+	return bytes.TrimSpace(bytes.ReplaceAll(b, []byte("\r\n"), []byte("\n")))
+}
+
 func TestDocsJSONInSync(t *testing.T) {
 	wantBytes, err := MarshalTopicsJSON()
 	if err != nil {
@@ -180,11 +184,20 @@ func TestDocsJSONInSync(t *testing.T) {
 		t.Fatalf("docs.json topic count = %d, want %d", len(parsed), len(GetTopics()))
 	}
 
-	if !bytes.Equal(bytes.TrimSpace(gotBytes), bytes.TrimSpace(wantBytes)) {
+	// Normalize CRLF -> LF so Git for Windows (core.autocrlf=true) checkouts compare cleanly.
+	normGot := normalizeDocsJSONBytes(gotBytes)
+	normWant := normalizeDocsJSONBytes(wantBytes)
+	if !bytes.Equal(normGot, normWant) {
 		t.Fatalf("docs.json is out of sync with internal/education/docs_content.go")
 	}
 
-	raw := string(gotBytes)
+	// Regression check: simulated Windows core.autocrlf=true CRLF checkout passes comparison.
+	simulatedWindowsCRLF := bytes.ReplaceAll(wantBytes, []byte("\n"), []byte("\r\n"))
+	if !bytes.Equal(normalizeDocsJSONBytes(simulatedWindowsCRLF), normWant) {
+		t.Fatalf("CRLF-normalized docs.json failed sync comparison")
+	}
+
+	raw := string(normGot)
 	for _, stale := range []string{"peep chain ", "or -vv "} {
 		if strings.Contains(raw, stale) {
 			t.Errorf("docs.json contains stale reference %q", stale)
