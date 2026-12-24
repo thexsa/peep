@@ -1,6 +1,6 @@
-.TH PEEP 1 "2026-12-23" "peep" "User Commands"
+.TH PEEP 1 "December 23, 2026" "peep 1.0.0" "User Commands"
 .SH NAME
-peep \- TLS handshake and X.509 certificate chain diagnostic tool
+peep \- TLS diagnostic, PKI generation, and verified ACME automation tool
 .SH SYNOPSIS
 .B peep
 [\fIoptions\fR]
@@ -13,6 +13,16 @@ peep \- TLS handshake and X.509 certificate chain diagnostic tool
 .B peep scan
 [\fIoptions\fR]
 \fIhost\fR[:\fIport\fR]
+.br
+.B peep gen
+{\fBinit\fR|\fBkey\fR|\fBcsr\fR|\fBself\-signed\fR|\fBca\fR|\fBsign\fR|\fBbundle\fR|\fBtrust\fR}
+[\fIoptions\fR]
+[\fIargs\fR ...]
+.br
+.B peep acme
+{\fBinit\fR|\fBtest\fR|\fBregister\fR|\fBissue\fR|\fBrenew\fR|\fBstatus\fR|\fBrollback\fR|\fBrevoke\fR|\fBdaemon\fR|\fBschedule\fR}
+[\fIoptions\fR]
+[\fIargs\fR ...]
 .br
 .B peep portscan
 [\fB\-\-full\fR]
@@ -46,13 +56,40 @@ peep \- TLS handshake and X.509 certificate chain diagnostic tool
 .B peep version
 .SH DESCRIPTION
 .B peep
-is a single-binary, zero-dependency TLS diagnostic utility for SREs, platform
-engineers, and support teams.
-It inspects TLS handshakes, wire-order X.509 certificate chains, Subject
-Alternative Name (SAN) hostname matching, trust-store verification, passive
-ALPN negotiation, mutual-TLS (mTLS) client certificate requests, multi-host
-certificate drift, and offline PEM/DER bundles with private-key matching,
-reporting every finding in plain English with actionable remediation.
+is a single-binary, pure-Go TLS lifecycle utility with no external runtime
+dependencies for SREs, platform engineers, security engineers, and support
+teams.
+It spans three integrated workflows without requiring OpenSSL:
+.IP \(bu 2
+.B Inspect:
+TLS handshakes, wire-order X.509 certificate chains, Subject Alternative Name
+(SAN) hostname matching, trust-store verification, passive ALPN negotiation,
+mutual-TLS (mTLS) client certificate requests, multi-host certificate drift,
+and offline PEM/DER/PKCS#7
+.RI ( .p7b / .p7c )
+bundles and PKCS#10 Certificate Signing Requests (CSRs) with private-key
+matching.
+.IP \(bu 2
+.B Generate (Beta):
+pure-Go cryptographic keys (ECDSA, Ed25519, RSA), reusable org/team Subject
+defaults
+.RI ( gen.yaml / gen.json ),
+PKCS#10 CSRs (including Microsoft AD CS Web Enrollment attributes and renewal
+cloning from local certs or live TLS endpoints), self-signed certificates,
+Root and Intermediate CAs with Name Constraints, CA-signed leaf certificates,
+fullchain/HAProxy/DER/PKCS#12 bundles (unpacking
+.I .p7b
+chains natively), and opt-in OS trust-store management.
+.IP \(bu 2
+.B Automate (Beta):
+closed-loop enterprise ACME certificate lifecycle automation with dual YAML
+and JSON configs, in-memory HashiCorp Vault secret resolution
+.RB ( vault:// ),
+native enterprise and public DNS-01 providers (Infoblox WAPI and RFC 2136 TSIG,
+Microsoft Active Directory DNS, Cloudflare, AWS Route 53, DigitalOcean, Google
+Cloud DNS), RFC 9773 ACME Renewal Information (ARI), offline pre-audit, atomic
+file deployment, reload hooks, live TLS wire serial verification, automatic
+rollback on failure, Prometheus metrics, and OS-native renewal schedules.
 .PP
 Unlike browsers that silently chase missing intermediates via Authority
 Information Access (AIA) URLs,
@@ -66,15 +103,31 @@ Protocol negotiation is auto-detected from the target port (including
 STARTTLS, RDP X.224, LDAP, FTP, MSSQL TDS, MySQL, PostgreSQL, and XMPP)
 and can be overridden with
 .BR \-P / \-\-proto .
-Local PEM and DER certificate files are inspected completely offline with zero
-network sockets.
+Local PEM/DER/PKCS#7
+.RI ( .p7b / .p7c )
+certificate bundles and PKCS#10 CSR files are inspected completely offline with
+zero network sockets.
 .SH COMMANDS
 .TP
 .BR peep " " \fIhost\fR[:\fIport\fR] " [" \fIhost2\fR ... ]
 Default command.
 Performs a quick TLS handshake and certificate chain inspection on port 443
 (or the specified port).
-Passing a local certificate path inspects the file offline.
+Passing a local PEM/DER/PKCS#7
+.RI ( .p7b / .p7c )
+certificate path inspects the certificate bundle offline; passing a local
+PKCS#10 CSR path
+.RI ( .csr ,
+.IR .req ,
+or CSR PEM/DER) inspects the CSR offline, verifying its Proof-of-Possession
+signature, SANs, MS AD CS
+.B san:...
+attributes, key type, SPKI SHA-256 fingerprint/pin, and optional
+.BR \-k / \-\-key
+private-key match (honoring
+.B \-\-fail
+and
+.BR \-\-json ).
 Passing two or more targets (or using
 .BR \-\-targets )
 runs concurrent multi-host inspection with fleet certificate serial and
@@ -90,6 +143,283 @@ embedded Certificate Transparency (CT) SCT verification, and private/internal
 CA origin assessment.
 Also supports offline local certificate files via positional path or
 .BR \-f .
+.TP
+.BR gen " " \fIsubcommand\fR " (Beta)"
+Pure-Go cryptographic key, CSR, certificate, CA, bundle, and trust-store
+generation (zero OpenSSL required).
+.B Status: Beta
+-- verify generated artifacts offline with
+.B "peep <file>"
+and test in non-production environments first (use
+.B \-\-dry\-run
+with
+.B "gen trust"
+before modifying OS trust stores).
+Private key files are written atomically with restrictive mode
+.B 0600
+(created directly via
+.B O_CREATE|O_EXCL
+on Unix with no
+.B chmod
+window, and restricted to Owner, SYSTEM, and Administrators NTFS ACLs on
+Windows) and private key bytes are never emitted in terminal summaries or
+.B \-\-json
+output.
+Subcommands:
+.RS
+.TP
+.B init
+Scaffold a starter reusable Subject defaults and team OU profiles config file
+.RI ( ~/.config/peep/gen.yaml
+or
+.I gen.json
+on Unix/macOS/AIX;
+.I %APPDATA%\epeep\egen.yaml
+on Windows), selectable across
+.BR csr ,
+.BR self\-signed ,
+.BR ca ,
+and
+.B sign
+via
+.BR \-\-team / \-\-subject\-profile .
+.TP
+.B key
+Generate an ECDSA
+.RB ( ecdsa\-p256 ,
+.BR ecdsa\-p384 ,
+.BR ecdsa\-p521 ),
+.BR ed25519 ,
+or RSA
+.RB ( rsa\-2048 ,
+.BR rsa\-3072 ,
+.BR rsa\-4096 )
+private key in PKCS#8 or legacy PKCS#1/SEC1 PEM format, with optional PKCS#8
+PBES2 (AES-256-CBC) passphrase encryption, optional public key export, or
+.B \-\-stdout
+output.
+.TP
+.BR csr " [" \fIsan\fR ... ]
+Generate a PKCS#10 Certificate Signing Request with typed SANs (DNS, IP, URI,
+email, or explicit prefixes
+.BR DNS: ,
+.BR IP: ,
+.BR URI: ,
+.BR email: )
+or clone Subject, SANs, and key algorithm from an existing local PEM/DER/PKCS#7
+certificate via
+.B \-\-from\-cert
+or directly from a live TLS endpoint via
+.BR \-\-from\-live .
+Supports reusable org/team defaults
+.RB ( \-\-team / \-\-subject\-profile ,
+.BR \-\-config ,
+.BR \-\-no\-config ),
+Microsoft AD CS Web Enrollment attributes and CSR PEM output
+.RB ( \-\-adcs ),
+and clean CSR PEM output
+.RB ( \-\-print\-csr ).
+Auto-generates a fresh private key (mode 0600) unless
+.BR \-k / \-\-key
+is supplied, and automatically verifies Proof-of-Possession signature and
+key match.
+.TP
+.BR self\-signed " [" \fIsan\fR ... ]
+Generate a self-signed end-entity certificate
+.RB ( server ,
+.BR client ,
+.BR mtls ,
+or
+.B code\-signing
+profile) and private key, then run
+.BR peep 's
+offline self-audit to verify SANs, expiry, and private-key match.
+.TP
+.BR ca " " \fIcommon\-name\fR
+Generate a local Root CA certificate (default: 3650 days,
+.BR pathlen:1 )
+or, when
+.B \-\-ca
+and
+.B \-\-ca\-key
+are supplied, an Intermediate CA certificate (default: 1825 days,
+.BR pathlen:0 )
+with optional X.509 Name Constraints
+.RB ( \-\-permitted\-domain ,
+.BR \-\-excluded\-domain )
+and intermediate chain output.
+.TP
+.BR sign " [" \fIcsr\-file\fR " | " \fIsan\fR ... ]
+Sign an existing external PKCS#10 CSR
+.RB ( \-\-csr
+or positional CSR file) or mint a fresh leaf key and CA-signed certificate in
+one step.
+Always enforces
+.B BasicConstraints CA:FALSE
+on leaf certificates, writes a wire-order fullchain excluding the root CA, and
+verifies trust against the signing CA.
+.TP
+.B bundle
+Package local PEM, DER, or PKCS#7
+.RI ( .p7b / .p7c ,
+including Microsoft AD CS indefinite-length BER exports) certificates and
+private keys into wire-order PEM fullchains
+.RB ( fullchain ),
+combined HAProxy PEM bundles
+.RB ( haproxy ,
+mode 0600), raw ASN.1 DER leaf certificates
+.RB ( der ),
+or PKCS#12 archives
+.RB ( p12 ,
+mode 0600; modern AES-256 by default or
+.B \-\-legacy
+3DES/SHA-1 for older IIS, Java, or F5 systems).
+.TP
+.BR trust " {" install | uninstall "} " \fIca\-cert\-path\fR
+Opt-in OS trust-store installer and uninstaller for local CA certificates
+(macOS Keychain, Linux Debian/Ubuntu/RHEL/Fedora/Arch/SUSE trust stores,
+Windows Certutil).
+Refuses non-CA end-entity certificates.
+Pass
+.B \-\-dry\-run
+to inspect the exact OS command and target path without modifying system state.
+.RE
+.TP
+.BR acme " " \fIsubcommand\fR " (Beta)"
+Closed-loop enterprise ACME certificate lifecycle automation supporting dual
+YAML
+.RI ( acme.yaml )
+and JSON
+.RI ( acme.json )
+configurations, in-memory secret resolution
+.RB ( vault:// ,
+.BR env:// ,
+.BR file:// )
+with HashiCorp Vault AppRole, Token, and Kubernetes ServiceAccount JWT auth,
+native enterprise and public DNS-01 providers, RFC 9773 ARI early renewals,
+and a 7-stage closed-loop rotation pipeline (1. Pre-flight, 2. Acquire,
+3. Offline Pre-Audit, 4. Atomic Swap + Archive Backup + Deploy, 5. Reload Hook
+with
+.B PEEP_*
+env vars, 6. Live TLS Wire Serial Verification, 7. Commit + Prune + Webhook or
+Automatic Rollback on Stage 5/6 failure).
+.B Status: Beta
+-- validate configurations with
+.BR "peep acme test" ,
+.BR \-\-staging ,
+and
+.B \-\-dry\-run
+before production cutover.
+Subcommands:
+.RS
+.TP
+.B init
+Generate a validated, ready-to-use YAML or JSON starter configuration from a
+built-in preset:
+.BR vault\-infoblox\-tsig ,
+.BR vault\-infoblox\-wapi ,
+.BR vault\-msdns ,
+.BR letsencrypt\-http01 ,
+.BR letsencrypt\-cloudflare ,
+or
+.BR letsencrypt\-route53 .
+.TP
+.B test
+Non-destructive pre-flight doctor verifying config schema, HashiCorp Vault
+authentication and token TTL, ACME directory reachability and RFC 9773 ARI
+capability, secret reference resolution (zero secret values printed), DNS-01
+provider connectivity, reload hook executability, ACME audit log writability,
+and state/deploy directory writability.
+Exits 0 on pass, 2 if any required check fails.
+.TP
+.B register
+Register or verify the persisted ACME account key against the configured CA,
+with optional External Account Binding
+.RB ( \-\-eab\-kid ,
+.BR \-\-eab\-hmac )
+resolved in memory from
+.BR vault:// ,
+.BR env:// ,
+or
+.BR file:// .
+.TP
+.BR issue " [" \fIdomain\fR ... ]
+Execute the 7-stage closed-loop issuance pipeline using either a declarative
+config file
+.RB ( \-c / \-\-config )
+or imperative CLI flags.
+Supports HTTP-01 standalone, webroot, TLS-ALPN-01, and DNS-01 challenges
+(Infoblox WAPI REST, RFC 2136 + RFC 8945 TSIG, Microsoft Active Directory DNS
+via PowerShell/Kerberos, WinRM, or RFC 2136, Cloudflare, AWS Route 53,
+DigitalOcean, Google Cloud DNS, external
+.BR \-\-dns\-hook ,
+and interactive
+.BR manual ).
+.TP
+.B renew
+Evaluate and renew managed certificates in config (or a single
+.BR \-\-name ).
+Honors RFC 9773 ARI windows (unless
+.B \-\-no\-ari
+is set), percentage/duration
+.I renew_before
+thresholds, optional randomized
+.B \-\-jitter
+for cron/launchd,
+.BR \-\-dry\-run ,
+and automatic rollback on reload or live wire verification failure.
+.TP
+.B status
+Inspect on-disk validity, serial numbers, RFC 9773 ARI window status, and
+optional
+.B \-\-live
+TLS wire serial matching for every managed certificate.
+Honors global
+.B \-\-fail
+and
+.B \-\-min\-days
+(exiting 2 on failure, live-vs-disk drift, or threshold breach).
+.TP
+.BR rollback " " \fIname\fR
+Revert the managed certificate
+.I name
+to its previous archived generation, re-deploy configured files, re-run
+.IR post_hook ,
+and re-verify
+.I verify_target
+if configured.
+.TP
+.BR revoke " " \fIname\-or\-cert\-path\fR
+Revoke a managed certificate (by name) or local PEM/DER certificate file with
+the configured ACME CA using the persisted account key and RFC 5280 CRL reason
+code.
+.TP
+.B daemon
+Run a foreground renewal loop with randomized jitter, clean SIGINT/SIGTERM
+shutdown, webhook notifications, and an optional Prometheus
+.B /metrics
+and
+.B /healthz
+HTTP endpoint
+.RB ( \-\-metrics\-addr ).
+Exposes
+.BR peep_acme_cert_expiry_seconds ,
+.BR peep_acme_live_match ,
+.BR peep_acme_renewals_total ,
+and
+.BR peep_acme_errors_total .
+.TP
+.BR schedule " {" install | status | remove }
+Plan, install, inspect, or remove OS-native periodic ACME renewal schedules:
+.B systemd
+timers on Linux (with crontab fallback),
+.B launchd
+plists on macOS,
+.B schtasks
+Task Scheduler jobs on Windows, and POSIX
+.B crontab
+on AIX, FreeBSD, and other Unix systems.
+.RE
 .TP
 .BR portscan " " \fIhost\fR
 Unprivileged TCP connect scan (equivalent to
@@ -122,8 +452,10 @@ Available topics:
 .BR verdicts ,
 .BR starttls ,
 .BR rdp ,
+.BR troubleshooting ,
+.BR gen " (beta),"
 and
-.BR troubleshooting .
+.BR acme " (beta)."
 Supports
 .B \-\-search
 \fIterm\fR,
@@ -209,8 +541,12 @@ Emit structured JSON to standard output (honoring
 .BR \-d ,
 .BR \-v ,
 .BR \-e ,
-and multi-target drift output).
-Strips ANSI escapes, control characters, and decorative UI emoji while
+multi-target drift,
+.BR gen ,
+and
+.B acme
+outputs).
+Strips ANSI escapes, control characters, and decorative symbols while
 preserving valid printable UTF-8 in X.509 Distinguished Names.
 Combine with
 .B \-p
@@ -293,6 +629,11 @@ and
 Cannot be combined with
 .B \-\-file
 or multi-target mode.
+(Note: under
+.BR "peep acme" ,
+.B \-c
+is shorthand for
+.BR \-\-config .)
 .TP
 .BI \-\-sni " hostname"
 Override the TLS Server Name Indication
@@ -327,26 +668,31 @@ Both flags can be combined when the dial backend and expected virtual host
 both differ from the target argument.
 .TP
 .BR \-f " \fIpath\fR, " \-\-file " \fIpath\fR"
-Inspect a local PEM certificate bundle or DER certificate file completely
-offline (zero network connections).
+Inspect a local PEM certificate bundle, DER certificate file, PKCS#7 chain
+.RI ( .p7b / .p7c ,
+PEM or DER/BER), or PKCS#10 CSR completely offline (zero network connections).
 Positional arguments pointing to existing local files or ending in
 .IR .pem ,
 .IR .crt ,
 .IR .cer ,
+.IR .der ,
+.IR .p7b ,
+.IR .p7c ,
+.IR .csr ,
 or
-.I .der
-are also auto-detected automatically without requiring
+.I .req
+are auto-detected automatically without requiring
 .BR \-f .
-Preserves exact file certificate order so reversed bundles are caught as
+Preserves exact certificate bundle order so reversed bundles are caught as
 .BR CHAIN_WRONG_ORDER .
 .TP
 .BR \-k " \fIpath\fR, " \-\-key " \fIpath\fR"
 Path to a local PEM or DER private key file (RSA, ECDSA, or Ed25519; PKCS#8,
 PKCS#1, or SEC1).
-Verifies offline that the private key matches the leaf certificate's public
-key.
-Works with both local certificate files and live probes; private key bytes
-are never printed, logged, or serialized to JSON.
+Verifies offline that the private key matches the leaf certificate's or CSR's
+public key.
+Works with local certificate bundles, local CSRs, and live probes; private key
+bytes are never printed, logged, or serialized to JSON.
 .TP
 .BI \-\-targets " path"
 Read newline-delimited targets
@@ -394,19 +740,449 @@ Exits with status code
 .B 2
 when the overall diagnostic status is
 .B fail
-(strict Service/API verdict).
-Full human-readable or JSON output is still written to standard output before
+(strict Service/API verdict), when CSR PoP/key-match verification fails, or
+when
+.B peep acme status
+detects missing, expired, or drifted certificates.
+Full human-readable or JSON output is written to standard output before
 exiting.
 .TP
 .BI \-\-min\-days " N"
 Opt-in renewal threshold gate.
 Requires at least
 .I N
-days remaining on every certificate in the chain; exits with status code
+days remaining on every certificate in the chain (or every managed cert in
+.BR "peep acme status" );
+exits with status code
 .B 2
 and emits
 .B CERT_EXPIRING_THRESHOLD
 if any certificate is below the threshold.
+.SS Certificate & Key Generation (peep gen, Beta)
+.B Note (Beta):
+Verify generated artifacts offline with
+.B "peep <file>"
+and use
+.B \-\-dry\-run
+before modifying OS trust stores.
+.TP
+.B "peep gen init"
+Scaffold reusable org Subject defaults and named team OU profiles into
+.I ~/.config/peep/gen.yaml
+(or
+.I %APPDATA%\epeep\egen.yaml
+on Windows).
+Supports
+.BR \-\-format " (" yaml | json ),
+.BR \-o / \-\-out " \fIpath\fR,"
+and
+.BR \-\-overwrite .
+.TP
+.BR \-\-config " \fIpath\fR, " \-\-team " \fIname\fR, " \-\-subject\-profile " \fIname\fR, " \-\-no\-config
+Reusable Subject defaults and team OU profile flags shared by
+.BR "gen csr" ,
+.BR "gen self\-signed" ,
+.BR "gen ca" ,
+and
+.BR "gen sign" .
+.B \-\-config
+overrides the default config path
+.RB ( PEEP_GEN_CONFIG
+or
+.IR ~/.config/peep/gen.yaml ,
+falling back to
+.IR gen.json );
+.B \-\-team
+(alias
+.BR \-\-subject\-profile )
+applies a named profile overlay from
+.I profiles:
+(case-insensitive);
+.B \-\-no\-config
+ignores all default config files.
+Precedence (highest to lowest): explicit CLI flags, named
+.B \-\-team
+profile, cloned certificate fields
+.RB ( \-\-from\-cert / \-\-from\-live ),
+then
+.I default:
+block.
+.TP
+.BI \-\-alg " algorithm"
+Private key algorithm (default:
+.BR ecdsa\-p256 ).
+Supported by
+.BR "gen key" ,
+.BR "gen csr" ,
+.BR "gen self\-signed" ,
+.BR "gen ca" ,
+and
+.BR "gen sign" :
+.BR ecdsa\-p256 ,
+.BR ecdsa\-p384 ,
+.BR ecdsa\-p521 ,
+.BR ed25519 ,
+.BR rsa\-2048 ,
+.BR rsa\-3072 ,
+.BR rsa\-4096 .
+.TP
+.BI \-\-key\-format " pkcs8|legacy"
+Unencrypted PEM key encoding (default:
+.BR pkcs8 ;
+.B legacy
+writes PKCS#1 for RSA or SEC1 for ECDSA).
+.TP
+.BR \-\-encrypt ", " \-\-passphrase\-env " \fIvar\fR, " \-\-passphrase\-file " \fIpath\fR"
+Encrypt generated private keys as PKCS#8 PBES2 (AES-256-CBC) or supply a
+passphrase without interactive prompts via environment variable or file
+(64 KB safety cap).
+.TP
+.BR \-o " \fIpath\fR, " \-\-out " \fIpath\fR, " \-\-out\-dir " \fIdir\fR, " \-\-overwrite
+Control output file paths, target directory for auto-derived filenames, and
+overwrite protection (existing files are never clobbered without
+.BR \-\-overwrite ).
+.TP
+.BR \-\-pub\-out " \fIpath\fR, " \-\-stdout
+For
+.BR "gen key" :
+optionally export the matching public key PEM or write private key PEM to
+stdout (cannot be combined with
+.BR \-\-json ).
+.TP
+.BR \-\-san " \fIvalue\fR, " \-\-from\-cert " \fIpath\fR, " \-\-from\-live " \fIhost[:port]\fR, " \-\-adcs ", " \-\-print\-csr ", " \-\-key\-out " \fIpath\fR"
+For
+.BR "gen csr" ,
+.BR "gen self\-signed" ,
+and
+.BR "gen sign" :
+repeatable SAN values (DNS, IP, URI, email, or typed prefixes) and output path
+for auto-generated private keys.
+For
+.B "gen csr"
+specifically:
+.B \-\-from\-cert
+clones Subject, SANs, and key algorithm from an existing local PEM/DER/PKCS#7
+certificate onto a freshly rotated private key;
+.B \-\-from\-live
+probes a live TLS endpoint (honoring global
+.BR \-\-sni ,
+.BR \-\-connect\-to ,
+.BR \-P / \-\-proto ,
+and
+.BR \-t / \-\-timeout )
+to clone Subject, SANs, and key algorithm onto a fresh private key (upgrading
+weak RSA < 2048-bit or ECDSA < 256-bit automatically; mutually exclusive with
+.BR \-\-from\-cert );
+.B \-\-adcs
+prints Microsoft AD CS Web Enrollment
+.B san:...
+Additional Attributes and the flush-left CSR PEM block (also sets
+.I adcs_attributes
+and
+.I csr_pem
+in
+.BR \-\-json );
+.B \-\-print\-csr
+prints only the clean CSR PEM block to stdout (and sets
+.I csr_pem
+in
+.BR \-\-json ).
+When supplying an encrypted existing key with
+.BR \-k / \-\-key ,
+pass
+.B \-\-key\-passphrase\-env
+or
+.BR \-\-key\-passphrase\-file .
+.TP
+.BR \-\-cn ", " \-O / \-\-org ", " \-\-ou ", " \-C / \-\-country ", " \-\-state ", " \-L / \-\-locality ", " \-\-serial\-number
+X.509 Subject Distinguished Name fields
+.RB ( \-\-serial\-number
+is supported on
+.BR "gen csr" ).
+.TP
+.BR \-\-profile " \fIprofile\fR, " \-\-days " \fIN\fR"
+Certificate profile
+.RB ( server ,
+.BR client ,
+.BR mtls ,
+.BR code\-signing ;
+default:
+.BR server )
+and validity period in days (defaults: 365 for
+.BR self\-signed ,
+90 for
+.BR sign ,
+3650 for Root CA, 1825 for Intermediate CA).
+.TP
+.BR \-\-crl\-dp " \fIurl\fR, " \-\-ocsp\-url " \fIurl\fR, " \-\-aia\-url " \fIurl\fR"
+Repeatable CRL Distribution Point, OCSP Responder, and AIA CA Issuers URLs for
+.BR self\-signed ,
+.BR ca ,
+and
+.BR sign .
+.TP
+.BR \-\-ca " \fIpath\fR, " \-\-ca\-key " \fIpath\fR, " \-\-ca\-chain " \fIpath\fR, " \-\-ca\-key\-passphrase\-env " \fIvar\fR, " \-\-ca\-key\-passphrase\-file " \fIpath\fR"
+Parent or signing CA certificate, private key, optional extra intermediate
+chain, and CA key passphrase inputs for
+.B "gen ca"
+(Intermediate CA mode) and
+.BR "gen sign" .
+.TP
+.BR \-\-pathlen " \fIN\fR, " \-\-permitted\-domain " \fIdomain\fR, " \-\-excluded\-domain " \fIdomain\fR, " \-\-chain\-out " \fIpath\fR"
+For
+.BR "gen ca" :
+BasicConstraints
+.I pathLenConstraint
+(default 1 for Root CA, 0 for Intermediate CA, \-1 for unconstrained), X.509
+Name Constraints DNS domains, and intermediate chain PEM output path.
+.TP
+.BR \-\-csr " \fIpath\fR, " \-\-fullchain\-out " \fIpath\fR"
+For
+.BR "gen sign" :
+explicit CSR file path to sign and wire-order fullchain output path (default:
+.IR <host>\-fullchain.pem ,
+excluding the root CA).
+.TP
+.BR \-\-cert " \fIpath\fR, " \-\-chain " \fIpath\fR, " \-\-format " \fIfmt\fR, " \-\-include\-root
+For
+.BR "gen bundle" :
+input leaf cert/bundle (PEM, DER, or PKCS#7
+.IR .p7b / .p7c ),
+optional extra intermediate chain (PEM, DER, or PKCS#7
+.IR .p7b / .p7c ),
+output format
+.RB ( fullchain ,
+.BR haproxy ,
+.BR der ,
+or
+.BR p12 ),
+and optional root inclusion in
+.B fullchain
+mode (root is stripped automatically by default).
+Passing
+.BR \-k / \-\-key
+explicitly with
+.B fullchain
+or
+.B der
+verifies that the private key matches the leaf certificate's public key and
+fails fast on mismatch (without writing key material into the output).
+PKCS#12 options:
+.BR \-\-p12\-password\-env ,
+.BR \-\-p12\-password\-file ,
+.BR \-\-p12\-passwordless ,
+and
+.B \-\-legacy
+(3DES/SHA-1 profile).
+.TP
+.BR \-\-dry\-run ", " \-\-user
+For
+.BR "gen trust install" / uninstall :
+preview the exact OS trust-store command without modifying the system, or
+target the current user's trust store where supported (macOS login keychain,
+Windows CurrentUser).
+.SS ACME Automation (peep acme, Beta)
+.B Note (Beta):
+Validate configurations with
+.BR "peep acme test" ,
+.BR \-\-staging ,
+and
+.B \-\-dry\-run
+before production cutover.
+.TP
+.BR \-c " \fIfile\fR, " \-\-config " \fIfile\fR, " \-\-state\-dir " \fIpath\fR, " \-\-log\-file " \fIpath\fR, " \-\-log\-format " \fIfmt\fR, " \-\-no\-log
+Persistent flags shared by all
+.B peep acme
+subcommands.
+Load a YAML
+.RI ( acme.yaml )
+or JSON
+.RI ( acme.json )
+ACME configuration (also via
+.BR PEEP_ACME_CONFIG )
+and optionally override the state directory (also via
+.BR PEEP_ACME_DIR ).
+.B \-\-log\-file
+sets the ACME-only append-only audit log path or directory (default:
+.IR <state\-dir>/peep_acme.log ,
+mode 0640; directories auto-append
+.IR peep_acme.log ;
+set
+.BR off ,
+.BR none ,
+or
+.B /dev/null
+to disable; also via
+.B PEEP_ACME_LOG_FILE
+or
+.IR defaults.log_file ).
+.B \-\-log\-format
+selects
+.B text
+(single-line logfmt, default) or
+.B json
+(single-line JSONL for SIEM ingestion).
+.B \-\-no\-log
+disables writing ACME audit log entries for the current run.
+All audit log values are sanitized to 7-bit printable ASCII with zero secrets
+logged; diagnostic commands and
+.B peep gen
+never write
+.IR peep_acme.log .
+.TP
+.B "peep acme init"
+.BR \-\-preset " (" vault\-infoblox\-tsig ", " vault\-infoblox\-wapi ", " vault\-msdns ", " letsencrypt\-http01 ", " letsencrypt\-cloudflare ", " letsencrypt\-route53 ),
+.BR \-\-format " (" yaml | json ),
+.BR \-o / \-\-out ,
+.B \-\-domain
+(repeatable),
+.BR \-\-email ,
+.BR \-\-directory ,
+.BR \-\-vault\-addr ,
+.BR \-\-dns\-host ,
+.BR \-\-ca\-bundle ,
+.BR \-\-deploy\-hook ,
+.BR \-\-verify\-target ,
+.BR \-\-overwrite .
+.TP
+.B "peep acme register"
+.BR \-\-ca " (" letsencrypt ", " letsencrypt\-staging ", " zerossl ", " google ", " google\-staging ", " buypass ),
+.BR \-\-directory ,
+.BR \-\-email ,
+.BR \-\-ca\-bundle ,
+.BR \-\-eab\-kid ,
+.BR \-\-eab\-hmac ,
+.BR \-\-allow\-insecure\-acme .
+.TP
+.B "peep acme issue"
+CA & account flags:
+.BR \-\-name ,
+.BR \-\-ca ,
+.BR \-\-staging ,
+.BR \-\-directory ,
+.BR \-\-email ,
+.BR \-\-ca\-bundle ,
+.BR \-\-eab\-kid ,
+.BR \-\-eab\-hmac ,
+.BR \-\-preferred\-chain ,
+.BR \-\-allow\-insecure\-acme .
+Challenge & DNS-01 flags:
+.BR \-\-challenge " (" http\-01 ", " webroot ", " tls\-alpn\-01 ", " dns\-01 ),
+.BR \-\-http\-addr ,
+.BR \-\-webroot ,
+.BR \-\-alpn\-addr ,
+.BR \-\-dns " (" infoblox ", " rfc2136 ", " msdns ", " cloudflare ", " route53 ", " digitalocean ", " gcloud ", " hook ", " manual ),
+.BR \-\-dns\-host ,
+.BR \-\-dns\-zone ,
+.BR \-\-dns\-view ,
+.BR \-\-dns\-hook ,
+.BR \-\-dns\-alias ,
+.BR \-\-msdns\-mode " (" auto ", " powershell ", " winrm ", " rfc2136 ),
+.BR \-\-tsig\-key\-name ,
+.BR \-\-tsig\-secret ,
+.BR \-\-tsig\-alg " (" hmac\-sha256 ", " hmac\-sha512 ", " hmac\-sha1 ", " hmac\-md5 ),
+.BR \-\-skip\-propagation\-check .
+Vault & key flags:
+.BR \-\-vault\-addr ,
+.BR \-\-vault\-auth " (" auto ", " approle ", " token ", " kubernetes ),
+.BR \-\-vault\-namespace ,
+.BR \-\-vault\-ca\-bundle ,
+.BR \-\-alg " (" ecdsa\-p256 ", " ecdsa\-p384 ", " rsa\-2048 ", " rsa\-4096 ),
+.BR \-\-reuse\-key .
+(In config files,
+.I vault.follow_standby_redirects
+defaults to
+.B false
+and can be enabled for Vault HA standby 307 HTTPS redirects; cross-origin
+redirects and HTTPS-to-HTTP downgrades are always blocked.)
+Deploy, reload & closed-loop verify flags:
+.BR \-\-deploy\-cert ,
+.BR \-\-deploy\-chain ,
+.BR \-\-deploy\-fullchain ,
+.BR \-\-deploy\-key ,
+.BR \-\-deploy\-combined ,
+.BR \-\-deploy\-p12 ,
+.BR \-\-deploy\-p12\-password ,
+.BR \-\-deploy\-p12\-legacy ,
+.BR \-\-post\-hook / \-\-deploy\-hook ,
+.BR \-\-verify\-target ,
+.BR \-\-verify\-sni ,
+.BR \-\-verify\-proto ,
+.BR \-\-verify\-retries ,
+.BR \-\-verify\-delay ,
+.BR \-\-no\-rollback ,
+.BR \-\-force ,
+.BR \-\-dry\-run ,
+.BR \-\-no\-save .
+.TP
+.B "peep acme renew"
+.BR \-\-name ,
+.BR \-\-force ,
+.BR \-\-dry\-run ,
+.BR \-\-jitter ,
+.BR \-\-no\-ari ,
+.BR \-\-allow\-insecure\-acme .
+.TP
+.B "peep acme status"
+.B \-\-live
+(actively probe each certificate's
+.I verify_target
+to detect live-vs-disk serial drift; honors global
+.B \-\-fail
+and
+.BR \-\-min\-days ).
+.TP
+.B "peep acme revoke"
+.BR \-\-reason " (" unspecified ", " key\-compromise ", " affiliation\-changed ", " superseded ", " cessation\-of\-operation ).
+.TP
+.B "peep acme daemon"
+.B \-\-interval
+(default:
+.BR 12h ),
+.B \-\-jitter
+(default:
+.BR 30m ;
+.B 0s
+to disable),
+.B \-\-metrics\-addr
+(e.g.
+.BR 127.0.0.1:9108 ),
+.BR \-\-webhook\-url ,
+.BR \-\-run\-once .
+.TP
+.B "peep acme schedule"
+.B \-\-interval
+(default:
+.BR 12h ),
+.B \-\-jitter
+(default:
+.BR 45m ),
+.B \-\-user
+(install per-user systemd/launchd/crontab schedule),
+.B \-\-dry\-run
+(preview schedule plan without modifying the system).
+For
+.BR "peep acme schedule install" :
+.BI \-\-service\-user " user"
+and optional
+.BI \-\-service\-group " group"
+configure a system-wide Linux
+.B systemd
+unit to execute renewals as a dedicated non-root POSIX service account
+(emitting
+.BR User= ,
+.BR Group= ,
+.BR NoNewPrivileges=true ,
+and
+.B PrivateTmp=true
+inside
+.BR [Service] ;
+cannot be combined with
+.BR \-\-user ,
+and
+.B \-\-service\-group
+requires
+.BR \-\-service\-user ).
 .SH PROTOCOLS
 When
 .BR \-P / \-\-proto
@@ -526,36 +1302,66 @@ so pipelines such as
 .B "peep \-\-json example.com | jq ..."
 succeed reliably.
 Also returned when
-.B \-\-fail
+.BR \-\-fail ,
+.BR \-\-min\-days ,
+.BR "peep gen" ,
 and
-.B \-\-min\-days
-gates pass.
+.B "peep acme"
+checks pass.
 .TP
 .B 1
-Operational, network, file/key, or CLI validation error: unreachable target or
-TLS probe failure, failed
+Operational, network, file/key, ACME acquisition, or CLI/config validation
+error: unreachable target or TLS probe failure, failed
 .B \-c
 TCP reachability check, invalid target, port,
 .BR \-\-timeout ,
-or
 .BR \-\-min\-days ,
-missing, unreadable, or encrypted
+or config schema, missing, unreadable, or invalid
 .BR \-\-file / \-\-key / \-\-ca\-bundle ,
 .B \-\-save
 write error,
+.B gen
+execution error, Vault/ACME/DNS network or challenge solve failure during
+.BR "acme issue" ,
+.BR renew ,
+or
+.BR "daemon \-\-run\-once" ,
+state lock contention,
+.B "acme revoke"
+error,
 .B update
 failure, unknown
 .B docs
 topic, or any unreachable host in a multi-target batch.
 .TP
 .B 2
-Opt-in CI/CD or monitoring gate tripped via
+Policy gate, verification, pre-flight, or rollback failure:
 .B \-\-fail
-(overall status is
-.BR fail )
-and/or
+tripped (overall diagnostic status is
+.BR fail ,
+CSR PoP/key-match verification failed,
+.B "peep gen"
+self-audit failed, or
+.B "peep acme status"
+detected missing, expired, or live-drifted certificates),
 .B \-\-min\-days
-(certificate expires sooner than threshold).
+breached
+.RB ( CERT_EXPIRING_THRESHOLD ),
+failed required check in
+.BR "peep acme test" ,
+Stage 3
+.IR pre_audit ,
+Stage 5
+.IR reload_hook ,
+Stage 6
+.IR live_verify ,
+or automatic rollback failure in
+.BR "peep acme issue" ,
+.BR renew ,
+or
+.BR "daemon \-\-run\-once" ,
+or post-rollback reload/verification error in
+.BR "peep acme rollback" .
 Complete human-readable or JSON output is written to standard output before
 exiting.
 .SH ENVIRONMENT
@@ -572,11 +1378,82 @@ consistently across all operating systems when
 .B \-\-ca\-bundle
 is not set.
 .TP
+.B PEEP_GEN_CONFIG
+Default path to the
+.B peep gen
+Subject defaults and team OU profiles YAML/JSON configuration file when
+.B \-\-config
+is omitted (defaults to
+.I ~/.config/peep/gen.yaml
+on Unix/macOS/AIX or
+.I %APPDATA%\epeep\egen.yaml
+on Windows, falling back to
+.I gen.json
+if only
+.I gen.json
+exists).
+.TP
+.B PEEP_ACME_CONFIG
+Default path to an ACME YAML/JSON config file when
+.BR \-c / \-\-config
+is omitted on
+.B peep acme
+subcommands.
+.TP
+.B PEEP_ACME_DIR
+Override the default ACME state directory
+.RI ( /etc/peep/acme
+for Unix root,
+.I ~/.config/peep/acme
+for non-root Unix,
+.I %LOCALAPPDATA%\epeep\eacme
+on Windows) when
+.B \-\-state\-dir
+and
+.I state_dir
+are unset.
+.TP
+.B PEEP_ACME_LOG_FILE
+Override the ACME-only audit log file or directory when
+.B \-\-log\-file
+and
+.I defaults.log_file
+are unset (default:
+.IR <state\-dir>/peep_acme.log ,
+mode 0640; directories auto-append
+.IR peep_acme.log ;
+set
+.BR off ,
+.BR none ,
+or
+.B /dev/null
+to disable).
+.TP
+.BR VAULT_ADDR ", " VAULT_TOKEN ", " VAULT_NAMESPACE ", " VAULT_CACERT
+Standard HashiCorp Vault environment variables honored when resolving
+.B vault://
+secret references in
+.BR "peep acme" .
+AppRole and Kubernetes auth also honor
+.BR VAULT_ROLE_ID / PEEP_VAULT_ROLE_ID ,
+.BR VAULT_SECRET_ID / PEEP_VAULT_SECRET_ID ,
+and
+.BR PEEP_VAULT_K8S_ROLE .
+.TP
+.B "PEEP_CERT_NAME, PEEP_CERT_PATH, PEEP_CHAIN_PATH, PEEP_FULLCHAIN_PATH, PEEP_KEY_PATH, PEEP_COMBINED_PATH, PEEP_P12_PATH, PEEP_SERIAL, PEEP_DOMAINS, PEEP_ACTION"
+Populated automatically in the environment of ACME
+.I post_hook
+reload commands during Stage 5 deployment and rollback.
+.TP
 .B PEEP_NO_UPDATE_CHECK
 When set to any non-empty value, disables the automatic 24-hour background
 GitHub Releases update check (also disabled automatically in
 .B \-\-json
-mode).
+mode and across all
+.B peep gen
+and
+.B peep acme
+commands).
 .TP
 .B PEEP_NO_INSTALL_PROMPT
 On Windows, when set to any non-empty value, suppresses the interactive
@@ -642,11 +1519,100 @@ peep \-s i example.com
 .fi
 .RE
 .PP
-Offline pre-flight audit of a local PEM bundle and matching private key:
+Offline pre-flight audit of a local PEM/PKCS#7
+.RI ( .p7b )
+bundle or PKCS#10 CSR with private-key match:
 .PP
 .RS 4
 .nf
 peep ./fullchain.pem \-\-key ./privkey.pem \-\-sni api.example.com
+peep ./certnew.p7b \-k ./wildcard.apps.cluster.example.com.key \e
+    \-\-ca\-bundle ./corp\-root.pem \-\-internal\-ca
+peep ./api.example.com.csr \-k ./api.example.com.key \-\-fail
+.fi
+.RE
+.PP
+Everyday CSRs, reusable
+.I gen.yaml
+org/team defaults, AD CS attributes, live/local renewal cloning, and
+.I .p7b
+unpacking (Beta):
+.PP
+.RS 4
+.nf
+peep gen csr api.example.com '*.api.example.com' 192.0.2.10 \-O "Example Corp"
+peep gen init
+peep gen csr '*.apps.cluster.example.com' \-\-team web \-\-adcs
+peep gen csr \-\-from\-live apps.cluster.example.com:443 \-\-adcs
+peep gen csr \-\-from\-cert ./current.pem \-o renewal.csr
+peep gen bundle \-\-cert ./certnew.p7b \e
+    \-\-format fullchain \-o ./fullchain.crt
+peep gen bundle \-\-cert ./certnew.p7b \e
+    \-k ./wildcard.apps.cluster.example.com.key \e
+    \-\-format p12 \-\-legacy \-\-p12\-password\-env P12_PASS \-o ./apps.pfx
+.fi
+.RE
+.PP
+Self-signed certs, HAProxy/PKCS#12 bundles, 2-tier local CA, signed leaf
+fullchain, OS trust preview, and standalone private keys (Beta):
+.PP
+.RS 4
+.nf
+peep gen self\-signed localhost 127.0.0.1 ::1 \-\-days 365
+peep gen bundle \-\-cert api.corp.example.com\-fullchain.pem \e
+    \-\-key api.corp.example.com.key \-\-format haproxy \-o haproxy.pem
+peep gen bundle \-\-cert api.corp.example.com\-fullchain.pem \e
+    \-\-key api.corp.example.com.key \-\-format p12 \e
+    \-\-p12\-password\-env P12_PASS \-o api.p12
+peep gen ca "Corp Root CA"
+peep gen ca "Corp Issuing CA" \-\-ca root\-ca.pem \-\-ca\-key root\-ca.key \e
+    \-\-permitted\-domain corp.example.com
+peep gen sign api.corp.example.com \e
+    \-\-ca intermediate\-ca.pem \-\-ca\-key intermediate\-ca.key \-\-days 90
+peep gen trust install ./root\-ca.pem \-\-dry\-run
+peep gen key \-\-alg ecdsa\-p256 \-o server.key
+.fi
+.RE
+.PP
+Public ACME quickstart (Beta) with Let's Encrypt HTTP-01 or Cloudflare DNS-01,
+reload hook, and live wire verification:
+.PP
+.RS 4
+.nf
+peep acme issue example.com www.example.com \-\-email ops@example.com \e
+    \-\-challenge http\-01 \-\-post\-hook 'systemctl reload nginx' \e
+    \-\-verify\-target 127.0.0.1:443
+peep acme init \-\-preset letsencrypt\-cloudflare \e
+    \-\-domain example.com \-\-domain '*.example.com' \-o ./acme.yaml
+peep acme test \-c ./acme.yaml
+peep acme issue \-c ./acme.yaml
+peep acme status \-c ./acme.yaml \-\-live \-\-fail \-\-min\-days 30
+.fi
+.RE
+.PP
+Enterprise ACME workflow (Beta) with HashiCorp Vault PKI ACME, Vault AppRole
+in-memory
+.B vault://
+secrets, Infoblox RFC 2136 TSIG DNS-01, rollback, daemon metrics, and OS
+schedule:
+.PP
+.RS 4
+.nf
+peep acme init \-\-preset vault\-infoblox\-tsig \e
+    \-\-domain app.corp.example.com \e
+    \-\-vault\-addr https://vault.corp.example.com:8200 \e
+    \-\-dns\-host infoblox\-grid.corp.example.com \e
+    \-\-verify\-target 127.0.0.1:443 \-o ./acme.yaml
+peep acme test \-c ./acme.yaml
+peep acme issue \-c ./acme.yaml
+peep acme renew \-c ./acme.yaml \-\-jitter 30m
+peep acme rollback app.corp.example.com \-c ./acme.yaml
+peep acme daemon \-c ./acme.yaml \-\-interval 12h \-\-metrics\-addr 127.0.0.1:9108
+peep acme schedule install \-c ./acme.yaml \-\-user \-\-dry\-run
+peep acme schedule install \-c /opt/peep\-acme/acme.yaml \e
+    \-\-state\-dir /opt/peep\-acme/state \e
+    \-\-log\-file /opt/peep\-acme/logs/peep_acme.log \e
+    \-\-service\-user svc\-peep\-acme \-\-service\-group svc\-peep\-acme \-\-dry\-run
 .fi
 .RE
 .PP
@@ -691,7 +1657,7 @@ Internal/private CA verification with a custom root bundle:
 .PP
 .RS 4
 .nf
-peep scan intranet.example.com \e
+peep scan intranet.corp.example.com \e
     \-\-ca\-bundle /etc/ssl/certs/corp\-root.pem \-\-internal\-ca
 .fi
 .RE
@@ -702,7 +1668,8 @@ Port scanning, certificate discovery, built-in docs, and manual installation:
 .nf
 peep portscan example.com
 peep find\-certs example.com
-peep docs chain
+peep docs gen
+peep docs acme
 peep man \-\-install
 .fi
 .RE

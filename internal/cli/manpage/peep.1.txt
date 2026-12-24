@@ -1,12 +1,17 @@
 PEEP(1)                          User Commands                         PEEP(1)
 
 NAME
-     peep - TLS handshake and X.509 certificate chain diagnostic tool
+     peep - TLS diagnostic, PKI generation, and verified ACME automation tool
 
 SYNOPSIS
      peep [options] host[:port] [host2[:port] ...]
      peep [options] file
      peep scan [options] host[:port]
+     peep gen {init|key|csr|self-signed|ca|sign|bundle|trust} [options] [args
+     ...]
+     peep acme
+     {init|test|register|issue|renew|status|rollback|revoke|daemon|schedule}
+     [options] [args ...]
      peep portscan [--full] [options] host
      peep find-certs [--full] [options] host
      peep docs [topic] [--search term] [--all] [-j]
@@ -16,13 +21,35 @@ SYNOPSIS
      peep version
 
 DESCRIPTION
-     peep is a single-binary, zero-dependency TLS diagnostic utility for SREs,
-     platform engineers, and support teams.  It inspects TLS handshakes, wire-
-     order X.509 certificate chains, Subject Alternative Name (SAN) hostname
-     matching, trust-store verification, passive ALPN negotiation, mutual-TLS
-     (mTLS) client certificate requests, multi-host certificate drift, and
-     offline PEM/DER bundles with private-key matching, reporting every
-     finding in plain English with actionable remediation.
+     peep is a single-binary, pure-Go TLS lifecycle utility with no external
+     runtime dependencies for SREs, platform engineers, security engineers,
+     and support teams.  It spans three integrated workflows without requiring
+     OpenSSL:
+
+     o Inspect: TLS handshakes, wire-order X.509 certificate chains, Subject
+       Alternative Name (SAN) hostname matching, trust-store verification,
+       passive ALPN negotiation, mutual-TLS (mTLS) client certificate
+       requests, multi-host certificate drift, and offline PEM/DER/PKCS#7
+       (.p7b/.p7c) bundles and PKCS#10 Certificate Signing Requests (CSRs)
+       with private-key matching.
+
+     o Generate (Beta): pure-Go cryptographic keys (ECDSA, Ed25519, RSA),
+       reusable org/team Subject defaults (gen.yaml/gen.json), PKCS#10 CSRs
+       (including Microsoft AD CS Web Enrollment attributes and renewal
+       cloning from local certs or live TLS endpoints), self-signed
+       certificates, Root and Intermediate CAs with Name Constraints, CA-
+       signed leaf certificates, fullchain/HAProxy/DER/PKCS#12 bundles
+       (unpacking .p7b chains natively), and opt-in OS trust-store management.
+
+     o Automate (Beta): closed-loop enterprise ACME certificate lifecycle
+       automation with dual YAML and JSON configs, in-memory HashiCorp Vault
+       secret resolution (vault://), native enterprise and public DNS-01
+       providers (Infoblox WAPI and RFC 2136 TSIG, Microsoft Active Directory
+       DNS, Cloudflare, AWS Route 53, DigitalOcean, Google Cloud DNS), RFC
+       9773 ACME Renewal Information (ARI), offline pre-audit, atomic file
+       deployment, reload hooks, live TLS wire serial verification, automatic
+       rollback on failure, Prometheus metrics, and OS-native renewal
+       schedules.
 
      Unlike browsers that silently chase missing intermediates via Authority
      Information Access (AIA) URLs, peep evaluates the exact certificate chain
@@ -32,16 +59,22 @@ DESCRIPTION
 
      Protocol negotiation is auto-detected from the target port (including
      STARTTLS, RDP X.224, LDAP, FTP, MSSQL TDS, MySQL, PostgreSQL, and XMPP)
-     and can be overridden with -P/--proto.  Local PEM and DER certificate
-     files are inspected completely offline with zero network sockets.
+     and can be overridden with -P/--proto.  Local PEM/DER/PKCS#7 (.p7b/.p7c)
+     certificate bundles and PKCS#10 CSR files are inspected completely
+     offline with zero network sockets.
 
 COMMANDS
      peep host[:port] [host2...]
             Default command.  Performs a quick TLS handshake and certificate
             chain inspection on port 443 (or the specified port).  Passing a
-            local certificate path inspects the file offline.  Passing two or
-            more targets (or using --targets) runs concurrent multi-host
-            inspection with fleet certificate serial and verdict drift
+            local PEM/DER/PKCS#7 (.p7b/.p7c) certificate path inspects the
+            certificate bundle offline; passing a local PKCS#10 CSR path
+            (.csr, .req, or CSR PEM/DER) inspects the CSR offline, verifying
+            its Proof-of-Possession signature, SANs, MS AD CS san:...
+            attributes, key type, SPKI SHA-256 fingerprint/pin, and optional
+            -k/--key private-key match (honoring --fail and --json).  Passing
+            two or more targets (or using --targets) runs concurrent multi-
+            host inspection with fleet certificate serial and verdict drift
             detection.
 
      scan host[:port]
@@ -53,6 +86,163 @@ COMMANDS
             Certificate Transparency (CT) SCT verification, and
             private/internal CA origin assessment.  Also supports offline
             local certificate files via positional path or -f.
+
+     gen subcommand (Beta)
+            Pure-Go cryptographic key, CSR, certificate, CA, bundle, and
+            trust-store generation (zero OpenSSL required).  Status: Beta --
+            verify generated artifacts offline with peep <file> and test in
+            non-production environments first (use --dry-run with gen trust
+            before modifying OS trust stores).  Private key files are written
+            atomically with restrictive mode 0600 (created directly via
+            O_CREATE|O_EXCL on Unix with no chmod window, and restricted to
+            Owner, SYSTEM, and Administrators NTFS ACLs on Windows) and
+            private key bytes are never emitted in terminal summaries or
+            --json output.  Subcommands:
+
+            init   Scaffold a starter reusable Subject defaults and team OU
+                   profiles config file (~/.config/peep/gen.yaml or gen.json
+                   on Unix/macOS/AIX; %APPDATA%\peep\gen.yaml on Windows),
+                   selectable across csr, self-signed, ca, and sign via
+                   --team/--subject-profile.
+
+            key    Generate an ECDSA (ecdsa-p256, ecdsa-p384, ecdsa-p521),
+                   ed25519, or RSA (rsa-2048, rsa-3072, rsa-4096) private key
+                   in PKCS#8 or legacy PKCS#1/SEC1 PEM format, with optional
+                   PKCS#8 PBES2 (AES-256-CBC) passphrase encryption, optional
+                   public key export, or --stdout output.
+
+            csr [san...]
+                   Generate a PKCS#10 Certificate Signing Request with typed
+                   SANs (DNS, IP, URI, email, or explicit prefixes DNS:, IP:,
+                   URI:, email:) or clone Subject, SANs, and key algorithm
+                   from an existing local PEM/DER/PKCS#7 certificate via
+                   --from-cert or directly from a live TLS endpoint via
+                   --from-live.  Supports reusable org/team defaults
+                   (--team/--subject-profile, --config, --no-config),
+                   Microsoft AD CS Web Enrollment attributes and CSR PEM
+                   output (--adcs), and clean CSR PEM output (--print-csr).
+                   Auto-generates a fresh private key (mode 0600) unless
+                   -k/--key is supplied, and automatically verifies Proof-of-
+                   Possession signature and key match.
+
+            self-signed [san...]
+                   Generate a self-signed end-entity certificate (server,
+                   client, mtls, or code-signing profile) and private key,
+                   then run peep's offline self-audit to verify SANs, expiry,
+                   and private-key match.
+
+            ca common-name
+                   Generate a local Root CA certificate (default: 3650 days,
+                   pathlen:1) or, when --ca and --ca-key are supplied, an
+                   Intermediate CA certificate (default: 1825 days, pathlen:0)
+                   with optional X.509 Name Constraints (--permitted-domain,
+                   --excluded-domain) and intermediate chain output.
+
+            sign [csr-file | san...]
+                   Sign an existing external PKCS#10 CSR (--csr or positional
+                   CSR file) or mint a fresh leaf key and CA-signed
+                   certificate in one step.  Always enforces BasicConstraints
+                   CA:FALSE on leaf certificates, writes a wire-order
+                   fullchain excluding the root CA, and verifies trust against
+                   the signing CA.
+
+            bundle Package local PEM, DER, or PKCS#7 (.p7b/.p7c, including
+                   Microsoft AD CS indefinite-length BER exports) certificates
+                   and private keys into wire-order PEM fullchains
+                   (fullchain), combined HAProxy PEM bundles (haproxy, mode
+                   0600), raw ASN.1 DER leaf certificates (der), or PKCS#12
+                   archives (p12, mode 0600; modern AES-256 by default or
+                   --legacy 3DES/SHA-1 for older IIS, Java, or F5 systems).
+
+            trust {install|uninstall} ca-cert-path
+                   Opt-in OS trust-store installer and uninstaller for local
+                   CA certificates (macOS Keychain, Linux
+                   Debian/Ubuntu/RHEL/Fedora/Arch/SUSE trust stores, Windows
+                   Certutil).  Refuses non-CA end-entity certificates.  Pass
+                   --dry-run to inspect the exact OS command and target path
+                   without modifying system state.
+
+     acme subcommand (Beta)
+            Closed-loop enterprise ACME certificate lifecycle automation
+            supporting dual YAML (acme.yaml) and JSON (acme.json)
+            configurations, in-memory secret resolution (vault://, env://,
+            file://) with HashiCorp Vault AppRole, Token, and Kubernetes
+            ServiceAccount JWT auth, native enterprise and public DNS-01
+            providers, RFC 9773 ARI early renewals, and a 7-stage closed-loop
+            rotation pipeline (1. Pre-flight, 2. Acquire, 3. Offline Pre-
+            Audit, 4. Atomic Swap + Archive Backup + Deploy, 5. Reload Hook
+            with PEEP_* env vars, 6. Live TLS Wire Serial Verification, 7.
+            Commit + Prune + Webhook or Automatic Rollback on Stage 5/6
+            failure).  Status: Beta -- validate configurations with peep acme
+            test, --staging, and --dry-run before production cutover.
+            Subcommands:
+
+            init   Generate a validated, ready-to-use YAML or JSON starter
+                   configuration from a built-in preset: vault-infoblox-tsig,
+                   vault-infoblox-wapi, vault-msdns, letsencrypt-http01,
+                   letsencrypt-cloudflare, or letsencrypt-route53.
+
+            test   Non-destructive pre-flight doctor verifying config schema,
+                   HashiCorp Vault authentication and token TTL, ACME
+                   directory reachability and RFC 9773 ARI capability, secret
+                   reference resolution (zero secret values printed), DNS-01
+                   provider connectivity, reload hook executability, ACME
+                   audit log writability, and state/deploy directory
+                   writability.  Exits 0 on pass, 2 if any required check
+                   fails.
+
+            register
+                   Register or verify the persisted ACME account key against
+                   the configured CA, with optional External Account Binding
+                   (--eab-kid, --eab-hmac) resolved in memory from vault://,
+                   env://, or file://.
+
+            issue [domain...]
+                   Execute the 7-stage closed-loop issuance pipeline using
+                   either a declarative config file (-c/--config) or
+                   imperative CLI flags.  Supports HTTP-01 standalone,
+                   webroot, TLS-ALPN-01, and DNS-01 challenges (Infoblox WAPI
+                   REST, RFC 2136 + RFC 8945 TSIG, Microsoft Active Directory
+                   DNS via PowerShell/Kerberos, WinRM, or RFC 2136,
+                   Cloudflare, AWS Route 53, DigitalOcean, Google Cloud DNS,
+                   external --dns-hook, and interactive manual).
+
+            renew  Evaluate and renew managed certificates in config (or a
+                   single --name).  Honors RFC 9773 ARI windows (unless
+                   --no-ari is set), percentage/duration renew_before
+                   thresholds, optional randomized --jitter for cron/launchd,
+                   --dry-run, and automatic rollback on reload or live wire
+                   verification failure.
+
+            status Inspect on-disk validity, serial numbers, RFC 9773 ARI
+                   window status, and optional --live TLS wire serial matching
+                   for every managed certificate.  Honors global --fail and
+                   --min-days (exiting 2 on failure, live-vs-disk drift, or
+                   threshold breach).
+
+            rollback name
+                   Revert the managed certificate name to its previous
+                   archived generation, re-deploy configured files, re-run
+                   post_hook, and re-verify verify_target if configured.
+
+            revoke name-or-cert-path
+                   Revoke a managed certificate (by name) or local PEM/DER
+                   certificate file with the configured ACME CA using the
+                   persisted account key and RFC 5280 CRL reason code.
+
+            daemon Run a foreground renewal loop with randomized jitter, clean
+                   SIGINT/SIGTERM shutdown, webhook notifications, and an
+                   optional Prometheus /metrics and /healthz HTTP endpoint
+                   (--metrics-addr).  Exposes peep_acme_cert_expiry_seconds,
+                   peep_acme_live_match, peep_acme_renewals_total, and
+                   peep_acme_errors_total.
+
+            schedule {install|status|remove}
+                   Plan, install, inspect, or remove OS-native periodic ACME
+                   renewal schedules: systemd timers on Linux (with crontab
+                   fallback), launchd plists on macOS, schtasks Task Scheduler
+                   jobs on Windows, and POSIX crontab on AIX, FreeBSD, and
+                   other Unix systems.
 
      portscan host
             Unprivileged TCP connect scan (equivalent to nmap -sT) that
@@ -68,8 +258,8 @@ COMMANDS
      docs [topic]
             Browse the built-in offline TLS reference guide.  Available
             topics: tls, tls-handshake, certs, chain, ciphers, crl, ocsp, aia,
-            verdicts, starttls, rdp, and troubleshooting.  Supports --search
-            term, --all (full text), and -j/--json.
+            verdicts, starttls, rdp, troubleshooting, gen (beta), and acme
+            (beta).  Supports --search term, --all (full text), and -j/--json.
 
      man    Display this manual page from the binary's embedded copy.  On
             interactive Unix terminals, formats and opens the manual in a
@@ -117,9 +307,9 @@ OPTIONS
             (similar to openssl x509 -noout -text).
 
      -j, --json
-            Emit structured JSON to standard output (honoring -d, -v, -e, and
-            multi-target drift output).  Strips ANSI escapes, control
-            characters, and decorative UI emoji while preserving valid
+            Emit structured JSON to standard output (honoring -d, -v, -e,
+            multi-target drift, gen, and acme outputs).  Strips ANSI escapes,
+            control characters, and decorative symbols while preserving valid
             printable UTF-8 in X.509 Distinguished Names.  Combine with -p for
             strict 7-bit ASCII JSON.  Automatically disables background update
             checks.
@@ -166,7 +356,7 @@ OPTIONS
             Perform a TCP-only reachability check with no TLS handshake
             (similar to nc -vz or telnet).  Honors --connect-to and
             -t/--timeout.  Cannot be combined with --file or multi-target
-            mode.
+            mode.  (Note: under peep acme, -c is shorthand for --config.)
 
      --sni hostname
             Override the TLS Server Name Indication (ServerName) sent in the
@@ -192,19 +382,21 @@ OPTIONS
             target argument.
 
      -f path, --file path
-            Inspect a local PEM certificate bundle or DER certificate file
+            Inspect a local PEM certificate bundle, DER certificate file,
+            PKCS#7 chain (.p7b/.p7c, PEM or DER/BER), or PKCS#10 CSR
             completely offline (zero network connections).  Positional
             arguments pointing to existing local files or ending in .pem,
-            .crt, .cer, or .der are also auto-detected automatically without
-            requiring -f.  Preserves exact file certificate order so reversed
-            bundles are caught as CHAIN_WRONG_ORDER.
+            .crt, .cer, .der, .p7b, .p7c, .csr, or .req are auto-detected
+            automatically without requiring -f.  Preserves exact certificate
+            bundle order so reversed bundles are caught as CHAIN_WRONG_ORDER.
 
      -k path, --key path
             Path to a local PEM or DER private key file (RSA, ECDSA, or
             Ed25519; PKCS#8, PKCS#1, or SEC1).  Verifies offline that the
-            private key matches the leaf certificate's public key.  Works with
-            both local certificate files and live probes; private key bytes
-            are never printed, logged, or serialized to JSON.
+            private key matches the leaf certificate's or CSR's public key.
+            Works with local certificate bundles, local CSRs, and live probes;
+            private key bytes are never printed, logged, or serialized to
+            JSON.
 
      --targets path
             Read newline-delimited targets (host[:port]) from path, or - to
@@ -235,15 +427,211 @@ OPTIONS
             supplied).
 
      --fail Opt-in CI/CD gate.  Exits with status code 2 when the overall
-            diagnostic status is fail (strict Service/API verdict).  Full
-            human-readable or JSON output is still written to standard output
-            before exiting.
+            diagnostic status is fail (strict Service/API verdict), when CSR
+            PoP/key-match verification fails, or when peep acme status detects
+            missing, expired, or drifted certificates.  Full human-readable or
+            JSON output is written to standard output before exiting.
 
      --min-days N
             Opt-in renewal threshold gate.  Requires at least N days remaining
-            on every certificate in the chain; exits with status code 2 and
-            emits CERT_EXPIRING_THRESHOLD if any certificate is below the
-            threshold.
+            on every certificate in the chain (or every managed cert in peep
+            acme status); exits with status code 2 and emits
+            CERT_EXPIRING_THRESHOLD if any certificate is below the threshold.
+
+   Certificate & Key Generation (peep gen, Beta)
+     Note (Beta): Verify generated artifacts offline with peep <file> and use
+     --dry-run before modifying OS trust stores.
+
+     peep gen init
+            Scaffold reusable org Subject defaults and named team OU profiles
+            into ~/.config/peep/gen.yaml (or %APPDATA%\peep\gen.yaml on
+            Windows).  Supports --format (yaml|json), -o/--out path, and
+            --overwrite.
+
+     --config path, --team name, --subject-profile name, --no-config
+            Reusable Subject defaults and team OU profile flags shared by gen
+            csr, gen self-signed, gen ca, and gen sign.  --config overrides
+            the default config path (PEEP_GEN_CONFIG or
+            ~/.config/peep/gen.yaml, falling back to gen.json); --team (alias
+            --subject-profile) applies a named profile overlay from profiles:
+            (case-insensitive); --no-config ignores all default config files.
+            Precedence (highest to lowest): explicit CLI flags, named --team
+            profile, cloned certificate fields (--from-cert/--from-live), then
+            default: block.
+
+     --alg algorithm
+            Private key algorithm (default: ecdsa-p256).  Supported by gen
+            key, gen csr, gen self-signed, gen ca, and gen sign: ecdsa-p256,
+            ecdsa-p384, ecdsa-p521, ed25519, rsa-2048, rsa-3072, rsa-4096.
+
+     --key-format pkcs8|legacy
+            Unencrypted PEM key encoding (default: pkcs8; legacy writes PKCS#1
+            for RSA or SEC1 for ECDSA).
+
+     --encrypt, --passphrase-env var, --passphrase-file path
+            Encrypt generated private keys as PKCS#8 PBES2 (AES-256-CBC) or
+            supply a passphrase without interactive prompts via environment
+            variable or file (64 KB safety cap).
+
+     -o path, --out path, --out-dir dir, --overwrite
+            Control output file paths, target directory for auto-derived
+            filenames, and overwrite protection (existing files are never
+            clobbered without --overwrite).
+
+     --pub-out path, --stdout
+            For gen key: optionally export the matching public key PEM or
+            write private key PEM to stdout (cannot be combined with --json).
+
+     --san value, --from-cert path, --from-live host[:port], --adcs,
+     --print-csr, --key-out path
+            For gen csr, gen self-signed, and gen sign: repeatable SAN values
+            (DNS, IP, URI, email, or typed prefixes) and output path for auto-
+            generated private keys.  For gen csr specifically: --from-cert
+            clones Subject, SANs, and key algorithm from an existing local
+            PEM/DER/PKCS#7 certificate onto a freshly rotated private key;
+            --from-live probes a live TLS endpoint (honoring global --sni,
+            --connect-to, -P/--proto, and -t/--timeout) to clone Subject,
+            SANs, and key algorithm onto a fresh private key (upgrading weak
+            RSA < 2048-bit or ECDSA < 256-bit automatically; mutually
+            exclusive with --from-cert); --adcs prints Microsoft AD CS Web
+            Enrollment san:...  Additional Attributes and the flush-left CSR
+            PEM block (also sets adcs_attributes and csr_pem in --json);
+            --print-csr prints only the clean CSR PEM block to stdout (and
+            sets csr_pem in --json).  When supplying an encrypted existing key
+            with -k/--key, pass --key-passphrase-env or --key-passphrase-file.
+
+     --cn, -O/--org, --ou, -C/--country, --state, -L/--locality,
+     --serial-number
+            X.509 Subject Distinguished Name fields (--serial-number is
+            supported on gen csr).
+
+     --profile profile, --days N
+            Certificate profile (server, client, mtls, code-signing; default:
+            server) and validity period in days (defaults: 365 for
+            self-signed, 90 for sign, 3650 for Root CA, 1825 for Intermediate
+            CA).
+
+     --crl-dp url, --ocsp-url url, --aia-url url
+            Repeatable CRL Distribution Point, OCSP Responder, and AIA CA
+            Issuers URLs for self-signed, ca, and sign.
+
+     --ca path, --ca-key path, --ca-chain path, --ca-key-passphrase-env var,
+     --ca-key-passphrase-file path
+            Parent or signing CA certificate, private key, optional extra
+            intermediate chain, and CA key passphrase inputs for gen ca
+            (Intermediate CA mode) and gen sign.
+
+     --pathlen N, --permitted-domain domain, --excluded-domain domain,
+     --chain-out path
+            For gen ca: BasicConstraints pathLenConstraint (default 1 for Root
+            CA, 0 for Intermediate CA, -1 for unconstrained), X.509 Name
+            Constraints DNS domains, and intermediate chain PEM output path.
+
+     --csr path, --fullchain-out path
+            For gen sign: explicit CSR file path to sign and wire-order
+            fullchain output path (default: <host>-fullchain.pem, excluding
+            the root CA).
+
+     --cert path, --chain path, --format fmt, --include-root
+            For gen bundle: input leaf cert/bundle (PEM, DER, or PKCS#7
+            .p7b/.p7c), optional extra intermediate chain (PEM, DER, or PKCS#7
+            .p7b/.p7c), output format (fullchain, haproxy, der, or p12), and
+            optional root inclusion in fullchain mode (root is stripped
+            automatically by default).  Passing -k/--key explicitly with
+            fullchain or der verifies that the private key matches the leaf
+            certificate's public key and fails fast on mismatch (without
+            writing key material into the output).  PKCS#12 options:
+            --p12-password-env, --p12-password-file, --p12-passwordless, and
+            --legacy (3DES/SHA-1 profile).
+
+     --dry-run, --user
+            For gen trust install/uninstall: preview the exact OS trust-store
+            command without modifying the system, or target the current user's
+            trust store where supported (macOS login keychain, Windows
+            CurrentUser).
+
+   ACME Automation (peep acme, Beta)
+     Note (Beta): Validate configurations with peep acme test, --staging, and
+     --dry-run before production cutover.
+
+     -c file, --config file, --state-dir path, --log-file path, --log-format
+     fmt, --no-log
+            Persistent flags shared by all peep acme subcommands.  Load a YAML
+            (acme.yaml) or JSON (acme.json) ACME configuration (also via
+            PEEP_ACME_CONFIG) and optionally override the state directory
+            (also via PEEP_ACME_DIR).  --log-file sets the ACME-only append-
+            only audit log path or directory (default:
+            <state-dir>/peep_acme.log, mode 0640; directories auto-append
+            peep_acme.log; set off, none, or /dev/null to disable; also via
+            PEEP_ACME_LOG_FILE or defaults.log_file).  --log-format selects
+            text (single-line logfmt, default) or json (single-line JSONL for
+            SIEM ingestion).  --no-log disables writing ACME audit log entries
+            for the current run.  All audit log values are sanitized to 7-bit
+            printable ASCII with zero secrets logged; diagnostic commands and
+            peep gen never write peep_acme.log.
+
+     peep acme init
+            --preset (vault-infoblox-tsig, vault-infoblox-wapi, vault-msdns,
+            letsencrypt-http01, letsencrypt-cloudflare, letsencrypt-route53),
+            --format (yaml|json), -o/--out, --domain (repeatable), --email,
+            --directory, --vault-addr, --dns-host, --ca-bundle, --deploy-hook,
+            --verify-target, --overwrite.
+
+     peep acme register
+            --ca (letsencrypt, letsencrypt-staging, zerossl, google,
+            google-staging, buypass), --directory, --email, --ca-bundle,
+            --eab-kid, --eab-hmac, --allow-insecure-acme.
+
+     peep acme issue
+            CA & account flags: --name, --ca, --staging, --directory, --email,
+            --ca-bundle, --eab-kid, --eab-hmac, --preferred-chain,
+            --allow-insecure-acme.  Challenge & DNS-01 flags: --challenge
+            (http-01, webroot, tls-alpn-01, dns-01), --http-addr, --webroot,
+            --alpn-addr, --dns (infoblox, rfc2136, msdns, cloudflare, route53,
+            digitalocean, gcloud, hook, manual), --dns-host, --dns-zone,
+            --dns-view, --dns-hook, --dns-alias, --msdns-mode (auto,
+            powershell, winrm, rfc2136), --tsig-key-name, --tsig-secret,
+            --tsig-alg (hmac-sha256, hmac-sha512, hmac-sha1, hmac-md5),
+            --skip-propagation-check.  Vault & key flags: --vault-addr,
+            --vault-auth (auto, approle, token, kubernetes),
+            --vault-namespace, --vault-ca-bundle, --alg (ecdsa-p256,
+            ecdsa-p384, rsa-2048, rsa-4096), --reuse-key.  (In config files,
+            vault.follow_standby_redirects defaults to false and can be
+            enabled for Vault HA standby 307 HTTPS redirects; cross-origin
+            redirects and HTTPS-to-HTTP downgrades are always blocked.)
+            Deploy, reload & closed-loop verify flags: --deploy-cert,
+            --deploy-chain, --deploy-fullchain, --deploy-key,
+            --deploy-combined, --deploy-p12, --deploy-p12-password,
+            --deploy-p12-legacy, --post-hook/--deploy-hook, --verify-target,
+            --verify-sni, --verify-proto, --verify-retries, --verify-delay,
+            --no-rollback, --force, --dry-run, --no-save.
+
+     peep acme renew
+            --name, --force, --dry-run, --jitter, --no-ari,
+            --allow-insecure-acme.
+
+     peep acme status
+            --live (actively probe each certificate's verify_target to detect
+            live-vs-disk serial drift; honors global --fail and --min-days).
+
+     peep acme revoke
+            --reason (unspecified, key-compromise, affiliation-changed,
+            superseded, cessation-of-operation).
+
+     peep acme daemon
+            --interval (default: 12h), --jitter (default: 30m; 0s to disable),
+            --metrics-addr (e.g.  127.0.0.1:9108), --webhook-url, --run-once.
+
+     peep acme schedule
+            --interval (default: 12h), --jitter (default: 45m), --user
+            (install per-user systemd/launchd/crontab schedule), --dry-run
+            (preview schedule plan without modifying the system).  For peep
+            acme schedule install: --service-user user and optional
+            --service-group group configure a system-wide Linux systemd unit
+            to execute renewals as a dedicated non-root POSIX service account
+            (emitting User=, Group=, NoNewPrivileges=true, and PrivateTmp=true
+            inside [Service]; cannot be combined with --user, and
+            --service-group requires --service-user).
 
 PROTOCOLS
      When -P/--proto is omitted, peep selects the protocol automatically from
@@ -285,21 +673,30 @@ EXIT STATUS
      0      Inspection or subcommand completed successfully.  Without --fail
             or --min-days, peep returns 0 even when certificate diagnostics
             report fail so pipelines such as peep --json example.com | jq ...
-            succeed reliably.  Also returned when --fail and --min-days gates
-            pass.
+            succeed reliably.  Also returned when --fail, --min-days, peep
+            gen, and peep acme checks pass.
 
-     1      Operational, network, file/key, or CLI validation error:
-            unreachable target or TLS probe failure, failed -c TCP
-            reachability check, invalid target, port, --timeout, or
-            --min-days, missing, unreadable, or encrypted
-            --file/--key/--ca-bundle, --save write error, update failure,
-            unknown docs topic, or any unreachable host in a multi-target
-            batch.
+     1      Operational, network, file/key, ACME acquisition, or CLI/config
+            validation error: unreachable target or TLS probe failure, failed
+            -c TCP reachability check, invalid target, port, --timeout,
+            --min-days, or config schema, missing, unreadable, or invalid
+            --file/--key/--ca-bundle, --save write error, gen execution error,
+            Vault/ACME/DNS network or challenge solve failure during acme
+            issue, renew, or daemon --run-once, state lock contention, acme
+            revoke error, update failure, unknown docs topic, or any
+            unreachable host in a multi-target batch.
 
-     2      Opt-in CI/CD or monitoring gate tripped via --fail (overall status
-            is fail) and/or --min-days (certificate expires sooner than
-            threshold).  Complete human-readable or JSON output is written to
-            standard output before exiting.
+     2      Policy gate, verification, pre-flight, or rollback failure: --fail
+            tripped (overall diagnostic status is fail, CSR PoP/key-match
+            verification failed, peep gen self-audit failed, or peep acme
+            status detected missing, expired, or live-drifted certificates),
+            --min-days breached (CERT_EXPIRING_THRESHOLD), failed required
+            check in peep acme test, Stage 3 pre_audit, Stage 5 reload_hook,
+            Stage 6 live_verify, or automatic rollback failure in peep acme
+            issue, renew, or daemon --run-once, or post-rollback
+            reload/verification error in peep acme rollback.  Complete human-
+            readable or JSON output is written to standard output before
+            exiting.
 
 ENVIRONMENT
      SSL_CERT_FILE
@@ -311,10 +708,46 @@ ENVIRONMENT
             certificates honored consistently across all operating systems
             when --ca-bundle is not set.
 
+     PEEP_GEN_CONFIG
+            Default path to the peep gen Subject defaults and team OU profiles
+            YAML/JSON configuration file when --config is omitted (defaults to
+            ~/.config/peep/gen.yaml on Unix/macOS/AIX or
+            %APPDATA%\peep\gen.yaml on Windows, falling back to gen.json if
+            only gen.json exists).
+
+     PEEP_ACME_CONFIG
+            Default path to an ACME YAML/JSON config file when -c/--config is
+            omitted on peep acme subcommands.
+
+     PEEP_ACME_DIR
+            Override the default ACME state directory (/etc/peep/acme for Unix
+            root, ~/.config/peep/acme for non-root Unix,
+            %LOCALAPPDATA%\peep\acme on Windows) when --state-dir and
+            state_dir are unset.
+
+     PEEP_ACME_LOG_FILE
+            Override the ACME-only audit log file or directory when --log-file
+            and defaults.log_file are unset (default:
+            <state-dir>/peep_acme.log, mode 0640; directories auto-append
+            peep_acme.log; set off, none, or /dev/null to disable).
+
+     VAULT_ADDR, VAULT_TOKEN, VAULT_NAMESPACE, VAULT_CACERT
+            Standard HashiCorp Vault environment variables honored when
+            resolving vault:// secret references in peep acme.  AppRole and
+            Kubernetes auth also honor VAULT_ROLE_ID/PEEP_VAULT_ROLE_ID,
+            VAULT_SECRET_ID/PEEP_VAULT_SECRET_ID, and PEEP_VAULT_K8S_ROLE.
+
+     PEEP_CERT_NAME, PEEP_CERT_PATH, PEEP_CHAIN_PATH, PEEP_FULLCHAIN_PATH,
+     PEEP_KEY_PATH, PEEP_COMBINED_PATH, PEEP_P12_PATH, PEEP_SERIAL,
+     PEEP_DOMAINS, PEEP_ACTION
+            Populated automatically in the environment of ACME post_hook
+            reload commands during Stage 5 deployment and rollback.
+
      PEEP_NO_UPDATE_CHECK
             When set to any non-empty value, disables the automatic 24-hour
             background GitHub Releases update check (also disabled
-            automatically in --json mode).
+            automatically in --json mode and across all peep gen and peep acme
+            commands).
 
      PEEP_NO_INSTALL_PROMPT
             On Windows, when set to any non-empty value, suppresses the
@@ -351,9 +784,76 @@ EXAMPLES
          peep -s l example.com
          peep -s i example.com
 
-     Offline pre-flight audit of a local PEM bundle and matching private key:
+     Offline pre-flight audit of a local PEM/PKCS#7 (.p7b) bundle or PKCS#10
+     CSR with private-key match:
 
          peep ./fullchain.pem --key ./privkey.pem --sni api.example.com
+         peep ./certnew.p7b -k ./wildcard.apps.cluster.example.com.key \
+             --ca-bundle ./corp-root.pem --internal-ca
+         peep ./api.example.com.csr -k ./api.example.com.key --fail
+
+     Everyday CSRs, reusable gen.yaml org/team defaults, AD CS attributes,
+     live/local renewal cloning, and .p7b unpacking (Beta):
+
+         peep gen csr api.example.com '*.api.example.com' 192.0.2.10 -O "Example Corp"
+         peep gen init
+         peep gen csr '*.apps.cluster.example.com' --team web --adcs
+         peep gen csr --from-live apps.cluster.example.com:443 --adcs
+         peep gen csr --from-cert ./current.pem -o renewal.csr
+         peep gen bundle --cert ./certnew.p7b \
+             --format fullchain -o ./fullchain.crt
+         peep gen bundle --cert ./certnew.p7b \
+             -k ./wildcard.apps.cluster.example.com.key \
+             --format p12 --legacy --p12-password-env P12_PASS -o ./apps.pfx
+
+     Self-signed certs, HAProxy/PKCS#12 bundles, 2-tier local CA, signed leaf
+     fullchain, OS trust preview, and standalone private keys (Beta):
+
+         peep gen self-signed localhost 127.0.0.1 ::1 --days 365
+         peep gen bundle --cert api.corp.example.com-fullchain.pem \
+             --key api.corp.example.com.key --format haproxy -o haproxy.pem
+         peep gen bundle --cert api.corp.example.com-fullchain.pem \
+             --key api.corp.example.com.key --format p12 \
+             --p12-password-env P12_PASS -o api.p12
+         peep gen ca "Corp Root CA"
+         peep gen ca "Corp Issuing CA" --ca root-ca.pem --ca-key root-ca.key \
+             --permitted-domain corp.example.com
+         peep gen sign api.corp.example.com \
+             --ca intermediate-ca.pem --ca-key intermediate-ca.key --days 90
+         peep gen trust install ./root-ca.pem --dry-run
+         peep gen key --alg ecdsa-p256 -o server.key
+
+     Public ACME quickstart (Beta) with Let's Encrypt HTTP-01 or Cloudflare
+     DNS-01, reload hook, and live wire verification:
+
+         peep acme issue example.com www.example.com --email ops@example.com \
+             --challenge http-01 --post-hook 'systemctl reload nginx' \
+             --verify-target 127.0.0.1:443
+         peep acme init --preset letsencrypt-cloudflare \
+             --domain example.com --domain '*.example.com' -o ./acme.yaml
+         peep acme test -c ./acme.yaml
+         peep acme issue -c ./acme.yaml
+         peep acme status -c ./acme.yaml --live --fail --min-days 30
+
+     Enterprise ACME workflow (Beta) with HashiCorp Vault PKI ACME, Vault
+     AppRole in-memory vault:// secrets, Infoblox RFC 2136 TSIG DNS-01,
+     rollback, daemon metrics, and OS schedule:
+
+         peep acme init --preset vault-infoblox-tsig \
+             --domain app.corp.example.com \
+             --vault-addr https://vault.corp.example.com:8200 \
+             --dns-host infoblox-grid.corp.example.com \
+             --verify-target 127.0.0.1:443 -o ./acme.yaml
+         peep acme test -c ./acme.yaml
+         peep acme issue -c ./acme.yaml
+         peep acme renew -c ./acme.yaml --jitter 30m
+         peep acme rollback app.corp.example.com -c ./acme.yaml
+         peep acme daemon -c ./acme.yaml --interval 12h --metrics-addr 127.0.0.1:9108
+         peep acme schedule install -c ./acme.yaml --user --dry-run
+         peep acme schedule install -c /opt/peep-acme/acme.yaml \
+             --state-dir /opt/peep-acme/state \
+             --log-file /opt/peep-acme/logs/peep_acme.log \
+             --service-user svc-peep-acme --service-group svc-peep-acme --dry-run
 
      Deep scan (ciphers, TLS versions, OCSP, CRL, CT logs) and JSON
      extraction:
@@ -380,7 +880,7 @@ EXAMPLES
 
      Internal/private CA verification with a custom root bundle:
 
-         peep scan intranet.example.com \
+         peep scan intranet.corp.example.com \
              --ca-bundle /etc/ssl/certs/corp-root.pem --internal-ca
 
      Port scanning, certificate discovery, built-in docs, and manual
@@ -388,7 +888,8 @@ EXAMPLES
 
          peep portscan example.com
          peep find-certs example.com
-         peep docs chain
+         peep docs gen
+         peep docs acme
          peep man --install
 
 EASTER EGGS
@@ -422,4 +923,4 @@ SEE ALSO
      Documentation and guides: https://peepcli.com/
      Source repository and releases: https://github.com/thexsa/peep
 
-peep                              2026-12-23                           PEEP(1)
+peep 1.0.0                     December 23, 2026                       PEEP(1)

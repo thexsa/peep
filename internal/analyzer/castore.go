@@ -2,6 +2,7 @@ package analyzer
 
 import (
 	"crypto/x509"
+	"encoding/pem"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -67,22 +68,27 @@ func GetSystemCAStorePath() string {
 // (including macOS and Windows, where Go's SystemCertPool ignores them), and falls
 // back on AIX to IBM AIX Toolbox's CA bundle when /var/ssl/certs/ca-bundle.crt is absent.
 func loadSystemRootPool() *x509.CertPool {
+	pool, _ := loadSystemRootPoolWithCerts()
+	return pool
+}
+
+func loadSystemRootPoolWithCerts() (*x509.CertPool, []*x509.Certificate) {
 	if f := os.Getenv("SSL_CERT_FILE"); f != "" {
-		if pool, err := loadCABundle(f); err == nil {
-			return pool
+		if pool, certs, err := loadCABundleWithCerts(f); err == nil {
+			return pool, certs
 		}
 	}
 	if d := os.Getenv("SSL_CERT_DIR"); d != "" {
-		if pool, ok := loadCADirPool(d); ok {
-			return pool
+		if pool, certs, ok := loadCADirPoolWithCerts(d); ok {
+			return pool, certs
 		}
 	}
 
 	if runtime.GOOS == "aix" {
 		if _, err := os.Stat("/var/ssl/certs/ca-bundle.crt"); os.IsNotExist(err) {
 			const aixToolboxBundle = "/opt/freeware/etc/ssl/certs/ca-bundle.crt"
-			if pool, loadErr := loadCABundle(aixToolboxBundle); loadErr == nil {
-				return pool
+			if pool, certs, loadErr := loadCABundleWithCerts(aixToolboxBundle); loadErr == nil {
+				return pool, certs
 			}
 		}
 	}
@@ -90,19 +96,25 @@ func loadSystemRootPool() *x509.CertPool {
 	roots, err := x509.SystemCertPool()
 	if err != nil || roots == nil {
 		if runtime.GOOS == "aix" {
-			if pool, loadErr := loadCABundle("/opt/freeware/etc/ssl/certs/ca-bundle.crt"); loadErr == nil {
-				return pool
+			if pool, certs, loadErr := loadCABundleWithCerts("/var/ssl/certs/ca-bundle.crt"); loadErr == nil {
+				return pool, certs
 			}
 		}
-		return x509.NewCertPool()
+		return x509.NewCertPool(), nil
 	}
-	return roots
+	return roots, nil
 }
 
 // loadCADirPool loads all readable certificate files from a PATH-list of directories
-// (colon-separated on Unix, semicolon-separated on Windows).
+// (colon-separated on Unix, semicolon-separated on Windows), capping each file at 10 MB.
 func loadCADirPool(dirList string) (*x509.CertPool, bool) {
+	pool, _, ok := loadCADirPoolWithCerts(dirList)
+	return pool, ok
+}
+
+func loadCADirPoolWithCerts(dirList string) (*x509.CertPool, []*x509.Certificate, bool) {
 	pool := x509.NewCertPool()
+	var parsed []*x509.Certificate
 	added := false
 
 	for _, dir := range filepath.SplitList(dirList) {
@@ -118,20 +130,40 @@ func loadCADirPool(dirList string) (*x509.CertPool, bool) {
 				continue
 			}
 			fullPath := filepath.Join(dir, entry.Name())
-			data, readErr := os.ReadFile(fullPath)
+			data, readErr := readBoundedCAFile(fullPath, maxCABundleFileBytes)
 			if readErr != nil {
 				continue
 			}
-			if pool.AppendCertsFromPEM(data) {
+			rest := data
+			fileAddedPEM := false
+			for {
+				var block *pem.Block
+				block, rest = pem.Decode(rest)
+				if block == nil {
+					break
+				}
+				if block.Type != "CERTIFICATE" {
+					continue
+				}
+				cert, parseErr := x509.ParseCertificate(block.Bytes)
+				if parseErr != nil {
+					continue
+				}
+				pool.AddCert(cert)
+				parsed = append(parsed, cert)
+				fileAddedPEM = true
 				added = true
+			}
+			if fileAddedPEM {
 				continue
 			}
 			if cert, parseErr := x509.ParseCertificate(data); parseErr == nil {
 				pool.AddCert(cert)
+				parsed = append(parsed, cert)
 				added = true
 			}
 		}
 	}
 
-	return pool, added
+	return pool, parsed, added
 }

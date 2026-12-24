@@ -14,6 +14,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/thexsa/peep/internal/analyzer"
+	"github.com/thexsa/peep/internal/certgen"
 	"github.com/thexsa/peep/internal/education"
 	"github.com/thexsa/peep/internal/probe"
 	"github.com/thexsa/peep/internal/ui"
@@ -97,6 +98,7 @@ var (
 	flagMinDays        int    // --min-days: exit code 2 when remaining days < N
 	flagTargets        string // --targets: file or '-' with newline-delimited targets
 	executedCmdName    string // tracks active Cobra subcommand for post-run hooks
+	executedCmdPath    string // tracks full Cobra command path (e.g. "peep acme renew")
 	backgroundUpdateCh <-chan *updater.UpdateInfo
 )
 
@@ -104,7 +106,7 @@ var rootCmd = &cobra.Command{
 	Use:   "peep <host>[:<port>] [host2...]",
 	Short: "peep -- your digital eyes for TLS diagnostics",
 	Long: `peep -- TLS diagnostics and certificate chain inspector for humans.
-Auto-detects HTTPS, STARTTLS, RDP, databases, and local PEM/DER files.
+Auto-detects HTTPS, STARTTLS, RDP, databases, and local PEM/DER/PKCS#7 certs & CSRs.
 
 Examples:
   peep example.com                              Quick TLS & chain check
@@ -112,6 +114,8 @@ Examples:
   peep ./fullchain.pem -k ./privkey.pem         Offline bundle & key match
   peep -e -s l example.com                      Explain issues & save leaf PEM
   peep scan example.com                         Deep scan (ciphers, OCSP, CRL, CT)
+  peep gen self-signed localhost 127.0.0.1      Generate self-signed cert & key (beta)
+  peep acme init --preset vault-infoblox-tsig   Set up verified ACME auto-rotation (beta)
 
 Run 'man peep' (or 'peep man') for the complete manual, or 'peep --examples' for jq recipes.`,
 	Args:          cobra.ArbitraryArgs,
@@ -119,6 +123,7 @@ Run 'man peep' (or 'peep man') for the complete manual, or 'peep --examples' for
 	SilenceErrors: true,
 	PersistentPreRunE: func(cmd *cobra.Command, args []string) error {
 		executedCmdName = cmd.Name()
+		executedCmdPath = cmd.CommandPath()
 		if flagPlainText {
 			ui.EnablePlainText()
 		}
@@ -128,7 +133,7 @@ Run 'man peep' (or 'peep man') for the complete manual, or 'peep --examples' for
 		if flagMinDays < 0 {
 			return fmt.Errorf("invalid --min-days %d: must be 0 or a positive integer", flagMinDays)
 		}
-		backgroundUpdateCh = startBackgroundUpdateCheck(executedCmdName)
+		backgroundUpdateCh = startBackgroundUpdateCheck(executedCmdName, executedCmdPath)
 		return nil
 	},
 	RunE: runPeep,
@@ -189,7 +194,7 @@ func init() {
 	rootCmd.PersistentFlags().StringVar(&flagConnectTo, "connect-to", "", "Dial backend `addr` (IP or host[:port]) while keeping target host for SNI/SAN")
 
 	// -f / --file (hidden from short --help; positional local paths auto-detect) & -k / --key
-	rootCmd.PersistentFlags().StringVarP(&flagFile, "file", "f", "", "Inspect a local PEM/DER certificate `path` offline")
+	rootCmd.PersistentFlags().StringVarP(&flagFile, "file", "f", "", "Inspect a local PEM/DER/PKCS#7 (.p7b/.p7c) cert or CSR (.csr/.req) `path` offline")
 	rootCmd.PersistentFlags().StringVarP(&flagKey, "key", "k", "", "Verify local PEM/DER private key `path` (RSA/ECDSA/Ed25519) matches leaf cert")
 
 	// --fail & --min-days (CI / monitoring exit code 2 gates)
@@ -200,7 +205,7 @@ func init() {
 	rootCmd.PersistentFlags().StringVar(&flagTargets, "targets", "", "Read newline-delimited targets from `path` (or '-' for stdin)")
 
 	// Shell completion hints for file, protocol, and save flags
-	_ = rootCmd.MarkPersistentFlagFilename("file", "pem", "crt", "cer", "der")
+	_ = rootCmd.MarkPersistentFlagFilename("file", "pem", "crt", "cer", "der", "p7b", "p7c", "csr", "req")
 	_ = rootCmd.MarkPersistentFlagFilename("key", "key", "pem", "der")
 	_ = rootCmd.MarkPersistentFlagFilename("ca-bundle", "pem", "crt", "cer", "der")
 	_ = rootCmd.MarkPersistentFlagFilename("targets", "txt", "list")
@@ -264,6 +269,8 @@ func Execute() error {
 	updater.CleanupOldBinary()
 	preprocessSaveArgs()
 	backgroundUpdateCh = nil
+	executedCmdName = ""
+	executedCmdPath = ""
 
 	err := rootCmd.Execute()
 	if err != nil {
@@ -280,11 +287,14 @@ func Execute() error {
 	// Print update notification after all output (skip in JSON mode)
 	if !flagJSON {
 		printUpdateNotification(backgroundUpdateCh)
+		skipWindowsPrompt := executedCmdPath == "" ||
+			strings.HasPrefix(executedCmdPath, "peep gen") ||
+			strings.HasPrefix(executedCmdPath, "peep acme")
 		switch executedCmdName {
-		case "whatsnew", "completion", "update", "man":
-			// Skip: whatsnew is internal, completion/man print structured output, and
-			// update handles the Windows setup prompt directly inside runUpdate.
-		default:
+		case "whatsnew", "completion", "update", "man", "help":
+			skipWindowsPrompt = true
+		}
+		if !skipWindowsPrompt {
 			maybeOfferFirstRunWindowsInstall()
 		}
 	}
@@ -294,10 +304,16 @@ func Execute() error {
 
 // startBackgroundUpdateCheck kicks off a goroutine that checks GitHub for a
 // newer version after flags and subcommands have been parsed.
-func startBackgroundUpdateCheck(cmdName string) <-chan *updater.UpdateInfo {
+func startBackgroundUpdateCheck(cmdName, cmdPath string) <-chan *updater.UpdateInfo {
 	ch := make(chan *updater.UpdateInfo, 1)
 
 	if Version == "dev" || Version == "" || flagJSON || flagExamples {
+		close(ch)
+		return ch
+	}
+	if strings.HasPrefix(cmdPath, "peep gen") || strings.HasPrefix(cmdPath, "peep acme") {
+		// Never pollute stdout (e.g. gen key --stdout) or make unsolicited GitHub
+		// calls during unattended/air-gapped PKI or ACME automation runs.
 		close(ch)
 		return ch
 	}
@@ -571,6 +587,9 @@ func finishSingleInspection(cmd *cobra.Command, filePath string, isFile bool, ep
 	)
 
 	if isFile {
+		if certgen.IsCSRFile(filePath) {
+			return runCSRInspection(filePath)
+		}
 		report, minDaysTripped, err = buildLocalFileReport(filePath)
 		if err != nil {
 			return emitCLIError(err.Error())

@@ -1,6 +1,7 @@
 package analyzer
 
 import (
+	"context"
 	"crypto/ecdsa"
 	"crypto/elliptic"
 	"crypto/rand"
@@ -169,12 +170,112 @@ func TestCRLAndRevocationSSRFAndLDAPSanitization(t *testing.T) {
 
 	t.Run("newRevocationHTTPClient blocks open redirect to loopback", func(t *testing.T) {
 		client := newRevocationHTTPClient(time.Second, false, "http://crl.public.example/ca.crl")
+		defer client.CloseIdleConnections()
 		prevReq, _ := http.NewRequest("GET", "http://crl.public.example/ca.crl", nil)
 		loopbackURL, _ := url.Parse("http://127.0.0.1:8080/internal")
 		nextReq := &http.Request{URL: loopbackURL}
 
 		if err := client.CheckRedirect(nextReq, []*http.Request{prevReq}); err == nil {
 			t.Fatal("expected CheckRedirect to block redirect from external host to 127.0.0.1")
+		}
+	})
+
+	t.Run("DialContext blocks DNS rebinding to link-local and loopback", func(t *testing.T) {
+		blockedIPs := []struct {
+			name          string
+			resolved      string
+			allowLoopback bool
+		}{
+			{"ipv4-metadata", "169.254.169.254", false},
+			{"ipv4-metadata-even-from-loopback", "169.254.169.254", true},
+			{"ipv6-link-local", "fe80::1", false},
+			{"ipv4-mapped-metadata", "::ffff:169.254.169.254", false},
+			{"unspecified", "0.0.0.0", false},
+			{"dns-rebind-to-loopback-v4", "127.0.0.1", false},
+			{"dns-rebind-to-loopback-v6", "::1", false},
+		}
+
+		for _, tc := range blockedIPs {
+			t.Run(tc.name, func(t *testing.T) {
+				t.Setenv("HTTP_PROXY", "")
+				t.Setenv("HTTPS_PROXY", "")
+				t.Setenv("http_proxy", "")
+				t.Setenv("https_proxy", "")
+
+				initURL := "http://crl.public.example/ca.crl"
+				if tc.allowLoopback {
+					initURL = "http://127.0.0.1:8080/ca.crl"
+				}
+				lookupCalled := false
+				fakeLookup := func(ctx context.Context, host string) ([]net.IPAddr, error) {
+					lookupCalled = true
+					return []net.IPAddr{{IP: net.ParseIP(tc.resolved)}}, nil
+				}
+				client := newRevocationHTTPClientWithLookup(time.Second, false, initURL, fakeLookup)
+				defer client.CloseIdleConnections()
+
+				_, err := client.Get("http://rebind.attacker.example/ca.crl")
+				if !lookupCalled {
+					t.Fatalf("expected DialContext custom lookup to be invoked for %s", tc.resolved)
+				}
+				if err == nil {
+					t.Fatalf("expected DialContext to block resolved IP %s (allowLoopback=%v)", tc.resolved, tc.allowLoopback)
+				}
+				if !strings.Contains(err.Error(), "refusing revocation connection") {
+					t.Errorf("expected SSRF refusal error, got: %v", err)
+				}
+			})
+		}
+	})
+
+	t.Run("CRL HTTPS retry triggers only on TLS verification errors and not on non-TLS errors", func(t *testing.T) {
+		root, rootKey := makeParityTestCA(t, "CRL TLS Retry Root", nil, nil)
+		leaf, _ := makeParityTestLeaf(t, "crl.example.com", []string{"crl.example.com"}, root, rootKey)
+
+		now := time.Now().UTC()
+		crlDER, err := x509.CreateRevocationList(rand.Reader, &x509.RevocationList{
+			Number:     big.NewInt(1),
+			ThisUpdate: now.Add(-time.Hour),
+			NextUpdate: now.Add(24 * time.Hour),
+		}, root, rootKey)
+		if err != nil {
+			t.Fatalf("CreateRevocationList: %v", err)
+		}
+
+		// Self-signed HTTPS CRL server triggers x509.UnknownAuthorityError -> retries once insecurely.
+		var tlsHits int32
+		tlsSrv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			atomic.AddInt32(&tlsHits, 1)
+			w.Header().Set("Content-Type", "application/pkix-crl")
+			_, _ = w.Write(crlDER)
+		}))
+		defer tlsSrv.Close()
+
+		leafTLS := *leaf
+		leafTLS.CRLDistributionPoints = []string{tlsSrv.URL + "/ca.crl"}
+		res := CheckCRL(&leafTLS, root, 2*time.Second)
+		if !res.Fetched || res.IsRevoked || res.TLSWarning == "" {
+			t.Fatalf("expected HTTPS CRL with self-signed TLS to succeed via retry with TLSWarning, got %+v", res)
+		}
+		if atomic.LoadInt32(&tlsHits) != 1 {
+			t.Errorf("expected 1 successful HTTP request after TLS retry, got %d", tlsHits)
+		}
+
+		// Non-TLS error (e.g., SSRF-blocked or connection refused) must NOT be misclassified as TLS error or retried.
+		if isTLSVerifyError(&net.OpError{Op: "dial", Net: "tcp", Err: context.DeadlineExceeded}) {
+			t.Error("timeout/dial error must not be classified as TLS verify error")
+		}
+		ln, err := net.Listen("tcp", "127.0.0.1:0")
+		if err != nil {
+			t.Fatalf("Listen: %v", err)
+		}
+		closedAddr := ln.Addr().String()
+		ln.Close()
+		leafRefused := *leaf
+		leafRefused.CRLDistributionPoints = []string{"https://" + closedAddr + "/ca.crl"}
+		refusedRes := CheckCRL(&leafRefused, root, 2*time.Second)
+		if refusedRes.Fetched || strings.Contains(refusedRes.FetchError, "CRL endpoint TLS error") {
+			t.Errorf("expected non-TLS connection refused error without TLS label, got %+v", refusedRes)
 		}
 	})
 }

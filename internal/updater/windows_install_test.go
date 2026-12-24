@@ -352,10 +352,188 @@ func TestIsNewer_SemVerPreReleaseAndNumericOrder(t *testing.T) {
 		{"0.9.0-beta.10", "0.9.0-beta.2", false},
 		{"dev", "0.9.0", false},
 		{"0.9.0", "dev", false},
+		{"0.9.0", "99.0.0/../../evil", false},
+		{"0.9.0", "--help", false},
 	}
 	for _, tc := range cases {
 		if got := IsNewer(tc.current, tc.latest); got != tc.want {
 			t.Errorf("IsNewer(%q, %q) = %v, want %v", tc.current, tc.latest, got, tc.want)
 		}
 	}
+}
+
+func TestIsValidSemVer_StrictValidation(t *testing.T) {
+	valid := []string{"0.8.1", "v1.0.0", "1.2.3-beta.1", "v2.0.0-rc.1"}
+	for _, v := range valid {
+		if !IsValidSemVer(v) {
+			t.Errorf("IsValidSemVer(%q) = false, want true", v)
+		}
+	}
+
+	invalid := []string{
+		"",
+		"dev",
+		"1.0",
+		"v99.0.0/../../x",
+		"1.0.0?foo=bar",
+		"1.0.0#frag",
+		"--help",
+		"-v",
+		"1.0.0+meta",
+		"1.0.0 ",
+		"1.0.0\n2.0.0",
+	}
+	for _, v := range invalid {
+		if IsValidSemVer(v) {
+			t.Errorf("IsValidSemVer(%q) = true, want false", v)
+		}
+	}
+}
+
+func TestUpdater_RejectsInvalidSemVerAndHTTPDowngradeRedirects(t *testing.T) {
+	origAPI := githubAPIURL
+	origBase := releaseBaseURL
+	defer func() {
+		githubAPIURL = origAPI
+		releaseBaseURL = origBase
+	}()
+
+	t.Run("CheckForUpdate rejects path-traversal tag_name", func(t *testing.T) {
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("Content-Type", "application/json")
+			_, _ = w.Write([]byte(`{"tag_name":"v99.0.0/../../evil","html_url":"https://github.com/thexsa/peep/releases"}`))
+		}))
+		defer srv.Close()
+		githubAPIURL = srv.URL
+
+		if _, err := CheckForUpdate("1.0.0"); err == nil || !strings.Contains(err.Error(), "invalid release version") {
+			t.Fatalf("expected invalid release version error, got %v", err)
+		}
+	})
+
+	t.Run("FetchExpectedSHA256, findAssetURL, and updateViaGitHubToPath reject invalid SemVer", func(t *testing.T) {
+		bad := "99.0.0/../../evil"
+		if _, err := FetchExpectedSHA256(bad, "peep-linux-amd64"); err == nil || !strings.Contains(err.Error(), "invalid release version") {
+			t.Fatalf("FetchExpectedSHA256(%q) err = %v", bad, err)
+		}
+		if _, err := findAssetURL(bad, "peep-linux-amd64"); err == nil || !strings.Contains(err.Error(), "invalid release version") {
+			t.Fatalf("findAssetURL(%q) err = %v", bad, err)
+		}
+		if err := updateViaGitHubToPath(&UpdateInfo{LatestVersion: bad}, filepath.Join(t.TempDir(), "peep")); err == nil || !strings.Contains(err.Error(), "invalid release version") {
+			t.Fatalf("updateViaGitHubToPath(%q) err = %v", bad, err)
+		}
+	})
+
+	t.Run("all 4 updater HTTP clients refuse non-HTTPS redirects", func(t *testing.T) {
+		dest := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			w.WriteHeader(http.StatusOK)
+			_, _ = w.Write([]byte(`{"tag_name":"v1.0.1"}`))
+		}))
+		defer dest.Close()
+
+		redir := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			http.Redirect(w, r, dest.URL+"/downgraded", http.StatusFound)
+		}))
+		defer redir.Close()
+
+		githubAPIURL = redir.URL
+		releaseBaseURL = redir.URL
+
+		if _, err := CheckForUpdate("1.0.0"); err == nil || !strings.Contains(err.Error(), "non-HTTPS") {
+			t.Errorf("CheckForUpdate should refuse HTTP redirect, got %v", err)
+		}
+		if _, err := FetchExpectedSHA256("1.0.1", "peep-linux-amd64"); err == nil || !strings.Contains(err.Error(), "non-HTTPS") {
+			t.Errorf("FetchExpectedSHA256 should refuse HTTP redirect, got %v", err)
+		}
+		if _, err := findAssetURL("1.0.1", "peep-linux-amd64"); err == nil || !strings.Contains(err.Error(), "non-HTTPS") {
+			t.Errorf("findAssetURL should refuse HTTP redirect, got %v", err)
+		}
+		var dst bytes.Buffer
+		if _, err := downloadAndVerifyBinary(redir.URL+"/bin", strings.Repeat("a", 64), "peep-linux-amd64", &dst); err == nil || !strings.Contains(err.Error(), "non-HTTPS") {
+			t.Errorf("downloadAndVerifyBinary should refuse HTTP redirect, got %v", err)
+		}
+	})
+}
+
+func TestPinnedWindowsSystemBinariesAndPathRegExpandSZ(t *testing.T) {
+	t.Run("pins SystemRoot powershell.exe and reg.exe before PATH lookup", func(t *testing.T) {
+		fakeSysRoot := t.TempDir()
+		fakePathDir := t.TempDir()
+
+		pinnedPS := filepath.Join(fakeSysRoot, "System32", "WindowsPowerShell", "v1.0", "powershell.exe")
+		pinnedReg := filepath.Join(fakeSysRoot, "System32", "reg.exe")
+		if err := os.MkdirAll(filepath.Dir(pinnedPS), 0755); err != nil {
+			t.Fatalf("MkdirAll: %v", err)
+		}
+		if err := os.WriteFile(pinnedPS, []byte("pinned-ps"), 0755); err != nil {
+			t.Fatalf("WriteFile(pinnedPS): %v", err)
+		}
+		if err := os.WriteFile(pinnedReg, []byte("pinned-reg"), 0755); err != nil {
+			t.Fatalf("WriteFile(pinnedReg): %v", err)
+		}
+
+		// Place untrusted decoys earlier on PATH.
+		decoyPS := filepath.Join(fakePathDir, "powershell.exe")
+		decoyReg := filepath.Join(fakePathDir, "reg.exe")
+		_ = os.WriteFile(decoyPS, []byte("evil-ps"), 0755)
+		_ = os.WriteFile(decoyReg, []byte("evil-reg"), 0755)
+
+		t.Setenv("SystemRoot", fakeSysRoot)
+		t.Setenv("PATH", fakePathDir)
+
+		if got := findPowerShellExecutable(); got != pinnedPS {
+			t.Errorf("findPowerShellExecutable() = %q, want pinned %q", got, pinnedPS)
+		}
+		if got := findRegExecutable(); got != pinnedReg {
+			t.Errorf("findRegExecutable() = %q, want pinned %q", got, pinnedReg)
+		}
+	})
+
+	t.Run("PowerShell user PATH snippet preserves REG_EXPAND_SZ without expanding env vars", func(t *testing.T) {
+		for _, want := range []string{
+			"DoNotExpandEnvironmentNames",
+			"RegistryValueKind]::ExpandString",
+			"OpenSubKey('Environment', $true)",
+		} {
+			if !strings.Contains(windowsUserPathPSCommand, want) {
+				t.Errorf("windowsUserPathPSCommand missing %q", want)
+			}
+		}
+		if strings.Contains(windowsUserPathPSCommand, "SetEnvironmentVariable") {
+			t.Error("windowsUserPathPSCommand must not use [Environment]::SetEnvironmentVariable (flattens REG_EXPAND_SZ)")
+		}
+	})
+
+	t.Run("installWindowsUserLocal replaces existing peep.exe cleanly via .old swap", func(t *testing.T) {
+		t.Setenv("PEEP_NO_PATH", "1")
+		srcDir := t.TempDir()
+		installDir := filepath.Join(t.TempDir(), "Programs", "peep")
+		if err := os.MkdirAll(installDir, 0755); err != nil {
+			t.Fatalf("MkdirAll: %v", err)
+		}
+
+		destExe := filepath.Join(installDir, "peep.exe")
+		if err := os.WriteFile(destExe, []byte("old-version-bytes"), 0755); err != nil {
+			t.Fatalf("WriteFile(destExe): %v", err)
+		}
+
+		srcExe := filepath.Join(srcDir, "peep-new.exe")
+		newPayload := []byte("new-version-bytes")
+		if err := os.WriteFile(srcExe, newPayload, 0755); err != nil {
+			t.Fatalf("WriteFile(srcExe): %v", err)
+		}
+
+		var out bytes.Buffer
+		if err := installWindowsUserLocal(srcExe, installDir, "1.0.0", true, &out); err != nil {
+			t.Fatalf("installWindowsUserLocal error: %v", err)
+		}
+
+		got, err := os.ReadFile(destExe)
+		if err != nil || !bytes.Equal(got, newPayload) {
+			t.Fatalf("destExe mismatch after upgrade: err=%v got=%q", err, got)
+		}
+		if _, err := os.Stat(destExe + ".old"); !os.IsNotExist(err) {
+			t.Fatalf("expected peep.exe.old to be removed after successful swap, err=%v", err)
+		}
+	})
 }

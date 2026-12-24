@@ -51,6 +51,9 @@ func isSelfSignedCert(cert *x509.Certificate) bool {
 	if !sameDN(cert.Subject, cert.Issuer, cert.RawSubject, cert.RawIssuer) {
 		return false
 	}
+	if len(cert.RawTBSCertificate) > 0 && cert.PublicKey != nil {
+		return cert.CheckSignature(cert.SignatureAlgorithm, cert.RawTBSCertificate, cert.Signature) == nil
+	}
 	if len(cert.Raw) > 0 && cert.PublicKey != nil {
 		return cert.CheckSignatureFrom(cert) == nil
 	}

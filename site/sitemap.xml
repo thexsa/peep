@@ -13,6 +13,10 @@
     <lastmod>2026-12-23</lastmod>
   </url>
   <url>
+    <loc>https://peepcli.com/guides/releases/1.x.html</loc>
+    <lastmod>2026-12-23</lastmod>
+  </url>
+  <url>
     <loc>https://peepcli.com/guides/releases/0.10.x.html</loc>
     <lastmod>2026-12-23</lastmod>
   </url>
@@ -65,11 +69,15 @@
     <lastmod>2026-12-23</lastmod>
   </url>
   <url>
-    <loc>https://peepcli.com/guides/install-update-and-cross-platform-setup.html</loc>
+    <loc>https://peepcli.com/guides/categories/cert-generation.html</loc>
     <lastmod>2026-12-23</lastmod>
   </url>
   <url>
-    <loc>https://peepcli.com/guides/manual-offline-docs-and-shell-completion.html</loc>
+    <loc>https://peepcli.com/guides/categories/acme-automation.html</loc>
+    <lastmod>2026-12-23</lastmod>
+  </url>
+  <url>
+    <loc>https://peepcli.com/guides/install-update-and-cross-platform-setup.html</loc>
     <lastmod>2026-12-23</lastmod>
   </url>
   <url>
@@ -78,6 +86,10 @@
   </url>
   <url>
     <loc>https://peepcli.com/guides/target-parsing-urls-ipv6-and-offline-files.html</loc>
+    <lastmod>2026-12-23</lastmod>
+  </url>
+  <url>
+    <loc>https://peepcli.com/guides/manual-offline-docs-and-shell-completion.html</loc>
     <lastmod>2026-12-23</lastmod>
   </url>
   <url>
@@ -97,11 +109,11 @@
     <lastmod>2026-12-23</lastmod>
   </url>
   <url>
-    <loc>https://peepcli.com/guides/check-ipv4-ipv6-and-punycode-tls-certs.html</loc>
+    <loc>https://peepcli.com/guides/audit-weak-keys-sha1-and-398-day-validity.html</loc>
     <lastmod>2026-12-23</lastmod>
   </url>
   <url>
-    <loc>https://peepcli.com/guides/audit-weak-keys-sha1-and-398-day-validity.html</loc>
+    <loc>https://peepcli.com/guides/check-ipv4-ipv6-and-punycode-tls-certs.html</loc>
     <lastmod>2026-12-23</lastmod>
   </url>
   <url>
@@ -141,19 +153,19 @@
     <lastmod>2026-12-23</lastmod>
   </url>
   <url>
-    <loc>https://peepcli.com/guides/rdp-mssql-tls-cert-cli.html</loc>
-    <lastmod>2026-12-23</lastmod>
-  </url>
-  <url>
-    <loc>https://peepcli.com/guides/check-postgresql-mysql-ftp-xmpp-tls.html</loc>
-    <lastmod>2026-12-23</lastmod>
-  </url>
-  <url>
     <loc>https://peepcli.com/guides/test-tcp-reachability-without-telnet-or-nc.html</loc>
     <lastmod>2026-12-23</lastmod>
   </url>
   <url>
     <loc>https://peepcli.com/guides/unprivileged-tcp-portscan-vs-nmap.html</loc>
+    <lastmod>2026-12-23</lastmod>
+  </url>
+  <url>
+    <loc>https://peepcli.com/guides/rdp-mssql-tls-cert-cli.html</loc>
+    <lastmod>2026-12-23</lastmod>
+  </url>
+  <url>
+    <loc>https://peepcli.com/guides/check-postgresql-mysql-ftp-xmpp-tls.html</loc>
     <lastmod>2026-12-23</lastmod>
   </url>
   <url>
@@ -165,11 +177,11 @@
     <lastmod>2026-12-23</lastmod>
   </url>
   <url>
-    <loc>https://peepcli.com/guides/verify-local-pem-and-private-key.html</loc>
+    <loc>https://peepcli.com/guides/download-and-save-cert-chain-pem.html</loc>
     <lastmod>2026-12-23</lastmod>
   </url>
   <url>
-    <loc>https://peepcli.com/guides/download-and-save-cert-chain-pem.html</loc>
+    <loc>https://peepcli.com/guides/verify-local-pem-and-private-key.html</loc>
     <lastmod>2026-12-23</lastmod>
   </url>
   <url>
@@ -185,10 +197,6 @@
     <lastmod>2026-12-23</lastmod>
   </url>
   <url>
-    <loc>https://peepcli.com/guides/debug-mutual-tls-mtls-client-cert-auth.html</loc>
-    <lastmod>2026-12-23</lastmod>
-  </url>
-  <url>
     <loc>https://peepcli.com/guides/check-ocsp-stapling-and-must-staple.html</loc>
     <lastmod>2026-12-23</lastmod>
   </url>
@@ -201,11 +209,7 @@
     <lastmod>2026-12-23</lastmod>
   </url>
   <url>
-    <loc>https://peepcli.com/guides/json-schema-reference-all-commands.html</loc>
-    <lastmod>2026-12-23</lastmod>
-  </url>
-  <url>
-    <loc>https://peepcli.com/guides/json-enrichment-sanitization-and-ascii-modes.html</loc>
+    <loc>https://peepcli.com/guides/debug-mutual-tls-mtls-client-cert-auth.html</loc>
     <lastmod>2026-12-23</lastmod>
   </url>
   <url>
@@ -218,6 +222,14 @@
   </url>
   <url>
     <loc>https://peepcli.com/guides/jq-recipes-multi-host-drift-discovery-and-csv.html</loc>
+    <lastmod>2026-12-23</lastmod>
+  </url>
+  <url>
+    <loc>https://peepcli.com/guides/json-schema-reference-all-commands.html</loc>
+    <lastmod>2026-12-23</lastmod>
+  </url>
+  <url>
+    <loc>https://peepcli.com/guides/json-enrichment-sanitization-and-ascii-modes.html</loc>
     <lastmod>2026-12-23</lastmod>
   </url>
   <url>
@@ -257,11 +269,59 @@
     <lastmod>2026-12-23</lastmod>
   </url>
   <url>
+    <loc>https://peepcli.com/guides/complete-cli-flags-env-vars-and-easter-eggs.html</loc>
+    <lastmod>2026-12-23</lastmod>
+  </url>
+  <url>
     <loc>https://peepcli.com/guides/diagnostic-finding-codes-and-troubleshooting-index.html</loc>
     <lastmod>2026-12-23</lastmod>
   </url>
   <url>
-    <loc>https://peepcli.com/guides/complete-cli-flags-env-vars-and-easter-eggs.html</loc>
+    <loc>https://peepcli.com/guides/generate-private-keys-and-csrs.html</loc>
+    <lastmod>2026-12-23</lastmod>
+  </url>
+  <url>
+    <loc>https://peepcli.com/guides/generate-self-signed-certificates.html</loc>
+    <lastmod>2026-12-23</lastmod>
+  </url>
+  <url>
+    <loc>https://peepcli.com/guides/convert-and-package-pkcs12-haproxy-bundles.html</loc>
+    <lastmod>2026-12-23</lastmod>
+  </url>
+  <url>
+    <loc>https://peepcli.com/guides/inspect-and-verify-csr-files-offline.html</loc>
+    <lastmod>2026-12-23</lastmod>
+  </url>
+  <url>
+    <loc>https://peepcli.com/guides/build-internal-root-and-intermediate-ca.html</loc>
+    <lastmod>2026-12-23</lastmod>
+  </url>
+  <url>
+    <loc>https://peepcli.com/guides/acme-auto-rotation-quickstart.html</loc>
+    <lastmod>2026-12-23</lastmod>
+  </url>
+  <url>
+    <loc>https://peepcli.com/guides/acme-dns01-wildcards-cloud-providers.html</loc>
+    <lastmod>2026-12-23</lastmod>
+  </url>
+  <url>
+    <loc>https://peepcli.com/guides/acme-closed-loop-verify-and-rollback.html</loc>
+    <lastmod>2026-12-23</lastmod>
+  </url>
+  <url>
+    <loc>https://peepcli.com/guides/acme-daemon-systemd-launchd-windows-schedules.html</loc>
+    <lastmod>2026-12-23</lastmod>
+  </url>
+  <url>
+    <loc>https://peepcli.com/guides/hashicorp-vault-acme-infoblox-dns.html</loc>
+    <lastmod>2026-12-23</lastmod>
+  </url>
+  <url>
+    <loc>https://peepcli.com/guides/microsoft-ad-dns-acme-automation.html</loc>
+    <lastmod>2026-12-23</lastmod>
+  </url>
+  <url>
+    <loc>https://peepcli.com/guides/acme-yaml-json-config-and-vault-secrets-reference.html</loc>
     <lastmod>2026-12-23</lastmod>
   </url>
 </urlset>

@@ -328,8 +328,8 @@ main() {
   # Verify checksum.
   verify_checksum "${TMPDIR_INSTALL}/${BINARY_NAME}" "${TMPDIR_INSTALL}/checksums-sha256.txt"
 
-  # Make binary executable.
-  chmod +x "${TMPDIR_INSTALL}/${BINARY_NAME}"
+  # Make binary executable with explicit 0755 permissions (independent of umask).
+  chmod 0755 "${TMPDIR_INSTALL}/${BINARY_NAME}"
 
   # Move binary to install location.
   if [ "${NEED_SUDO}" = "true" ]; then

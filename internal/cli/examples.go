@@ -47,12 +47,18 @@ func getExamples(cmdName string) exampleSet {
 		return findCertsExamples()
 	case "docs":
 		return docsExamples()
+	case "man":
+		return manExamples()
 	case "update":
 		return updateExamples()
 	case "version":
 		return versionExamples()
 	case "completion":
 		return completionExamples()
+	case "gen":
+		return genExamples()
+	case "acme":
+		return acmeExamples()
 	default:
 		return rootExamples()
 	}
@@ -93,6 +99,14 @@ func rootExamples() exampleSet {
 			{
 				description: "Offline pre-flight audit of a local PEM/DER bundle and private key match:",
 				command:     "peep ./fullchain.pem --key ./privkey.pem --sni api.example.com",
+			},
+			{
+				description: "Offline inspection of a PKCS#7 certificate chain (.p7b / .p7c):",
+				command:     "peep ./certnew.p7b --sni api.example.com",
+			},
+			{
+				description: "Offline PKCS#10 CSR (.csr / .req) inspection and private-key match check:",
+				command:     "peep ./app.csr -k ./app.key --fail",
 			},
 			{
 				description: "CI / monitoring gate (exits 2 on fail verdict or < 30 days remaining):",
@@ -275,7 +289,7 @@ func updateExamples() exampleSet {
 				command:     "peep update --force",
 			},
 			{
-				description: "Run Windows user-scope PATH setup (install.ps1 — no admin required):",
+				description: "Run built-in Windows user-scope PATH setup (no admin required):",
 				command:     "peep update --install",
 			},
 		},
@@ -413,6 +427,38 @@ func completionExamples() exampleSet {
 			{
 				description: "Print the completion script to stdout for manual setup:",
 				command:     "peep completion zsh",
+			},
+		},
+	}
+}
+
+// ─────────────────────────────────────────────
+// Man: peep man
+// ─────────────────────────────────────────────
+func manExamples() exampleSet {
+	return exampleSet{
+		heading: "peep man — Embedded Manual Page",
+		jqTip:   false,
+		examples: []example{
+			{
+				description: "Read the full embedded manual page (opens in pager on Unix, prints directly on Windows):",
+				command:     "peep man",
+			},
+			{
+				description: "Print clean 7-bit ASCII manual directly to stdout without a pager:",
+				command:     "peep man -p",
+			},
+			{
+				description: "Install peep.1 into your Unix manpath so 'man peep' works:",
+				command:     "peep man --install",
+			},
+			{
+				description: "Install peep.1 into a custom man1 directory:",
+				command:     "PEEP_MAN_DIR=/opt/share/man/man1 peep man --install",
+			},
+			{
+				description: "Print the raw troff man(1) source to stdout:",
+				command:     "peep man --roff",
 			},
 		},
 	}

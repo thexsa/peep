@@ -218,7 +218,7 @@ func hasExplicitFilePathPrefix(s string) bool {
 func hasCertFileExtension(s string) bool {
 	ext := strings.ToLower(filepath.Ext(s))
 	switch ext {
-	case ".pem", ".crt", ".cer", ".der":
+	case ".pem", ".crt", ".cer", ".der", ".csr", ".req", ".p7b", ".p7c":
 		return true
 	default:
 		return false

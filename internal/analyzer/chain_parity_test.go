@@ -199,6 +199,145 @@ func TestSSLCertFileAndDirParity(t *testing.T) {
 	})
 }
 
+func TestTwoTierRootLeafVerification_AndCABundleSizeCap(t *testing.T) {
+	now := time.Now()
+	root, rootKey := makeParityTestCA(t, "Two-Tier Root CA", nil, nil)
+	leaf, _ := makeParityTestLeaf(t, "direct.example.com", []string{"direct.example.com"}, root, rootKey)
+
+	dir := t.TempDir()
+	rootPEM := pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: root.Raw})
+	rootPath := filepath.Join(dir, "root.pem")
+	if err := os.WriteFile(rootPath, rootPEM, 0o644); err != nil {
+		t.Fatalf("WriteFile(root): %v", err)
+	}
+
+	t.Run("2-tier Root->Leaf succeeds via SSL_CERT_FILE without --ca-bundle", func(t *testing.T) {
+		t.Setenv("SSL_CERT_FILE", rootPath)
+		t.Setenv("SSL_CERT_DIR", "")
+
+		chain := AnalyzeChain(&tls.ConnectionState{PeerCertificates: []*x509.Certificate{leaf}}, "direct.example.com", false, "")
+		if !chain.TrustStoreVerified {
+			t.Fatalf("expected TrustStoreVerified=true for 2-tier Root->Leaf via SSL_CERT_FILE, got err=%q", chain.VerificationError)
+		}
+		if chain.HasMissingIntermediate || chain.LeafOnlyMissingIntermediate || chain.NoIssuingCAInResponse {
+			t.Errorf("2-tier direct leaf should not report missing intermediate: missing=%v leafOnly=%v noIssuing=%v",
+				chain.HasMissingIntermediate, chain.LeafOnlyMissingIntermediate, chain.NoIssuingCAInResponse)
+		}
+	})
+
+	t.Run("2-tier Root->Leaf reports real expiry, hostname, and Name Constraints errors instead of incomplete chain", func(t *testing.T) {
+		// 1. Hostname mismatch
+		hostChain := AnalyzeChain(&tls.ConnectionState{PeerCertificates: []*x509.Certificate{leaf}}, "wrong.example.com", false, rootPath)
+		if hostChain.TrustStoreVerified {
+			t.Fatal("expected hostname mismatch to fail verification")
+		}
+		if strings.Contains(hostChain.VerificationError, "incomplete chain") {
+			t.Errorf("hostname mismatch was swallowed as incomplete chain: %q", hostChain.VerificationError)
+		}
+		if hostChain.HasMissingIntermediate || hostChain.LeafOnlyMissingIntermediate {
+			t.Errorf("direct-root-signed leaf should not flag missing intermediate on hostname error")
+		}
+
+		// 2. Expired direct leaf
+		expKey, _ := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+		expTmpl := &x509.Certificate{
+			SerialNumber: big.NewInt(1001),
+			Subject:      pkix.Name{CommonName: "expired.example.com"},
+			DNSNames:     []string{"expired.example.com"},
+			NotBefore:    now.Add(-48 * time.Hour),
+			NotAfter:     now.Add(-2 * time.Hour),
+			KeyUsage:     x509.KeyUsageDigitalSignature,
+			ExtKeyUsage:  []x509.ExtKeyUsage{x509.ExtKeyUsageServerAuth},
+		}
+		expDER, err := x509.CreateCertificate(rand.Reader, expTmpl, root, &expKey.PublicKey, rootKey)
+		if err != nil {
+			t.Fatalf("CreateCertificate(expired): %v", err)
+		}
+		expLeaf, _ := x509.ParseCertificate(expDER)
+		expChain := AnalyzeChain(&tls.ConnectionState{PeerCertificates: []*x509.Certificate{expLeaf}}, "expired.example.com", false, rootPath)
+		if expChain.TrustStoreVerified {
+			t.Fatal("expected expired 2-tier leaf to fail verification")
+		}
+		if strings.Contains(expChain.VerificationError, "incomplete chain") || !strings.Contains(strings.ToLower(expChain.VerificationError), "expired") {
+			t.Errorf("expected real expiry error, got %q", expChain.VerificationError)
+		}
+		if expChain.HasMissingIntermediate {
+			t.Error("expected HasMissingIntermediate=false for expired direct-root-signed leaf")
+		}
+
+		// 3. Name Constraints violation on root CA
+		ncKey, _ := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+		ncRootTmpl := &x509.Certificate{
+			SerialNumber:                big.NewInt(1002),
+			Subject:                     pkix.Name{CommonName: "NC Root CA"},
+			NotBefore:                   now.Add(-time.Hour),
+			NotAfter:                    now.Add(24 * time.Hour),
+			KeyUsage:                    x509.KeyUsageCertSign | x509.KeyUsageCRLSign,
+			BasicConstraintsValid:       true,
+			IsCA:                        true,
+			PermittedDNSDomainsCritical: true,
+			PermittedDNSDomains:         []string{"allowed.example.com"},
+		}
+		ncRootDER, err := x509.CreateCertificate(rand.Reader, ncRootTmpl, ncRootTmpl, &ncKey.PublicKey, ncKey)
+		if err != nil {
+			t.Fatalf("CreateCertificate(ncRoot): %v", err)
+		}
+		ncRoot, _ := x509.ParseCertificate(ncRootDER)
+		ncRootPath := filepath.Join(dir, "nc-root.pem")
+		_ = os.WriteFile(ncRootPath, pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: ncRoot.Raw}), 0o644)
+
+		ncLeaf, _ := makeParityTestLeaf(t, "forbidden.other.org", []string{"forbidden.other.org"}, ncRoot, ncKey)
+		ncChain := AnalyzeChain(&tls.ConnectionState{PeerCertificates: []*x509.Certificate{ncLeaf}}, "forbidden.other.org", false, ncRootPath)
+		if ncChain.TrustStoreVerified {
+			t.Fatal("expected Name Constraints violation to fail verification")
+		}
+		if strings.Contains(ncChain.VerificationError, "incomplete chain") {
+			t.Errorf("Name Constraints error was swallowed as incomplete chain: %q", ncChain.VerificationError)
+		}
+		if ncChain.HasMissingIntermediate {
+			t.Error("expected HasMissingIntermediate=false for Name Constraints failure on direct-root leaf")
+		}
+
+		// 4. Genuine 3-tier leaf missing its intermediate MUST still report incomplete chain.
+		inter, interKey := makeParityTestCA(t, "Missing Inter CA", root, rootKey)
+		orphanLeaf, _ := makeParityTestLeaf(t, "orphan.example.com", []string{"orphan.example.com"}, inter, interKey)
+		orphanChain := AnalyzeChain(&tls.ConnectionState{PeerCertificates: []*x509.Certificate{orphanLeaf}}, "orphan.example.com", false, rootPath)
+		if orphanChain.TrustStoreVerified || !strings.Contains(orphanChain.VerificationError, "incomplete chain") || !orphanChain.HasMissingIntermediate {
+			t.Errorf("expected incomplete chain for 3-tier leaf missing intermediate, got verified=%v missing=%v err=%q",
+				orphanChain.TrustStoreVerified, orphanChain.HasMissingIntermediate, orphanChain.VerificationError)
+		}
+	})
+
+	t.Run("loadCABundle and loadCADirPool enforce 10 MB cap", func(t *testing.T) {
+		bigPath := filepath.Join(dir, "oversized-ca.pem")
+		f, err := os.Create(bigPath)
+		if err != nil {
+			t.Fatalf("Create: %v", err)
+		}
+		if err := f.Truncate(maxCABundleFileBytes + 1024); err != nil {
+			f.Close()
+			t.Fatalf("Truncate: %v", err)
+		}
+		f.Close()
+
+		if _, err := loadCABundle(bigPath); err == nil || !strings.Contains(err.Error(), "10 MB") {
+			t.Fatalf("expected 10 MB cap error from loadCABundle, got: %v", err)
+		}
+
+		caDir := t.TempDir()
+		bigInDir := filepath.Join(caDir, "huge.pem")
+		df, err := os.Create(bigInDir)
+		if err != nil {
+			t.Fatalf("Create(dir): %v", err)
+		}
+		_ = df.Truncate(maxCABundleFileBytes + 1024)
+		df.Close()
+		if _, ok := loadCADirPool(caDir); ok {
+			t.Fatal("expected loadCADirPool to skip oversized >10 MB file")
+		}
+	})
+}
+
 func TestWindowsAndUnixLDAPCRLCommands(t *testing.T) {
 	uri := "ldap:///CN=CorpIssuingCA,CN=AIA,CN=Public%20Key%20Services,DC=corp,DC=local?certificateRevocationList"
 

@@ -4,22 +4,24 @@
 
 | Version        | Supported |
 | -------------- | --------- |
-| Latest release | ✅ Yes    |
-| Older versions | ❌ No     |
+| Latest release | Yes       |
+| Older versions | No        |
 
 Only the latest release receives security fixes. If you're on an older version, please update before reporting.
 
 ## Reporting a Vulnerability
 
-Report security issues by opening a GitHub Issue with the `security` label:
+Please report security vulnerabilities privately using GitHub Private Vulnerability Reporting:
 
-👉 [https://github.com/thexsa/peep/issues](https://github.com/thexsa/peep/issues)
+[https://github.com/thexsa/peep/security/advisories/new](https://github.com/thexsa/peep/security/advisories/new)
+
+Do **not** open a public GitHub Issue for security vulnerabilities.
 
 Please include:
 
-- **Description** of the vulnerability
-- **Steps to reproduce** the issue
-- **Affected version** of peep
+- **Description** of the vulnerability and affected component
+- **Steps to reproduce** the issue (minimal PoC or test case if possible)
+- **Affected version** of peep and operating system
 - **Impact assessment** — what can an attacker achieve?
 
 ## Response
@@ -32,6 +34,13 @@ We follow **coordinated disclosure**. Once a fix is ready, we'll work with you o
 
 ## Scope
 
-peep is a local diagnostic tool — it has no server component, no daemon, and no network listeners. The primary attack surface is **malicious TLS responses** from hosts you choose to scan (e.g., crafted certificates, unexpected protocol behavior).
+In-scope security surfaces for peep v1.0.0 include:
 
-If you find a way for a remote host to cause peep to crash, hang, or behave unexpectedly through a TLS response, that's in scope.
+- **TLS, X.509, PKCS#7, and DNS wire parsing** — malicious TLS handshakes, STARTTLS/protocol negotiation responses, crafted X.509/CSR/PKCS#7/PEM/DER files, OCSP/CRL responses, or DNS wire/TSIG packets that cause crashes, hangs, unbounded resource use, or incorrect verification.
+- **`peep gen` private key, CA, and trust-store handling** — key generation, PBES2/PKCS#12 encryption, file permissions/ACLs, atomic writes, CSR/CA signing validation, and OS trust-store installation (`peep gen trust`).
+- **`peep acme` client, secrets, DNS-01, post-hooks, and schedule installers** — ACME protocol handling, HashiCorp Vault (`vault://`) and secret resolution, DNS-01 providers (RFC 2136/TSIG, Infoblox, Microsoft AD DNS/WinRM, Cloudflare, Route 53, DigitalOcean, GCP, hook), post-renewal hook execution, state/rollback integrity, and OS schedule installers (`systemd`, `cron`, `launchd`, Windows `schtasks`).
+- **ACME challenge listeners** — temporary HTTP-01 (`:80`) and TLS-ALPN-01 (`:443`) challenge listeners and webroot challenge file handling.
+- **`peep acme daemon` HTTP endpoints** — the optional Prometheus `/metrics` and `/healthz` listener exposed in daemon mode.
+- **Self-update and installer integrity** — `peep update`, `install.sh`, and `install.ps1` checksum verification, redirect handling, and binary replacement.
+
+If you find a vulnerability in any of these areas, please report it privately via the advisory link above.

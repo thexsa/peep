@@ -291,8 +291,12 @@ func renderPortscanTable(host string, results []portScanResult, duration time.Du
 		lines = append(lines, ui.Theme.MutedStyle.Render("  "+strings.Repeat("─", 40)))
 
 		for _, r := range results {
-			state := ui.Theme.SuccessStyle.Render("open")
-			line := fmt.Sprintf("  %-8d %-16s %s", r.Port, state, r.Service)
+			stateText := r.State
+			if stateText == "" {
+				stateText = "open"
+			}
+			state := ui.Theme.SuccessStyle.Render(fmt.Sprintf("%-8s", stateText))
+			line := fmt.Sprintf("  %-8d %s %s", r.Port, state, r.Service)
 			lines = append(lines, line)
 		}
 

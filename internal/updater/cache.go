@@ -112,6 +112,9 @@ func GetCachedResult() (string, bool) {
 	if time.Since(entry.LastCheck) > checkInterval {
 		return "", false
 	}
+	if !IsValidSemVer(entry.LatestVersion) {
+		return "", false
+	}
 	return entry.LatestVersion, true
 }
 

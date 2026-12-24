@@ -42,8 +42,8 @@ func probeXMPPStartTLS(target, hostname string, timeout time.Duration, customTLS
 	buf := make([]byte, 4096)
 	var respBuf bytes.Buffer
 
-	// Read until complete </stream:features> element arrives so no trailing XML bytes
-	// remain unread on the socket when we send <starttls/>.
+	// Read until complete </stream:features> element (or <stream:error>) arrives so no
+	// trailing XML bytes remain unread on the socket when we send <starttls/>.
 	for {
 		n, err := conn.Read(buf)
 		if n > 0 {
@@ -52,15 +52,26 @@ func probeXMPPStartTLS(target, hostname string, timeout time.Duration, customTLS
 			}
 			respBuf.Write(buf[:n])
 		}
-		if strings.Contains(respBuf.String(), "</stream:features>") || strings.Contains(respBuf.String(), "</features>") {
+		cur := respBuf.String()
+		if hasCompleteXMPPStreamError(cur) {
+			return nil, remoteIP, notes, fmt.Errorf("XMPP server returned stream error: %s", strings.TrimSpace(cur))
+		}
+		if strings.Contains(cur, "</stream:features>") || strings.Contains(cur, "</features>") ||
+			strings.Contains(cur, "<stream:features/>") || strings.Contains(cur, "<features/>") {
 			break
 		}
 		if err != nil {
+			if strings.Contains(cur, "<stream:error") {
+				return nil, remoteIP, notes, fmt.Errorf("XMPP server returned stream error: %s", strings.TrimSpace(cur))
+			}
 			return nil, remoteIP, notes, fmt.Errorf("failed to read XMPP features: %w", err)
 		}
 	}
 
 	featuresXML := respBuf.String()
+	if strings.Contains(featuresXML, "<stream:error") {
+		return nil, remoteIP, notes, fmt.Errorf("XMPP server returned stream error: %s", strings.TrimSpace(featuresXML))
+	}
 	if !strings.Contains(featuresXML, "<starttls") {
 		notes = append(notes, "[WARN] XMPP server features do not include <starttls>")
 		return nil, remoteIP, notes, fmt.Errorf("XMPP server does not support STARTTLS")
@@ -75,6 +86,7 @@ func probeXMPPStartTLS(target, hostname string, timeout time.Duration, customTLS
 
 	respBuf.Reset()
 	var leftover []byte
+	gotProceed := false
 	for {
 		n, err := conn.Read(buf)
 		if n > 0 {
@@ -84,25 +96,29 @@ func probeXMPPStartTLS(target, hostname string, timeout time.Duration, customTLS
 			respBuf.Write(buf[:n])
 		}
 		cur := respBuf.String()
-		if pIdx := strings.Index(cur, "<proceed"); pIdx != -1 {
-			if gtIdx := strings.IndexByte(cur[pIdx:], '>'); gtIdx != -1 {
-				endPos := pIdx + gtIdx + 1
-				if endPos < respBuf.Len() {
-					leftover = append([]byte(nil), respBuf.Bytes()[endPos:]...)
-				}
-				break
+		if endPos, ok := findXMPPProceedEnd(cur); ok {
+			gotProceed = true
+			if endPos < respBuf.Len() {
+				leftover = append([]byte(nil), respBuf.Bytes()[endPos:]...)
 			}
+			break
+		}
+		if hasCompleteXMPPStreamError(cur) {
+			return nil, remoteIP, notes, fmt.Errorf("XMPP server returned stream error during STARTTLS: %s", strings.TrimSpace(cur))
 		}
 		if strings.Contains(cur, "<failure") {
 			break
 		}
 		if err != nil {
+			if strings.Contains(cur, "<stream:error") {
+				return nil, remoteIP, notes, fmt.Errorf("XMPP server returned stream error during STARTTLS: %s", strings.TrimSpace(cur))
+			}
 			return nil, remoteIP, notes, fmt.Errorf("failed to read XMPP STARTTLS response: %w", err)
 		}
 	}
 
 	proceedXML := respBuf.String()
-	if !strings.Contains(proceedXML, "<proceed") {
+	if !gotProceed {
 		return nil, remoteIP, notes, fmt.Errorf("XMPP server rejected STARTTLS: %s", strings.TrimSpace(proceedXML))
 	}
 
@@ -120,6 +136,60 @@ func probeXMPPStartTLS(target, hostname string, timeout time.Duration, customTLS
 	notes = append(notes, "XMPP TLS upgrade successful — connection is now encrypted")
 
 	return &state, remoteIP, notes, nil
+}
+
+// findXMPPProceedEnd locates the byte index immediately following a complete
+// XMPP STARTTLS <proceed .../> or <proceed ...>...</proceed> element.
+func findXMPPProceedEnd(s string) (int, bool) {
+	const openTag = "<proceed"
+	searchFrom := 0
+	for {
+		rel := strings.Index(s[searchFrom:], openTag)
+		if rel == -1 {
+			return 0, false
+		}
+		pIdx := searchFrom + rel
+		afterName := pIdx + len(openTag)
+		if afterName >= len(s) {
+			return 0, false
+		}
+		next := s[afterName]
+		if next != ' ' && next != '\t' && next != '\r' && next != '\n' && next != '/' && next != '>' {
+			searchFrom = afterName
+			continue
+		}
+
+		gtRel := strings.IndexByte(s[afterName:], '>')
+		if gtRel == -1 {
+			return 0, false
+		}
+		openEnd := afterName + gtRel + 1
+		if s[openEnd-2] == '/' {
+			return openEnd, true
+		}
+
+		// Non-self-closing <proceed ...>...</proceed>: wait for explicit closing tag.
+		const closeTag = "</proceed"
+		closeRel := strings.Index(s[openEnd:], closeTag)
+		if closeRel == -1 {
+			return 0, false
+		}
+		closeStart := openEnd + closeRel + len(closeTag)
+		closeGt := strings.IndexByte(s[closeStart:], '>')
+		if closeGt == -1 {
+			return 0, false
+		}
+		return closeStart + closeGt + 1, true
+	}
+}
+
+func hasCompleteXMPPStreamError(s string) bool {
+	if !strings.Contains(s, "<stream:error") {
+		return false
+	}
+	return strings.Contains(s, "</stream:error>") ||
+		strings.Contains(s, "<stream:error/>") ||
+		strings.Contains(s, "</stream:stream>")
 }
 
 func ioWriteString(conn net.Conn, s string) (int, error) {

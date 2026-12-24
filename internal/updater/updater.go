@@ -2,6 +2,7 @@ package updater
 
 import (
 	"crypto/sha256"
+	"crypto/tls"
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
@@ -10,26 +11,64 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"runtime"
 	"strconv"
 	"strings"
 	"time"
 )
 
-// execCommand and releaseBaseURL are variables so they can be overridden in unit tests.
+// execCommand, githubAPIURL, and releaseBaseURL are variables so they can be overridden in unit tests.
 var (
 	execCommand    = exec.Command
+	githubAPIURL   = "https://api.github.com/repos/" + githubRepo + "/releases/latest"
 	releaseBaseURL = "https://github.com/" + githubRepo + "/releases/download"
+	semverTagRe    = regexp.MustCompile(`^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$`)
 )
 
 const (
 	githubRepo             = "thexsa/peep"
-	githubAPIURL           = "https://api.github.com/repos/" + githubRepo + "/releases/latest"
 	brewFormula            = "thexsa/tap/peep"
 	updateTimeout          = 10 * time.Second
 	maxBinaryDownloadBytes = 100 * 1024 * 1024 // 100 MB safety cap
 	maxChecksumsFileBytes  = 1 * 1024 * 1024   // 1 MB safety cap
 )
+
+// IsValidSemVer reports whether v (with or without a leading "v") matches
+// strict MAJOR.MINOR.PATCH[-prerelease] syntax.
+func IsValidSemVer(v string) bool {
+	return semverTagRe.MatchString(strings.TrimPrefix(v, "v"))
+}
+
+func newUpdaterHTTPClient(timeout time.Duration) *http.Client {
+	var transport *http.Transport
+	if dt, ok := http.DefaultTransport.(*http.Transport); ok && dt != nil {
+		transport = dt.Clone()
+	} else {
+		transport = &http.Transport{Proxy: http.ProxyFromEnvironment}
+	}
+	if transport.TLSClientConfig == nil {
+		transport.TLSClientConfig = &tls.Config{MinVersion: tls.VersionTLS12}
+	} else {
+		transport.TLSClientConfig = transport.TLSClientConfig.Clone()
+		if transport.TLSClientConfig.MinVersion < tls.VersionTLS12 {
+			transport.TLSClientConfig.MinVersion = tls.VersionTLS12
+		}
+	}
+	return &http.Client{
+		Timeout:   timeout,
+		Transport: transport,
+		CheckRedirect: func(req *http.Request, via []*http.Request) error {
+			if len(via) >= 10 {
+				return fmt.Errorf("stopped after 10 redirects")
+			}
+			if !strings.EqualFold(req.URL.Scheme, "https") {
+				return fmt.Errorf("refusing redirect to non-HTTPS URL scheme %q", req.URL.Scheme)
+			}
+			return nil
+		},
+	}
+}
 
 // InstallMethod describes how peep was installed.
 type InstallMethod int
@@ -101,7 +140,8 @@ func CheckForUpdate(currentVersion string) (*UpdateInfo, error) {
 		InstallMethod:  method,
 	}
 
-	client := &http.Client{Timeout: updateTimeout}
+	client := newUpdaterHTTPClient(updateTimeout)
+	defer client.CloseIdleConnections()
 	req, err := http.NewRequest("GET", githubAPIURL, nil)
 	if err != nil {
 		return nil, fmt.Errorf("failed to create request: %w", err)
@@ -124,7 +164,11 @@ func CheckForUpdate(currentVersion string) (*UpdateInfo, error) {
 		return nil, fmt.Errorf("failed to parse GitHub response: %w", err)
 	}
 
-	info.LatestVersion = NormalizeVersion(release.TagName)
+	normLatest := NormalizeVersion(release.TagName)
+	if !IsValidSemVer(normLatest) {
+		return nil, fmt.Errorf("GitHub API returned invalid release version %q", release.TagName)
+	}
+	info.LatestVersion = normLatest
 	info.ReleaseURL = release.HTMLURL
 	info.UpdateAvailable = IsNewer(info.CurrentVersion, info.LatestVersion)
 
@@ -195,12 +239,13 @@ func updateViaHomebrew(force bool) error {
 // and extracts the verified 64-character hex SHA-256 digest for assetName.
 func FetchExpectedSHA256(version, assetName string) (string, error) {
 	normVer := NormalizeVersion(version)
-	if normVer == "" || normVer == "dev" {
+	if !IsValidSemVer(normVer) {
 		return "", fmt.Errorf("invalid release version %q", version)
 	}
 	checksumsURL := fmt.Sprintf("%s/v%s/checksums-sha256.txt", strings.TrimRight(releaseBaseURL, "/"), normVer)
 
-	client := &http.Client{Timeout: updateTimeout}
+	client := newUpdaterHTTPClient(updateTimeout)
+	defer client.CloseIdleConnections()
 	resp, err := client.Get(checksumsURL)
 	if err != nil {
 		return "", fmt.Errorf("failed to download checksums-sha256.txt: %w", err)
@@ -246,7 +291,8 @@ func parseChecksumForAsset(checksumsContent, assetName string) (string, error) {
 // downloadAndVerifyBinary streams downloadURL into dst while enforcing a 100 MB
 // size cap and verifying that the payload matches expectedSHA256.
 func downloadAndVerifyBinary(downloadURL, expectedSHA256, assetName string, dst io.Writer) (string, error) {
-	client := &http.Client{Timeout: 120 * time.Second}
+	client := newUpdaterHTTPClient(120 * time.Second)
+	defer client.CloseIdleConnections()
 	resp, err := client.Get(downloadURL)
 	if err != nil {
 		return "", fmt.Errorf("failed to download update: %w", err)
@@ -288,6 +334,9 @@ func updateViaGitHub(info *UpdateInfo) error {
 }
 
 func updateViaGitHubToPath(info *UpdateInfo, execPath string) error {
+	if !IsValidSemVer(info.LatestVersion) {
+		return fmt.Errorf("invalid release version %q", info.LatestVersion)
+	}
 	assetName := binaryAssetName()
 
 	expectedSHA256, err := FetchExpectedSHA256(info.LatestVersion, assetName)
@@ -348,10 +397,15 @@ func updateViaGitHubToPath(info *UpdateInfo, execPath string) error {
 
 // findAssetURL queries the GitHub release for the correct binary asset URL.
 func findAssetURL(version, assetName string) (string, error) {
-	tag := "v" + NormalizeVersion(version)
+	normVer := NormalizeVersion(version)
+	if !IsValidSemVer(normVer) {
+		return "", fmt.Errorf("invalid release version %q", version)
+	}
+	tag := "v" + normVer
 	url := fmt.Sprintf("%s/%s/%s", strings.TrimRight(releaseBaseURL, "/"), tag, assetName)
 
-	client := &http.Client{Timeout: updateTimeout}
+	client := newUpdaterHTTPClient(updateTimeout)
+	defer client.CloseIdleConnections()
 	resp, err := client.Head(url)
 	if err != nil {
 		return "", fmt.Errorf("cannot reach download URL: %w", err)
@@ -362,7 +416,7 @@ func findAssetURL(version, assetName string) (string, error) {
 		return url, nil
 	}
 
-	return "", fmt.Errorf("asset %q not found in release v%s (HTTP %d)", assetName, NormalizeVersion(version), resp.StatusCode)
+	return "", fmt.Errorf("asset %q not found in release v%s (HTTP %d)", assetName, normVer, resp.StatusCode)
 }
 
 func binaryAssetName() string {
@@ -385,6 +439,9 @@ func IsNewer(current, latest string) bool {
 	current = NormalizeVersion(current)
 	latest = NormalizeVersion(latest)
 	if current == "" || current == "dev" || latest == "" || latest == "dev" {
+		return false
+	}
+	if !IsValidSemVer(latest) {
 		return false
 	}
 	if current == latest {
