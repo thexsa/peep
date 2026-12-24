@@ -3,7 +3,6 @@ package ui
 import (
 	"fmt"
 	"net"
-	"strings"
 
 	"github.com/thexsa/peep/internal/analyzer"
 	"github.com/thexsa/peep/internal/education"
@@ -168,8 +167,12 @@ func RenderVersion(version, installMethod, platform string) string {
 	tagline := Theme.MutedStyle.Render("Your digital eyes for TLS diagnostics.")
 	built := Theme.MutedStyle.Render("Built with pure Go — no OpenSSL required.")
 
-	content := strings.Join([]string{logo + " " + meta, tagline, built}, "\n")
-	return ApplyBorder([]string{content}, HeaderBorder)
+	lines := []string{
+		"  " + logo + " " + meta,
+		"  " + tagline,
+		"  " + built,
+	}
+	return ApplyBorder(lines, HeaderBorder)
 }
 
 // RenderUpdateNotification returns a styled one-liner for update availability.

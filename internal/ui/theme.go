@@ -109,22 +109,13 @@ var Theme = struct {
 		Padding(0, 1),
 
 	HeaderBoxStyle: lipgloss.NewStyle().
-		BorderLeft(true).
-		BorderStyle(lipgloss.ThickBorder()).
-		BorderForeground(lipgloss.Color("#818CF8")).
 		PaddingLeft(2).
 		MarginBottom(1),
 
 	SectionStyle: lipgloss.NewStyle().
-		BorderLeft(true).
-		BorderStyle(lipgloss.ThickBorder()).
-		BorderForeground(lipgloss.Color("#64748B")).
 		PaddingLeft(2),
 
 	CardStyle: lipgloss.NewStyle().
-		BorderLeft(true).
-		BorderStyle(lipgloss.NormalBorder()).
-		BorderForeground(lipgloss.Color("#475569")).
 		PaddingLeft(2),
 
 	KeyStyle: lipgloss.NewStyle().
@@ -139,29 +130,21 @@ var Theme = struct {
 		Foreground(lipgloss.Color("#E2E8F0")),
 }
 
-// Manual border prefixes — avoids lipgloss right-padding that causes
-// misalignment when terminal width is narrower than the longest line.
+// Manual indentation prefixes — borderless so terminal output copies and
+// pastes cleanly without vertical pipe characters along the left edge.
 var (
-	// CardBorder uses a thin border for cert cards
-	CardBorder = lipgloss.NewStyle().
-			Foreground(lipgloss.Color("#475569")).
-			Render("│") + "  "
+	// CardBorder indents cert cards cleanly without a left pipe border
+	CardBorder = "  "
 
-	// SectionBorder uses a thick border for sections (chain, handshake, findings)
-	SectionBorder = lipgloss.NewStyle().
-			Foreground(lipgloss.Color("#64748B")).
-			Render("┃") + "  "
+	// SectionBorder indents sections (chain, handshake, findings) cleanly
+	SectionBorder = "  "
 
-	// HeaderBorder uses a thick primary-colored border for the header
-	HeaderBorder = lipgloss.NewStyle().
-			Foreground(lipgloss.Color("#818CF8")).
-			Render("┃") + "  "
+	// HeaderBorder leaves banner/summary headers flush (they apply their own 2-space indent)
+	HeaderBorder = ""
 )
 
-// borderOverhead is the number of characters consumed by the border prefix.
-// "┃  " = 1 (border char) + 2 (spaces) = 3 visible columns, but the
-// ANSI color codes are invisible. We use 4 to be safe.
-const borderOverhead = 4
+// borderOverhead is the number of columns consumed by the indentation prefix.
+const borderOverhead = 2
 
 // PlainTextMode is true when --plain-text is set. Used by renderers
 // to strip emoji and other non-ASCII decoration.
@@ -190,10 +173,10 @@ func EnablePlainText() {
 	Theme.DimKeyStyle = plain.Width(18)
 	Theme.ValueStyle = plain
 
-	// Plain borders — no color codes
-	CardBorder = "|  "
-	SectionBorder = "|  "
-	HeaderBorder = "|  "
+	// Clean borderless indentation — no color codes or left pipe characters
+	CardBorder = "  "
+	SectionBorder = "  "
+	HeaderBorder = ""
 }
 
 // IsInteractiveTTY returns true when stdout is an interactive terminal and
@@ -310,12 +293,17 @@ func ContentWidth(indent int) int {
 	return w
 }
 
-// ApplyBorder prepends a border prefix to each line and joins them.
+// ApplyBorder prepends a prefix to each non-empty line and joins them.
+// Empty lines stay blank to avoid trailing spaces when copying terminal output.
 // In plain-text mode, also strips emoji and Unicode decoration.
 func ApplyBorder(lines []string, prefix string) string {
-	var bordered []string
+	bordered := make([]string, 0, len(lines))
 	for _, line := range lines {
-		bordered = append(bordered, prefix+line)
+		if line == "" {
+			bordered = append(bordered, "")
+		} else {
+			bordered = append(bordered, prefix+line)
+		}
 	}
 	result := strings.Join(bordered, "\n")
 	return StripEmoji(result)

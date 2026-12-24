@@ -310,10 +310,9 @@ func runScan(cmd *cobra.Command, args []string) error {
 			}
 			pemData := pem.EncodeToMemory(pemBlock)
 
-			var lines []string
-			lines = append(lines, ui.Theme.BoldStyle.Render(fmt.Sprintf("PEM  %s  (%s)", name, cert.Role)))
-			lines = append(lines, ui.Theme.MutedStyle.Render(string(pemData)))
-			fmt.Println(ui.ApplyBorder(lines, ui.CardBorder))
+			fmt.Println(ui.StripEmoji(ui.Theme.BoldStyle.Render(fmt.Sprintf("  PEM  %s  (%s)", name, cert.Role))))
+			fmt.Println(ui.StripEmoji(ui.Theme.MutedStyle.Render(strings.TrimRight(string(pemData), "\n"))))
+			fmt.Println()
 		}
 		renderRawX509(chain)
 	}
