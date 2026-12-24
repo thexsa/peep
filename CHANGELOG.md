@@ -2,6 +2,12 @@
 
 All notable changes to peep will be documented in this file.
 
+## [0.10.1] -- 2026-12-23
+
+### Changed
+- **Removed Left-Side Vertical Pipe Borders for Clean Copy-Paste Output** -- removed the vertical pipe prefix (`┃`, `│`, and plain-text `|`) from `HeaderBorder`, `SectionBorder`, `CardBorder`, and lipgloss section styles so users can select and copy terminal output directly into tickets, PRs, and runbooks without stripping leading border characters.
+- **Flush-Left PEM Output in `-v` / `--verbose` Mode** -- printed PEM certificate blocks without left-border prefixes and kept blank lines free of trailing spaces in `ApplyBorder` so copied PEM blocks paste directly into nginx, OpenSSL, or certificate files.
+
 ## [0.10.0] -- 2026-12-23
 
 ### Added

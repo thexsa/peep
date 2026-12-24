@@ -13,6 +13,9 @@ import (
 // Add a new entry for each release. The key is the version WITHOUT the "v" prefix.
 // The blurb should be brief — detailed changelog is in CHANGELOG.md and on GitHub.
 var releaseNotes = map[string]string{
+	"0.10.1": `* Removed left-side vertical pipe borders across CLI output for effortless copy-and-paste
+* PEM blocks in -v/--verbose now print flush-left without decorative prefixes
+* Blank lines no longer emit trailing whitespace in terminal or plain-text (-p) output`,
 	"0.10.0": `* Cross-OS manual page: embedded 'peep man' (works on Windows/all OSes) + 'peep man --install' for native 'man peep'
 * Semantic PEM saving: -s l|i|r|c (leaf, intermediate, root, chain) -- numeric indices & 'all' still supported
 * Aligned Chain of Trust expiry colors (>30d green, 15-30d yellow, <=14d red) so fresh 90-day ACME certs show green
