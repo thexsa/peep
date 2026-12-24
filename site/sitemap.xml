@@ -5,7 +5,19 @@
     <lastmod>2026-12-23</lastmod>
   </url>
   <url>
+    <loc>https://peepcli.com/guides/</loc>
+    <lastmod>2026-12-23</lastmod>
+  </url>
+  <url>
+    <loc>https://peepcli.com/guides/check-ssl-cert-expiry-and-sans.html</loc>
+    <lastmod>2026-12-23</lastmod>
+  </url>
+  <url>
     <loc>https://peepcli.com/guides/missing-intermediate-aia.html</loc>
+    <lastmod>2026-12-23</lastmod>
+  </url>
+  <url>
+    <loc>https://peepcli.com/guides/check-custom-port-and-starttls.html</loc>
     <lastmod>2026-12-23</lastmod>
   </url>
   <url>
@@ -13,7 +25,27 @@
     <lastmod>2026-12-23</lastmod>
   </url>
   <url>
+    <loc>https://peepcli.com/guides/test-origin-ip-sni-behind-cdn.html</loc>
+    <lastmod>2026-12-23</lastmod>
+  </url>
+  <url>
+    <loc>https://peepcli.com/guides/verify-local-pem-and-private-key.html</loc>
+    <lastmod>2026-12-23</lastmod>
+  </url>
+  <url>
+    <loc>https://peepcli.com/guides/download-and-save-cert-chain-pem.html</loc>
+    <lastmod>2026-12-23</lastmod>
+  </url>
+  <url>
     <loc>https://peepcli.com/guides/cn-only-missing-sans-ci.html</loc>
+    <lastmod>2026-12-23</lastmod>
+  </url>
+  <url>
+    <loc>https://peepcli.com/guides/audit-ciphers-ocsp-crl-and-mtls.html</loc>
+    <lastmod>2026-12-23</lastmod>
+  </url>
+  <url>
+    <loc>https://peepcli.com/guides/discover-certs-and-fleet-drift.html</loc>
     <lastmod>2026-12-23</lastmod>
   </url>
 </urlset>

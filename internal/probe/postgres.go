@@ -40,7 +40,7 @@ func probePostgresSSL(target, hostname string, timeout time.Duration, customTLS 
 	}
 
 	if resp[0] == 'N' {
-		notes = append(notes, "⚠️  PostgreSQL server refused SSLRequest ('N' response)")
+		notes = append(notes, "[WARN] PostgreSQL server refused SSLRequest ('N' response)")
 		return nil, remoteIP, notes, fmt.Errorf("PostgreSQL server does not support SSL")
 	} else if resp[0] != 'S' {
 		return nil, remoteIP, notes, fmt.Errorf("unexpected PostgreSQL SSLRequest response: 0x%02X", resp[0])

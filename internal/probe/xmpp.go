@@ -62,7 +62,7 @@ func probeXMPPStartTLS(target, hostname string, timeout time.Duration, customTLS
 
 	featuresXML := respBuf.String()
 	if !strings.Contains(featuresXML, "<starttls") {
-		notes = append(notes, "⚠️  XMPP server features do not include <starttls>")
+		notes = append(notes, "[WARN] XMPP server features do not include <starttls>")
 		return nil, remoteIP, notes, fmt.Errorf("XMPP server does not support STARTTLS")
 	}
 

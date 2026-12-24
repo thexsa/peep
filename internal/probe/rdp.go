@@ -55,7 +55,7 @@ func probeRDP(target, hostname string, timeout time.Duration, customTLS *tls.Con
 	}
 
 	if proto != protocolSSL && proto != protocolHybrid {
-		notes = append(notes, "⚠️  Server did not agree to TLS — it may be using RDP Security Layer (legacy, less secure)")
+		notes = append(notes, "[WARN] Server did not agree to TLS — it may be using RDP Security Layer (legacy, less secure)")
 		return nil, remoteIP, notes, fmt.Errorf("RDP server does not support TLS security (selected protocol: 0x%08X)", proto)
 	}
 

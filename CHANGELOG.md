@@ -2,6 +2,17 @@
 
 All notable changes to peep will be documented in this file.
 
+## [0.10.0] -- 2026-12-23
+
+### Added
+- **Cross-OS Manual Page (`man peep` & `peep man`)** -- added authoritative Unix `man(1)` page (`docs/peep.1`) installed via Homebrew (`man1.install`), `install.sh`, and `make install`, plus embedded `peep man` (`--install`, `--roff`) inside the single Go binary so the complete offline manual works on macOS, Linux, FreeBSD, IBM AIX, Windows, and `go install`.
+- **Semantic Certificate Save Selectors (`-s` / `--save l|i|r|c`)** -- save `l`/`leaf`, `i`/`intermediate`, `r`/`root`, or `c`/`chain` (default) directly instead of memorizing numeric indices (existing numeric indices and `all` remain supported for backward compatibility).
+
+### Changed
+- **Aligned Chain-of-Trust Expiry Colors** -- aligned `formatChainExpiry` with `gradeExpiry` (`> 30` days green, `15-30` days yellow, `<= 14` days / expired / not-yet-valid red) so fresh 90-day ACME certificates render green consistently.
+- **Minimal `--help`, Typed Flag Placeholders & Zero-Emoji Output** -- slimmed default `peep --help` with explicit flag hints (`--key path`, `--sni host`, `--connect-to addr`, `--min-days N`), hid `-f`/`--file`, `-r`/`--raw`, and themed Easter-egg aliases from default help (all remain fully functional and documented in `man peep` and `README.md`), stripped remaining emojis across CLI/UI/docs/probes, and synced `docs.json`.
+- **Rebranded `peepcli.com` & 10-Use-Case Guides** -- migrated docs to `https://peepcli.com/` with the Obsidian & Muted Lavender theme, adaptive monochrome `p_` monogram icon, static Open Graph card, and 10 `openssl`/`nmap` replacement playbooks under `/guides/`.
+
 ## [0.9.0] -- 2026-12-23
 
 ### Added

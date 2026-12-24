@@ -38,6 +38,13 @@ jobs:
       - name: Test
         run: go test ./...
 
+      - name: Lint man page (if mandoc available)
+        if: runner.os != 'Windows'
+        run: |
+          if command -v mandoc >/dev/null 2>&1; then
+            mandoc -T lint docs/peep.1
+          fi
+
   cross-compile:
     name: Cross-Compile Matrix
     runs-on: ubuntu-latest
@@ -54,6 +61,21 @@ jobs:
 
       - name: Validate POSIX install.sh syntax
         run: sh -n install.sh
+
+      - name: Verify man page sync and syntax
+        run: |
+          test -s docs/peep.1
+          test -s internal/cli/manpage/peep.1
+          test -s internal/cli/manpage/peep.1.txt
+          cmp -s docs/peep.1 internal/cli/manpage/peep.1 || {
+            echo "ERROR: docs/peep.1 and internal/cli/manpage/peep.1 are out of sync" >&2
+            exit 1
+          }
+          if command -v mandoc >/dev/null 2>&1; then
+            mandoc -T lint docs/peep.1
+          else
+            echo "mandoc not installed; skipping troff lint"
+          fi
 
       - name: Build all supported OS/Arch targets
         run: |

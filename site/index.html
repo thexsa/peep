@@ -7,7 +7,7 @@
   <meta name="description" content="Check TLS/SSL certificates from your terminal with peep—a pure-Go alternative to openssl s_client to inspect X.509 SANs, expiration, and wire-order chains.">
   <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
   <meta name="color-scheme" content="dark">
-  <meta name="theme-color" content="#090D16">
+  <meta name="theme-color" content="#0B0B0F">
   <link rel="canonical" href="https://peepcli.com/">
   <link rel="icon" type="image/svg+xml" href="./favicon.svg">
   <link rel="stylesheet" href="./styles.css">
@@ -21,7 +21,7 @@
   <meta property="og:locale" content="en_US">
   <meta property="og:image" content="https://peepcli.com/og-card.png">
   <meta property="og:image:type" content="image/png">
-  <meta property="og:image:alt" content="peep v0.9.0 — Check TLS certificates, X.509 SANs, and wire-order certificate chains from your terminal in one pure-Go command">
+  <meta property="og:image:alt" content="peep v0.10.0 — Check TLS certificates, X.509 SANs, and wire-order certificate chains from your terminal in one pure-Go command">
   <meta property="og:image:width" content="1280">
   <meta property="og:image:height" content="640">
 
@@ -30,7 +30,7 @@
   <meta name="twitter:title" content="Check TLS Certs, SANs &amp; Chain Order in Terminal | peep">
   <meta name="twitter:description" content="Check TLS/SSL certificates from your terminal with peep—a pure-Go alternative to openssl s_client to inspect X.509 SANs, expiration, and wire-order chains.">
   <meta name="twitter:image" content="https://peepcli.com/og-card.png">
-  <meta name="twitter:image:alt" content="peep v0.9.0 — Check TLS certificates, X.509 SANs, and wire-order certificate chains from your terminal in one pure-Go command">
+  <meta name="twitter:image:alt" content="peep v0.10.0 — Check TLS certificates, X.509 SANs, and wire-order certificate chains from your terminal in one pure-Go command">
 
   <!-- Structured Data: SoftwareApplication -->
   <script type="application/ld+json">
@@ -43,7 +43,7 @@
     "downloadUrl": "https://github.com/thexsa/peep/releases",
     "codeRepository": "https://github.com/thexsa/peep",
     "screenshot": "https://peepcli.com/demo.gif",
-    "softwareVersion": "0.9.0",
+    "softwareVersion": "0.10.0",
     "applicationCategory": "DeveloperApplication",
     "operatingSystem": "macOS, Linux, Windows, IBM AIX, FreeBSD",
     "programmingLanguage": "Go",
@@ -67,7 +67,7 @@
     "description": "Pure-Go command-line tool for TLS handshake diagnostics, offline PEM/DER bundle and private-key pre-flight checks, deterministic X.509 SAN validation, wire-complete certificate chain verification, multi-host certificate drift detection, and multi-protocol STARTTLS/RDP probing without OpenSSL or CGO.",
     "url": "https://peepcli.com/",
     "codeRepository": "https://github.com/thexsa/peep",
-    "version": "0.9.0",
+    "version": "0.10.0",
     "programmingLanguage": "Go",
     "runtimePlatform": "Go 1.23.4+",
     "targetProduct": {
@@ -146,7 +146,7 @@
         display: flex !important;
         flex-direction: column;
         gap: 1px;
-        background: rgba(148, 163, 184, 0.2);
+        background: #262633;
       }
       .tab-panel[hidden] {
         display: block !important;
@@ -161,9 +161,9 @@
   <header class="site-header">
     <div class="container header-inner">
       <a class="brand" href="./">
-        <img src="./favicon.svg" width="26" height="26" alt="">
+        <img src="./logo.svg" width="26" height="26" alt="">
         <span>peep</span>
-        <span class="version-pill">v0.9.0</span>
+        <span class="version-pill">v0.10.0</span>
       </a>
       <nav class="site-nav" aria-label="Primary">
         <a href="#why-peep">Why peep</a>
@@ -900,11 +900,11 @@ peep example.com:8443</code></pre>
             <dl class="flag-dl">
               <div class="flag-row">
                 <dt><code>-e</code>, <code>--explain</code></dt>
-                <dd>Add plain-English explanations, fix commands, and <code>peep docs</code> links (alias <code>--whytho</code>).</dd>
+                <dd>Add plain-English explanations, fix commands, and <code>peep docs</code> links.</dd>
               </div>
               <div class="flag-row">
                 <dt><code>-j</code>, <code>--json</code></dt>
-                <dd>Emit structured JSON (combine with <code>-p</code> for strict 7-bit ASCII).</dd>
+                <dd>Emit structured JSON (combine with <code>-p</code> for plain 7-bit ASCII).</dd>
               </div>
               <div class="flag-row">
                 <dt><code>-d</code>, <code>--details</code></dt>
@@ -916,7 +916,7 @@ peep example.com:8443</code></pre>
               </div>
               <div class="flag-row">
                 <dt><code>-f</code>, <code>--file</code> / <code>-k</code>, <code>--key</code></dt>
-                <dd>Offline PEM/DER bundle audit plus RSA/ECDSA/Ed25519 private-key match check.</dd>
+                <dd>Offline PEM/DER bundle audit plus local PEM/DER private-key match check.</dd>
               </div>
               <div class="flag-row">
                 <dt><code>--fail</code> / <code>--min-days</code></dt>
@@ -924,7 +924,7 @@ peep example.com:8443</code></pre>
               </div>
               <div class="flag-row">
                 <dt><code>-p</code>, <code>--plain-text</code></dt>
-                <dd>Strict 7-bit ASCII with zero ANSI color, emoji, or box drawing (alias <code>--shades</code>).</dd>
+                <dd>Plain 7-bit ASCII output (no ANSI color or box-drawing).</dd>
               </div>
               <div class="flag-row">
                 <dt><code>-P</code>, <code>--proto</code></dt>
@@ -936,7 +936,7 @@ peep example.com:8443</code></pre>
               </div>
               <div class="flag-row">
                 <dt><code>--targets</code> / <code>-s</code>, <code>--save</code></dt>
-                <dd>Batch-inspect hosts from a file/stdin, or export full-chain (<code>-s</code>) / indexed (<code>-s 0</code>) PEMs.</dd>
+                <dd>Batch-inspect hosts from a file/stdin, or export leaf/intermediate/root/chain PEMs (<code>-s [l|i|r|c]</code>, default <code>c</code>).</dd>
               </div>
             </dl>
           </article>
@@ -961,11 +961,11 @@ peep example.com:8443</code></pre>
             <details class="drawer" id="cli-reference">
               <summary>
                 <span>Full CLI Flags, Subcommands &amp; Target Syntax</span>
-                <span class="summary-meta">8 commands &middot; 22 flags</span>
+                <span class="summary-meta">9 commands &middot; 22 flags</span>
               </summary>
               <div class="drawer-body">
                 <p>
-                  Every subcommand and flag below is verified directly against <code>internal/cli/</code> in <code>peep v0.9.0</code>. Persistent flags combine freely in any order.
+                  Every subcommand and flag below is verified directly against <code>internal/cli/</code> in <code>peep v0.10.0</code>. Persistent flags combine freely in any order. Run <code>peep man</code> (or install the man page via <code>peep man --install</code> to use <code>man peep</code>) for the complete offline manual.
                 </p>
 
                 <h4>Commands &amp; Subcommands</h4>
@@ -1005,6 +1005,11 @@ peep example.com:8443</code></pre>
                         <td>Offline 12-topic TLS guide: <code>tls</code>, <code>tls-handshake</code>, <code>certs</code>, <code>chain</code>, <code>ciphers</code>, <code>crl</code>, <code>ocsp</code>, <code>aia</code>, <code>verdicts</code>, <code>starttls</code>, <code>rdp</code>, <code>troubleshooting</code> (supports <code>--json</code>).</td>
                       </tr>
                       <tr>
+                        <td><code>peep man</code></td>
+                        <td><code>--install</code>, <code>--roff</code></td>
+                        <td>Opens the full offline <code>peep(1)</code> manual in your pager, prints raw troff/man source with <code>--roff</code>, or installs it into your local manpath with <code>--install</code> so <code>man peep</code> works anywhere.</td>
+                      </tr>
+                      <tr>
                         <td><code>peep update</code></td>
                         <td>Alias: <code>upgrade</code>; <code>--check</code>, <code>--force</code>, <code>--install</code></td>
                         <td>Self-update via Homebrew or SHA-256-verified GitHub release binary; <code>--install</code> runs non-admin Windows user-scope <code>peep.exe</code> + <code>PATH</code> setup.</td>
@@ -1030,7 +1035,6 @@ peep example.com:8443</code></pre>
                       <tr>
                         <th scope="col">Short</th>
                         <th scope="col">Long Flag</th>
-                        <th scope="col">Themed Alias</th>
                         <th scope="col">Default</th>
                         <th scope="col">Description</th>
                       </tr>
@@ -1039,156 +1043,134 @@ peep example.com:8443</code></pre>
                       <tr>
                         <td><code>-c</code></td>
                         <td><code>--connect</code></td>
-                        <td>&mdash;</td>
                         <td><code>false</code></td>
                         <td>TCP-only reachability and latency check (no TLS handshake); honors <code>--connect-to</code> and <code>-j</code> / <code>--json</code>.</td>
                       </tr>
                       <tr>
                         <td><code>-d</code></td>
                         <td><code>--details</code></td>
-                        <td>&mdash;</td>
                         <td><code>false</code></td>
                         <td>Show per-certificate detail cards, <code>FINDINGS</code> section, trusted-root serial/SHA-256, and JSON <code>role_explanation</code>.</td>
                       </tr>
                       <tr>
                         <td><code>-e</code></td>
                         <td><code>--explain</code></td>
-                        <td><code>--whytho</code></td>
                         <td><code>false</code></td>
                         <td>Add plain-English explanations, concrete fix commands (including sanitized AIA <code>curl</code>/<code>openssl</code> hints), and <code>peep docs</code> references (populates <code>explain</code>, <code>fix</code>, <code>doc_ref</code> in JSON).</td>
                       </tr>
                       <tr>
                         <td><code>-f</code></td>
                         <td><code>--file &lt;path&gt;</code></td>
-                        <td>&mdash;</td>
                         <td><code>""</code></td>
                         <td>Inspect a local PEM bundle or DER certificate file offline (also auto-detected for existing <code>.pem</code>, <code>.crt</code>, <code>.cer</code>, <code>.der</code> paths), preserving exact file certificate order.</td>
                       </tr>
                       <tr>
                         <td><code>-i</code></td>
                         <td><code>--insecure</code></td>
-                        <td><code>--blindfold</code></td>
                         <td><code>false</code></td>
                         <td>Skip trust-store chain verification while still enforcing leaf X.509 SAN and hostname checks.</td>
                       </tr>
                       <tr>
                         <td><code>-j</code></td>
                         <td><code>--json</code></td>
-                        <td>&mdash;</td>
                         <td><code>false</code></td>
-                        <td>Structured JSON output (strips ANSI/control/emoji runes while preserving printable UTF-8 in X.509 DNs; combine with <code>-p</code> for strict 7-bit ASCII).</td>
+                        <td>Structured JSON output (strips ANSI/control/emoji runes while preserving printable UTF-8 in X.509 DNs; combine with <code>-p</code> for plain 7-bit ASCII).</td>
                       </tr>
                       <tr>
                         <td><code>-k</code></td>
                         <td><code>--key &lt;path&gt;</code></td>
-                        <td>&mdash;</td>
                         <td><code>""</code></td>
-                        <td>Verify offline that a local RSA, ECDSA, or Ed25519 private key (PKCS#8, PKCS#1, SEC1 PEM/DER) matches the leaf certificate's public key (never prints or serializes key bytes).</td>
+                        <td>Path to a local PEM/DER private key file (RSA, ECDSA, or Ed25519; PKCS#8, PKCS#1, or SEC1) to verify offline against the leaf certificate's public key (never prints or serializes key bytes).</td>
                       </tr>
                       <tr>
                         <td><code>-p</code></td>
                         <td><code>--plain-text</code></td>
-                        <td><code>--shades</code></td>
                         <td><code>false</code></td>
-                        <td>Strict 7-bit ASCII output—zero ANSI color, zero emoji, zero Unicode box-drawing.</td>
+                        <td>Plain 7-bit ASCII output—no ANSI color or box-drawing characters.</td>
                       </tr>
                       <tr>
                         <td><code>-P</code></td>
                         <td><code>--proto &lt;name&gt;</code></td>
-                        <td>&mdash;</td>
                         <td><code>""</code> (auto)</td>
                         <td>Force protocol: <code>tls</code>, <code>smtp</code>, <code>rdp</code>, <code>ldap</code>, <code>ftp</code>, <code>pop3</code>, <code>imap</code>, <code>mssql</code>, <code>mysql</code>, <code>postgres</code>, <code>xmpp</code>.</td>
                       </tr>
                       <tr>
                         <td><code>-r</code></td>
                         <td><code>--raw</code></td>
-                        <td>&mdash;</td>
                         <td><code>false</code></td>
                         <td>Render <code>openssl x509 -text</code>-style raw X.509 fields and v3 extensions for each certificate.</td>
                       </tr>
                       <tr>
                         <td><code>-s</code></td>
-                        <td><code>--save [all|idx]</code></td>
-                        <td><code>--polaroid</code></td>
+                        <td><code>--save [l|i|r|c]</code></td>
                         <td><code>""</code></td>
-                        <td>Save certificate PEM(s): no value or <code>all</code> writes <code>&lt;host&gt;_fullchain.pem</code>; index (<code>0</code>, <code>1</code>, &hellip;) writes <code>&lt;host&gt;_&lt;idx&gt;_&lt;role&gt;.pem</code>.</td>
+                        <td>Save certificate PEM(s) by role: <code>l</code> (leaf), <code>i</code> (intermediate), <code>r</code> (root), or <code>c</code> (full chain; default when bare <code>-s</code> is passed). Also accepts full names (<code>leaf</code>, <code>intermediate</code>, <code>root</code>, <code>chain</code>, <code>all</code>) and numeric chain index (<code>0</code>, <code>1</code>, &hellip;).</td>
                       </tr>
                       <tr>
                         <td><code>-t</code></td>
                         <td><code>--timeout &lt;sec&gt;</code></td>
-                        <td><code>--blink</code></td>
                         <td><code>5</code></td>
                         <td>Connection and handshake timeout in seconds (must be <code>&gt; 0</code>).</td>
                       </tr>
                       <tr>
                         <td><code>-v</code></td>
                         <td><code>--verbose</code></td>
-                        <td><code>--stare</code></td>
                         <td><code>false</code></td>
                         <td>Render base64 PEM blocks + raw X.509 output (and include <code>pem</code> per certificate in <code>--json</code>).</td>
                       </tr>
                       <tr>
                         <td>&mdash;</td>
                         <td><code>--ca-bundle &lt;path&gt;</code></td>
-                        <td>&mdash;</td>
                         <td><code>""</code></td>
                         <td>Replace system trust store with a custom CA bundle (<code>.pem</code>, <code>.crt</code>, <code>.cer</code>, <code>.der</code>).</td>
                       </tr>
                       <tr>
                         <td>&mdash;</td>
                         <td><code>--connect-to &lt;host[:port]&gt;</code></td>
-                        <td>&mdash;</td>
                         <td><code>""</code></td>
                         <td>Dial TCP socket to a specific backend IP or <code>host[:port]</code> while keeping the target host for TLS SNI and X.509 SAN verification.</td>
                       </tr>
                       <tr>
                         <td>&mdash;</td>
                         <td><code>--fail</code></td>
-                        <td>&mdash;</td>
                         <td><code>false</code></td>
                         <td>Opt-in CI/monitoring gate: exit with code <code>2</code> when completed inspection has <code>overall_status: "fail"</code>.</td>
                       </tr>
                       <tr>
                         <td>&mdash;</td>
                         <td><code>--internal-ca</code></td>
-                        <td>&mdash;</td>
                         <td><code>false</code></td>
                         <td>Adjust grading for private/internal CA certificates (skips CT SCT and 398-day validity warnings; still enforces SANs).</td>
                       </tr>
                       <tr>
                         <td>&mdash;</td>
                         <td><code>--min-days &lt;N&gt;</code></td>
-                        <td>&mdash;</td>
                         <td><code>0</code></td>
                         <td>Require at least <code>N</code> days remaining on all leaf and intermediate certificates (emits <code>CERT_EXPIRING_THRESHOLD</code> and exits with code <code>2</code> if below).</td>
                       </tr>
                       <tr>
                         <td>&mdash;</td>
                         <td><code>--sni &lt;hostname&gt;</code></td>
-                        <td>&mdash;</td>
                         <td><code>""</code></td>
                         <td>Override TLS SNI <code>ServerName</code> and X.509 SAN verification hostname (also validates SANs when inspecting local files).</td>
                       </tr>
                       <tr>
                         <td>&mdash;</td>
                         <td><code>--targets &lt;file|-&gt;</code></td>
-                        <td>&mdash;</td>
                         <td><code>""</code></td>
                         <td>Read newline-delimited targets from a file or <code>-</code> (stdin), skipping blank lines and <code>#</code> comments (1 MB limit).</td>
                       </tr>
                       <tr>
                         <td>&mdash;</td>
                         <td><code>--examples</code></td>
-                        <td><code>--show-me</code></td>
                         <td><code>false</code></td>
                         <td>Print graduated usage examples ending with JSON + <code>jq</code> queries for the active command.</td>
                       </tr>
                       <tr>
                         <td><code>-h</code></td>
                         <td><code>--help</code></td>
-                        <td>&mdash;</td>
                         <td><code>false</code></td>
-                        <td>Display command usage and flag reference (honors <code>-p</code> strict ASCII mode).</td>
+                        <td>Display command usage and flag reference (honors <code>-p</code> plain 7-bit ASCII mode).</td>
                       </tr>
                     </tbody>
                   </table>
@@ -1204,6 +1186,10 @@ peep example.com:8443</code></pre>
                   <li>Multi-host batches: <code>peep web1.example.com web2.example.com</code> or <code>--targets hosts.txt</code> (or <code>-</code> for stdin)</li>
                   <li>IDN domains: pass Punycode A-labels (<code>xn--...</code>)</li>
                 </ul>
+
+                <p class="alias-note">
+                  <strong>Manual &amp; Easter-Egg Aliases:</strong> Run <code>peep man</code> (or <code>man peep</code> after <code>peep man --install</code>) for the full manual. Hidden themed aliases also remain supported for fun: <code>--whytho</code> (<code>--explain</code>), <code>--blindfold</code> (<code>--insecure</code>), <code>--shades</code> (<code>--plain-text</code>), <code>--polaroid</code> (<code>--save</code>), <code>--blink</code> (<code>--timeout</code>), <code>--stare</code> (<code>--verbose</code>), and <code>--show-me</code> (<code>--examples</code>).
+                </p>
               </div>
             </details>
 
@@ -1566,22 +1552,96 @@ peep --ca-bundle /path/to/root.pem --internal-ca example.com</code></pre>
         </div>
 
         <div id="guides" class="guides-strip">
-          <div class="section-header">
-            <p class="section-kicker">Deep-Dive Guides</p>
-            <h2>2 AM TLS Troubleshooting Playbooks</h2>
+          <div class="section-header-row">
+            <div class="section-header">
+              <p class="section-kicker">Deep-Dive Guides &middot; openssl &amp; nmap &rarr; peep</p>
+              <h2>2 AM TLS Troubleshooting Playbooks</h2>
+              <p class="section-intro">
+                Ten side-by-side playbooks replacing brittle <code>openssl s_client</code> and <code>nmap</code> pipelines with single-command <code>peep</code> diagnostics.
+              </p>
+            </div>
+            <a class="btn btn-secondary" href="./guides/">All 10 Guides Hub &rarr;</a>
           </div>
-          <div class="guide-links-grid guide-links-grid-3">
+          <div class="guide-links-grid">
+            <a class="guide-link-card" href="./guides/check-ssl-cert-expiry-and-sans.html">
+              <div class="guide-card-meta">
+                <span class="guide-card-num">01</span>
+                <span class="guide-card-tag">openssl s_client &rarr; peep</span>
+              </div>
+              <strong>Check SSL/TLS Cert Expiry &amp; X.509 SANs in Terminal</strong>
+              <span>Inspect leaf expiry, DNS/IP SANs, cipher suite, and trust status in one command without piping <code>openssl x509</code>.</span>
+            </a>
             <a class="guide-link-card" href="./guides/missing-intermediate-aia.html">
+              <div class="guide-card-meta">
+                <span class="guide-card-num">02</span>
+                <span class="guide-card-tag">CHAIN_LEAF_ONLY &amp; AIA</span>
+              </div>
               <strong>Why TLS Works in Chrome but Fails in curl, Go &amp; Python</strong>
-              <span>AIA chasing, wire-order intermediates, offline bundle pre-flight, and exact AIA download hints.</span>
+              <span>Catch missing or misordered intermediates hidden by browser AIA chasing and OS caches, with sanitized AIA fetch hints.</span>
+            </a>
+            <a class="guide-link-card" href="./guides/check-custom-port-and-starttls.html">
+              <div class="guide-card-meta">
+                <span class="guide-card-num">03</span>
+                <span class="guide-card-tag">STARTTLS &amp; Custom Ports</span>
+              </div>
+              <strong>Check Custom TLS Ports &amp; STARTTLS (SMTP, IMAP, LDAP, Postgres)</strong>
+              <span>Audit non-443 endpoints and negotiate STARTTLS across mail, directory, and database ports with auto-detect or <code>-P</code>.</span>
             </a>
             <a class="guide-link-card" href="./guides/rdp-mssql-tls-cert-cli.html">
+              <div class="guide-card-meta">
+                <span class="guide-card-num">04</span>
+                <span class="guide-card-tag">RDP :3389 &amp; MSSQL :1433</span>
+              </div>
               <strong>Check RDP (3389) &amp; MSSQL (1433) TLS Certs in Terminal</strong>
-              <span>Negotiate X.224 and MS-TDS framing where openssl s_client fails, plus AD CS CRL checks.</span>
+              <span>Negotiate X.224 and MS-TDS framing where <code>openssl s_client</code> fails, plus Active Directory CS CRL checks.</span>
+            </a>
+            <a class="guide-link-card" href="./guides/test-origin-ip-sni-behind-cdn.html">
+              <div class="guide-card-meta">
+                <span class="guide-card-num">05</span>
+                <span class="guide-card-tag">--sni &amp; --connect-to</span>
+              </div>
+              <strong>Test Origin IP &amp; SNI Behind a CDN or Load Balancer</strong>
+              <span>Dial a specific backend IP before DNS cutover while preserving TLS SNI and strict X.509 SAN validation.</span>
+            </a>
+            <a class="guide-link-card" href="./guides/verify-local-pem-and-private-key.html">
+              <div class="guide-card-meta">
+                <span class="guide-card-num">06</span>
+                <span class="guide-card-tag">Offline -f &amp; -k</span>
+              </div>
+              <strong>Verify Local PEM/DER Bundles &amp; Private-Key Matches Offline</strong>
+              <span>Pre-flight bundle order, SAN coverage, and RSA/ECDSA/Ed25519 private-key match with zero network sockets.</span>
+            </a>
+            <a class="guide-link-card" href="./guides/download-and-save-cert-chain-pem.html">
+              <div class="guide-card-meta">
+                <span class="guide-card-num">07</span>
+                <span class="guide-card-tag">-s [l|i|r|c]</span>
+              </div>
+              <strong>Download &amp; Export Leaf, Intermediate, Root, or Full-Chain PEMs</strong>
+              <span>Replace brittle <code>openssl s_client -showcerts | awk</code> scripts with clean role-based PEM exports via <code>-s [l|i|r|c]</code>.</span>
             </a>
             <a class="guide-link-card" href="./guides/cn-only-missing-sans-ci.html">
+              <div class="guide-card-meta">
+                <span class="guide-card-num">08</span>
+                <span class="guide-card-tag">CI Exit Code 2</span>
+              </div>
               <strong>Fix CN-Only Certs &amp; Missing X.509 SANs in CI</strong>
-              <span>Defeat silent Windows Common Name fallback and block regressions with exit code 2.</span>
+              <span>Defeat silent Windows Common Name fallback across every OS and block regressions with <code>--fail --min-days</code>.</span>
+            </a>
+            <a class="guide-link-card" href="./guides/audit-ciphers-ocsp-crl-and-mtls.html">
+              <div class="guide-card-meta">
+                <span class="guide-card-num">09</span>
+                <span class="guide-card-tag">peep scan &amp; mTLS</span>
+              </div>
+              <strong>Audit TLS Ciphers, OCSP, CRL, CT SCTs &amp; mTLS Requirements</strong>
+              <span>Run protocol-aware TLS 1.0&ndash;1.3 cipher enumeration, OCSP/CRL revocation checks, ALPN, and passive mTLS detection.</span>
+            </a>
+            <a class="guide-link-card" href="./guides/discover-certs-and-fleet-drift.html">
+              <div class="guide-card-meta">
+                <span class="guide-card-num">10</span>
+                <span class="guide-card-tag">nmap ssl-cert &rarr; peep</span>
+              </div>
+              <strong>Discover TLS Certs Across Ports &amp; Catch Fleet Drift</strong>
+              <span>Replace <code>nmap --script ssl-cert</code> with unprivileged <code>peep find-certs</code> and catch leaf serial drift across backends.</span>
             </a>
           </div>
         </div>
@@ -1632,9 +1692,9 @@ peep --ca-bundle /path/to/root.pem --internal-ca example.com</code></pre>
 
   <footer class="site-footer">
     <div class="container footer-inner">
-      <p><strong>peep</strong> v0.9.0 &mdash; Pure-Go TLS diagnostics in plain English. Built by <a href="https://github.com/thexsa">thexsa</a>.</p>
+      <p><strong>peep</strong> v0.10.0 &mdash; Pure-Go TLS diagnostics in plain English. Built by <a href="https://github.com/thexsa">thexsa</a>.</p>
       <ul class="footer-links">
-        <li><a href="#guides">Guides</a></li>
+        <li><a href="./guides/">Guides Hub</a></li>
         <li><a href="https://github.com/thexsa/peep">GitHub</a></li>
         <li><a href="https://chromewebstore.google.com/detail/headerquarters/bjdldfnaippodjmmkgjhpbjghhjodeik">HeaderQuarters &mdash; HTTP Security Header Inspector</a></li>
         <li><a href="https://github.com/thexsa/peep/releases">Releases &amp; Checksums</a></li>

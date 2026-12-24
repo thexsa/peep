@@ -60,7 +60,7 @@ func GetTopic(name string) *Topic {
 // TableOfContents returns a formatted table of contents.
 func TableOfContents() string {
 	var sb strings.Builder
-	sb.WriteString("📚 peep docs — Built-in TLS Reference Guide\n\n")
+	sb.WriteString("peep docs — Built-in TLS Reference Guide\n\n")
 	sb.WriteString("Available topics:\n\n")
 	for _, t := range GetTopics() {
 		sb.WriteString(fmt.Sprintf("  %-20s %s\n", t.Name, t.Summary))
@@ -76,14 +76,14 @@ func topicTLS() Topic {
 		Title:   "TLS — Transport Layer Security",
 		Summary: "What is TLS? Version history and why versions matter.",
 		Content: `
-🔒 TLS — Transport Layer Security
+TLS — Transport Layer Security
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 TLS is the protocol that puts the "S" in "HTTPS." It encrypts the data
 between your browser (or any client) and a server so nobody in between
 can read or tamper with it.
 
-📖 QUICK HISTORY:
+QUICK HISTORY:
   • SSL 2.0 (1995) — Broken. Never use.
   • SSL 3.0 (1996) — Also broken (POODLE attack). Never use.
   • TLS 1.0 (1999) — Deprecated 2021. Has known vulnerabilities.
@@ -91,12 +91,12 @@ can read or tamper with it.
   • TLS 1.2 (2008) — Still good! Most of the Internet runs on this.
   • TLS 1.3 (2018) — The best. Faster handshakes, stronger security.
 
-🎯 WHAT YOU NEED TO KNOW:
+WHAT YOU NEED TO KNOW:
   1. If you see TLS 1.0 or 1.1 → That's a problem. Upgrade ASAP.
   2. TLS 1.2 is fine as long as the cipher suite is strong.
   3. TLS 1.3 is the gold standard. Aim for this.
 
-⚡ TLS 1.2 vs TLS 1.3 — KEY DIFFERENCES:
+TLS 1.2 vs TLS 1.3 — KEY DIFFERENCES:
   • TLS 1.2: 2 round-trips to complete handshake (slower)
     TLS 1.3: 1 round-trip (faster), supports 0-RTT resumption
   • TLS 1.2: Cipher suite negotiation includes key exchange + auth + cipher
@@ -107,7 +107,7 @@ can read or tamper with it.
     TLS 1.3: Server cert is encrypted during handshake (more privacy)
   See: peep docs tls-handshake for the full handshake flow diagrams.
 
-🌐 HTTP/1.1 vs HTTP/2 — HOW TLS IS AFFECTED:
+HTTP/1.1 vs HTTP/2 — HOW TLS IS AFFECTED:
   • HTTP/1.1: One request per TCP connection (or pipelining, rarely used)
     HTTP/2:   Multiplexed — many requests over a single TLS connection
   • HTTP/2 practically requires TLS (all major browsers enforce it)
@@ -117,7 +117,7 @@ can read or tamper with it.
     are rejected by HTTP/2 (e.g., AES-CBC based suites)
   • HTTP/3 uses QUIC (UDP-based), which has TLS 1.3 built in
 
-💡 FUN FACT:
+FUN FACT:
   "SSL" and "TLS" are often used interchangeably, but SSL is technically
   dead. When someone says "SSL certificate," they mean a certificate used
   with TLS. It's like calling every tissue a "Kleenex."
@@ -131,7 +131,7 @@ func topicTLSHandshake() Topic {
 		Title:   "TLS Handshake — How Connections Are Established",
 		Summary: "TLS 1.2 vs 1.3 handshake flows, ALPN, and 0-RTT.",
 		Content: `
-🤝 TLS Handshake — How Connections Are Established
+TLS Handshake — How Connections Are Established
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 The TLS handshake is the process where a client and server agree on
@@ -139,7 +139,7 @@ how to encrypt their conversation. It happens before any application
 data (like HTTP requests) can be sent.
 
 ──────────────────────────────────────────────────────
-📋 TLS 1.2 HANDSHAKE (2 Round-Trips)
+TLS 1.2 HANDSHAKE (2 Round-Trips)
 ──────────────────────────────────────────────────────
 
   Client                              Server
@@ -155,7 +155,7 @@ data (like HTTP requests) can be sent.
     │      chosen TLS version,           │
     │      random bytes,                 │
     │      ALPN: h2)                     │
-    │<─── Certificate ──────────────────│  ⚠️  Sent in PLAINTEXT!
+    │<─── Certificate ──────────────────│  [WARN] Sent in PLAINTEXT!
     │     (server cert chain)            │
     │<─── ServerKeyExchange ────────────│  (if using ECDHE)
     │<─── ServerHelloDone ──────────────│
@@ -167,14 +167,14 @@ data (like HTTP requests) can be sent.
     │<─── ChangeCipherSpec ─────────────│
     │<─── Finished ─────────────────────│
     │                                    │
-    │═══════ ENCRYPTED DATA ═══════════│  🔒 Now encrypted!
+    │═══════ ENCRYPTED DATA ═══════════│  [ENCRYPTED] Now encrypted!
 
   Total: 2 round-trips before first byte of data
-  ⚠️  The server certificate is visible to anyone watching the network
-  ⚠️  If RSA key exchange is used (no ECDHE), no Forward Secrecy
+  [WARN] The server certificate is visible to anyone watching the network
+  [WARN] If RSA key exchange is used (no ECDHE), no Forward Secrecy
 
 ──────────────────────────────────────────────────────
-⚡ TLS 1.3 HANDSHAKE (1 Round-Trip)
+TLS 1.3 HANDSHAKE (1 Round-Trip)
 ──────────────────────────────────────────────────────
 
   Client                              Server
@@ -188,22 +188,22 @@ data (like HTTP requests) can be sent.
     │<─── ServerHello ──────────────────│
     │     (chosen cipher,                │
     │      key_share: [ECDHE params])    │
-    │<─── {EncryptedExtensions} ────────│  🔒 Everything below is encrypted!
-    │<─── {Certificate} ────────────────│  🔒 Cert is ENCRYPTED (not visible)
-    │<─── {CertificateVerify} ──────────│  🔒
-    │<─── {Finished} ──────────────────│  🔒
+    │<─── {EncryptedExtensions} ────────│  [ENCRYPTED] Everything below is encrypted!
+    │<─── {Certificate} ────────────────│  [ENCRYPTED] Cert is ENCRYPTED (not visible)
+    │<─── {CertificateVerify} ──────────│  [ENCRYPTED]
+    │<─── {Finished} ──────────────────│  [ENCRYPTED]
     │                                    │
-    │──── {Finished} ──────────────────>│  🔒
+    │──── {Finished} ──────────────────>│  [ENCRYPTED]
     │                                    │
-    │═══════ ENCRYPTED DATA ═══════════│  🔒 Ready!
+    │═══════ ENCRYPTED DATA ═══════════│  [ENCRYPTED] Ready!
 
   Total: 1 round-trip before first byte of data
-  ✅ Server certificate is ENCRYPTED (privacy improvement)
-  ✅ Forward Secrecy is ALWAYS on (ECDHE is mandatory)
-  ✅ Fewer messages, fewer options, fewer things to go wrong
+  [PASS] Server certificate is ENCRYPTED (privacy improvement)
+  [PASS] Forward Secrecy is ALWAYS on (ECDHE is mandatory)
+  [PASS] Fewer messages, fewer options, fewer things to go wrong
 
 ──────────────────────────────────────────────────────
-🚀 TLS 1.3 — 0-RTT RESUMPTION (Zero Round-Trips)
+TLS 1.3 — 0-RTT RESUMPTION (Zero Round-Trips)
 ──────────────────────────────────────────────────────
 
   If the client has connected to this server before, TLS 1.3 can send
@@ -220,12 +220,12 @@ data (like HTTP requests) can be sent.
     │                                    │
     │═══════ ENCRYPTED DATA ═══════════│
 
-  ⚠️  0-RTT data is NOT replay-protected! An attacker could capture and
+  [WARN] 0-RTT data is NOT replay-protected! An attacker could capture and
       resend it. Only safe for idempotent requests (GET, not POST).
-  💡 Most servers disable 0-RTT by default for this reason.
+  Tip: Most servers disable 0-RTT by default for this reason.
 
 ──────────────────────────────────────────────────────
-🌐 ALPN — Application-Layer Protocol Negotiation
+ALPN — Application-Layer Protocol Negotiation
 ──────────────────────────────────────────────────────
 
   ALPN happens INSIDE the TLS handshake. It's how the client and server
@@ -267,7 +267,7 @@ MUTUAL TLS (mTLS) -- CLIENT CERTIFICATE REQUESTS
       before the handshake terminates.
 
 ──────────────────────────────────────────────────────
-📊 SIDE-BY-SIDE SUMMARY
+SIDE-BY-SIDE SUMMARY
 ──────────────────────────────────────────────────────
 
   Feature              TLS 1.2           TLS 1.3
@@ -291,36 +291,36 @@ func topicCerts() Topic {
 		Title:   "Certificates — Leaf, Intermediate, and Root",
 		Summary: "Types of certificates and what each one does.",
 		Content: `
-📜 Certificates — The Chain of Trust
+Certificates — The Chain of Trust
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 Think of certificates like a chain of vouching:
 
-📄 LEAF CERTIFICATE (aka "End-Entity" or "Server Certificate")
+LEAF CERTIFICATE (aka "End-Entity" or "Server Certificate")
   • This is the cert installed on the server.
   • It proves "I am example.com."
   • It CANNOT sign other certificates.
   • It's the one your browser checks first.
-  • ⚡ This is the cert that expires and needs renewal.
+  • This is the cert that expires and needs renewal.
 
-📋 INTERMEDIATE CERTIFICATE (aka "Issuing CA")
+INTERMEDIATE CERTIFICATE (aka "Issuing CA")
   • This cert signed the leaf cert — it's the notary.
   • The server MUST send this along with the leaf cert.
   • If it's missing, many clients will show an error.
-  • 💡 When someone says "Add the Issuing cert", "The Issuing cert is missing",
+  • Tip: When someone says "Add the Issuing cert", "The Issuing cert is missing",
        or "Make sure you send the Issuing cert with the Leaf" they mean this one.
   • There can be multiple intermediates in a chain.
 
-🏛️  ROOT CERTIFICATE (aka "Root CA" or "Trust Anchor")
+ROOT CERTIFICATE (aka "Root CA" or "Trust Anchor")
   • The ultimate authority — the top of the trust chain.
   • This cert lives in your OS/browser's trust store.
   • The server should NOT send this — the client already has it.
   • Root CAs are distributed by organizations like DigiCert, Let's Encrypt, Sectigo, etc.
-  • 💡 Your organization may also have its own Root CA (internal/private PKI).
+  • Tip: Your organization may also have its own Root CA (internal/private PKI).
        If so, that Root CA cert must be installed on all corporate devices
        (laptops, servers, phones) for internal services to be trusted.
 
-🏷️  SUBJECT ALTERNATIVE NAMES (SANs) vs COMMON NAME (CN)
+SUBJECT ALTERNATIVE NAMES (SANs) vs COMMON NAME (CN)
   • Every TLS server leaf certificate MUST include a Subject Alternative Name
     (SAN) extension listing all DNS hostnames (DNS:example.com) and/or IP
     addresses (IP:10.0.0.1) it covers.
@@ -329,12 +329,12 @@ Think of certificates like a chain of vouching:
   • Modern browsers (Chrome 58+, Edge, Firefox, Safari) and TLS stacks (Go,
     Rustls, OpenSSL, Python, curl) strictly ignore CN and reject SAN-less
     certificates — even for internal/private CAs.
-  • ⚠️  Cross-OS gotcha: legacy Windows CryptoAPI may silently fall back to CN
+  • [WARN] Cross-OS gotcha: legacy Windows CryptoAPI may silently fall back to CN
     when no SAN extension is present, making a broken cert look fine on some
     Windows tools while failing everywhere else. peep enforces strict SAN
     verification deterministically across every OS and flag.
 
-🎯 COMMON MISTAKES:
+COMMON MISTAKES:
   1. Forgetting to install the intermediate cert → broken chain!
   2. Putting the hostname only in Common Name (CN) with no SAN extension →
      rejected by every modern browser and TLS client!
@@ -351,16 +351,16 @@ func topicChain() Topic {
 		Title:   "Chain of Trust — How Certificate Chains Work",
 		Summary: "How chain of trust works, and common chain problems.",
 		Content: `
-🔗 Chain of Trust
+Chain of Trust
 ━━━━━━━━━━━━━━━━━━━
 
 The chain of trust is how a browser or other application decides to trust a certificate:
 
-  🏛️  Root CA (DigiCert)         ← Already in your trust store
+  Root CA (DigiCert)             ← Already in your trust store
    │
-   └──📋 Intermediate CA         ← Server must send this!
+   └── Intermediate CA           ← Server must send this!
        │
-       └──📄 Leaf Cert            ← Installed on the server
+       └── Leaf Cert             ← Installed on the server
            (*.example.com)
 
 The browser or other application checks:
@@ -368,39 +368,39 @@ The browser or other application checks:
   2. Was the leaf cert signed by the intermediate?
   3. Was the intermediate signed by a root I trust?
 
-If any link in this chain is broken → 🔴 CONNECTION REFUSED.
+If any link in this chain is broken → [FAIL] CONNECTION REFUSED.
 
-🚨 COMMON CHAIN PROBLEMS:
+COMMON CHAIN PROBLEMS:
 
-  ❌ Missing Intermediate:
+  [FAIL] Missing Intermediate:
      The server only sends the leaf cert. Some browsers or applications can
      "fill in the gap" by fetching intermediates, but many clients can't.
      Fix: Install the intermediate cert alongside the leaf cert.
 
-  ❌ Wrong Order:
+  [FAIL] Wrong Order:
      Certs should be sent: leaf → intermediate → (optional root).
      If they're shuffled, some TLS libraries get confused.
      Fix: Concatenate cert files in the correct order.
 
-  ❌ Wrong Intermediate:
+  [FAIL] Wrong Intermediate:
      The server sends an intermediate that didn't actually sign the leaf.
      This usually happens after a CA reissues their intermediate.
      Fix: Download the correct intermediate from your CA's website.
 
-  ⚠️  Unnecessary Root:
+  [WARN] Unnecessary Root:
      The server sends the root CA cert. Not harmful, but pointless —
      the client already has it. Just wastes bandwidth.
 
 ──────────────────────────────────────────────────────
-📦 CHAIN COMPOSITION — WHAT THE SERVER SHOULD SEND
+CHAIN COMPOSITION — WHAT THE SERVER SHOULD SEND
 ──────────────────────────────────────────────────────
 
   What the server sends       Verdict       Why
   ─────────────────────────   ───────────   ─────────────────────────────────
-  Leaf only                   ❌ BROKEN      No chain — clients can't verify
-  Leaf + Intermediate(s)      ✅ OPTIMAL     Gold standard — this is correct
-  Leaf + Root (no inter.)     ❌ BROKEN      Missing the link between leaf & root
-  Leaf + Inter. + Root        ⚠️  SUBOPTIMAL  Works but wastes bytes; root can't
+  Leaf only                   [FAIL] BROKEN     No chain — clients can't verify
+  Leaf + Intermediate(s)      [PASS] OPTIMAL    Gold standard — this is correct
+  Leaf + Root (no inter.)     [FAIL] BROKEN     Missing the link between leaf & root
+  Leaf + Inter. + Root        [WARN] SUBOPTIMAL Works but wastes bytes; root can't
                                              establish trust from the wire
 
   Key insight: If a client doesn't have the Root CA in its trust
@@ -420,7 +420,7 @@ func topicCiphers() Topic {
 		Title:   "Cipher Suites — What They Are and Why They Matter",
 		Summary: "Cipher suites explained simply.",
 		Content: `
-🔐 Cipher Suites
+Cipher Suites
 ━━━━━━━━━━━━━━━━━━
 
 A cipher suite is a recipe for encryption. When your browser or other
@@ -435,27 +435,27 @@ That breaks down into:
   • Encryption: How the actual data is encrypted (e.g., AES-256-GCM)
   • MAC/Hash: How data integrity is verified (e.g., SHA384)
 
-✅ GOOD CIPHER SUITES (use these):
+[PASS] GOOD CIPHER SUITES (use these):
   • Anything with AES-GCM or ChaCha20-Poly1305
   • Anything with ECDHE (provides Forward Secrecy)
   • TLS 1.3 suites (they're all good by design)
 
-⚠️  OKAY BUT AGING:
+[WARN] OKAY BUT AGING:
   • AES-CBC modes (vulnerable to padding oracle attacks in some configs)
   • RSA key exchange without ECDHE (no Forward Secrecy)
 
-❌ BAD CIPHER SUITES (avoid these):
+[FAIL] BAD CIPHER SUITES (avoid these):
   • RC4 — Broken. Banned by RFC 7465.
   • DES / 3DES — Too slow and too weak.
   • NULL encryption — Literally no encryption at all.
   • EXPORT ciphers — Intentionally weakened. A Cold War relic.
 
-💡 FORWARD SECRECY:
+FORWARD SECRECY:
   If a cipher suite has "ECDHE" or "DHE," it has Forward Secrecy.
   This means that even if someone steals the server's private key LATER,
   they can't decrypt past conversations. It's like a self-destructing message.
 
-⚡ TLS 1.2 vs TLS 1.3 — CIPHER DIFFERENCES:
+TLS 1.2 vs TLS 1.3 — CIPHER DIFFERENCES:
   TLS 1.2:
     • 300+ possible cipher suites (many of them bad)
     • The client sends a list; the server picks one
@@ -470,7 +470,7 @@ That breaks down into:
     • Cipher suite name is simpler — just cipher + hash
       Example: TLS_AES_128_GCM_SHA256
 
-🌐 HTTP/2 CIPHER REQUIREMENTS:
+HTTP/2 CIPHER REQUIREMENTS:
   HTTP/2 has a blacklist of cipher suites that are NOT allowed, even if
   TLS 1.2 would normally accept them. Key restrictions:
   • AES-CBC suites are blacklisted (only AES-GCM or ChaCha20 allowed)
@@ -478,11 +478,11 @@ That breaks down into:
   • Minimum TLS 1.2 is required (in practice, most use TLS 1.3)
   • If your server offers only CBC ciphers, HTTP/2 connections will fail
     even though plain HTTPS (HTTP/1.1) might work fine
-  💡 If HTTP/2 works but HTTP/1.1 falls back to a weaker cipher, that's
+  Tip: If HTTP/2 works but HTTP/1.1 falls back to a weaker cipher, that's
      a sign your server's cipher config needs attention.
 
 ──────────────────────────────────────────────────────
-☠️  WHY SPECIFIC CIPHERS ARE DANGEROUS
+WHY SPECIFIC CIPHERS ARE DANGEROUS
 ──────────────────────────────────────────────────────
 
   Cipher/Mode     Attack           Year   Impact
@@ -502,7 +502,7 @@ That breaks down into:
                                           bit); Cold War–era US export law
 
 ──────────────────────────────────────────────────────
-🔑 FORWARD SECRECY — ECDHE vs RSA KEY EXCHANGE
+FORWARD SECRECY — ECDHE vs RSA KEY EXCHANGE
 ──────────────────────────────────────────────────────
 
   Forward Secrecy (aka Perfect Forward Secrecy / PFS) means that
@@ -511,26 +511,26 @@ That breaks down into:
 
   Key Exchange   Forward Secrecy?   How it works
   ───────────    ────────────────   ──────────────────────────────────
-  RSA            ❌ No               Client encrypts a secret with the
+  RSA            [FAIL] No          Client encrypts a secret with the
                                     server's RSA public key. If that
                                     key leaks, all past traffic is
                                     decryptable. Game over.
-  ECDHE          ✅ Yes              Both sides generate a fresh
+  ECDHE          [PASS] Yes         Both sides generate a fresh
                                     elliptic-curve key pair PER
                                     session. The shared secret is
                                     never transmitted. If the server's
                                     long-term key leaks, past sessions
                                     are safe.
-  DHE            ✅ Yes              Same idea as ECDHE, but with
+  DHE            [PASS] Yes         Same idea as ECDHE, but with
                                     classical Diffie-Hellman. Slower
                                     and requires larger parameters.
 
-  ⚠️  TLS 1.3 removed RSA key exchange entirely.
-  💡 If your cipher suite name contains "ECDHE" or "DHE," you have
+  [WARN] TLS 1.3 removed RSA key exchange entirely.
+  Tip: If your cipher suite name contains "ECDHE" or "DHE," you have
      Forward Secrecy. If it starts with "TLS_RSA_WITH_", you don't.
 
 ──────────────────────────────────────────────────────
-🛡️ AEAD vs CBC — ENCRYPTION MODES
+AEAD vs CBC — ENCRYPTION MODES
 ──────────────────────────────────────────────────────
 
   AEAD (Authenticated Encryption with Associated Data):
@@ -549,7 +549,7 @@ That breaks down into:
   Poly1305," it's AEAD. If it says "-CBC," it's the old mode.
 
 ──────────────────────────────────────────────────────
-🚫 HTTP/2 CIPHER BLACKLIST — DETAILS
+HTTP/2 CIPHER BLACKLIST — DETAILS
 ──────────────────────────────────────────────────────
 
   RFC 7540 (HTTP/2) maintains a blacklist of TLS 1.2 cipher suites
@@ -565,7 +565,7 @@ That breaks down into:
   cipher, the client MUST treat it as a connection error (INADEQUATE_
   SECURITY). In practice, browsers will fall back to HTTP/1.1.
 
-  💡 If peep shows HTTP/2 but a CBC cipher → something is misconfigured.
+  Tip: If peep shows HTTP/2 but a CBC cipher → something is misconfigured.
      If peep shows HTTP/1.1 when you expected HTTP/2 → check ciphers.
 `,
 	}
@@ -577,17 +577,17 @@ func topicVerdicts() Topic {
 		Title:   "Verdicts — Dual-Scale Grading System",
 		Summary: "How peep scores Browser vs Service/API compatibility.",
 		Content: `
-⚖️  Verdicts — Dual-Scale Grading System
+Verdicts — Dual-Scale Grading System
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 peep evaluates TLS configurations on two scales:
 
-  🌐 Browser Compatibility
+  [Browser] Browser Compatibility
      How modern browsers (Chrome, Firefox, Safari, Edge) will handle this cert.
      Browsers are forgiving — they dynamically rebuild chains, soft-fail on
      OCSP/CRL, and auto-fix many misconfigurations.
 
-  🤖 Service / API Compatibility
+  [Service] Service / API Compatibility
      How strict programmatic clients will handle this cert.
      Go's crypto/tls, OpenSSL, Java, curl, and other tools enforce strict chain
      order, require proper revocation checking, and reject aggressively.
@@ -670,9 +670,9 @@ WHEN VERDICTS DIVERGE
 When the browser and service verdicts differ, peep shows root cause codes:
 
   VERDICTS
-    🌐 Browser:      Main Character Energy
-    🤖 Service/API:  Mall Cop Credentials
-       👉 CHAIN_WRONG_ORDER
+    [Browser]      Main Character Energy
+    [Service]      Mall Cop Credentials
+       -> CHAIN_WRONG_ORDER
 
 This tells you: your website works fine in browsers, but your API clients
 (Go, Java, OpenSSL, curl) may have issues with the out-of-order chain.
@@ -682,7 +682,7 @@ SPECIAL VERDICT: UNNECESSARY MAIN CHARACTER ARC
 
 When the ONLY finding is CHAIN_UNNECESSARY_ROOT (the server sent the root CA
 cert in the chain, which is harmless but wasteful), peep displays a special
-verdict: "⚡ Unnecessary Main Character Arc"
+verdict: "Unnecessary Main Character Arc"
 
 This means: everything is correct. The only issue is the server is sending
 an extra cert (the root) that clients already have in their trust store.
@@ -701,7 +701,7 @@ suppressed — no need to pass --internal-ca:
     CERT_LONG_VALIDITY      CA/B Forum 398-day limit is for public CAs only
     CERT_VALIDITY_PERIOD    Internal certs commonly have longer validity
 
-  ⚠️  Note: Missing SANs (CERT_MISSING_SANS) and CN-only fallback (CERT_CN_ONLY)
+  [WARN] Note: Missing SANs (CERT_MISSING_SANS) and CN-only fallback (CERT_CN_ONLY)
      are NEVER suppressed for private/internal CAs — modern browsers and TLS
      libraries require SANs regardless of whether the CA is public or private.
 
@@ -738,7 +738,7 @@ func topicStartTLS() Topic {
 		Title:   "STARTTLS — Upgrading Plaintext to Encrypted",
 		Summary: "What STARTTLS is and which protocols use it.",
 		Content: `
-⬆️  STARTTLS — The Upgrade Path
+STARTTLS — The Upgrade Path
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 STARTTLS is NOT a protocol — it's a command that tells a server:
@@ -750,7 +750,7 @@ HOW IT WORKS:
   3. Server advertises that it supports STARTTLS
   4. Client sends the STARTTLS command
   5. Both sides perform a TLS handshake
-  6. Connection is now encrypted 🔒
+  6. Connection is now encrypted
 
 PROTOCOLS THAT USE STARTTLS:
   • SMTP (ports 25, 587) — Email sending
@@ -766,16 +766,16 @@ PROTOCOLS THAT USE IMPLICIT TLS (no STARTTLS needed):
   • LDAPS (port 636) — Directory services (direct TLS)
   • IMAPS (port 993) — Email reading (direct TLS)
 
-🎯 WHY THIS MATTERS FOR TROUBLESHOOTING:
+WHY THIS MATTERS FOR TROUBLESHOOTING:
   You can't just run "openssl s_client -connect server:587" to check
   an SMTP cert. You need the "-starttls smtp" flag, or use a tool
   like peep that handles it automatically.
 
-💡 peep auto-detects STARTTLS protocols by port number, or you can
+Tip: peep auto-detects STARTTLS protocols by port number, or you can
    force it with: peep --proto smtp server:587
 
 ──────────────────────────────────────────────────────
-📡 SMTP STARTTLS — WIRE-LEVEL SEQUENCE
+SMTP STARTTLS — WIRE-LEVEL SEQUENCE
 ──────────────────────────────────────────────────────
 
   Here's exactly what happens on the wire when STARTTLS upgrades
@@ -793,7 +793,7 @@ PROTOCOLS THAT USE IMPLICIT TLS (no STARTTLS needed):
     │                                    │
     │<─── 250-mail.example.com ─────────│  4. Server capabilities
     │     250-SIZE 35882577              │
-    │     250-STARTTLS            ←──────│  ✅ Server advertises STARTTLS
+    │     250-STARTTLS            ←──────│  [PASS] Server advertises STARTTLS
     │     250 HELP                       │
     │                                    │
     │──── STARTTLS ────────────────────>│  5. Client requests upgrade
@@ -804,13 +804,13 @@ PROTOCOLS THAT USE IMPLICIT TLS (no STARTTLS needed):
     │<─── [TLS ServerHello + Cert] ─────│     begins (see: peep docs
     │     ... handshake continues ...    │     tls-handshake)
     │                                    │
-    │═══════ ENCRYPTED SMTP ═══════════│  8. EHLO again over TLS 🔒
+    │═══════ ENCRYPTED SMTP ═══════════│  8. EHLO again over TLS
 
-  ⚠️  Steps 1-6 are ALL in plaintext. Anyone watching the network can
+  [WARN] Steps 1-6 are ALL in plaintext. Anyone watching the network can
      see the EHLO, the server capabilities, and the STARTTLS command.
 
 ──────────────────────────────────────────────────────
-🗡️  STARTTLS STRIPPING ATTACK
+STARTTLS STRIPPING ATTACK
 ──────────────────────────────────────────────────────
 
   Because the STARTTLS negotiation happens in plaintext, a man-in-the-
@@ -832,7 +832,7 @@ PROTOCOLS THAT USE IMPLICIT TLS (no STARTTLS needed):
     • Implicit TLS (see below): skip STARTTLS entirely
 
 ──────────────────────────────────────────────────────
-🔒 IMPLICIT TLS — THE MODERN BEST PRACTICE
+IMPLICIT TLS — THE MODERN BEST PRACTICE
 ──────────────────────────────────────────────────────
 
   RFC 8314 (2018) recommends implicit TLS on port 465 for email
@@ -842,14 +842,14 @@ PROTOCOLS THAT USE IMPLICIT TLS (no STARTTLS needed):
   ─────  ─────────────  ───────────────  ──────────────────────────
   25     SMTP relay     STARTTLS         Still used for MTA-to-MTA
   587    SMTP submit    STARTTLS         Legacy (but still common)
-  465    SMTP submit    Implicit TLS     ✅ Recommended (RFC 8314)
+  465    SMTP submit    Implicit TLS     [PASS] Recommended (RFC 8314)
 
   With implicit TLS, the TLS handshake begins IMMEDIATELY after the
   TCP connection — no plaintext phase, no STARTTLS command, no
   stripping vulnerability. It's the same model as HTTPS on port 443.
 
 ──────────────────────────────────────────────────────
-📂 OTHER PROTOCOLS USING STARTTLS
+OTHER PROTOCOLS USING STARTTLS
 ──────────────────────────────────────────────────────
 
   LDAP STARTTLS:
@@ -876,7 +876,7 @@ func topicRDP() Topic {
 		Title:   "RDP — Why RDP Certificates Are Special",
 		Summary: "Why RDP needs special handling for cert inspection.",
 		Content: `
-🖥️  RDP — The Diva of Protocols
+RDP — The Diva of Protocols
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 RDP (Remote Desktop Protocol) on port 3389 is... special.
@@ -892,11 +892,11 @@ requires a multi-step negotiation before it will even consider TLS:
   4. ONLY THEN does the TLS handshake begin
 
 This is why:
-  ❌ openssl s_client -connect server:3389    — DOESN'T WORK
-  ❌ curl https://server:3389                 — DOESN'T WORK
-  ✅ peep server:3389                         — WORKS! ✨
+  [FAIL] openssl s_client -connect server:3389 — DOESN'T WORK
+  [FAIL] curl https://server:3389             — DOESN'T WORK
+  [PASS] peep server:3389                     — WORKS!
 
-🎯 COMMON RDP CERT ISSUES:
+COMMON RDP CERT ISSUES:
   • Self-signed certs — Windows generates a self-signed cert by default.
     This is normal for internal RDP, but causes browser-like warnings.
   • Wrong hostname — The cert might be issued to the server's internal
@@ -907,11 +907,11 @@ This is why:
     PROTOCOL_HYBRID (CredSSP), which adds another layer of authentication
     on top of TLS.
 
-💡 peep automatically handles the X.224 negotiation when it sees
+Tip: peep automatically handles the X.224 negotiation when it sees
    port 3389. No special flags needed.
 
 ──────────────────────────────────────────────────────
-📡 RDP — WIRE-LEVEL HANDSHAKE SEQUENCE
+RDP — WIRE-LEVEL HANDSHAKE SEQUENCE
 ──────────────────────────────────────────────────────
 
   RDP's pre-TLS negotiation uses binary protocols (TPKT/X.224/T.125),
@@ -935,14 +935,14 @@ This is why:
     │<─── [TLS ServerHello + Cert] ─────│     begins (see: peep docs
     │     ... handshake continues ...    │     tls-handshake)
     │                                    │
-    │═══════ ENCRYPTED RDP ════════════│  5. RDP session over TLS 🔒
+    │═══════ ENCRYPTED RDP ════════════│  5. RDP session over TLS
 
-  ⚠️  This is NOT STARTTLS — RDP uses its own binary X.224/T.125
+  [WARN] This is NOT STARTTLS — RDP uses its own binary X.224/T.125
      protocol for negotiation. You can't telnet to port 3389 and type
      commands. This is why generic TLS tools can't inspect RDP certs.
 
 ──────────────────────────────────────────────────────
-🔐 NLA — NETWORK LEVEL AUTHENTICATION
+NLA — NETWORK LEVEL AUTHENTICATION
 ──────────────────────────────────────────────────────
 
   When NLA is enabled (the default in modern Windows), the flow uses
@@ -965,11 +965,11 @@ This is why:
   NLA is more secure because it prevents unauthenticated users from
   consuming server resources (no desktop rendering until authenticated).
 
-  ⚠️  NLA requires TLS — if TLS negotiation fails, NLA can't work.
+  [WARN] NLA requires TLS — if TLS negotiation fails, NLA can't work.
      This means RDP cert issues ALSO break NLA authentication.
 
 ──────────────────────────────────────────────────────
-🤷 WHY RDP CERTS ARE OFTEN SELF-SIGNED
+WHY RDP CERTS ARE OFTEN SELF-SIGNED
 ──────────────────────────────────────────────────────
 
   By default, Windows generates a self-signed certificate for RDP.
@@ -1006,46 +1006,46 @@ func topicTroubleshooting() Topic {
 		Title:   "Troubleshooting — Common Issues and What to Check",
 		Summary: "Common TLS problems and what to check first.",
 		Content: `
-🔧 Troubleshooting Guide
+Troubleshooting Guide
 ━━━━━━━━━━━━━━━━━━━━━━━━━
 
 When something's wrong with TLS, here's your checklist:
 
-1️⃣  CERT EXPIRED?
+1. CERT EXPIRED?
    Run: peep <host>
-   Look for: ❌ in the expiry line
+   Look for: [FAIL] in the expiry line
    Fix: Renew the certificate from your CA
 
-2️⃣  WRONG CERT / HOSTNAME MISMATCH / MISSING SANs?
+2. WRONG CERT / HOSTNAME MISMATCH / MISSING SANs?
    Run: peep <host>
    Look for: "[FAIL] Hostname does NOT match" or "Covers: NONE (missing SAN extension!)"
    Fix: Issue a cert with a Subject Alternative Name (SAN) extension covering
    every required DNS name or IP (e.g., openssl req ... -addext "subjectAltName = DNS:example.com").
    The legacy Common Name (CN) alone is ignored by all modern browsers and TLS clients!
 
-3️⃣  MISSING INTERMEDIATE?
+3. MISSING INTERMEDIATE?
    Run: peep <host>
-   Look for: "❌ Missing intermediate certificate"
+   Look for: "[FAIL] Missing intermediate certificate"
    Fix: Download the intermediate cert from your CA and install it
    alongside the leaf cert
 
-4️⃣  WRONG CHAIN ORDER?
+4. WRONG CHAIN ORDER?
    Run: peep <host>
-   Look for: "❌ Chain order is wrong"
+   Look for: "[FAIL] Chain order is wrong"
    Fix: Re-concatenate your cert files: leaf cert first, then intermediate(s)
 
-5️⃣  OLD TLS VERSION?
+5. OLD TLS VERSION?
    Run: peep <host>
-   Look for: ❌ on TLS version
+   Look for: [FAIL] on TLS version
    Fix: Disable TLS 1.0 and 1.1 in your server config
 
-6️⃣  WEAK CIPHER SUITE?
+6. WEAK CIPHER SUITE?
    Run: peep <host>
-   Look for: ❌ on cipher suite
+   Look for: [FAIL] on cipher suite
    Fix: Update your server's cipher suite configuration to prefer
    AES-GCM and ECDHE-based suites
 
-7️⃣  CONNECTION REFUSED / TIMEOUT?
+7. CONNECTION REFUSED / TIMEOUT?
    Possible causes:
    • Firewall blocking the port
    • Service not running
@@ -1053,13 +1053,13 @@ When something's wrong with TLS, here's your checklist:
    • DNS resolution issues
    Fix: Check if the port is open with: nc -zv <host> <port>
 
-8️⃣  SELF-SIGNED CERT?
+8. SELF-SIGNED CERT?
    Run: peep <host>
-   Look for: "🔄 Self-signed"
+   Look for: "Self-signed!"
    Note: This might be intentional for internal services.
    If it's public-facing, get a real cert (Let's Encrypt is free!).
 
-9️⃣  CIPHER SUITE MISMATCH?
+9. CIPHER SUITE MISMATCH?
    Symptom: "handshake failure" or "no shared cipher" errors
    What it means: The client and server couldn't agree on an encryption
    algorithm. They each have a list of cipher suites they support, and
@@ -1072,34 +1072,34 @@ When something's wrong with TLS, here's your checklist:
    Run: peep scan <host> to see which cipher suites the server supports
    Fix: Compare the server's supported suites with what the client needs.
    One side needs to add support for a suite the other already has.
-   💡 If the server is yours, update the cipher suite config.
+   Tip: If the server is yours, update the cipher suite config.
       If the client is yours, update or patch the client.
       If neither is yours... good luck.
 
-💡 PRO TIP: Use -d for detailed cert cards, -r for raw X.509 fields, or -v for PEM + raw X.509:
+PRO TIP: Use -d for detailed cert cards, -r for raw X.509 fields, or -v for PEM + raw X.509:
    peep -d <host>
    peep -v <host>
 
 ──────────────────────────────────────────────────────
-☕ JAVA / WEBSPHERE
+JAVA / WEBSPHERE
 ──────────────────────────────────────────────────────
 
   Common errors and fixes:
 
-  ❌ "PKIX path building failed"
+  [FAIL] "PKIX path building failed"
     Cause: The CA chain (intermediate + root) is not in Java's truststore.
     Fix: Import the CA chain into the JVM's cacerts file:
       keytool -importcert -alias myca -file intermediate.crt \
         -keystore $JAVA_HOME/lib/security/cacerts -storepass changeit
 
-  ❌ Keystore vs Truststore confusion
+  [FAIL] Keystore vs Truststore confusion
     • Keystore (-Djavax.net.ssl.keyStore): holds YOUR cert + private key
       (used when the server or client needs to present its own identity)
     • Truststore (-Djavax.net.ssl.trustStore): holds CA certs you TRUST
       (used to verify the other side's certificate)
     • Default truststore: $JAVA_HOME/lib/security/cacerts
 
-  🔍 Debug TLS in Java:
+  Debug TLS in Java:
     -Djavax.net.debug=ssl,handshake
     (produces verbose handshake logs — look for "found trusted certificate")
 
@@ -1107,7 +1107,7 @@ When something's wrong with TLS, here's your checklist:
     -Dcom.sun.security.enableCRLDP=true
     -Dcom.sun.net.ssl.checkRevocation=true
 
-  ⚠️  Gotcha: you MUST restart the JVM after truststore changes.
+  [WARN] Gotcha: you MUST restart the JVM after truststore changes.
      Hot-reloading truststores is not supported by default.
 
   WebSphere-specific:
@@ -1116,15 +1116,15 @@ When something's wrong with TLS, here's your checklist:
     • "CWPKI0022E" → missing CA cert in the repertoire's truststore
 
 ──────────────────────────────────────────────────────
-🪶 APACHE httpd / mod_ssl
+APACHE httpd / mod_ssl
 ──────────────────────────────────────────────────────
 
-  ❌ SSLCertificateChainFile deprecated
+  [FAIL] SSLCertificateChainFile deprecated
     As of Apache 2.4.8, SSLCertificateChainFile is deprecated.
     Fix: Concatenate leaf + intermediates into a single PEM file and
     use SSLCertificateFile for the bundle:
       cat leaf.crt intermediate.crt > bundle.crt
-    ⚠️  Cert order matters: leaf FIRST, then intermediate(s).
+    [WARN] Cert order matters: leaf FIRST, then intermediate(s).
 
   Recommended TLS configuration:
     SSLProtocol             all -SSLv3 -TLSv1 -TLSv1.1
@@ -1132,13 +1132,13 @@ When something's wrong with TLS, here's your checklist:
     SSLHonorCipherOrder     on
     SSLCompression          off
 
-  💡 Test with: peep <host>:443 after changes.
+  Tip: Test with: peep <host>:443 after changes.
 
 ──────────────────────────────────────────────────────
-🟢 NGINX
+NGINX
 ──────────────────────────────────────────────────────
 
-  ❌ "SSL: error:... certificate verify failed" from clients
+  [FAIL] "SSL: error:... certificate verify failed" from clients
     Cause: ssl_certificate does not include the full chain.
     Fix: Concatenate leaf + intermediates into one file:
       cat leaf.crt intermediate.crt > fullchain.crt
@@ -1149,15 +1149,15 @@ When something's wrong with TLS, here's your checklist:
     ssl_prefer_server_ciphers on;
     ssl_ciphers ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384;
 
-  ⚠️  Common mistake: separate cert and chain files without concatenation.
+  [WARN] Common mistake: separate cert and chain files without concatenation.
      nginx's ssl_certificate must be a single file with the full chain.
      ssl_certificate_key is ONLY for the private key.
 
 ──────────────────────────────────────────────────────
-🔵 F5 BIG-IP LTM
+F5 BIG-IP LTM
 ──────────────────────────────────────────────────────
 
-  ❌ Cert/key not assigned or profile not applied
+  [FAIL] Cert/key not assigned or profile not applied
     • Client SSL profile: presents the server's cert to incoming clients
     • Server SSL profile: validates backend server certs (BIG-IP as client)
     • Both must be assigned to the Virtual Server (VS)
@@ -1168,40 +1168,40 @@ When something's wrong with TLS, here's your checklist:
     • Assign cipher group to the SSL profile, not individual ciphers
     • tmsh: list ltm cipher group <name> to verify
 
-  🔍 Debug:
+  Debug:
     tcpdump -nni 0.0:nnnp -s0 -w /var/tmp/capture.pcap host <client-ip>
     ssldump -ADNd -i /var/tmp/capture.pcap
 
 ──────────────────────────────────────────────────────
-🟩 NODE.js
+NODE.js
 ──────────────────────────────────────────────────────
 
-  ❌ "DEPTH_ZERO_SELF_SIGNED_CERT"
+  [FAIL] "DEPTH_ZERO_SELF_SIGNED_CERT"
     Cause: connecting to a server with a self-signed cert.
     Fix: pass the CA cert via tls.createSecureContext() or the
     https.Agent ca option:
       const agent = new https.Agent({ ca: fs.readFileSync('ca.crt') });
 
-  ❌ "UNABLE_TO_VERIFY_LEAF_SIGNATURE"
+  [FAIL] "UNABLE_TO_VERIFY_LEAF_SIGNATURE"
     Cause: the server is missing intermediate certificates.
     Fix: fix the SERVER's chain (install intermediates), not the client.
 
-  🚫 NODE_TLS_REJECT_UNAUTHORIZED=0 is NOT a fix.
+  [FAIL] NODE_TLS_REJECT_UNAUTHORIZED=0 is NOT a fix.
      It disables ALL certificate verification — hostname, expiry, chain,
      revocation. It's the "rm -rf" of TLS debugging. Never use in prod.
 
-  💡 Don't override Node.js cipher defaults — they're already good.
+  Tip: Don't override Node.js cipher defaults — they're already good.
      If you must customize, use tls.DEFAULT_CIPHERS as a starting point.
 
 ──────────────────────────────────────────────────────
-☸️  KUBERNETES / OPENSHIFT
+KUBERNETES / OPENSHIFT
 ──────────────────────────────────────────────────────
 
-  ❌ Ingress TLS secret must contain the full chain
+  [FAIL] Ingress TLS secret must contain the full chain
     The tls.crt field in a TLS secret must include leaf + intermediates:
       cat leaf.crt intermediate.crt > fullchain.crt
       kubectl create secret tls my-tls --cert=fullchain.crt --key=tls.key
-    ⚠️  kubectl create secret tls does NOT concatenate for you.
+    [WARN] kubectl create secret tls does NOT concatenate for you.
 
   OpenShift Routes:
     spec.tls.certificate must include intermediates.
@@ -1213,13 +1213,13 @@ When something's wrong with TLS, here's your checklist:
     • Check Certificate and CertificateRequest resources for errors:
       kubectl describe certificate <name>
 
-  ⚠️  Gotcha: renewed cert in secret but pods not restarted.
+  [WARN] Gotcha: renewed cert in secret but pods not restarted.
      Many ingress controllers and sidecars (Envoy, nginx) don't auto-
      reload when the secret changes. Restart pods or use reloader:
        kubectl rollout restart deployment/<name>
 
 ──────────────────────────────────────────────────────
-🟠 HAPROXY
+HAPROXY
 ──────────────────────────────────────────────────────
 
   PEM bundle for bind: key + leaf + intermediates in one file:
@@ -1230,11 +1230,11 @@ When something's wrong with TLS, here's your checklist:
     ssl-default-bind-ciphers ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256
     ssl-default-bind-options ssl-min-ver TLSv1.2 no-tls-tickets
 
-  ⚠️  Don't include the root CA in the PEM bundle — it's unnecessary
+  [WARN] Don't include the root CA in the PEM bundle — it's unnecessary
      and can confuse some clients.
 
 ──────────────────────────────────────────────────────
-⚠️  GENERAL GOTCHAS
+GENERAL GOTCHAS
 ──────────────────────────────────────────────────────
 
   • Certificate order: always leaf first, then intermediate(s).
@@ -1274,7 +1274,7 @@ When something's wrong with TLS, here's your checklist:
     expires or is replaced with an untrusted cert, browsers will
     REFUSE to connect — no "proceed anyway" option. You're locked out
     until the cert is fixed or the HSTS max-age expires.
-    💡 Start with short HSTS max-age values during initial deployment.
+    Tip: Start with short HSTS max-age values during initial deployment.
 `,
 	}
 }
@@ -1285,7 +1285,7 @@ func topicCRL() Topic {
 		Title:   "CRL — Certificate Revocation Lists",
 		Summary: "How CRLs work, freshness, HTTPS pitfalls, and CRL vs OCSP.",
 		Content: `
-🗑️  CRL — Certificate Revocation Lists
+CRL — Certificate Revocation Lists
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 A CRL is a signed list of revoked certificate serial numbers published
@@ -1294,7 +1294,7 @@ or decommissioned early, the CA adds its serial to the CRL so relying
 parties know to reject it.
 
 ──────────────────────────────────────────────────────
-📍 CRL DISTRIBUTION POINTS (CDPs)
+CRL DISTRIBUTION POINTS (CDPs)
 ──────────────────────────────────────────────────────
 
   CDPs are URLs embedded in the certificate's X.509 extensions that
@@ -1304,14 +1304,14 @@ parties know to reject it.
     CRL Distribution Points:
       URI: http://crl.example-ca.com/intermediate.crl
 
-  💡 CDPs are usually HTTP (not HTTPS) — see below for why.
-  💡 Microsoft AD CS often embeds ldap:///CN=... CDPs in internal certs.
+  Tip: CDPs are usually HTTP (not HTTPS) — see below for why.
+  Tip: Microsoft AD CS often embeds ldap:///CN=... CDPs in internal certs.
      When peep encounters an LDAP CDP during "peep scan", it tries any
      HTTP fallback CDP automatically and prints ready-to-run verification
      commands for both Unix (ldapsearch) and Windows (certutil -URL).
 
 ──────────────────────────────────────────────────────
-🔄 CRL LIFECYCLE
+CRL LIFECYCLE
 ──────────────────────────────────────────────────────
 
   Every CRL contains two critical timestamps:
@@ -1327,7 +1327,7 @@ parties know to reject it.
     • High-security environments: every 1–6 hours
 
 ──────────────────────────────────────────────────────
-⏰ FRESHNESS & STALENESS
+FRESHNESS & STALENESS
 ──────────────────────────────────────────────────────
 
   When NextUpdate passes and a client can't fetch a newer CRL:
@@ -1341,7 +1341,7 @@ parties know to reject it.
   a compromised certificate as valid.
 
 ──────────────────────────────────────────────────────
-🐔 HTTPS CRL ENDPOINTS — THE CHICKEN-AND-EGG PROBLEM
+HTTPS CRL ENDPOINTS — THE CHICKEN-AND-EGG PROBLEM
 ──────────────────────────────────────────────────────
 
   Why are most CDP URLs plain HTTP instead of HTTPS?
@@ -1353,15 +1353,15 @@ parties know to reject it.
   validating the server.
 
   This is why almost all CDPs use HTTP:
-    ✅ http://crl.digicert.com/sha2-ev.crl     ← Standard
-    ❌ https://crl.digicert.com/sha2-ev.crl    ← Chicken-and-egg!
+    [PASS] http://crl.digicert.com/sha2-ev.crl     ← Standard
+    [FAIL] https://crl.digicert.com/sha2-ev.crl    ← Chicken-and-egg!
 
   CRLs are cryptographically signed by the CA anyway, so transport-
   layer encryption isn't needed for integrity — only for privacy
   (which CRLs don't typically require).
 
 ──────────────────────────────────────────────────────
-🚫 CERTS WITHOUT CDPs
+CERTS WITHOUT CDPs
 ──────────────────────────────────────────────────────
 
   Some certificates don't include CRL Distribution Points at all.
@@ -1374,7 +1374,7 @@ parties know to reject it.
       removed from the trust store directly by OS vendors)
 
 ──────────────────────────────────────────────────────
-📋 REVOCATION REASON CODES
+REVOCATION REASON CODES
 ──────────────────────────────────────────────────────
 
   When a CA revokes a certificate, it assigns a reason code:
@@ -1392,12 +1392,12 @@ parties know to reject it.
   9     Privilege Withdrawn    Authorization to hold cert was revoked
   10    AA Compromise          Attribute Authority was compromised
 
-  ⚠️  Code 7 is unused (there is no reason code 7).
-  💡 Code 1 (Key Compromise) is the scariest — it means someone else
+  [WARN] Code 7 is unused (there is no reason code 7).
+  Tip: Code 1 (Key Compromise) is the scariest — it means someone else
      may have the private key and can impersonate the server.
 
 ──────────────────────────────────────────────────────
-⚖️  CRL vs OCSP — COMPARISON
+CRL vs OCSP — COMPARISON
 ──────────────────────────────────────────────────────
 
   Feature              CRL                     OCSP
@@ -1415,11 +1415,11 @@ parties know to reject it.
   Browser support      Declining (Chrome         Mixed (Firefox uses
                        removed CRL checking)    CRLite instead)
 
-  💡 Modern best practice: OCSP Stapling + CRL as fallback.
+  Tip: Modern best practice: OCSP Stapling + CRL as fallback.
      See also: peep docs ocsp
 
 ──────────────────────────────────────────────────────
-🛡️  HARD-FAIL vs SOFT-FAIL REVOCATION CHECKING
+HARD-FAIL vs SOFT-FAIL REVOCATION CHECKING
 ──────────────────────────────────────────────────────
 
   When a client can't reach the CRL endpoint (or OCSP responder), it
@@ -1446,7 +1446,7 @@ parties know to reject it.
       revoked certs). Hard-fail locally, no network dependency.
     • Safari/Edge: soft-fail OCSP with short timeouts.
 
-  ⚠️  Soft-fail is vulnerable: an attacker who compromises a cert's
+  [WARN] Soft-fail is vulnerable: an attacker who compromises a cert's
      private key can ALSO block the client's CRL/OCSP requests (e.g.,
      by MITMing the network). The client soft-fails and accepts the
      revoked cert. This is the fundamental weakness of soft-fail.
@@ -1458,7 +1458,7 @@ parties know to reject it.
     can guarantee OCSP/CRL availability.
 
 ──────────────────────────────────────────────────────
-🏢 WHO ENFORCES HARD-FAIL?
+WHO ENFORCES HARD-FAIL?
 ──────────────────────────────────────────────────────
 
   Many non-browser clients default to hard-fail, or can be configured
@@ -1489,7 +1489,7 @@ parties know to reject it.
                                    security-focused clients hard-fail
 
 ──────────────────────────────────────────────────────
-✅ BEST PRACTICES
+BEST PRACTICES
 ──────────────────────────────────────────────────────
 
   If you control the CA (private/enterprise PKI):
@@ -1526,7 +1526,7 @@ func topicOCSP() Topic {
 		Title:   "OCSP — Online Certificate Status Protocol",
 		Summary: "Stapled vs live OCSP, status meanings, Must-Staple, and privacy.",
 		Content: `
-🔎 OCSP — Online Certificate Status Protocol
+OCSP — Online Certificate Status Protocol
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 OCSP is a real-time protocol for checking whether a specific
@@ -1536,7 +1536,7 @@ serial number and gets back a signed response: Good, Revoked, or
 Unknown.
 
 ──────────────────────────────────────────────────────
-📡 TWO MODES: STAPLED vs LIVE
+TWO MODES: STAPLED vs LIVE
 ──────────────────────────────────────────────────────
 
   1. OCSP Stapling (server-side, preferred):
@@ -1545,7 +1545,7 @@ Unknown.
        to the Certificate message
      • The client gets proof of freshness without contacting the CA
      • No privacy leak — the CA never sees who's visiting the site
-     • ✅ Fast, private, and reliable
+     • [PASS] Fast, private, and reliable
 
   2. Live OCSP Query (client-side):
      • The CLIENT connects to the CA's OCSP responder during the
@@ -1554,10 +1554,10 @@ Unknown.
      • The CA sees every site the client visits (privacy issue)
      • If the OCSP responder is down, the client must decide:
        proceed (soft-fail) or abort (hard-fail)
-     • ❌ Slow, leaks privacy, fragile
+     • [FAIL] Slow, leaks privacy, fragile
 
 ──────────────────────────────────────────────────────
-🔗 OCSP RESPONDER URLs
+OCSP RESPONDER URLs
 ──────────────────────────────────────────────────────
 
   The OCSP responder URL is found in the certificate's Authority
@@ -1570,7 +1570,7 @@ Unknown.
   to avoid the chicken-and-egg TLS validation problem.
 
 ──────────────────────────────────────────────────────
-📊 STATUS MEANINGS
+STATUS MEANINGS
 ──────────────────────────────────────────────────────
 
   Status     Meaning
@@ -1581,11 +1581,11 @@ Unknown.
              (could mean wrong responder, CA doesn't track
              it, or serial number not in CA's database)
 
-  ⚠️  "Good" only means "not revoked" — it does NOT validate expiry,
+  [WARN] "Good" only means "not revoked" — it does NOT validate expiry,
      hostname, key strength, or anything else about the cert.
 
 ──────────────────────────────────────────────────────
-⏰ FRESHNESS: ProducedAt, ThisUpdate, NextUpdate
+FRESHNESS: ProducedAt, ThisUpdate, NextUpdate
 ──────────────────────────────────────────────────────
 
   Field           Meaning
@@ -1599,7 +1599,7 @@ Unknown.
   mode) or proceed anyway (lenient mode).
 
 ──────────────────────────────────────────────────────
-📌 OCSP MUST-STAPLE
+OCSP MUST-STAPLE
 ──────────────────────────────────────────────────────
 
   The "OCSP Must-Staple" extension (RFC 7633, OID 1.3.6.1.5.5.7.1.24)
@@ -1610,14 +1610,14 @@ Unknown.
     • This eliminates soft-fail — if the OCSP status can't be verified,
       the connection dies
 
-  💡 Must-Staple is opt-in per certificate. It's the strongest
+  Tip: Must-Staple is opt-in per certificate. It's the strongest
      revocation enforcement available in TLS today.
 
-  ⚠️  If your server doesn't support OCSP stapling and you enable
+  [WARN] If your server doesn't support OCSP stapling and you enable
      Must-Staple on the cert, ALL connections will fail. Test first.
 
 ──────────────────────────────────────────────────────
-🤷 SOFT-FAIL vs HARD-FAIL
+SOFT-FAIL vs HARD-FAIL
 ──────────────────────────────────────────────────────
 
   What happens when the client can't reach the OCSP responder?
@@ -1637,7 +1637,7 @@ Unknown.
   EVERY site using that CA becomes unreachable. CAs have outages.
 
 ──────────────────────────────────────────────────────
-🦊 CRLite (FIREFOX)
+CRLite (FIREFOX)
 ──────────────────────────────────────────────────────
 
   Firefox takes a different approach entirely: CRLite.
@@ -1656,7 +1656,7 @@ Unknown.
   outages. Other browsers haven't adopted this approach yet.
 
 ──────────────────────────────────────────────────────
-🔒 PRIVACY — THE HIDDEN COST OF LIVE OCSP
+PRIVACY — THE HIDDEN COST OF LIVE OCSP
 ──────────────────────────────────────────────────────
 
   Without OCSP stapling, every time a client connects to a site, it
@@ -1672,7 +1672,7 @@ Unknown.
   OCSP Stapling eliminates this entirely — the server fetches the
   response, the client never contacts the CA.
 
-  💡 This is one of the strongest arguments for OCSP Stapling.
+  Tip: This is one of the strongest arguments for OCSP Stapling.
      See also: peep docs aia
 `,
 	}
@@ -1684,7 +1684,7 @@ func topicAIA() Topic {
 		Title:   "AIA — Authority Information Access & Browser Magic",
 		Summary: "How browsers fetch missing certs, and why \"works in Chrome\" isn't enough.",
 		Content: `
-🪄 AIA — Authority Information Access & Browser Magic
+AIA — Authority Information Access & Browser Magic
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 AIA is an X.509 certificate extension that contains two important URLs:
@@ -1699,7 +1699,7 @@ Example (from a cert's extensions):
     OCSP - URI: http://ocsp.digicert.com
 
 ──────────────────────────────────────────────────────
-🔍 AIA CHASING — HOW BROWSERS FETCH MISSING INTERMEDIATES
+AIA CHASING — HOW BROWSERS FETCH MISSING INTERMEDIATES
 ──────────────────────────────────────────────────────
 
   When a server doesn't send the intermediate certificate, some
@@ -1709,12 +1709,12 @@ Example (from a cert's extensions):
     2. Leaf cert has AIA caIssuers → http://certs.ca.com/intermediate.crt
     3. Client downloads the intermediate
     4. Client builds the chain: leaf → intermediate → root
-    5. Connection succeeds ✅
+    5. Connection succeeds [PASS]
 
   This is called "AIA chasing" or "AIA fetching."
 
 ──────────────────────────────────────────────────────
-💥 THE "WORKS IN CHROME BUT BREAKS EVERYWHERE ELSE" PROBLEM
+THE "WORKS IN CHROME BUT BREAKS EVERYWHERE ELSE" PROBLEM
 ──────────────────────────────────────────────────────
 
   Chrome (and most browsers) do AIA chasing automatically. So if your
@@ -1722,15 +1722,15 @@ Example (from a cert's extensions):
   it and everything looks fine.
 
   But these clients do NOT do AIA chasing:
-    ❌ curl / wget / libcurl-based tools
-    ❌ OpenSSL CLI (openssl s_client)
-    ❌ Python (requests, urllib3, httpx)
-    ❌ Go (net/http)
-    ❌ Java (HttpsURLConnection, OkHttp)
-    ❌ Node.js (https module)
-    ❌ Mobile apps (iOS URLSession, Android OkHttp)
-    ❌ IoT devices and embedded systems
-    ❌ API gateways and service mesh proxies
+    [FAIL] curl / wget / libcurl-based tools
+    [FAIL] OpenSSL CLI (openssl s_client)
+    [FAIL] Python (requests, urllib3, httpx)
+    [FAIL] Go (net/http)
+    [FAIL] Java (HttpsURLConnection, OkHttp)
+    [FAIL] Node.js (https module)
+    [FAIL] Mobile apps (iOS URLSession, Android OkHttp)
+    [FAIL] IoT devices and embedded systems
+    [FAIL] API gateways and service mesh proxies
 
   These clients expect the server to send the complete chain. If the
   intermediate is missing, they fail with errors like:
@@ -1739,12 +1739,12 @@ Example (from a cert's extensions):
     • "PKIX path building failed"
     • "certificate verify failed"
 
-  💡 peep deliberately does NOT do AIA chasing — it shows you what
+  Tip: peep deliberately does NOT do AIA chasing — it shows you what
      non-browser clients see. If peep reports a missing intermediate,
      your server is broken for a large portion of the Internet.
 
 ──────────────────────────────────────────────────────
-🍎🪟 macOS KEYCHAIN & WINDOWS CRYPTOAPI MAGIC
+macOS KEYCHAIN & WINDOWS CRYPTOAPI MAGIC
 ──────────────────────────────────────────────────────
 
   macOS and Windows both have an extra layer of "helpful" OS behavior:
@@ -1770,7 +1770,7 @@ Example (from a cert's extensions):
   what strict clients on a clean box will see.
 
 ──────────────────────────────────────────────────────
-🛡️  WHY YOU CAN'T TRUST A ROOT CA FROM THE WIRE
+WHY YOU CAN'T TRUST A ROOT CA FROM THE WIRE
 ──────────────────────────────────────────────────────
 
   Sometimes people ask: "If the server sends the root CA cert, why
@@ -1799,18 +1799,18 @@ Example (from a cert's extensions):
   be pre-installed in the OS trust store through a controlled process.
 
 ──────────────────────────────────────────────────────
-📦 THE CORRECT CHAIN COMPOSITION
+THE CORRECT CHAIN COMPOSITION
 ──────────────────────────────────────────────────────
 
   What the server should send:
 
-    ✅ Leaf cert + Intermediate(s)
+    [PASS] Leaf cert + Intermediate(s)
 
   What the server should NOT send:
 
-    ❌ Leaf only (broken for non-AIA clients)
-    ❌ Leaf + Root (missing intermediate, root is wasted bytes)
-    ⚠️  Leaf + Intermediate + Root (works, but root is dead weight)
+    [FAIL] Leaf only (broken for non-AIA clients)
+    [FAIL] Leaf + Root (missing intermediate, root is wasted bytes)
+    [WARN] Leaf + Intermediate + Root (works, but root is dead weight)
 
   The root cert belongs in the trust store, not in the TLS handshake.
 

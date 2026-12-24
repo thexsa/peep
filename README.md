@@ -104,13 +104,15 @@ peep scan --examples
 brew install thexsa/tap/peep
 ```
 
+Installs both the `peep` binary and the `man peep` Unix manual page.
+
 ### Quick Install (macOS / Linux / AIX)
 
 ```bash
 curl -sSfL https://raw.githubusercontent.com/thexsa/peep/main/install.sh | sh
 ```
 
-Detects your OS and architecture, downloads the latest release, verifies the SHA-256 checksum, and asks where you'd like to install.
+Detects your OS and architecture, downloads the latest release, verifies the SHA-256 checksum, asks where you'd like to install, and installs the verified `man peep` manual page into the matching `share/man/man1/` directory.
 
 ### Quick Install (Windows PowerShell — No Admin Required)
 
@@ -160,13 +162,14 @@ Requires **Go 1.23+**. No CGO, no OpenSSL, no external dependencies.
 git clone https://github.com/thexsa/peep.git
 cd peep
 make build       # Reproducible -trimpath build for your platform → ./peep
+make install     # Build and install binary + docs/peep.1 under PREFIX (default /usr/local)
 make build-all   # Cross-compile all 8 release platforms (-trimpath) → dist/
 
 # Or build directly with go build:
 CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o peep ./cmd/peep
 ```
 
-_(On IBM AIX `ppc64`, omit `-s -w` because AIX XCOFF binaries cannot be stripped.)_
+_(On IBM AIX `ppc64`, omit `-s -w` because AIX XCOFF binaries cannot be stripped. On any OS — including Windows — you can always read the embedded manual via `peep man`, or run `peep man --install` on Unix to install `man peep` on demand.)_
 
 ---
 
@@ -242,9 +245,11 @@ $ peep --explain example.com
 ┃       📖 Learn more:  peep docs chain
 ```
 
-### 📚 Built-in TLS Reference
-Learn TLS concepts without leaving the terminal:
+### 📚 Built-in TLS Reference & Manual Page
+Learn TLS concepts or read the full CLI manual without leaving the terminal (or browse the online guides at [peepcli.com](https://peepcli.com/)):
 ```bash
+peep man                   # Full embedded manual page (works on every OS, including Windows)
+peep man --install         # Install peep.1 on Unix so `man peep` works natively
 peep docs                  # Table of contents
 peep docs tls              # What is TLS?
 peep docs certs            # Leaf vs Intermediate vs Root
@@ -339,11 +344,11 @@ peep -e example.com
 peep -j example.com
 peep -j -e -v example.com
 
-# Save all cert PEMs to files
-peep --save example.com
-
-# Save a specific cert by chain index (0=leaf, 1=intermediate, etc.)
-peep --save=0 example.com
+# Save certificates to PEM files (c/chain default, l/leaf, i/intermediate, r/root)
+peep -s example.com              # full chain (default: c)
+peep -s l example.com            # leaf certificate only
+peep -s i example.com            # intermediate CA certificate(s)
+peep -s r example.com            # root CA certificate(s) on the wire
 
 # SMTP (auto-detects STARTTLS)
 peep mail.example.com:587
@@ -389,8 +394,10 @@ peep --fail --min-days 30 example.com
 peep web1.example.com web2.example.com web3.example.com
 peep --targets hosts.txt
 
-# Built-in docs
+# Built-in docs & full manual page
 peep docs certs
+peep man
+peep man --install && man peep
 
 # Check for updates
 peep update --check
@@ -406,32 +413,39 @@ peep docs --examples
 
 ### All Flags
 
-Most flags also have a fun themed alias. Use whichever speaks to you.
+| Short | Flag | Description |
+|-------|------|-------------|
+| `-c` | `--connect` | TCP-only reachability test (no TLS handshake; honors `--connect-to`) |
+| `-d` | `--details` | Show detailed cert info cards |
+| `-e` | `--explain` | Explain each issue with fix recommendations and doc references |
+| `-f <path>` | `--file <path>` | Inspect a local PEM bundle or DER certificate file offline (also auto-detected for `.pem`, `.crt`, `.cer`, `.der` paths) |
+| `-h` | `--help` | Show help |
+| `-i` | `--insecure` | Skip system trust store verification |
+| `-j` | `--json` | JSON output for scripting (respects `-d`, `-v`, `-e`, and multi-target mode) |
+| `-k <path>` | `--key <path>` | Local PEM or DER private key file path (RSA, ECDSA, Ed25519; PKCS#8, PKCS#1, SEC1) — verifies offline that it matches the leaf cert (key bytes are never printed or serialized) |
+| `-p` | `--plain-text` | Clean 7-bit ASCII output — no color, no emoji, no Unicode (safe for CI logs, pipes, Windows `cmd.exe`, and AIX terminals) |
+| `-P <proto>` | `--proto <proto>` | Force protocol: `tls`, `smtp`, `rdp`, `ldap`, `ftp`, `pop3`, `imap`, `mssql`, `mysql`, `postgres`, `xmpp` |
+| `-r` | `--raw` | Raw x509 text output for each cert (like `openssl x509 -text`) |
+| `-s` | `--save[=l\|i\|r\|c]` | Save cert PEM(s) to files: `l`/`leaf`, `i`/`intermediate`, `r`/`root`, `c`/`chain` (default when omitted); legacy numeric index & `all` also supported |
+| `-t <sec>` | `--timeout <sec>` | Connection timeout in seconds (default: `5`) |
+| `-v` | `--verbose` | Show base64 PEM encoded certs and raw x509 output |
+| | `--ca-bundle <path>` | Path to CA certificate bundle (`.pem`, `.crt`, `.cer`, `.der`) — replaces system trust store |
+| | `--connect-to <host[:port]>` | Override the TCP dial destination (backend IP or `host[:port]`) while keeping the target host for TLS SNI and SAN verification |
+| | `--examples` | Show contextual usage examples with `jq` queries |
+| | `--fail` | Exit with code `2` when overall diagnostic status is `fail` |
+| | `--internal-ca` | Adjust grading for internal/private CA certs (skips SCT and 398-day checks) |
+| | `--min-days <N>` | Require at least `N` days remaining on chain certificates (exits with code `2` if below) |
+| | `--sni <hostname>` | Override TLS SNI `ServerName` and X.509 SAN verification hostname |
+| | `--targets <path>` | Read newline-delimited targets from a file (or `-` for stdin) |
 
-| Short | Flag | Themed Alias | Description |
-|-------|------|-------------|-------------|
-| `-c` | `--connect` | | TCP-only reachability test (no TLS handshake; honors `--connect-to`) |
-| `-d` | `--details` | | Show detailed cert info cards |
-| `-e` | `--explain` | `--whytho` | Explain each issue with fix recommendations and doc references |
-| `-f` | `--file` | | Inspect a local PEM bundle or DER certificate file offline (also auto-detected for `.pem`, `.crt`, `.cer`, `.der` paths) |
-| `-h` | `--help` | | Show help |
-| `-i` | `--insecure` | `--blindfold` | Skip system trust store verification |
-| `-j` | `--json` | | JSON output for scripting (respects `-d`, `-v`, `-e`, and multi-target mode) |
-| `-k` | `--key` | | Verify offline that a local RSA, ECDSA, or Ed25519 private key (PKCS#8, PKCS#1, SEC1) matches the leaf certificate |
-| `-p` | `--plain-text` | `--shades` | Strictly clean 7-bit ASCII output — zero color, zero emoji, zero Unicode (safe for CI logs, Windows `cmd.exe`, and AIX terminals) |
-| `-P` | `--proto` | | Force protocol: `tls`, `smtp`, `rdp`, `ldap`, `ftp`, `pop3`, `imap`, `mssql`, `mysql`, `postgres`, `xmpp` |
-| `-r` | `--raw` | | Raw x509 text output for each cert (like `openssl x509 -text`) |
-| `-s` | `--save` | `--polaroid` | Save cert PEM(s) to files. No value = all, or specify index |
-| `-t` | `--timeout` | `--blink` | Connection timeout in seconds (default: 5) |
-| `-v` | `--verbose` | `--stare` | Show base64 PEM encoded certs and raw x509 output |
-| | `--ca-bundle` | | Path to CA certificate bundle (`.pem`, `.crt`, `.cer`, `.der`) — replaces system trust store |
-| | `--connect-to` | | Dial a specific backend IP or `host[:port]` while keeping target host for SNI and SAN verification |
-| | `--examples` | `--show-me` | Show contextual usage examples with jq queries |
-| | `--fail` | | Exit with code `2` when overall diagnostic status is `fail` |
-| | `--internal-ca` | | Adjust grading for internal/private CA certs (skips SCT and 398-day checks) |
-| | `--min-days` | | Require at least `N` days remaining on chain certificates (exits with code `2` if below) |
-| | `--sni` | | Override TLS SNI `ServerName` and X.509 SAN verification hostname |
-| | `--targets` | | Read newline-delimited targets from a file (or `-` for stdin) |
+#### `--sni` vs `--connect-to`
+
+| Flag | Changes TCP Dial Destination? | Changes TLS SNI & SAN Host? | Example |
+|------|-------------------------------|-----------------------------|---------|
+| `--connect-to <host[:port]>` | **Yes** — dials the given backend IP/host (reuses target port if omitted) | **No** — keeps the positional target host for SNI & SAN checks | `peep api.example.com --connect-to 192.0.2.10` |
+| `--sni <hostname>` | **No** — dials the positional target as given | **Yes** — sends this hostname in ClientHello SNI and validates leaf SANs against it | `peep 192.0.2.10:443 --sni api.example.com` |
+
+Use `--connect-to` like `curl --resolve` when you know the logical domain and want to hit a specific backend IP; use `--sni` when targeting an IP directly (or checking SANs against an offline file like `peep ./fullchain.pem --sni api.example.com`). Both flags can be combined when the dial backend and virtual host both differ from the target argument.
 
 #### Commands & Subcommands
 
@@ -442,6 +456,7 @@ Most flags also have a fun themed alias. Use whichever speaks to you.
 | `peep portscan <host>` | TCP connect scan (top 50 ports by default, `--full` for all) |
 | `peep find-certs <host>` | Protocol-aware certificate discovery across ports |
 | `peep docs [topic]` | Built-in TLS reference |
+| `peep man [--install \| --roff]` | Display the embedded full manual page (or install `man peep` on Unix with `--install`) |
 | `peep update` | Update peep to the latest version (SHA-256 verified; alias: `peep upgrade`) |
 | `peep update --check` | Check for updates without installing |
 | `peep update --force` | Force update even if already on latest version |
@@ -454,9 +469,9 @@ Flags work in any order and combine freely:
 ```bash
 peep -j -e -v example.com              # Full JSON with explanations and PEM certs
 peep -d -j example.com                 # JSON with detailed cert info
-peep --whytho example.com              # CLI with issue explanations (themed alias)
-peep --shades --whytho example.com     # Copy/paste friendly with explanations
-peep --polaroid example.com            # Save all cert PEMs (themed alias)
+peep -d -e example.com                 # Detailed cert cards with issue explanations
+peep -p -e example.com                 # Copy/paste-friendly 7-bit ASCII with explanations
+peep -s l example.com                  # Save the leaf cert PEM
 peep -c -j example.com:443             # TCP connect test with JSON output
 ```
 
@@ -587,6 +602,24 @@ peep completion powershell   # print to stdout
 - **CLI framework** — [spf13/cobra](https://github.com/spf13/cobra) (Apache 2.0)
 - **Terminal styling** — [charmbracelet/lipgloss](https://github.com/charmbracelet/lipgloss) (MIT)
 - **Terminal width** — [golang.org/x/term](https://pkg.go.dev/golang.org/x/term) (BSD-3-Clause)
+- **Online docs & guides** — [peepcli.com](https://peepcli.com/)
+
+<details>
+<summary>Easter Eggs (Hidden Themed Aliases)</summary>
+
+For fun, `peep` also accepts seven hidden themed flag aliases alongside their canonical flags:
+
+| Hidden Alias | Canonical Flag |
+|--------------|----------------|
+| `--whytho` | `-e` / `--explain` |
+| `--blindfold` | `-i` / `--insecure` |
+| `--shades` | `-p` / `--plain-text` |
+| `--stare` | `-v` / `--verbose` |
+| `--polaroid` | `-s` / `--save` |
+| `--blink` | `-t` / `--timeout` |
+| `--show-me` | `--examples` |
+
+</details>
 
 ---
 

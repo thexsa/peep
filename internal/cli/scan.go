@@ -42,7 +42,7 @@ self-heal many issues) and Service/API (strict -- Go, OpenSSL, Java enforce
 strict chain order and reject aggressively). Run 'peep docs verdicts' to
 learn more about the grading system.
 
-Use --explain (--whytho) to add detailed explanations, recommended fixes,
+Use --explain (-e) to add detailed explanations, recommended fixes,
 and documentation references for every finding. Works on all peep commands.
 
 Examples:
@@ -51,7 +51,7 @@ Examples:
   peep scan 192.0.2.10:443 --sni api.example.com
   peep scan api.example.com --connect-to 192.0.2.10
   peep scan --fail --min-days 30 example.com
-  peep scan --whytho internal-server.local
+  peep scan -e internal.example.com
   peep scan --examples          Show detailed scan examples with jq queries`,
 	Args: cobra.MaximumNArgs(1),
 	RunE: runScan,

@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Check TLS Cert Expiry, Issuer &amp; X.509 SANs in Terminal | peep</title>
+  <meta name="description" content="Replace openssl s_client | openssl x509 pipes with peep. Inspect TLS certificate expiry countdowns, issuing CAs, X.509 SANs, and full wire chains in one command.">
+  <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#0B0B0F">
+  <link rel="canonical" href="https://peepcli.com/guides/check-ssl-cert-expiry-and-sans.html">
+  <link rel="icon" type="image/svg+xml" href="../favicon.svg">
+  <link rel="stylesheet" href="../styles.css">
+
+  <!-- Open Graph -->
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="peep">
+  <meta property="og:title" content="Check TLS Cert Expiry, Issuer &amp; X.509 SANs in Terminal | peep">
+  <meta property="og:description" content="Replace openssl s_client | openssl x509 pipes with peep. Inspect TLS certificate expiry countdowns, issuing CAs, X.509 SANs, and full wire chains in one command.">
+  <meta property="og:url" content="https://peepcli.com/guides/check-ssl-cert-expiry-and-sans.html">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:image" content="https://peepcli.com/og-card.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1280">
+  <meta property="og:image:height" content="640">
+  <meta property="og:image:alt" content="peep CLI inspecting TLS certificate expiration, issuer, and Subject Alternative Names">
+
+  <!-- X / Twitter Card -->
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Check TLS Cert Expiry, Issuer &amp; X.509 SANs in Terminal | peep">
+  <meta name="twitter:description" content="Replace openssl s_client | openssl x509 pipes with peep. Inspect TLS certificate expiry countdowns, issuing CAs, X.509 SANs, and full wire chains in one command.">
+  <meta name="twitter:image" content="https://peepcli.com/og-card.png">
+  <meta name="twitter:image:alt" content="peep CLI inspecting TLS certificate expiration, issuer, and Subject Alternative Names">
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "TechArticle",
+    "headline": "Check TLS Cert Expiry, Issuer & X.509 SANs from the Terminal",
+    "description": "How to replace fragile openssl s_client piped to openssl x509 commands with peep to inspect certificate expiration countdowns, issuing CAs, DNS/IP Subject Alternative Names, and wire-order trust chains.",
+    "url": "https://peepcli.com/guides/check-ssl-cert-expiry-and-sans.html",
+    "image": "https://peepcli.com/og-card.png",
+    "datePublished": "2026-12-23",
+    "dateModified": "2026-12-23",
+    "author": {
+      "@type": "Person",
+      "name": "thexsa",
+      "url": "https://github.com/thexsa"
+    },
+    "publisher": {
+      "@type": "Person",
+      "name": "thexsa",
+      "url": "https://github.com/thexsa"
+    },
+    "about": [
+      "SSL certificate expiration check",
+      "X.509 Subject Alternative Names (SANs)",
+      "openssl s_client alternative",
+      "TLS certificate issuer inspection"
+    ]
+  }
+  </script>
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+      {
+        "@type": "ListItem",
+        "position": 1,
+        "name": "peep CLI",
+        "item": "https://peepcli.com/"
+      },
+      {
+        "@type": "ListItem",
+        "position": 2,
+        "name": "TLS Guides",
+        "item": "https://peepcli.com/guides/"
+      },
+      {
+        "@type": "ListItem",
+        "position": 3,
+        "name": "Check TLS Cert Expiry, Issuer & SANs",
+        "item": "https://peepcli.com/guides/check-ssl-cert-expiry-and-sans.html"
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="../">
+        <img src="../logo.svg" width="26" height="26" alt="">
+        <span>peep</span>
+        <span class="version-pill">v0.10.0</span>
+      </a>
+      <nav class="site-nav" aria-label="Primary">
+        <a href="../">Overview</a>
+        <a href="./">All Guides</a>
+        <a href="../#compare">Compare</a>
+        <a href="../#reference">CLI Reference</a>
+        <a class="nav-cta" href="https://github.com/thexsa/peep">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main-content">
+    <article class="section guide-article">
+      <div class="container guide-container">
+        <nav class="breadcrumb" aria-label="Breadcrumb">
+          <a href="../">peep</a>
+          <span aria-hidden="true">/</span>
+          <a href="./">Guides</a>
+          <span aria-hidden="true">/</span>
+          <span aria-current="page">Cert Expiry, Issuer &amp; X.509 SANs</span>
+        </nav>
+
+        <header class="guide-header">
+          <p class="section-kicker">Guide 01 &middot; Quick Inspection</p>
+          <h1>Check TLS Cert Expiry, Issuer &amp; X.509 SANs from the Terminal</h1>
+          <p class="hero-lead">
+            Stop memorizing 120-character <code>openssl s_client | openssl x509</code> pipelines that swallow errors and inspect only the leaf certificate. <code>peep example.com</code> prints the negotiated TLS version, cipher, ALPN, every DNS and IP SAN, exact days remaining, and full wire-order chain trust in one pure-Go command.
+          </p>
+        </header>
+
+        <section class="guide-section" aria-label="Before and after comparison">
+          <div class="rosetta-card">
+            <div class="rosetta-panel-inner">
+              <div class="rosetta-grid">
+                <div class="rosetta-pane">
+                  <div class="rosetta-pane-head">
+                    <span class="rosetta-label">Before &middot; openssl s_client</span>
+                    <span class="copy-wrap">
+                      <button type="button" class="copy-btn copy-btn-subtle" command="--copy" commandfor="g1-before">
+                        <svg class="icon-copy" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg>
+                        <svg class="icon-check" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>
+                        <span class="copy-label">Copy</span>
+                        <span class="sr-only"> openssl s_client command</span>
+                      </button>
+                      <span class="sr-only" role="status"></span>
+                    </span>
+                  </div>
+                  <pre><code id="g1-before">openssl s_client -connect example.com:443 -servername example.com &lt;/dev/null 2&gt;/dev/null | openssl x509 -noout -subject -issuer -dates -ext subjectAltName</code></pre>
+                </div>
+
+                <div class="rosetta-pane rosetta-pane-peep">
+                  <div class="rosetta-pane-head">
+                    <span class="rosetta-label">With peep</span>
+                    <span class="copy-wrap">
+                      <button type="button" class="copy-btn copy-btn-subtle" command="--copy" commandfor="g1-after">
+                        <svg class="icon-copy" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg>
+                        <svg class="icon-check" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>
+                        <span class="copy-label">Copy</span>
+                        <span class="sr-only"> peep example.com command</span>
+                      </button>
+                      <span class="sr-only" role="status"></span>
+                    </span>
+                  </div>
+                  <pre><code id="g1-after">peep example.com</code></pre>
+                </div>
+              </div>
+              <p class="rosetta-takeaway">
+                <strong>Why switch:</strong> No <code>&lt;/dev/null</code> hang protection, no <code>2&gt;/dev/null</code> hiding handshake errors, and no leaf-only blind spot—<code>peep</code> audits every certificate on the wire, verifies SAN hostname coverage, and computes exact days remaining automatically.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <section class="guide-section">
+          <h2>Why the Classic <code>openssl</code> Pipeline Misses Real Outages</h2>
+          <p>
+            Piping <code>openssl s_client</code> into <code>openssl x509</code> works only when you already know what you are looking for—and actively hides three common failure modes:
+          </p>
+          <ul>
+            <li><strong>Leaf-only parsing:</strong> <code>openssl x509</code> stops reading after the first <code>END CERTIFICATE</code> block. If the issuing intermediate CA expires next week or was omitted on the wire, the pipe never tells you.</li>
+            <li><strong>Zero hostname verification:</strong> Adding <code>-ext subjectAltName</code> prints the raw SAN string, leaving you to mentally match wildcards or notice that a cert has zero DNS/IP SANs.</li>
+            <li><strong>No countdown math:</strong> You get raw GMT timestamps (<code>notBefore</code> / <code>notAfter</code>) instead of days remaining or instant pass/warn/fail grading.</li>
+          </ul>
+        </section>
+
+        <section class="guide-section">
+          <h2>1. Quick Check, Detailed Cards &amp; Raw X.509 Output</h2>
+          <p>
+            Start with <code>peep example.com</code> for a concise summary of TLS version, cipher, ALPN, leaf SAN coverage, expiration dates, serial numbers, SHA-256 fingerprints, and trust-store verification. Add flags when you need deeper detail or copy-ready output:
+          </p>
+          <div class="guide-cmd">
+            <pre><code id="g1-cmd-1">peep example.com            # Quick handshake, SANs, expiry &amp; wire chain
+peep -d example.com         # Full per-certificate detail cards (Leaf + CAs)
+peep -e example.com         # Plain-English explanations &amp; fixes for any issue
+peep -r example.com         # Raw X.509 text for every cert (like openssl x509 -text)
+peep -p example.com         # Strict 7-bit ASCII (zero color/emoji) for tickets &amp; logs</code></pre>
+            <span class="copy-wrap">
+              <button type="button" class="copy-btn copy-btn-subtle" command="--copy" commandfor="g1-cmd-1">
+                <svg class="icon-copy" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg>
+                <svg class="icon-check" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>
+                <span class="copy-label">Copy</span>
+                <span class="sr-only"> peep quick inspection flags</span>
+              </button>
+              <span class="sr-only" role="status"></span>
+            </span>
+          </div>
+          <p>
+            Even when a server presents an expired, future-dated (<code>CERT_NOT_YET_VALID</code>), self-signed, or mismatched certificate, <code>peep</code> still completes the inspection so you always see the exact certificate currently deployed on the host.
+          </p>
+        </section>
+
+        <section class="guide-section">
+          <h2>2. Extract Expiry, Issuer &amp; SANs with <code>--json</code> and <code>jq</code></h2>
+          <p>
+            Instead of scraping human-formatted text with <code>sed</code> and <code>date -d</code>, emit structured JSON with <code>-j</code> / <code>--json</code> and pull the exact X.509 fields you need across every certificate in the chain:
+          </p>
+          <div class="guide-cmd">
+            <pre><code id="g1-cmd-2"># Expiry and issuer for every certificate in the wire chain (leaf + intermediates)
+peep -j example.com | jq '.chain.certificates[] | {role, common_name, issuer, not_before, not_after, days_remaining, is_expired}'
+
+# All leaf Subject Alternative Names (DNS, IP, URI, email, and ASN.1 otherName types)
+peep -j example.com | jq '.chain.certificates[0] | {common_name, dns_names, ip_addresses, uris, hostname_match, missing_sans, serial_number, fingerprint_sha256}'</code></pre>
+            <span class="copy-wrap">
+              <button type="button" class="copy-btn copy-btn-subtle" command="--copy" commandfor="g1-cmd-2">
+                <svg class="icon-copy" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg>
+                <svg class="icon-check" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>
+                <span class="copy-label">Copy</span>
+                <span class="sr-only"> JSON expiry and SAN jq commands</span>
+              </button>
+              <span class="sr-only" role="status"></span>
+            </span>
+          </div>
+          <p>
+            Need to inspect a full URL copied from a browser or alert? Pass it directly—<code>peep https://api.example.com/v1/health</code> automatically strips the scheme and path while keeping host and port intact.
+          </p>
+        </section>
+
+        <section class="guide-section">
+          <h2>3. Enforce Expiry Windows Without Writing Date-Math Scripts</h2>
+          <p>
+            By default, <code>peep</code> flags certificates expiring within 30 days (<code>CERT_EXPIRING</code>, warning), within 14 days (<code>CERT_EXPIRING_SOON</code>, fail), already expired (<code>CERT_EXPIRED</code>), or not yet valid (<code>CERT_NOT_YET_VALID</code>). In scripts or cron checks, pass <code>--min-days &lt;N&gt;</code> to check both leaf and intermediate expiry against your renewal SLA:
+          </p>
+          <div class="guide-cmd">
+            <pre><code id="g1-cmd-3">peep --fail --min-days 30 example.com
+# Exit 0: healthy &amp; >= 30 days left on leaf + intermediates
+# Exit 2: overall_status == "fail" OR any active chain cert &lt; 30 days left (CERT_EXPIRING_THRESHOLD)
+# Exit 1: network timeout, DNS failure, or invalid CLI argument</code></pre>
+            <span class="copy-wrap">
+              <button type="button" class="copy-btn copy-btn-subtle" command="--copy" commandfor="g1-cmd-3">
+                <svg class="icon-copy" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg>
+                <svg class="icon-check" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>
+                <span class="copy-label">Copy</span>
+                <span class="sr-only"> expiry gate command</span>
+              </button>
+              <span class="sr-only" role="status"></span>
+            </span>
+          </div>
+          <p>
+            Need to check certificates issued by a private enterprise CA? Add <code>--ca-bundle ./corp-root.pem --internal-ca</code> to validate against your internal root and skip public-CA-only 398-day validity warnings while keeping expiry and SAN checks strict.
+          </p>
+        </section>
+
+        <aside class="guide-next">
+          <h2>Continue Exploring Guides</h2>
+          <div class="guide-links-grid guide-links-grid-3">
+            <a class="guide-link-card" href="./">
+              <strong>All 10 Guides</strong>
+              <span>Browse the full openssl &amp; nmap to peep command library.</span>
+            </a>
+            <a class="guide-link-card" href="./missing-intermediate-aia.html">
+              <strong>Next: Missing Intermediates &amp; AIA &rarr;</strong>
+              <span>Fix chains that work in Chrome but fail in curl, Go, and Python.</span>
+            </a>
+            <a class="guide-link-card" href="./cn-only-missing-sans-ci.html">
+              <strong>CI/CD SAN &amp; Expiry Gates</strong>
+              <span>Automate exit code 2 checks and catch CN-only certs in pipelines.</span>
+            </a>
+          </div>
+          <div class="hero-cta-row" style="margin-top: 1.25rem;">
+            <div class="install-pill">
+              <span class="install-pill-prompt" aria-hidden="true">$</span>
+              <code id="g1-install">go install github.com/thexsa/peep/cmd/peep@latest</code>
+              <span class="copy-wrap">
+                <button type="button" class="copy-btn" command="--copy" commandfor="g1-install">
+                  <svg class="icon-copy" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg>
+                  <svg class="icon-check" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>
+                  <span class="copy-label">Copy</span>
+                  <span class="sr-only"> go install command</span>
+                </button>
+                <span class="sr-only" role="status"></span>
+              </span>
+            </div>
+            <a class="btn btn-primary" href="./">All Guides</a>
+          </div>
+        </aside>
+      </div>
+    </article>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p><strong>peep</strong> v0.10.0 &mdash; Pure-Go TLS diagnostics in plain English. Built by <a href="https://github.com/thexsa">thexsa</a>.</p>
+      <ul class="footer-links">
+        <li><a href="../">Home</a></li>
+        <li><a href="./">All Guides</a></li>
+        <li><a href="https://github.com/thexsa/peep">GitHub</a></li>
+        <li><a href="https://chromewebstore.google.com/detail/headerquarters/bjdldfnaippodjmmkgjhpbjghhjodeik">HeaderQuarters &mdash; HTTP Security Header Inspector</a></li>
+        <li><a href="../sitemap.xml">Sitemap</a></li>
+      </ul>
+    </div>
+  </footer>
+
+  <script>
+    (() => {
+      const timers = new WeakMap();
+      function legacyCopy(text) {
+        const previousFocus = document.activeElement;
+        const f = document.createElement("textarea");
+        f.value = text;
+        f.setAttribute("readonly", "");
+        f.style.cssText = "position:fixed;inset-block-start:0;opacity:0";
+        document.body.append(f);
+        f.select();
+        try { return document.execCommand("copy"); } catch { return false; } finally {
+          f.remove();
+          if (previousFocus && typeof previousFocus.focus === "function") {
+            previousFocus.focus({ preventScroll: true });
+          }
+        }
+      }
+      function report(btn, ok) {
+        const status = btn.nextElementSibling;
+        const label = btn.querySelector(".copy-label");
+        clearTimeout(timers.get(btn));
+        btn.removeAttribute("data-copied");
+        btn.removeAttribute("data-failed");
+        if (label) label.textContent = ok ? "Copied!" : "Failed";
+        btn.setAttribute(ok ? "data-copied" : "data-failed", "");
+        if (status) status.textContent = ok ? "Copied" : "Copy failed";
+        timers.set(btn, setTimeout(() => {
+          btn.removeAttribute("data-copied");
+          btn.removeAttribute("data-failed");
+          if (label) label.textContent = "Copy";
+          if (status) status.textContent = "";
+        }, 2000));
+      }
+      async function runCopy(btn, target) {
+        if (!btn || !target) return;
+        const text = (target.innerText || target.textContent || "").trim();
+        if (!text) return;
+        let ok = false;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          try { await navigator.clipboard.writeText(text); ok = true; } catch { ok = legacyCopy(text); }
+        } else { ok = legacyCopy(text); }
+        report(btn, ok);
+      }
+      if ("CommandEvent" in window) {
+        document.addEventListener("command", (e) => { if (e.command === "--copy") runCopy(e.source, e.target); }, true);
+      } else {
+        document.addEventListener("click", (e) => {
+          const btn = e.target.closest('button[command="--copy"]');
+          if (!btn) return;
+          runCopy(btn, document.getElementById(btn.getAttribute("commandfor")));
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

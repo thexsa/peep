@@ -48,7 +48,7 @@ func RenderWarnings(warnings []analyzer.Warning, explain bool) string {
 			if w.DocRef != "" {
 				lines = append(lines, "")
 				lines = append(lines, fmt.Sprintf("%s%s  %s", indent,
-					Theme.MutedStyle.Render("📖 Learn more:"),
+					Theme.MutedStyle.Render("Learn more:"),
 					Theme.InfoStyle.Render(w.DocRef)))
 			}
 		}

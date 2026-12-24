@@ -1,12 +1,20 @@
 VERSION := $(shell git describe --tags --always 2>/dev/null | sed 's/^v//' || echo "dev")
 BINARY  := peep
+PREFIX  ?= /usr/local
 LDFLAGS     := -s -w -X github.com/thexsa/peep/internal/cli.Version=$(VERSION)
 AIX_LDFLAGS := -X github.com/thexsa/peep/internal/cli.Version=$(VERSION)
 
-.PHONY: build build-all test clean
+.PHONY: build build-all install test clean
 
 build:
 	CGO_ENABLED=0 go build -trimpath -ldflags="$(LDFLAGS)" -o $(BINARY) ./cmd/peep
+
+install: build
+	mkdir -p "$(DESTDIR)$(PREFIX)/bin" "$(DESTDIR)$(PREFIX)/share/man/man1"
+	cp $(BINARY) "$(DESTDIR)$(PREFIX)/bin/$(BINARY)"
+	chmod 755 "$(DESTDIR)$(PREFIX)/bin/$(BINARY)"
+	cp docs/peep.1 "$(DESTDIR)$(PREFIX)/share/man/man1/peep.1"
+	chmod 644 "$(DESTDIR)$(PREFIX)/share/man/man1/peep.1"
 
 build-all:
 	CGO_ENABLED=0 GOOS=darwin  GOARCH=arm64   go build -trimpath -ldflags="$(LDFLAGS)" -o dist/$(BINARY)-darwin-arm64       ./cmd/peep

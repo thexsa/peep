@@ -49,7 +49,7 @@ func probePOP3StartTLS(target, hostname string, timeout time.Duration, customTLS
 	}
 
 	if !strings.HasPrefix(stlsResp, "+OK") {
-		notes = append(notes, "⚠️  STLS command rejected — this POP3 server might not support encryption.")
+		notes = append(notes, "[WARN] STLS command rejected — this POP3 server might not support encryption.")
 		return nil, remoteIP, notes, fmt.Errorf("POP3 server rejected STLS: %s", strings.TrimSpace(stlsResp))
 	}
 	notes = append(notes, "STLS accepted — upgrading to TLS")

@@ -129,7 +129,7 @@ func runUpdate(cmd *cobra.Command, args []string) error {
 			printUpdateLine(ui.Theme.SuccessStyle.Render(
 				fmt.Sprintf("  You're already on the latest version (%s). Nothing to do.", versionDisplay(info.CurrentVersion)),
 			))
-			printUpdateLine(ui.Theme.MutedStyle.Render("  Your TLS game remains strong. 💪"))
+			printUpdateLine(ui.Theme.MutedStyle.Render("  Your TLS game remains strong."))
 			fmt.Println()
 			return nil
 		}
@@ -142,7 +142,7 @@ func runUpdate(cmd *cobra.Command, args []string) error {
 			offerWindowsInstallSetup(info.LatestVersion, updater.CurrentExecutablePath(), allowReuse, true, flagUpdateInstall)
 			return nil
 		}
-		printUpdateLine(ui.Theme.MutedStyle.Render("  Your TLS game remains strong. 💪"))
+		printUpdateLine(ui.Theme.MutedStyle.Render("  Your TLS game remains strong."))
 		fmt.Println()
 		return nil
 	}
@@ -205,7 +205,7 @@ func runUpdate(cmd *cobra.Command, args []string) error {
 	}
 
 	printUpdateLine(ui.Theme.SuccessStyle.Render(
-		fmt.Sprintf("  Updated peep to %s! 🎉", versionDisplay(info.LatestVersion)),
+		fmt.Sprintf("  Updated peep to %s!", versionDisplay(info.LatestVersion)),
 	))
 	fmt.Println()
 

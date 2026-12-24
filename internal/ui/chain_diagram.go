@@ -240,10 +240,10 @@ func formatChainExpiry(cert analyzer.CertAnalysis) string {
 		return Theme.ErrorStyle.Render(fmt.Sprintf("EXPIRED %d days ago", -cert.DaysRemaining))
 	}
 	expiryDate := cert.NotAfter.Format("Jan 02, 2006")
-	if cert.DaysRemaining > 90 {
+	if cert.DaysRemaining > 30 {
 		return Theme.SuccessStyle.Render(fmt.Sprintf("%d days (%s)", cert.DaysRemaining, expiryDate))
 	}
-	if cert.DaysRemaining > 30 {
+	if cert.DaysRemaining > 14 {
 		return Theme.WarningStyle.Render(fmt.Sprintf("%d days (%s)", cert.DaysRemaining, expiryDate))
 	}
 	return Theme.ErrorStyle.Render(fmt.Sprintf("%d days (%s)", cert.DaysRemaining, expiryDate))

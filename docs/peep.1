@@ -1,0 +1,754 @@
+.TH PEEP 1 "2026-12-23" "peep" "User Commands"
+.SH NAME
+peep \- TLS handshake and X.509 certificate chain diagnostic tool
+.SH SYNOPSIS
+.B peep
+[\fIoptions\fR]
+\fIhost\fR[:\fIport\fR] [\fIhost2\fR[:\fIport\fR] ...]
+.br
+.B peep
+[\fIoptions\fR]
+\fIfile\fR
+.br
+.B peep scan
+[\fIoptions\fR]
+\fIhost\fR[:\fIport\fR]
+.br
+.B peep portscan
+[\fB\-\-full\fR]
+[\fIoptions\fR]
+\fIhost\fR
+.br
+.B peep find\-certs
+[\fB\-\-full\fR]
+[\fIoptions\fR]
+\fIhost\fR
+.br
+.B peep docs
+[\fItopic\fR]
+[\fB\-\-search\fR \fIterm\fR]
+[\fB\-\-all\fR]
+[\fB\-j\fR]
+.br
+.B peep man
+[\fB\-\-install\fR]
+[\fB\-\-roff\fR]
+.br
+.B peep completion
+[\fBbash\fR|\fBzsh\fR|\fBfish\fR|\fBpowershell\fR]
+[\fB\-\-install\fR]
+.br
+.B peep update
+[\fB\-\-check\fR]
+[\fB\-\-force\fR]
+[\fB\-\-install\fR]
+.br
+.B peep version
+.SH DESCRIPTION
+.B peep
+is a single-binary, zero-dependency TLS diagnostic utility for SREs, platform
+engineers, and support teams.
+It inspects TLS handshakes, wire-order X.509 certificate chains, Subject
+Alternative Name (SAN) hostname matching, trust-store verification, passive
+ALPN negotiation, mutual-TLS (mTLS) client certificate requests, multi-host
+certificate drift, and offline PEM/DER bundles with private-key matching,
+reporting every finding in plain English with actionable remediation.
+.PP
+Unlike browsers that silently chase missing intermediates via Authority
+Information Access (AIA) URLs,
+.B peep
+evaluates the exact certificate chain sent on the wire so you see what
+strict TLS clients (curl, Go, OpenSSL, Java, Python) actually experience.
+It reports dual verdicts: a lenient Browser Compatibility grade and a strict
+Service/API grade.
+.PP
+Protocol negotiation is auto-detected from the target port (including
+STARTTLS, RDP X.224, LDAP, FTP, MSSQL TDS, MySQL, PostgreSQL, and XMPP)
+and can be overridden with
+.BR \-P / \-\-proto .
+Local PEM and DER certificate files are inspected completely offline with zero
+network sockets.
+.SH COMMANDS
+.TP
+.BR peep " " \fIhost\fR[:\fIport\fR] " [" \fIhost2\fR ... ]
+Default command.
+Performs a quick TLS handshake and certificate chain inspection on port 443
+(or the specified port).
+Passing a local certificate path inspects the file offline.
+Passing two or more targets (or using
+.BR \-\-targets )
+runs concurrent multi-host inspection with fleet certificate serial and
+verdict drift detection.
+.TP
+.BR scan " " \fIhost\fR[:\fIport\fR]
+Deep TLS security scan.
+Runs all default checks plus cipher suite enumeration, SSL/TLS version probing
+(SSLv3 through TLS 1.3), OCSP stapling and live OCSP responder queries,
+Certificate Revocation List (CRL) verification across distribution points
+(automatically detecting and skipping AD CS LDAP URLs in favor of HTTP),
+embedded Certificate Transparency (CT) SCT verification, and private/internal
+CA origin assessment.
+Also supports offline local certificate files via positional path or
+.BR \-f .
+.TP
+.BR portscan " " \fIhost\fR
+Unprivileged TCP connect scan (equivalent to
+.BR "nmap \-sT" )
+that requires no root privileges.
+Scans the top 50 common TLS and service ports by default, or all 65,535 ports
+with
+.BR \-\-full .
+.TP
+.BR find\-certs " " \fIhost\fR
+Alias:
+.BR find\-cert .
+Protocol-aware certificate discovery across open ports using the appropriate
+upgrade strategy per port (STARTTLS, RDP, TDS, MySQL, PostgreSQL, or direct
+TLS).
+Scans the top 50 ports by default, or all 65,535 ports with
+.BR \-\-full .
+.TP
+.BR docs " [" \fItopic\fR ]
+Browse the built-in offline TLS reference guide.
+Available topics:
+.BR tls ,
+.BR tls\-handshake ,
+.BR certs ,
+.BR chain ,
+.BR ciphers ,
+.BR crl ,
+.BR ocsp ,
+.BR aia ,
+.BR verdicts ,
+.BR starttls ,
+.BR rdp ,
+and
+.BR troubleshooting .
+Supports
+.B \-\-search
+\fIterm\fR,
+.B \-\-all
+(full text), and
+.BR \-j / \-\-json .
+.TP
+.B man
+Display this manual page from the binary's embedded copy.
+On interactive Unix terminals, formats and opens the manual in a pager
+(falling back to clean 7-bit ASCII text when piped, on Windows, or with
+.BR \-p ).
+Pass
+.B \-\-install
+on Unix to install
+.I peep.1
+into the local manpath so
+.B man peep
+works natively.
+Pass
+.B \-\-roff
+to print the raw troff source to standard output.
+.TP
+.BR completion " [" bash | zsh | fish | powershell ]
+Generate shell tab-completion scripts to standard output, or pass
+.B \-\-install
+to auto-detect your shell and idempotently configure completions.
+.TP
+.B update
+Alias:
+.BR upgrade .
+Self-update
+.B peep
+to the latest release using Homebrew or SHA-256-verified GitHub Release
+binaries.
+Supports
+.B \-\-check
+(check only),
+.B \-\-force
+(reinstall even if current), and
+.B \-\-install
+(Windows user-scope
+.I peep.exe
+and
+.B PATH
+setup without Administrator privileges).
+.TP
+.B version
+Print the installed
+.B peep
+version, detected install method, and OS/architecture platform.
+.SH OPTIONS
+.SS Inspection & Output
+.TP
+.BR \-d ", " \-\-details
+Display detailed certificate information cards for each certificate in the
+chain (Subject, Issuer, validity dates, serial number, SHA-256 fingerprint,
+public key type and size, SANs, and role explanations in JSON).
+.TP
+.BR \-e ", " \-\-explain
+Explain every warning and failure in plain English, including why it matters,
+actionable remediation steps (such as exact AIA
+.BR curl / openssl
+commands for missing intermediates), and
+.B peep docs
+references.
+.TP
+.BR \-v ", " \-\-verbose
+Display base64-encoded PEM blocks and raw X.509 certificate text for every
+certificate in the chain.
+In
+.B \-\-json
+mode, populates the
+.I pem
+field on each certificate object.
+.TP
+.BR \-r ", " \-\-raw
+Display raw X.509 text output for every certificate in the chain (similar to
+.BR "openssl x509 \-noout \-text" ).
+.TP
+.BR \-j ", " \-\-json
+Emit structured JSON to standard output (honoring
+.BR \-d ,
+.BR \-v ,
+.BR \-e ,
+and multi-target drift output).
+Strips ANSI escapes, control characters, and decorative UI emoji while
+preserving valid printable UTF-8 in X.509 Distinguished Names.
+Combine with
+.B \-p
+for strict 7-bit ASCII JSON.
+Automatically disables background update checks.
+.TP
+.BR \-p ", " \-\-plain\-text
+Strictly clean 7-bit ASCII output with zero ANSI color codes, zero emoji, and
+zero Unicode box-drawing characters.
+Safe for CI logs, piping, tickets, Windows
+.IR cmd.exe ,
+and AIX terminals.
+.TP
+.B \-\-examples
+Show graduated usage examples for the invoked command, ending with JSON and
+.B jq
+extraction queries.
+.SS Saving Certificates
+.TP
+.BR \-s " [\fIselector\fR], " \-\-save "[=\fIselector\fR]"
+Save PEM-encoded certificate(s) from the inspected chain into the current
+working directory.
+Accepts ergonomic role selectors:
+.RS
+.TP
+.BR l ", " leaf
+Save the leaf (end-entity) certificate.
+.TP
+.BR i ", " intermediate
+Save intermediate CA certificate(s) sent in the chain.
+.TP
+.BR r ", " root
+Save root CA certificate(s) present in the chain.
+.TP
+.BR c ", " chain
+Save the full wire-order certificate chain into a single PEM bundle
+(default when
+.B \-s
+or
+.B \-\-save
+is given with no value).
+.RE
+.IP
+For backward compatibility, legacy selectors
+.B all
+(equivalent to
+.BR c / chain )
+and zero-based numeric chain indices
+.RB ( 0 ,
+.BR 1 ,
+.BR 2 ,
+\&...) are also supported.
+.SS Target, SNI, Backend & Offline Files
+.TP
+.BR \-P " \fIproto\fR, " \-\-proto " \fIproto\fR"
+Force the application protocol negotiation strategy instead of auto-detecting
+from the port.
+Supported values:
+.BR tls ,
+.BR smtp ,
+.BR rdp ,
+.BR ldap ,
+.BR ftp ,
+.BR pop3 ,
+.BR imap ,
+.BR mssql ,
+.BR mysql ,
+.BR postgres ,
+.BR xmpp .
+.TP
+.BR \-c ", " \-\-connect
+Perform a TCP-only reachability check with no TLS handshake (similar to
+.B nc \-vz
+or
+.BR telnet ).
+Honors
+.B \-\-connect\-to
+and
+.BR \-t / \-\-timeout .
+Cannot be combined with
+.B \-\-file
+or multi-target mode.
+.TP
+.BI \-\-sni " hostname"
+Override the TLS Server Name Indication
+.RI ( ServerName )
+sent in the ClientHello and the hostname verified against the leaf
+certificate's SANs.
+Pass a bare hostname without a port (IP literals are verified against IP SANs
+and omitted from RFC 6066 SNI).
+Use when connecting to a raw IP address or inspecting an offline certificate
+file for a specific hostname.
+.TP
+.BI \-\-connect\-to " host[:port]"
+Override the TCP dial destination (backend IP or
+.IR host [: port ])
+while keeping the positional target hostname for TLS SNI and X.509 SAN
+verification (similar to
+.BR "curl \-\-resolve" / \-\-connect\-to ).
+If no port is specified in
+.BR \-\-connect\-to ,
+the target's port (default 443) is reused.
+.IP
+.B Distinction between \-\-connect\-to and \-\-sni:
+.B \-\-connect\-to
+changes
+.I where the TCP socket connects
+without changing the logical TLS identity (target host remains SNI and SAN);
+.B \-\-sni
+changes
+.I which TLS SNI and SAN identity is requested and verified
+without changing the TCP dial address.
+Both flags can be combined when the dial backend and expected virtual host
+both differ from the target argument.
+.TP
+.BR \-f " \fIpath\fR, " \-\-file " \fIpath\fR"
+Inspect a local PEM certificate bundle or DER certificate file completely
+offline (zero network connections).
+Positional arguments pointing to existing local files or ending in
+.IR .pem ,
+.IR .crt ,
+.IR .cer ,
+or
+.I .der
+are also auto-detected automatically without requiring
+.BR \-f .
+Preserves exact file certificate order so reversed bundles are caught as
+.BR CHAIN_WRONG_ORDER .
+.TP
+.BR \-k " \fIpath\fR, " \-\-key " \fIpath\fR"
+Path to a local PEM or DER private key file (RSA, ECDSA, or Ed25519; PKCS#8,
+PKCS#1, or SEC1).
+Verifies offline that the private key matches the leaf certificate's public
+key.
+Works with both local certificate files and live probes; private key bytes
+are never printed, logged, or serialized to JSON.
+.TP
+.BI \-\-targets " path"
+Read newline-delimited targets
+.RI ( host [: port ])
+from
+.IR path ,
+or
+.B \-
+to read from standard input (blank lines and
+.B #
+comments are ignored).
+Runs concurrent inspection and reports certificate drift across the batch.
+.TP
+.BR \-t " \fIseconds\fR, " \-\-timeout " \fIseconds\fR"
+Connection and per-probe timeout in seconds (default:
+.BR 5 ;
+must be greater than 0).
+.SS Trust Store & CI Gates
+.TP
+.BI \-\-ca\-bundle " path"
+Path to a custom CA certificate bundle
+.RI ( .pem ,
+.IR .crt ,
+.IR .cer ,
+or
+.IR .der )
+that replaces the system trust store as the sole trusted root pool (similar
+to
+.BR "curl \-\-cacert" ).
+.TP
+.B \-\-internal\-ca
+Adjust grading for private or enterprise CAs (such as Microsoft AD CS).
+Suppresses public-CA-only findings (Certificate Transparency SCTs and 398-day
+validity limits) and hides the CA Origin Assessment banner.
+Missing SANs and legacy Common-Name-only certificates remain strictly
+enforced.
+.TP
+.BR \-i ", " \-\-insecure
+Skip system trust store verification (useful for inspecting self-signed or
+private-CA endpoints when no local root bundle is supplied).
+.TP
+.B \-\-fail
+Opt-in CI/CD gate.
+Exits with status code
+.B 2
+when the overall diagnostic status is
+.B fail
+(strict Service/API verdict).
+Full human-readable or JSON output is still written to standard output before
+exiting.
+.TP
+.BI \-\-min\-days " N"
+Opt-in renewal threshold gate.
+Requires at least
+.I N
+days remaining on every certificate in the chain; exits with status code
+.B 2
+and emits
+.B CERT_EXPIRING_THRESHOLD
+if any certificate is below the threshold.
+.SH PROTOCOLS
+When
+.BR \-P / \-\-proto
+is omitted,
+.B peep
+selects the protocol automatically from the target port:
+.TP
+.B tls
+Direct TLS handshake (default for any unmapped port).
+Auto-detected on ports
+.B 443
+(HTTPS),
+.B 465
+(SMTPS),
+.B 636
+(LDAPS),
+.B 853
+(DNS-over-TLS),
+.B 990
+(FTPS),
+.B 993
+(IMAPS),
+.B 995
+(POP3S),
+.B 5986
+(WinRM HTTPS), and
+.B 8443
+(HTTPS Alt).
+Passively negotiates HTTP/2 / HTTP/1.1 ALPN with automatic non-ALPN retry
+fallback.
+.TP
+.B smtp
+SMTP
+.B STARTTLS
+upgrade.
+Auto-detected on ports
+.B 25
+and
+.BR 587 .
+.TP
+.B rdp
+RDP X.224 Connection Request negotiation followed by TLS.
+Auto-detected on port
+.BR 3389 .
+.TP
+.B ldap
+LDAP ASN.1 BER
+.B StartTLS
+extended operation (OID 1.3.6.1.4.1.1466.20037).
+Auto-detected on port
+.BR 389 .
+.TP
+.B ftp
+FTP RFC 4217
+.B AUTH TLS
+upgrade with
+.B AUTH SSL
+fallback.
+Auto-detected on port
+.BR 21 .
+.TP
+.B pop3
+POP3
+.B STLS
+upgrade.
+Auto-detected on port
+.BR 110 .
+.TP
+.B imap
+IMAP
+.B CAPABILITY
+and
+.B STARTTLS
+upgrade.
+Auto-detected on port
+.BR 143 .
+.TP
+.B mssql
+Microsoft SQL Server
+.B [MS\-TDS]
+PreLogin negotiation with 0x12-framed TLS handshake.
+Auto-detected on port
+.BR 1433 .
+.TP
+.B mysql
+MySQL v10
+.B CLIENT_SSL
+capability check and SSL Request upgrade.
+Auto-detected on port
+.BR 3306 .
+.TP
+.B postgres
+PostgreSQL
+.B SSLRequest
+negotiation.
+Auto-detected on port
+.BR 5432 .
+.TP
+.B xmpp
+XMPP XML stream
+.B STARTTLS
+negotiation.
+Auto-detected on port
+.BR 5222 .
+.SH EXIT STATUS
+.TP
+.B 0
+Inspection or subcommand completed successfully.
+Without
+.B \-\-fail
+or
+.BR \-\-min\-days ,
+.B peep
+returns 0 even when certificate diagnostics report
+.B fail
+so pipelines such as
+.B "peep \-\-json example.com | jq ..."
+succeed reliably.
+Also returned when
+.B \-\-fail
+and
+.B \-\-min\-days
+gates pass.
+.TP
+.B 1
+Operational, network, file/key, or CLI validation error: unreachable target or
+TLS probe failure, failed
+.B \-c
+TCP reachability check, invalid target, port,
+.BR \-\-timeout ,
+or
+.BR \-\-min\-days ,
+missing, unreadable, or encrypted
+.BR \-\-file / \-\-key / \-\-ca\-bundle ,
+.B \-\-save
+write error,
+.B update
+failure, unknown
+.B docs
+topic, or any unreachable host in a multi-target batch.
+.TP
+.B 2
+Opt-in CI/CD or monitoring gate tripped via
+.B \-\-fail
+(overall status is
+.BR fail )
+and/or
+.B \-\-min\-days
+(certificate expires sooner than threshold).
+Complete human-readable or JSON output is written to standard output before
+exiting.
+.SH ENVIRONMENT
+.TP
+.B SSL_CERT_FILE
+Path to a PEM CA certificate bundle honored consistently across all operating
+systems when
+.B \-\-ca\-bundle
+is not set.
+.TP
+.B SSL_CERT_DIR
+OS path-list-separated directory (or directories) of CA certificates honored
+consistently across all operating systems when
+.B \-\-ca\-bundle
+is not set.
+.TP
+.B PEEP_NO_UPDATE_CHECK
+When set to any non-empty value, disables the automatic 24-hour background
+GitHub Releases update check (also disabled automatically in
+.B \-\-json
+mode).
+.TP
+.B PEEP_NO_INSTALL_PROMPT
+On Windows, when set to any non-empty value, suppresses the interactive
+first-run and
+.B peep update
+prompt offering user-scope
+.I peep.exe
+and
+.B PATH
+installation.
+.TP
+.B PEEP_MAN_DIR
+Optional target
+.I man1
+directory override for
+.B "peep man \-\-install"
+(for example,
+.IR /opt/local/share/man/man1 ).
+.TP
+.B PAGER
+Preferred pager command used by
+.B peep man
+on interactive Unix terminals (defaults to
+.B "less \-R"
+or
+.B more
+when unset).
+.SH EXAMPLES
+Quick TLS check on default port 443, and on a custom port:
+.PP
+.RS 4
+.nf
+peep example.com
+peep example.com:8443
+.fi
+.RE
+.PP
+Detailed certificate cards with plain-English explanations and fix commands:
+.PP
+.RS 4
+.nf
+peep \-d \-e example.com
+.fi
+.RE
+.PP
+Dial a specific backend IP while verifying SNI and SANs for
+.IR api.example.com :
+.PP
+.RS 4
+.nf
+peep api.example.com \-\-connect\-to 192.0.2.10
+peep 192.0.2.10:443 \-\-sni api.example.com
+.fi
+.RE
+.PP
+Save the full chain (default), leaf certificate, or intermediate CA(s):
+.PP
+.RS 4
+.nf
+peep \-s example.com
+peep \-s l example.com
+peep \-s i example.com
+.fi
+.RE
+.PP
+Offline pre-flight audit of a local PEM bundle and matching private key:
+.PP
+.RS 4
+.nf
+peep ./fullchain.pem \-\-key ./privkey.pem \-\-sni api.example.com
+.fi
+.RE
+.PP
+Deep scan (ciphers, TLS versions, OCSP, CRL, CT logs) and JSON extraction:
+.PP
+.RS 4
+.nf
+peep scan example.com
+peep \-j \-e example.com | jq '.warnings[].fix'
+.fi
+.RE
+.PP
+CI/CD health and 30-day renewal gate (exits 2 on failure or expiry breach):
+.PP
+.RS 4
+.nf
+peep \-\-fail \-\-min\-days 30 api.example.com
+.fi
+.RE
+.PP
+Multi-host batch inspection and load-balancer certificate drift check:
+.PP
+.RS 4
+.nf
+peep web1.example.com web2.example.com web3.example.com
+peep \-\-targets hosts.txt \-\-json | \e
+    jq '{drift_detected, unique_serials}'
+.fi
+.RE
+.PP
+STARTTLS, RDP, and forced protocol on a non-standard port:
+.PP
+.RS 4
+.nf
+peep mail.example.com:587
+peep rdp.example.com:3389
+peep \-P smtp mail.example.com:2525
+.fi
+.RE
+.PP
+Internal/private CA verification with a custom root bundle:
+.PP
+.RS 4
+.nf
+peep scan intranet.example.com \e
+    \-\-ca\-bundle /etc/ssl/certs/corp\-root.pem \-\-internal\-ca
+.fi
+.RE
+.PP
+Port scanning, certificate discovery, built-in docs, and manual installation:
+.PP
+.RS 4
+.nf
+peep portscan example.com
+peep find\-certs example.com
+peep docs chain
+peep man \-\-install
+.fi
+.RE
+.SH EASTER EGGS
+For fun, seven hidden themed flag aliases are supported alongside their
+canonical flags:
+.TP
+.B \-\-whytho
+Alias for
+.B \-\-explain
+.RB ( \-e )
+.TP
+.B \-\-blindfold
+Alias for
+.B \-\-insecure
+.RB ( \-i )
+.TP
+.B \-\-shades
+Alias for
+.B \-\-plain\-text
+.RB ( \-p )
+.TP
+.B \-\-stare
+Alias for
+.B \-\-verbose
+.RB ( \-v )
+.TP
+.B \-\-polaroid
+Alias for
+.B \-\-save
+.RB ( \-s )
+.TP
+.B \-\-blink
+Alias for
+.B \-\-timeout
+.RB ( \-t )
+.TP
+.B \-\-show\-me
+Alias for
+.B \-\-examples
+.SH SEE ALSO
+.BR openssl (1),
+.BR nmap (1)
+.PP
+Documentation and guides:
+.I https://peepcli.com/
+.br
+Source repository and releases:
+.I https://github.com/thexsa/peep
