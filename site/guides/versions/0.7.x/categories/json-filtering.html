@@ -1,0 +1,1019 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>JSON Filtering (0.7.x) | peep Docs</title>
+  <meta name="description" content="JSON Filtering for peep 0.7.x: What&#x27;s New since 0.6.x, version compatibility notes, available guides, and full technical release notes.">
+  <meta name="robots" content="noindex, follow">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#0B0B0F">
+  <link rel="canonical" href="https://peepcli.com/guides/versions/0.7.x/categories/json-filtering.html">
+  <link rel="icon" type="image/svg+xml" href="../../../../favicon.svg">
+  <link rel="icon" type="image/png" sizes="512x512" href="../../../../icon-512.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="../../../../apple-touch-icon.png">
+  <link rel="manifest" href="../../../../manifest.webmanifest">
+  <link rel="stylesheet" href="../../../../styles.css">
+
+  <!-- Open Graph -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="peep">
+  <meta property="og:title" content="JSON Filtering (0.7.x) | peep Docs">
+  <meta property="og:description" content="JSON Filtering for peep 0.7.x: What&#x27;s New since 0.6.x, version compatibility notes, available guides, and full technical release notes.">
+  <meta property="og:url" content="https://peepcli.com/guides/versions/0.7.x/categories/json-filtering.html">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:image" content="https://peepcli.com/og-card.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1280">
+  <meta property="og:image:height" content="640">
+  <meta property="og:image:alt" content="peep 0.7.x JSON Filtering documentation overview and What&#x27;s New">
+
+  <!-- X / Twitter Card -->
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="JSON Filtering (0.7.x) | peep Docs">
+  <meta name="twitter:description" content="JSON Filtering for peep 0.7.x: What&#x27;s New since 0.6.x, version compatibility notes, available guides, and full technical release notes.">
+  <meta name="twitter:image" content="https://peepcli.com/og-card.png">
+  <meta name="twitter:image:alt" content="peep 0.7.x JSON Filtering documentation overview and What&#x27;s New">
+
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "CollectionPage",
+  "name": "JSON Filtering (0.7.x)",
+  "description": "JSON Filtering for peep 0.7.x: What's New since 0.6.x, version compatibility notes, available guides, and full technical release notes.",
+  "url": "https://peepcli.com/guides/versions/0.7.x/categories/json-filtering.html",
+  "mainEntityOfPage": {
+    "@type": "WebPage",
+    "@id": "https://peepcli.com/guides/versions/0.7.x/categories/json-filtering.html"
+  },
+  "image": "https://peepcli.com/og-card.png",
+  "keywords": [
+    "peep 0.7.x",
+    "JSON Filtering",
+    "peep json output schema",
+    "jq tls certificate filter recipes",
+    "extract x509 sans expiry jq",
+    "multi-host certificate drift json",
+    "export tls inventory csv tsv jq"
+  ],
+  "publisher": {
+    "@type": "Organization",
+    "name": "peep",
+    "url": "https://peepcli.com/",
+    "logo": {
+      "@type": "ImageObject",
+      "url": "https://peepcli.com/icon-512.png",
+      "width": 512,
+      "height": 512
+    }
+  },
+  "isPartOf": {
+    "@type": "WebSite",
+    "name": "peep",
+    "url": "https://peepcli.com/"
+  }
+}
+  </script>
+
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "peep CLI",
+      "item": "https://peepcli.com/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "Guides",
+      "item": "https://peepcli.com/guides/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 3,
+      "name": "JSON Filtering",
+      "item": "https://peepcli.com/guides/versions/0.7.x/categories/json-filtering.html"
+    }
+  ]
+}
+  </script>
+
+  <noscript>
+    <style>
+      .tree-search-wrap,
+      .tree-toolbar,
+      .docs-hub-finder,
+      .copy-wrap,
+      .sidebar-collapse-btn,
+      .sidebar-reopen-btn {
+        display: none !important;
+      }
+    </style>
+  </noscript>
+</head>
+<body class="docs-page">
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="../../../../">
+        <img src="../../../../logo.svg" width="26" height="26" alt="">
+        <span>peep</span>
+        <span class="version-pill">v0.10.0</span>
+      </a>
+      <nav class="site-nav" aria-label="Primary">
+        <a href="../../../../">Overview</a>
+        <a href="../../../" aria-current="page">Guides</a>
+        <a href="../../../../#compare">Compare</a>
+        <a href="../../../../#reference">CLI Reference</a>
+        <a class="nav-cta" href="https://github.com/thexsa/peep">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main-content">
+    <div class="docs-shell">
+      <div class="container">
+        <div id="docs-layout" class="docs-layout">
+          <aside id="docs-sidebar-panel" class="docs-sidebar" aria-label="peep documentation navigation">
+            <details class="docs-mobile-drawer" open>
+              <summary>
+                <span>Browse Documentation</span>
+                <span class="docs-mobile-meta">0.7.x</span>
+              </summary>
+
+              <div class="docs-sidebar-head">
+                <span class="sidebar-title-lockup">
+                  <img class="sidebar-brand-logo" src="../../../../logo.svg" width="18" height="18" alt="">
+                  <span class="docs-sidebar-title">Docs &amp; Guides (33)</span>
+                </span>
+                <div class="docs-sidebar-head-actions">
+                  <a class="docs-sidebar-home" href="../../../versions/0.7.x/">Overview</a>
+                  <button type="button" id="docs-sidebar-hide" class="sidebar-collapse-btn" aria-expanded="true" aria-controls="docs-sidebar-panel" title="Hide navigation sidebar">&laquo; Hide</button>
+                </div>
+              </div>
+
+              <div class="version-switcher">
+                <label class="version-switcher-label" for="docs-version-select">Version</label>
+                <select id="docs-version-select" name="docs-version" class="version-select">
+                  <option value="../../../categories/json-filtering.html">0.10.x (latest)</option>
+                  <option value="../../../versions/0.9.x/categories/json-filtering.html">0.9.x</option>
+                  <option value="../../../versions/0.8.x/categories/json-filtering.html">0.8.x</option>
+                  <option value="../../../versions/0.7.x/categories/json-filtering.html" selected>0.7.x</option>
+                </select>
+              </div>
+
+              <div class="tree-search-wrap">
+                <label class="tree-search-label" for="tree-search-input">Search flags, codes, jq, protocols</label>
+                <input
+                  id="tree-search-input"
+                  class="tree-search"
+                  type="search"
+                  autocomplete="off"
+                  spellcheck="false"
+                >
+              </div>
+
+              <div class="tree-toolbar">
+                <div class="tree-toolbar-actions">
+                  <button type="button" class="tree-toggle-btn" data-tree-action="expand">Expand all</button>
+                  <button type="button" class="tree-toggle-btn" data-tree-action="collapse">Collapse all</button>
+                </div>
+                <span class="tree-match-count" aria-live="polite"></span>
+              </div>
+
+              <nav class="tree-nav" aria-label="Documentation navigation">
+                <a class="tree-overview-link" href="../../../versions/0.7.x/">Documentation Overview</a>
+                <a class="tree-release-link" href="../../../releases/0.7.x.html">What&rsquo;s New &amp; Release Notes (0.7.x)</a>
+
+                <!-- 1. Getting Started & CLI Essentials (2) -->
+                <details class="tree-group">
+                  <summary>
+                    <span>Getting Started &amp; CLI Essentials</span>
+                    <span class="tree-group-count">2</span>
+                  </summary>
+                  <ul class="tree-list">
+                    <li class="tree-overview-item"><a class="tree-cat-overview" href="../../../versions/0.7.x/categories/getting-started.html" data-keywords="whats new overview changes release notes 0.7.x getting started &amp; cli essentials">Overview &amp; What&rsquo;s New (0.7.x)</a></li>
+                    <li><a href="../../../install-update-and-cross-platform-setup.html" data-keywords="install update upgrade homebrew brew scoop winget curl powershell go install binary checksum sha256 macos linux windows aix freebsd cgo_enabled peep update">Install, Update &amp; OS Setup (macOS/Linux/Win/AIX)</a></li>
+                    <li><a href="../../../output-modes-details-explain-verbose-and-ascii.html" data-keywords="output modes -d --details -e --explain -v --verbose -r --raw -p --plain-text ascii cmd.exe aix color remediation cards x509">Output Modes (-d, -e, -v, -r, -p ASCII)</a></li>
+                  </ul>
+                </details>
+
+                <!-- 2. TLS & Certificate Inspection (5) -->
+                <details class="tree-group">
+                  <summary>
+                    <span>TLS &amp; Certificate Inspection</span>
+                    <span class="tree-group-count">5</span>
+                  </summary>
+                  <div class="tree-group-body">
+                  <ul class="tree-list tree-list-cathead">
+                    <li class="tree-overview-item"><a class="tree-cat-overview" href="../../../versions/0.7.x/categories/core-tls.html" data-keywords="whats new overview changes release notes 0.7.x tls &amp; certificate inspection">Overview &amp; What&rsquo;s New (0.7.x)</a></li>
+                  </ul>
+                    <details class="tree-subgroup">
+                      <summary>
+                        <span>Handshake, Expiry &amp; Extensions</span>
+                        <span class="tree-subgroup-count">3</span>
+                      </summary>
+                      <ul class="tree-list">
+                        <li><a href="../../../check-ssl-cert-expiry-and-sans.html" data-keywords="expiry expiration days_remaining not_after not_before issuer subject sans dns_names ip_addresses openssl s_client x509 -dates">Check TLS Cert Expiry, Issuer &amp; SANs</a></li>
+                        <li><a href="../../../inspect-tls-handshake-version-and-alpn.html" data-keywords="tls 1.3 tls 1.2 handshake version cipher suite aead alpn h2 http2 http/1.1 curl openssl s_client negotiated_protocol">Inspect TLS Version, Cipher &amp; ALPN (h2)</a></li>
+                        <li><a href="../../../inspect-x509-extensions-and-san-types.html" data-keywords="raw x509 -r extensions key_usage extended_key_usage eku uri email othername asn1 oid spiffe upn openssl x509 -text">Raw X.509 Fields, EKUs &amp; Non-Host SANs</a></li>
+                      </ul>
+                    </details>
+                    <details class="tree-subgroup">
+                      <summary>
+                        <span>Hostnames, Wildcards &amp; Crypto</span>
+                        <span class="tree-subgroup-count">2</span>
+                      </summary>
+                      <ul class="tree-list">
+                        <li><a href="../../../check-wildcard-and-multi-domain-certs.html" data-keywords="wildcard multi-domain san apex subdomain rfc 6125 hostname_mismatch cert_hostname_mismatch multi-tenant">Wildcard (*.example.com) &amp; Multi-Domain SANs</a></li>
+                        <li><a href="../../../audit-weak-keys-sha1-and-398-day-validity.html" data-keywords="weak key rsa 1024 sha1 md5 signature algorithm 398-day validity lifetime cert_weak_key cert_sha1 cert_long_validity ecdsa ed25519">Weak Keys, SHA-1 Signatures &amp; 398-Day Validity</a></li>
+                      </ul>
+                    </details>
+                  </div>
+                </details>
+
+                <!-- 3. Chain & Trust Diagnostics (6) -->
+                <details class="tree-group">
+                  <summary>
+                    <span>Chain &amp; Trust Diagnostics</span>
+                    <span class="tree-group-count">6</span>
+                  </summary>
+                  <div class="tree-group-body">
+                  <ul class="tree-list tree-list-cathead">
+                    <li class="tree-overview-item"><a class="tree-cat-overview" href="../../../versions/0.7.x/categories/chain-trust.html" data-keywords="whats new overview changes release notes 0.7.x chain &amp; trust diagnostics">Overview &amp; What&rsquo;s New (0.7.x)</a></li>
+                  </ul>
+                    <details class="tree-subgroup">
+                      <summary>
+                        <span>Wire-Order Chain Issues</span>
+                        <span class="tree-subgroup-count">3</span>
+                      </summary>
+                      <ul class="tree-list">
+                        <li><a href="../../../missing-intermediate-aia.html" data-keywords="missing intermediate aia authority information access chasing chrome keychain curl go chain_leaf_only chain_missing_intermediate chain_no_issuing_ca --explain">Missing Intermediates &amp; AIA Chasing</a></li>
+                        <li><a href="../../../fix-out-of-order-and-unnecessary-root-chains.html" data-keywords="chain_wrong_order chain_unnecessary_root reversed bundle wire order fullchain bloat rfc 8446">Out-of-Order Chains &amp; Extra Root Certs</a></li>
+                        <li><a href="../../../diagnose-wrong-intermediate-after-ca-rekey.html" data-keywords="chain_wrong_intermediate rekey cross-signed ski aki subject key identifier authority key identifier">Wrong / Re-Keyed Intermediate CAs</a></li>
+                      </ul>
+                    </details>
+                    <details class="tree-subgroup">
+                      <summary>
+                        <span>Trust Stores &amp; Verdicts</span>
+                        <span class="tree-subgroup-count">3</span>
+                      </summary>
+                      <ul class="tree-list">
+                        <li><a href="../../../debug-self-signed-and-untrusted-root-certs.html" data-keywords="self-signed expired not-yet-valid untrusted root cert_expired cert_not_yet_valid cert_self_signed chain_verification_failed -i --insecure">Self-Signed, Expired &amp; Not-Yet-Valid Certs</a></li>
+                        <li><a href="../../../browser-vs-service-api-dual-verdicts.html" data-keywords="browser_verdict service_verdict verdicts dual grading chrome firefox go openssl java python curl api">Browser vs. Service/API Dual Verdicts</a></li>
+                        <li><a href="../../../test-private-internal-ca-and-custom-trust-stores.html" data-keywords="internal-ca --internal-ca --ca-bundle ssl_cert_file ssl_cert_dir private pki corporate root ca enterprise trust store">Internal PKI (--ca-bundle, SSL_CERT_FILE)</a></li>
+                      </ul>
+                    </details>
+                  </div>
+                </details>
+
+                <!-- 4. Protocols, Ports & Services (7) -->
+                <details class="tree-group">
+                  <summary>
+                    <span>Protocols, Ports &amp; Services</span>
+                    <span class="tree-group-count">7</span>
+                  </summary>
+                  <div class="tree-group-body">
+                  <ul class="tree-list tree-list-cathead">
+                    <li class="tree-overview-item"><a class="tree-cat-overview" href="../../../versions/0.7.x/categories/protocols.html" data-keywords="whats new overview changes release notes 0.7.x protocols, ports &amp; services">Overview &amp; What&rsquo;s New (0.7.x)</a></li>
+                  </ul>
+                    <details class="tree-subgroup">
+                      <summary>
+                        <span>STARTTLS &amp; Directory</span>
+                        <span class="tree-subgroup-count">3</span>
+                      </summary>
+                      <ul class="tree-list">
+                        <li><a href="../../../check-custom-port-and-starttls.html" data-keywords="custom port 8443 starttls -P --proto auto-detect protocol override openssl s_client -starttls">Custom Ports (8443) &amp; STARTTLS Basics</a></li>
+                        <li><a href="../../../check-smtp-imap-pop3-mail-tls.html" data-keywords="smtp 25 587 465 imap 143 993 pop3 110 995 mail starttls stls postfix dovecot exchange">SMTP, IMAP &amp; POP3 Mail Server TLS</a></li>
+                        <li><a href="../../../check-ldap-ldaps-and-adcs-certs.html" data-keywords="ldap 389 ldaps 636 active directory adcs domain controller asn1 ber starttls enterprise ca">LDAP STARTTLS, LDAPS (636) &amp; AD CS</a></li>
+                      </ul>
+                    </details>
+                    <details class="tree-subgroup">
+                      <summary>
+                        <span>Databases &amp; Remote Desktop</span>
+                        <span class="tree-subgroup-count">2</span>
+                      </summary>
+                      <ul class="tree-list">
+                        <li><a href="../../../rdp-mssql-tls-cert-cli.html" data-keywords="rdp 3389 x224 mssql 1433 tds ms-tds sql server windows terminal services nmap ssl-cert">RDP (3389) &amp; MSSQL (1433) TLS Certs</a></li>
+                        <li><a href="../../../check-postgresql-mysql-ftp-xmpp-tls.html" data-keywords="postgres postgresql 5432 sslrequest mysql mariadb 3306 ftp 21 ftps auth tls xmpp 5222 jabber">PostgreSQL, MySQL, FTP &amp; XMPP TLS</a></li>
+                      </ul>
+                    </details>
+                    <details class="tree-subgroup">
+                      <summary>
+                        <span>TCP Reachability &amp; Port Scans</span>
+                        <span class="tree-subgroup-count">2</span>
+                      </summary>
+                      <ul class="tree-list">
+                        <li><a href="../../../test-tcp-reachability-without-telnet-or-nc.html" data-keywords="tcp connect reachability latency -c --connect telnet nc netcat socket container distroless --connect-to">TCP Reachability Without telnet/nc (-c)</a></li>
+                        <li><a href="../../../unprivileged-tcp-portscan-vs-nmap.html" data-keywords="portscan peep portscan nmap -sT tcp connect unprivileged --full top 50 65535 rlimit_nofile emfile latency">Unprivileged TCP Port Scanning (peep portscan)</a></li>
+                      </ul>
+                    </details>
+                  </div>
+                </details>
+
+                <!-- 5. Networking & Offline Pre-Flight (1) -->
+                <details class="tree-group">
+                  <summary>
+                    <span>Networking &amp; Offline Pre-Flight</span>
+                    <span class="tree-group-count">1</span>
+                  </summary>
+                  <div class="tree-group-body">
+                  <ul class="tree-list tree-list-cathead">
+                    <li class="tree-overview-item"><a class="tree-cat-overview" href="../../../versions/0.7.x/categories/networking.html" data-keywords="whats new overview changes release notes 0.7.x networking &amp; offline pre-flight">Overview &amp; What&rsquo;s New (0.7.x)</a></li>
+                  </ul>
+                    <details class="tree-subgroup">
+                      <summary>
+                        <span>Offline Bundles, Keys &amp; Rollouts</span>
+                        <span class="tree-subgroup-count">1</span>
+                      </summary>
+                      <ul class="tree-list">
+                        <li><a href="../../../download-and-save-cert-chain-pem.html" data-keywords="download export save pem leaf intermediate root chain -s --save l i r c -showcerts awk">Download &amp; Save PEMs (-s l|i|r|c)</a></li>
+                      </ul>
+                    </details>
+                  </div>
+                </details>
+
+                <!-- 6. Revocation, Ciphers & Security (4) -->
+                <details class="tree-group">
+                  <summary>
+                    <span>Revocation, Ciphers &amp; Security</span>
+                    <span class="tree-group-count">4</span>
+                  </summary>
+                  <div class="tree-group-body">
+                  <ul class="tree-list tree-list-cathead">
+                    <li class="tree-overview-item"><a class="tree-cat-overview" href="../../../versions/0.7.x/categories/security.html" data-keywords="whats new overview changes release notes 0.7.x revocation, ciphers &amp; security">Overview &amp; What&rsquo;s New (0.7.x)</a></li>
+                  </ul>
+                    <details class="tree-subgroup">
+                      <summary>
+                        <span>Ciphers, Protocols &amp; mTLS</span>
+                        <span class="tree-subgroup-count">1</span>
+                      </summary>
+                      <ul class="tree-list">
+                        <li><a href="../../../audit-ciphers-ocsp-crl-and-mtls.html" data-keywords="peep scan deep scan nmap ssl-enum-ciphers weak tls 1.0 1.1 rc4 3des cbc ocsp crl ct sct mtls">Deep Scan: Ciphers, OCSP, CRL &amp; CT SCTs</a></li>
+                      </ul>
+                    </details>
+                    <details class="tree-subgroup">
+                      <summary>
+                        <span>OCSP, CRL &amp; Transparency</span>
+                        <span class="tree-subgroup-count">3</span>
+                      </summary>
+                      <ul class="tree-list">
+                        <li><a href="../../../check-ocsp-stapling-and-must-staple.html" data-keywords="ocsp stapling live responder must-staple rfc 7633 revoked certid nextupdate ocsp_revoked openssl ocsp">OCSP Stapling, Live OCSP &amp; Must-Staple</a></li>
+                        <li><a href="../../../verify-crl-and-adcs-ldap-revocation.html" data-keywords="crl cdp distribution point http https ldap:// adcs certutil ldapsearch revocation crl_revoked">HTTP/HTTPS CRLs &amp; AD CS ldap:// CDPs</a></li>
+                        <li><a href="../../../check-certificate-transparency-scts-offline.html" data-keywords="ct certificate transparency sct signed certificate timestamp embedded x509 offline ct_no_scts ct_parse_error chrome">Certificate Transparency (CT) SCTs Offline</a></li>
+                      </ul>
+                    </details>
+                  </div>
+                </details>
+
+                <!-- 7. JSON Filtering (3) -->
+                <details class="tree-group" open>
+                  <summary>
+                    <span>JSON Filtering</span>
+                    <span class="tree-group-count">3</span>
+                  </summary>
+                  <div class="tree-group-body">
+                  <ul class="tree-list tree-list-cathead">
+                    <li class="tree-overview-item"><a class="tree-cat-overview" href="../../../versions/0.7.x/categories/json-filtering.html" aria-current="page" data-keywords="whats new overview changes release notes 0.7.x json filtering">Overview &amp; What&rsquo;s New (0.7.x)</a></li>
+                  </ul>
+                    <details class="tree-subgroup">
+                      <summary>
+                        <span>JSON Schemas &amp; Encoding</span>
+                        <span class="tree-subgroup-count">1</span>
+                      </summary>
+                      <ul class="tree-list">
+                        <li><a href="../../../json-schema-reference-all-commands.html" data-keywords="json schema -j --json inspect scan connect targets find-certs portscan docs --json field paths overall_status verdicts chain warnings">Complete JSON Schema Reference (All 7 Commands)</a></li>
+                      </ul>
+                    </details>
+                    <details class="tree-subgroup">
+                      <summary>
+                        <span>jq Filter Recipes</span>
+                        <span class="tree-subgroup-count">2</span>
+                      </summary>
+                      <div class="tree-subgroup-body">
+                        <details class="tree-subsubgroup">
+                          <summary>
+                            <span>Single-Host &amp; Deep Scan</span>
+                            <span class="tree-subsubgroup-count">2</span>
+                          </summary>
+                          <ul class="tree-list">
+                            <li><a href="../../../jq-recipes-certificates-sans-expiry-and-pems.html" data-keywords="jq filter recipes .chain.certificates dns_names ip_addresses days_remaining not_after pem serial fingerprint subject issuer">jq: Certs, SANs, Expiry &amp; PEM Extraction</a></li>
+                            <li><a href="../../../jq-recipes-warnings-verdicts-ciphers-and-revocation.html" data-keywords="jq .warnings .verdicts browser_verdict service_verdict .ciphers.tls_versions .ciphers.supported_suites .ocsp_staple .ocsp .crl .handshake.client_cert_requested .ct .ca_origin">jq: Warnings, Verdicts, Ciphers &amp; OCSP/CRL</a></li>
+                          </ul>
+                        </details>
+                      </div>
+                    </details>
+                  </div>
+                </details>
+
+                <!-- 8. Scripting with peep (3) -->
+                <details class="tree-group">
+                  <summary>
+                    <span>Scripting with peep</span>
+                    <span class="tree-group-count">3</span>
+                  </summary>
+                  <div class="tree-group-body">
+                  <ul class="tree-list tree-list-cathead">
+                    <li class="tree-overview-item"><a class="tree-cat-overview" href="../../../versions/0.7.x/categories/scripting.html" data-keywords="whats new overview changes release notes 0.7.x scripting with peep">Overview &amp; What&rsquo;s New (0.7.x)</a></li>
+                  </ul>
+                    <details class="tree-subgroup">
+                      <summary>
+                        <span>Shell, PowerShell &amp; Python</span>
+                        <span class="tree-subgroup-count">2</span>
+                      </summary>
+                      <div class="tree-subgroup-body">
+                        <details class="tree-subsubgroup">
+                          <summary>
+                            <span>Bash &amp; POSIX sh</span>
+                            <span class="tree-subsubgroup-count">1</span>
+                          </summary>
+                          <ul class="tree-list">
+                            <li><a href="../../../script-tls-checks-with-json-jq-and-plain-text.html" data-keywords="scripting audits --json -j jq -p --plain-text ascii cron logs alerting webhook slack pagerduty peep_no_update_check">Scripting Audits with --json, jq &amp; -p ASCII</a></li>
+                          </ul>
+                        </details>
+                        <details class="tree-subsubgroup">
+                          <summary>
+                            <span>PowerShell &amp; Python</span>
+                            <span class="tree-subsubgroup-count">1</span>
+                          </summary>
+                          <ul class="tree-list">
+                            <li><a href="../../../python-go-and-monitoring-plugin-integration.html" data-keywords="python subprocess json golang prometheus textfile exporter node_exporter nagios icinga zabbix datadog">Python, Prometheus, Nagios &amp; Monitoring Plugins</a></li>
+                          </ul>
+                        </details>
+                      </div>
+                    </details>
+                    <details class="tree-subgroup">
+                      <summary>
+                        <span>Discovery &amp; Fleet Drift</span>
+                        <span class="tree-subgroup-count">1</span>
+                      </summary>
+                      <ul class="tree-list">
+                        <li><a href="../../../discover-certs-and-fleet-drift.html" data-keywords="find-certs portscan nmap ssl-cert targets fleet drift serial mismatch load balancer multi-node">Discover TLS Ports (find-certs) &amp; Fleet Drift</a></li>
+                      </ul>
+                    </details>
+                  </div>
+                </details>
+
+                <!-- 9. Reference & Troubleshooting (2) -->
+                <details class="tree-group">
+                  <summary>
+                    <span>Reference &amp; Troubleshooting</span>
+                    <span class="tree-group-count">2</span>
+                  </summary>
+                  <ul class="tree-list">
+                    <li class="tree-overview-item"><a class="tree-cat-overview" href="../../../versions/0.7.x/categories/reference.html" data-keywords="whats new overview changes release notes 0.7.x reference &amp; troubleshooting">Overview &amp; What&rsquo;s New (0.7.x)</a></li>
+                    <li><a href="../../../diagnostic-finding-codes-and-troubleshooting-index.html" data-keywords="finding codes index troubleshooting all 45 codes cert_expired chain_leaf_only chain_wrong_order cert_cn_only ocsp_revoked crl_revoked severity remediation">Complete Finding Codes Index (All 45 Codes)</a></li>
+                    <li><a href="../../../complete-cli-flags-env-vars-and-easter-eggs.html" data-keywords="cli flags options reference env vars ssl_cert_file ssl_cert_dir peep_no_update_check peep_no_install_prompt peep_man_dir peep_install_dir peep_no_path exit codes 0 1 2 subcommands easter eggs whytho shades blindfold stare polaroid blink show-me">All CLI Flags, Env Vars, Exit Codes &amp; Easter Eggs</a></li>
+                  </ul>
+                </details>
+
+                <p class="tree-empty" role="status" aria-live="polite" hidden>No matching guides found.</p>
+              </nav>
+            </details>
+          </aside>
+
+          <div class="docs-main">
+            <div class="docs-topbar">
+              <button type="button" id="docs-sidebar-show" class="sidebar-reopen-btn" aria-expanded="false" aria-controls="docs-sidebar-panel" hidden>&raquo; Show Navigation</button>
+              <nav class="breadcrumb" aria-label="Breadcrumb">
+                <a href="../../../../">peep</a>
+                <span aria-hidden="true">/</span>
+                <a href="../../../versions/0.7.x/">Guides (0.7.x)</a>
+                <span aria-hidden="true">/</span>
+                <span aria-current="page">JSON Filtering</span>
+              </nav>
+            </div>
+
+            <div class="version-archive-banner" role="note">
+              <span>You are viewing documentation for <strong>peep 0.7.x</strong>. Some newer flags or subcommands may not apply.</span>
+              <a class="version-archive-cta" href="../../../categories/json-filtering.html">Switch to latest (0.10.x) &rarr;</a>
+            </div>
+
+            <header class="guide-header">
+              <p class="section-kicker">Category Overview &middot; peep 0.7.x</p>
+              <h1>JSON Filtering</h1>
+              <p class="hero-lead">Complete JSON schemas for every peep command, flag enrichment and ASCII sanitization rules, plus production jq filter recipes and CSV/TSV exports.</p>
+            </header>
+
+            <section class="guide-section" aria-label="What is new in 0.7.x">
+              <h2>What&rsquo;s New in 0.7.x (since 0.6.x)</h2>
+              <div class="whats-new-card">
+                <div class="whats-new-head">
+                  <span class="whats-new-badge">What&rsquo;s New in 0.7.x (since 0.6.x)</span>
+                  <span class="whats-new-date">2025-08-21</span>
+                </div>
+                <p class="whats-new-headline">Structured --json schemas now cover -c TCP connect, peep portscan, and peep find-certs.</p>
+                <ul class="whats-new-list">
+                <li>New JSON report payloads support piping -c reachability, portscan open-port lists, and find-certs discovery tables directly into jq.</li>
+                </ul>
+              <p class="version-note-inline"><strong>Version note (0.7.x):</strong> Strict 7-bit ASCII -j -p mode arrived in 0.8.x; MultiTargetReport drift JSON, ALPN, mTLS, and key_match arrived in 0.9.x.</p>
+                <div class="whats-new-actions">
+                  <a class="whats-new-link" href="../../../releases/0.7.x.html#json-filtering">Full 0.7.x technical release notes &rarr;</a>
+                </div>
+              </div>
+            </section>
+
+            <section class="guide-section">
+              <h2>Guides Available in 0.7.x</h2>
+              <div class="guide-links-grid">
+                <a class="guide-link-card" href="../../../json-schema-reference-all-commands.html">
+                  <div class="guide-card-meta">
+                    <span class="guide-card-num">26</span>
+                    <span class="guide-card-tag">JSON Schemas</span>
+                  </div>
+                  <strong>Complete JSON Schema Reference (All 7 Commands)</strong>
+                  <span>Full field-by-field JSON contract for default inspection, <code>scan</code>, <code>-c</code> connect, <code>--targets</code>, <code>find-certs</code>, <code>portscan</code>, and <code>version</code>.</span>
+                </a>
+                <a class="guide-link-card" href="../../../jq-recipes-certificates-sans-expiry-and-pems.html">
+                  <div class="guide-card-meta">
+                    <span class="guide-card-num">27</span>
+                    <span class="guide-card-tag">jq &middot; Single Host</span>
+                  </div>
+                  <strong><code>jq</code>: Certs, SANs, Expiry &amp; PEM Extraction</strong>
+                  <span>Extract leaf/chain metadata, DNS and IP SAN arrays, shortest expiry countdown, fingerprints, and raw PEM blocks in one-line <code>jq</code> filters.</span>
+                </a>
+                <a class="guide-link-card" href="../../../jq-recipes-warnings-verdicts-ciphers-and-revocation.html">
+                  <div class="guide-card-meta">
+                    <span class="guide-card-num">28</span>
+                    <span class="guide-card-tag">jq &middot; Deep Scan</span>
+                  </div>
+                  <strong><code>jq</code>: Warnings, Verdicts, Ciphers &amp; OCSP/CRL</strong>
+                  <span>Query finding codes by severity, compare Browser vs. Service verdicts, list deprecated ciphers, and assert OCSP/CRL/mTLS scan checks.</span>
+                </a>
+              </div>
+            </section>
+            <section class="guide-section">
+              <h2>Added in Later Versions (Not Yet in 0.7.x)</h2>
+              <p>The following guides in <strong>JSON Filtering</strong> rely on flags or capabilities introduced after <code>0.7.x</code>. Upgrade to <a href="../../../categories/json-filtering.html">0.10.x</a> to use them:</p>
+              <ul class="newer-guides-list">
+                  <li><a href="../../../json-enrichment-sanitization-and-ascii-modes.html">JSON Flags (<code>-d</code>/<code>-e</code>/<code>-v</code>/<code>-p</code>) &amp; Sanitization</a> <span class="since-pill">Added in 0.8.x</span></li>
+                  <li><a href="../../../jq-recipes-multi-host-drift-discovery-and-csv.html"><code>jq</code>: Fleet Drift, <code>find-certs</code>, <code>portscan</code> &amp; CSV/TSV</a> <span class="since-pill">Added in 0.8.x</span></li>
+              </ul>
+            </section>
+
+            <section class="guide-section">
+              <h2>Category Change History Across Supported Versions</h2>
+              <p>Switch versions anytime using the sidebar dropdown or compare recent changes across the rolling <code>n</code>&ndash;<code>n-9</code> release window:</p>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Version</th>
+                      <th>Status</th>
+                      <th>Summary</th>
+                      <th>Technical Details</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td><a href="../../../categories/json-filtering.html"><strong>0.10.x</strong></a></td>
+                      <td><code>Updated</code></td>
+                      <td>Zero-emoji documentation prose and stable JSON schemas across all 7 JSON commands.</td>
+                      <td><a href="../../../releases/0.10.x.html#json-filtering">Release notes &rarr;</a></td>
+                    </tr>
+                    <tr>
+                      <td><a href="../../../versions/0.9.x/categories/json-filtering.html"><strong>0.9.x</strong></a></td>
+                      <td><code>Updated</code></td>
+                      <td>New MultiTargetReport JSON schema plus ALPN, mTLS, key_match, and routing fields.</td>
+                      <td><a href="../../../releases/0.9.x.html#json-filtering">Release notes &rarr;</a></td>
+                    </tr>
+                    <tr>
+                      <td><a href="../../../versions/0.8.x/categories/json-filtering.html"><strong>0.8.x</strong></a></td>
+                      <td><code>Updated</code></td>
+                      <td>Strict 7-bit ASCII JSON mode (-j -p), scan -v PEM fields, and missing_sans / cn_only_match flags.</td>
+                      <td><a href="../../../releases/0.8.x.html#json-filtering">Release notes &rarr;</a></td>
+                    </tr>
+                    <tr>
+                      <td><a href="../../../versions/0.7.x/categories/json-filtering.html"><strong>0.7.x</strong></a> (viewing)</td>
+                      <td><code>Updated</code></td>
+                      <td>Structured --json schemas now cover -c TCP connect, peep portscan, and peep find-certs.</td>
+                      <td><a href="../../../releases/0.7.x.html#json-filtering">Release notes &rarr;</a></td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </section>
+
+            <section class="related-sections" aria-label="Next and related sections">
+              <h2>Continue &amp; Related Sections</h2>
+              <div class="related-sections-grid">
+                <a class="related-section-card related-section-card-next" href="../../../versions/0.7.x/categories/scripting.html">
+                  <span class="related-section-kicker">Next Section &rarr;</span>
+                  <strong>Scripting with peep</strong>
+                  <span>Automate TLS checks across Bash, POSIX sh, PowerShell, Python, Prometheus, Nagios, GitHub Actions, GitLab CI, Docker, and Kubernetes.</span>
+                </a>
+                <a class="related-section-card" href="../../../versions/0.7.x/categories/scripting.html">
+                  <span class="related-section-kicker">Related Section</span>
+                  <strong>Scripting with peep</strong>
+                  <span>Automate TLS checks across Bash, POSIX sh, PowerShell, Python, Prometheus, Nagios, GitHub Actions, GitLab CI, Docker, and Kubernetes.</span>
+                </a>
+                <a class="related-section-card" href="../../../versions/0.7.x/categories/core-tls.html">
+                  <span class="related-section-kicker">Related Section</span>
+                  <strong>TLS &amp; Certificate Inspection</strong>
+                  <span>Inspect handshakes, ALPN, expiry countdowns, raw X.509 extensions, wildcard and IP/IDN SANs, and cryptographic strength without fragile openssl pipes.</span>
+                </a>
+                <a class="related-section-card" href="../../../versions/0.7.x/categories/reference.html">
+                  <span class="related-section-kicker">Related Section</span>
+                  <strong>Reference &amp; Troubleshooting</strong>
+                  <span>Encyclopedic lookup tables for all 45 diagnostic finding codes, every CLI flag, environment variable, exit code, and hidden Easter-egg alias.</span>
+                </a>
+              </div>
+            </section>
+
+            <nav class="guide-pager" aria-label="Category pagination">
+              <a href="../../../versions/0.7.x/categories/security.html">
+                <span class="guide-pager-label">&larr; Previous Category</span>
+                <strong>Revocation, Ciphers &amp; Security</strong>
+              </a>
+              <a class="guide-pager-next" href="../../../versions/0.7.x/categories/scripting.html">
+                <span class="guide-pager-label">Next Category &rarr;</span>
+                <strong>Scripting with peep</strong>
+              </a>
+            </nav>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p class="footer-brand-lockup">
+        <img class="footer-brand-logo" src="../../../../logo.svg" width="20" height="20" alt="">
+        <span><strong>peep</strong> v0.10.0 &mdash; Pure-Go TLS diagnostics in plain English. Built by <a href="https://github.com/thexsa">thexsa</a>.</span>
+      </p>
+      <ul class="footer-links">
+        <li><a href="../../../../">Home</a></li>
+        <li><a href="../../../">Guides</a></li>
+        <li><a href="../../../releases/">Release Notes</a></li>
+        <li><a href="https://github.com/thexsa/peep">GitHub</a></li>
+        <li><a href="https://chromewebstore.google.com/detail/headerquarters/bjdldfnaippodjmmkgjhpbjghhjodeik">HeaderQuarters &mdash; HTTP Security Header Inspector</a></li>
+        <li><a href="../../../../sitemap.xml">Sitemap</a></li>
+      </ul>
+    </div>
+  </footer>
+
+  <script>
+    (() => {
+      // 0. Version selector dropdown navigation
+      const versionSelect = document.getElementById("docs-version-select");
+      if (versionSelect) {
+        versionSelect.addEventListener("change", () => {
+          const dest = versionSelect.value;
+          if (dest) window.location.href = dest;
+        });
+      }
+
+      // 1. Mobile drawer auto-collapse & desktop collapsible sidebar toggle (default open, remembered)
+      const drawer = document.querySelector(".docs-mobile-drawer");
+      const docsLayout = document.getElementById("docs-layout");
+      const sidebarHideBtn = document.getElementById("docs-sidebar-hide");
+      const sidebarShowBtn = document.getElementById("docs-sidebar-show");
+      const SIDEBAR_STORAGE_KEY = "peep-docs-sidebar";
+      const mqNarrow = window.matchMedia ? window.matchMedia("(max-width: 980px)") : null;
+      const isNarrowViewport = () => Boolean(mqNarrow && mqNarrow.matches);
+
+      const readSidebarPref = () => {
+        try {
+          return window.localStorage.getItem(SIDEBAR_STORAGE_KEY) || "open";
+        } catch {
+          return "open";
+        }
+      };
+
+      const writeSidebarPref = (state) => {
+        try {
+          window.localStorage.setItem(SIDEBAR_STORAGE_KEY, state);
+        } catch {
+          // Ignore storage restrictions in private or sandboxed browsing contexts
+        }
+      };
+
+      let desktopSidebarCollapsed = readSidebarPref() === "collapsed";
+
+      const syncResponsiveSidebar = (isNarrow) => {
+        if (drawer) {
+          drawer.open = !isNarrow;
+        }
+        if (!docsLayout) return;
+        const collapsed = !isNarrow && desktopSidebarCollapsed;
+        docsLayout.classList.toggle("is-sidebar-collapsed", collapsed);
+        if (sidebarHideBtn) {
+          sidebarHideBtn.setAttribute("aria-expanded", collapsed ? "false" : "true");
+        }
+        if (sidebarShowBtn) {
+          sidebarShowBtn.hidden = !collapsed;
+          sidebarShowBtn.setAttribute("aria-expanded", collapsed ? "false" : "true");
+        }
+      };
+
+      syncResponsiveSidebar(isNarrowViewport());
+
+      if (mqNarrow && typeof mqNarrow.addEventListener === "function") {
+        mqNarrow.addEventListener("change", (event) => syncResponsiveSidebar(event.matches));
+      }
+
+      if (sidebarHideBtn && docsLayout) {
+        sidebarHideBtn.addEventListener("click", () => {
+          if (isNarrowViewport()) return;
+          desktopSidebarCollapsed = true;
+          writeSidebarPref("collapsed");
+          syncResponsiveSidebar(false);
+          if (sidebarShowBtn) sidebarShowBtn.focus();
+        });
+      }
+
+      if (sidebarShowBtn && docsLayout) {
+        sidebarShowBtn.addEventListener("click", () => {
+          desktopSidebarCollapsed = false;
+          writeSidebarPref("open");
+          syncResponsiveSidebar(isNarrowViewport());
+          if (sidebarHideBtn) sidebarHideBtn.focus();
+        });
+      }
+
+      // 2. Multi-level tree navigation (Expand/Collapse all + recursive live filter + optional hub finder sync)
+      const treeNav = document.querySelector(".tree-nav");
+      const treeSearchInput = document.getElementById("tree-search-input");
+      const hubSearchInput = document.getElementById("hub-search-input");
+      const hubClearBtn = document.getElementById("hub-finder-clear");
+      const hubStatus = document.getElementById("hub-finder-status");
+      const hubEmpty = document.getElementById("hub-finder-empty");
+      const hubResetBtns = Array.from(document.querySelectorAll("[data-hub-reset]"));
+      const finderChips = Array.from(document.querySelectorAll(".finder-chip"));
+      const hubSections = Array.from(document.querySelectorAll(".guides-cat-section"));
+      const hubCards = Array.from(document.querySelectorAll(".guides-cat-section .guide-link-card"));
+      const matchCountEl = document.querySelector(".tree-match-count");
+      const toggleBtns = Array.from(document.querySelectorAll(".tree-toggle-btn"));
+
+      let activeTopic = "all";
+      let applyTreeFilter = () => {};
+
+      if (treeNav) {
+        const allDetails = Array.from(treeNav.querySelectorAll("details"));
+        const detailsBottomUp = allDetails.slice().reverse();
+        const leafItems = Array.from(treeNav.querySelectorAll(".tree-list > li"));
+        const emptyMsg = treeNav.querySelector(".tree-empty");
+        const savedStates = new WeakMap();
+        let filtering = false;
+
+        const leafRecords = leafItems.map((item) => {
+          const link = item.querySelector("a");
+          const ancestors = [];
+          let cur = item.parentElement;
+          while (cur && cur !== treeNav) {
+            if (cur.tagName === "DETAILS") {
+              const sum = cur.querySelector(":scope > summary");
+              if (sum) ancestors.push(sum.textContent || "");
+            }
+            cur = cur.parentElement;
+          }
+          const haystack = `${link?.textContent || ""} ${link?.dataset.keywords || ""} ${ancestors.join(" ")}`.toLowerCase();
+          return { item, haystack };
+        });
+
+        const totalLeaves = leafRecords.length;
+
+        for (const btn of toggleBtns) {
+          btn.addEventListener("click", () => {
+            const shouldOpen = btn.dataset.treeAction === "expand";
+            for (const details of allDetails) {
+              if (!details.hidden) details.open = shouldOpen;
+            }
+          });
+        }
+
+        applyTreeFilter = (rawQuery) => {
+          const raw = (rawQuery || "").trim();
+          const tokens = raw.toLowerCase().split(/\s+/).filter(Boolean);
+
+          if (!tokens.length) {
+            if (filtering) {
+              for (const rec of leafRecords) rec.item.hidden = false;
+              for (const details of allDetails) {
+                details.hidden = false;
+                if (savedStates.has(details)) details.open = savedStates.get(details);
+              }
+              filtering = false;
+            }
+            if (matchCountEl) matchCountEl.textContent = "";
+            if (emptyMsg) {
+              emptyMsg.hidden = true;
+              emptyMsg.textContent = "No matching guides found.";
+            }
+            return;
+          }
+
+          if (!filtering) {
+            for (const details of allDetails) savedStates.set(details, details.open);
+            filtering = true;
+          }
+
+          let totalMatches = 0;
+          for (const rec of leafRecords) {
+            const matched = tokens.every((tok) => rec.haystack.includes(tok));
+            rec.item.hidden = !matched;
+            if (matched) totalMatches += 1;
+          }
+
+          for (const details of detailsBottomUp) {
+            const hasVisibleLeaf = Boolean(details.querySelector(".tree-list > li:not([hidden])"));
+            details.hidden = !hasVisibleLeaf;
+            if (hasVisibleLeaf) details.open = true;
+          }
+
+          if (matchCountEl) {
+            matchCountEl.textContent = `${totalMatches} of ${totalLeaves} matches`;
+          }
+          if (emptyMsg) {
+            emptyMsg.hidden = totalMatches > 0;
+            emptyMsg.textContent = totalMatches === 0 ? `No guides match "${raw}".` : "";
+          }
+        };
+      }
+
+      // Prepare hub catalog filter (only active on /guides/ hub pages)
+      const hubCardMeta = hubCards.map((card) => {
+        const section = card.closest(".guides-cat-section");
+        const sectionTitle = section?.querySelector("h2")?.textContent || "";
+        const topics = (card.dataset.topics || "").split(/\s+/).filter(Boolean);
+        const haystack = `${card.textContent || ""} ${card.dataset.keywords || ""} ${sectionTitle}`.toLowerCase();
+        return { card, section, topics, haystack };
+      });
+
+      const applyHubFilter = (rawQuery) => {
+        if (!hubSections.length) return;
+        const raw = (rawQuery || "").trim();
+        const tokens = raw.toLowerCase().split(/\s+/).filter(Boolean);
+        const hasFilter = tokens.length > 0 || activeTopic !== "all";
+
+        if (hubClearBtn) hubClearBtn.hidden = !hasFilter;
+
+        let visibleCards = 0;
+        const sectionCounts = new Map();
+        for (const section of hubSections) sectionCounts.set(section, 0);
+
+        for (const entry of hubCardMeta) {
+          const topicOk = activeTopic === "all" || entry.topics.includes(activeTopic);
+          const queryOk = !tokens.length || tokens.every((tok) => entry.haystack.includes(tok));
+          const show = topicOk && queryOk;
+          entry.card.hidden = !show;
+          if (show) {
+            visibleCards += 1;
+            sectionCounts.set(entry.section, (sectionCounts.get(entry.section) || 0) + 1);
+          }
+        }
+
+        for (const section of hubSections) {
+          section.hidden = (sectionCounts.get(section) || 0) === 0;
+        }
+
+        if (hubStatus) {
+          hubStatus.textContent = hasFilter
+            ? `Showing ${visibleCards} matching ${visibleCards === 1 ? "guide" : "guides"}`
+            : "Showing all guides";
+        }
+        if (hubEmpty) {
+          hubEmpty.hidden = visibleCards > 0;
+        }
+      };
+
+      const syncSearch = (value, source) => {
+        if (treeSearchInput && source !== treeSearchInput && treeSearchInput.value !== value) {
+          treeSearchInput.value = value;
+        }
+        if (hubSearchInput && source !== hubSearchInput && hubSearchInput.value !== value) {
+          hubSearchInput.value = value;
+        }
+        applyTreeFilter(value);
+        applyHubFilter(value);
+      };
+
+      const resetAllFilters = () => {
+        activeTopic = "all";
+        for (const chip of finderChips) {
+          chip.setAttribute("aria-pressed", chip.dataset.topic === "all" ? "true" : "false");
+        }
+        syncSearch("", null);
+      };
+
+      if (treeSearchInput) {
+        treeSearchInput.addEventListener("input", () => syncSearch(treeSearchInput.value, treeSearchInput));
+        treeSearchInput.addEventListener("keydown", (event) => {
+          if (event.key === "Escape" && treeSearchInput.value) {
+            syncSearch("", null);
+          }
+        });
+      }
+
+      if (hubSearchInput) {
+        hubSearchInput.addEventListener("input", () => syncSearch(hubSearchInput.value, hubSearchInput));
+        hubSearchInput.addEventListener("keydown", (event) => {
+          if (event.key === "Escape" && (hubSearchInput.value || activeTopic !== "all")) {
+            resetAllFilters();
+          }
+        });
+      }
+
+      for (const chip of finderChips) {
+        chip.addEventListener("click", () => {
+          activeTopic = chip.dataset.topic || "all";
+          for (const other of finderChips) {
+            other.setAttribute("aria-pressed", other === chip ? "true" : "false");
+          }
+          const currentQuery = hubSearchInput ? hubSearchInput.value : (treeSearchInput ? treeSearchInput.value : "");
+          applyHubFilter(currentQuery);
+        });
+      }
+
+      if (hubClearBtn) {
+        hubClearBtn.addEventListener("click", () => {
+          resetAllFilters();
+          if (hubSearchInput) hubSearchInput.focus();
+        });
+      }
+
+      for (const resetBtn of hubResetBtns) {
+        resetBtn.addEventListener("click", () => {
+          resetAllFilters();
+          if (hubSearchInput) hubSearchInput.focus();
+        });
+      }
+
+      // 3. Copy-to-clipboard with CommandEvent + click fallback
+      const timers = new WeakMap();
+      function legacyCopy(text) {
+        const previousFocus = document.activeElement;
+        const field = document.createElement("textarea");
+        field.value = text;
+        field.setAttribute("readonly", "");
+        field.style.cssText = "position:fixed;inset-block-start:0;opacity:0";
+        document.body.append(field);
+        field.select();
+        try {
+          return document.execCommand("copy");
+        } catch {
+          return false;
+        } finally {
+          field.remove();
+          if (previousFocus && typeof previousFocus.focus === "function") {
+            previousFocus.focus({ preventScroll: true });
+          }
+        }
+      }
+
+      function report(btn, ok) {
+        const status = btn.nextElementSibling;
+        const label = btn.querySelector(".copy-label");
+        clearTimeout(timers.get(btn));
+        btn.removeAttribute("data-copied");
+        btn.removeAttribute("data-failed");
+        if (label) label.textContent = ok ? "Copied!" : "Failed";
+        btn.setAttribute(ok ? "data-copied" : "data-failed", "");
+        if (status) status.textContent = ok ? "Copied" : "Copy failed";
+        timers.set(btn, setTimeout(() => {
+          btn.removeAttribute("data-copied");
+          btn.removeAttribute("data-failed");
+          if (label) label.textContent = "Copy";
+          if (status) status.textContent = "";
+        }, 2000));
+      }
+
+      async function runCopy(btn, target) {
+        if (!btn || !target) return;
+        const text = (target.innerText || target.textContent || "").trim();
+        if (!text) return;
+        let ok = false;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          try {
+            await navigator.clipboard.writeText(text);
+            ok = true;
+          } catch {
+            ok = legacyCopy(text);
+          }
+        } else {
+          ok = legacyCopy(text);
+        }
+        report(btn, ok);
+      }
+
+      if ("CommandEvent" in window) {
+        document.addEventListener("command", (event) => {
+          if (event.command === "--copy") runCopy(event.source, event.target);
+        }, true);
+      } else {
+        document.addEventListener("click", (event) => {
+          const btn = event.target.closest('button[command="--copy"]');
+          if (!btn) return;
+          runCopy(btn, document.getElementById(btn.getAttribute("commandfor")));
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

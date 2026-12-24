@@ -1,0 +1,1333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GitHub Actions &amp; GitLab CI TLS Expiry &amp; Chain Gates | peep</title>
+  <meta name="description" content="Replace fragile openssl -checkend scripts in GitHub Actions and GitLab CI with peep --fail --min-days 30. Deterministic 0/1/2 exit codes and ASCII logs.">
+  <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#0B0B0F">
+  <link rel="canonical" href="https://peepcli.com/guides/github-actions-gitlab-ci-tls-expiry-gates.html">
+  <link rel="icon" type="image/svg+xml" href="../favicon.svg">
+  <link rel="icon" type="image/png" sizes="512x512" href="../icon-512.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="../apple-touch-icon.png">
+  <link rel="manifest" href="../manifest.webmanifest">
+  <link rel="stylesheet" href="../styles.css">
+
+  <!-- Open Graph -->
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="peep">
+  <meta property="og:title" content="GitHub Actions &amp; GitLab CI TLS Expiry &amp; Chain Gates | peep">
+  <meta property="og:description" content="Replace fragile openssl -checkend scripts in GitHub Actions and GitLab CI with peep --fail --min-days 30. Deterministic 0/1/2 exit codes and ASCII logs.">
+  <meta property="og:url" content="https://peepcli.com/guides/github-actions-gitlab-ci-tls-expiry-gates.html">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:image" content="https://peepcli.com/og-card.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1280">
+  <meta property="og:image:height" content="640">
+  <meta property="og:image:alt" content="GitHub Actions and GitLab CI TLS certificate expiry and chain gates powered by peep --fail --min-days">
+
+  <!-- X / Twitter Card -->
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="GitHub Actions &amp; GitLab CI TLS Expiry &amp; Chain Gates | peep">
+  <meta name="twitter:description" content="Replace fragile openssl -checkend scripts in GitHub Actions and GitLab CI with peep --fail --min-days 30. Deterministic 0/1/2 exit codes and ASCII logs.">
+  <meta name="twitter:image" content="https://peepcli.com/og-card.png">
+  <meta name="twitter:image:alt" content="GitHub Actions and GitLab CI TLS certificate expiry and chain gates powered by peep --fail --min-days">
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "TechArticle",
+    "headline": "GitHub Actions & GitLab CI TLS Expiry & Chain Gates (--fail, --min-days)",
+    "description": "How to enforce deterministic TLS expiry, SAN, and wire-chain gates in GitHub Actions and GitLab CI using peep's 3-state exit code contract (0/1/2), PEEP_NO_UPDATE_CHECK=1, strict 7-bit ASCII output (-p), and --targets batch files.",
+    "url": "https://peepcli.com/guides/github-actions-gitlab-ci-tls-expiry-gates.html",
+    "image": "https://peepcli.com/og-card.png",
+    "datePublished": "2026-12-24",
+    "dateModified": "2026-12-24",
+    "author": {
+      "@type": "Person",
+      "name": "thexsa",
+      "url": "https://github.com/thexsa"
+    },
+    "publisher": {
+      "@type": "Person",
+      "name": "thexsa",
+      "url": "https://github.com/thexsa"
+    },
+    "about": [
+      "GitHub Actions TLS certificate monitoring",
+      "GitLab CI SSL expiry pipeline gate",
+      "Deterministic CLI exit codes 0 1 2",
+      "Automated X.509 chain and renewal checks"
+    ]
+  }
+  </script>
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+      {
+        "@type": "ListItem",
+        "position": 1,
+        "name": "peep CLI",
+        "item": "https://peepcli.com/"
+      },
+      {
+        "@type": "ListItem",
+        "position": 2,
+        "name": "TLS Guides",
+        "item": "https://peepcli.com/guides/"
+      },
+      {
+        "@type": "ListItem",
+        "position": 3,
+        "name": "GitHub Actions & GitLab CI TLS Gates",
+        "item": "https://peepcli.com/guides/github-actions-gitlab-ci-tls-expiry-gates.html"
+      }
+    ]
+  }
+  </script>
+
+  <noscript>
+    <style>
+      .tree-search-wrap,
+      .tree-toolbar,
+      .docs-hub-finder,
+      .copy-wrap,
+      .sidebar-collapse-btn,
+      .sidebar-reopen-btn {
+        display: none !important;
+      }
+    </style>
+  </noscript>
+</head>
+<body class="docs-page">
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="../">
+        <img src="../logo.svg" width="26" height="26" alt="">
+        <span>peep</span>
+        <span class="version-pill">v0.10.0</span>
+      </a>
+      <nav class="site-nav" aria-label="Primary">
+        <a href="../">Overview</a>
+        <a href="./" aria-current="page">Guides</a>
+        <a href="../#compare">Compare</a>
+        <a href="../#reference">CLI Reference</a>
+        <a class="nav-cta" href="https://github.com/thexsa/peep">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main-content">
+    <div class="docs-shell">
+      <div class="container">
+        <div id="docs-layout" class="docs-layout">
+          <aside id="docs-sidebar-panel" class="docs-sidebar" aria-label="peep documentation navigation">
+            <details class="docs-mobile-drawer" open>
+              <summary>
+                <span>Browse Documentation</span>
+                <span class="docs-mobile-meta">0.10.x</span>
+              </summary>
+
+              <div class="docs-sidebar-head">
+                <span class="sidebar-title-lockup">
+                  <img class="sidebar-brand-logo" src="../logo.svg" width="18" height="18" alt="">
+                  <span class="docs-sidebar-title">Docs &amp; Guides (50)</span>
+                </span>
+                <div class="docs-sidebar-head-actions">
+                  <a class="docs-sidebar-home" href="./">Overview</a>
+                  <button type="button" id="docs-sidebar-hide" class="sidebar-collapse-btn" aria-expanded="true" aria-controls="docs-sidebar-panel" title="Hide navigation sidebar">&laquo; Hide</button>
+                </div>
+              </div>
+
+              <div class="version-switcher">
+                <label class="version-switcher-label" for="docs-version-select">Version</label>
+                <select id="docs-version-select" name="docs-version" class="version-select">
+                  <option value="./categories/scripting.html" selected>0.10.x (latest)</option>
+                  <option value="./versions/0.9.x/categories/scripting.html">0.9.x</option>
+                  <option value="./versions/0.8.x/categories/scripting.html">0.8.x</option>
+                  <option value="./versions/0.7.x/categories/scripting.html">0.7.x</option>
+                </select>
+              </div>
+
+              <div class="tree-search-wrap">
+                <label class="tree-search-label" for="tree-search-input">Search flags, codes, jq, protocols</label>
+                <input
+                  id="tree-search-input"
+                  class="tree-search"
+                  type="search"
+                  autocomplete="off"
+                  spellcheck="false"
+                >
+              </div>
+
+              <div class="tree-toolbar">
+                <div class="tree-toolbar-actions">
+                  <button type="button" class="tree-toggle-btn" data-tree-action="expand">Expand all</button>
+                  <button type="button" class="tree-toggle-btn" data-tree-action="collapse">Collapse all</button>
+                </div>
+                <span class="tree-match-count" aria-live="polite"></span>
+              </div>
+
+              <nav class="tree-nav" aria-label="Documentation navigation">
+                <a class="tree-overview-link" href="./">Documentation Overview</a>
+                <a class="tree-release-link" href="./releases/0.10.x.html">What&rsquo;s New &amp; Release Notes (0.10.x)</a>
+
+                <!-- 1. Getting Started & CLI Essentials (4) -->
+                <details class="tree-group">
+                  <summary>
+                    <span>Getting Started &amp; CLI Essentials</span>
+                    <span class="tree-group-count">4</span>
+                  </summary>
+                  <ul class="tree-list">
+                    <li class="tree-overview-item"><a class="tree-cat-overview" href="./categories/getting-started.html" data-keywords="whats new overview changes release notes 0.10.x getting started &amp; cli essentials">Overview &amp; What&rsquo;s New (0.10.x)</a></li>
+                    <li><a href="./install-update-and-cross-platform-setup.html" data-keywords="install update upgrade homebrew brew scoop winget curl powershell go install binary checksum sha256 macos linux windows aix freebsd cgo_enabled peep update">Install, Update &amp; OS Setup (macOS/Linux/Win/AIX)</a></li>
+                    <li><a href="./manual-offline-docs-and-shell-completion.html" data-keywords="man manual peep man --install manpath docs peep docs --search examples --examples completion bash zsh fish powershell offline help">Built-In Manual (peep man), peep docs &amp; Completions</a></li>
+                    <li><a href="./output-modes-details-explain-verbose-and-ascii.html" data-keywords="output modes -d --details -e --explain -v --verbose -r --raw -p --plain-text ascii cmd.exe aix color remediation cards x509">Output Modes (-d, -e, -v, -r, -p ASCII)</a></li>
+                    <li><a href="./target-parsing-urls-ipv6-and-offline-files.html" data-keywords="target parsing url https ldaps smtps ipv6 brackets port pem der local file -f --file stdin flag combinations --targets">Target Syntax: URLs, IPv6, Files &amp; Flag Combos</a></li>
+                  </ul>
+                </details>
+
+                <!-- 2. TLS & Certificate Inspection (6) -->
+                <details class="tree-group">
+                  <summary>
+                    <span>TLS &amp; Certificate Inspection</span>
+                    <span class="tree-group-count">6</span>
+                  </summary>
+                  <div class="tree-group-body">
+                  <ul class="tree-list tree-list-cathead">
+                    <li class="tree-overview-item"><a class="tree-cat-overview" href="./categories/core-tls.html" data-keywords="whats new overview changes release notes 0.10.x tls &amp; certificate inspection">Overview &amp; What&rsquo;s New (0.10.x)</a></li>
+                  </ul>
+                    <details class="tree-subgroup">
+                      <summary>
+                        <span>Handshake, Expiry &amp; Extensions</span>
+                        <span class="tree-subgroup-count">3</span>
+                      </summary>
+                      <ul class="tree-list">
+                        <li><a href="./check-ssl-cert-expiry-and-sans.html" data-keywords="expiry expiration days_remaining not_after not_before issuer subject sans dns_names ip_addresses openssl s_client x509 -dates">Check TLS Cert Expiry, Issuer &amp; SANs</a></li>
+                        <li><a href="./inspect-tls-handshake-version-and-alpn.html" data-keywords="tls 1.3 tls 1.2 handshake version cipher suite aead alpn h2 http2 http/1.1 curl openssl s_client negotiated_protocol">Inspect TLS Version, Cipher &amp; ALPN (h2)</a></li>
+                        <li><a href="./inspect-x509-extensions-and-san-types.html" data-keywords="raw x509 -r extensions key_usage extended_key_usage eku uri email othername asn1 oid spiffe upn openssl x509 -text">Raw X.509 Fields, EKUs &amp; Non-Host SANs</a></li>
+                      </ul>
+                    </details>
+                    <details class="tree-subgroup">
+                      <summary>
+                        <span>Hostnames, Wildcards &amp; Crypto</span>
+                        <span class="tree-subgroup-count">3</span>
+                      </summary>
+                      <ul class="tree-list">
+                        <li><a href="./check-wildcard-and-multi-domain-certs.html" data-keywords="wildcard multi-domain san apex subdomain rfc 6125 hostname_mismatch cert_hostname_mismatch multi-tenant">Wildcard (*.example.com) &amp; Multi-Domain SANs</a></li>
+                        <li><a href="./check-ipv4-ipv6-and-punycode-tls-certs.html" data-keywords="ipv4 ipv6 ip san idn punycode xn-- a-label u-label sni literal rfc 6066 ip_addresses">IPv4, IPv6 &amp; Punycode (xn--) TLS Certs</a></li>
+                        <li><a href="./audit-weak-keys-sha1-and-398-day-validity.html" data-keywords="weak key rsa 1024 sha1 md5 signature algorithm 398-day validity lifetime cert_weak_key cert_sha1 cert_long_validity ecdsa ed25519">Weak Keys, SHA-1 Signatures &amp; 398-Day Validity</a></li>
+                      </ul>
+                    </details>
+                  </div>
+                </details>
+
+                <!-- 3. Chain & Trust Diagnostics (6) -->
+                <details class="tree-group">
+                  <summary>
+                    <span>Chain &amp; Trust Diagnostics</span>
+                    <span class="tree-group-count">6</span>
+                  </summary>
+                  <div class="tree-group-body">
+                  <ul class="tree-list tree-list-cathead">
+                    <li class="tree-overview-item"><a class="tree-cat-overview" href="./categories/chain-trust.html" data-keywords="whats new overview changes release notes 0.10.x chain &amp; trust diagnostics">Overview &amp; What&rsquo;s New (0.10.x)</a></li>
+                  </ul>
+                    <details class="tree-subgroup">
+                      <summary>
+                        <span>Wire-Order Chain Issues</span>
+                        <span class="tree-subgroup-count">3</span>
+                      </summary>
+                      <ul class="tree-list">
+                        <li><a href="./missing-intermediate-aia.html" data-keywords="missing intermediate aia authority information access chasing chrome keychain curl go chain_leaf_only chain_missing_intermediate chain_no_issuing_ca --explain">Missing Intermediates &amp; AIA Chasing</a></li>
+                        <li><a href="./fix-out-of-order-and-unnecessary-root-chains.html" data-keywords="chain_wrong_order chain_unnecessary_root reversed bundle wire order fullchain bloat rfc 8446">Out-of-Order Chains &amp; Extra Root Certs</a></li>
+                        <li><a href="./diagnose-wrong-intermediate-after-ca-rekey.html" data-keywords="chain_wrong_intermediate rekey cross-signed ski aki subject key identifier authority key identifier">Wrong / Re-Keyed Intermediate CAs</a></li>
+                      </ul>
+                    </details>
+                    <details class="tree-subgroup">
+                      <summary>
+                        <span>Trust Stores &amp; Verdicts</span>
+                        <span class="tree-subgroup-count">3</span>
+                      </summary>
+                      <ul class="tree-list">
+                        <li><a href="./debug-self-signed-and-untrusted-root-certs.html" data-keywords="self-signed expired not-yet-valid untrusted root cert_expired cert_not_yet_valid cert_self_signed chain_verification_failed -i --insecure">Self-Signed, Expired &amp; Not-Yet-Valid Certs</a></li>
+                        <li><a href="./browser-vs-service-api-dual-verdicts.html" data-keywords="browser_verdict service_verdict verdicts dual grading chrome firefox go openssl java python curl api">Browser vs. Service/API Dual Verdicts</a></li>
+                        <li><a href="./test-private-internal-ca-and-custom-trust-stores.html" data-keywords="internal-ca --internal-ca --ca-bundle ssl_cert_file ssl_cert_dir private pki corporate root ca enterprise trust store">Internal PKI (--ca-bundle, SSL_CERT_FILE)</a></li>
+                      </ul>
+                    </details>
+                  </div>
+                </details>
+
+                <!-- 4. Protocols, Ports & Services (7) -->
+                <details class="tree-group">
+                  <summary>
+                    <span>Protocols, Ports &amp; Services</span>
+                    <span class="tree-group-count">7</span>
+                  </summary>
+                  <div class="tree-group-body">
+                  <ul class="tree-list tree-list-cathead">
+                    <li class="tree-overview-item"><a class="tree-cat-overview" href="./categories/protocols.html" data-keywords="whats new overview changes release notes 0.10.x protocols, ports &amp; services">Overview &amp; What&rsquo;s New (0.10.x)</a></li>
+                  </ul>
+                    <details class="tree-subgroup">
+                      <summary>
+                        <span>STARTTLS &amp; Directory</span>
+                        <span class="tree-subgroup-count">3</span>
+                      </summary>
+                      <ul class="tree-list">
+                        <li><a href="./check-custom-port-and-starttls.html" data-keywords="custom port 8443 starttls -P --proto auto-detect protocol override openssl s_client -starttls">Custom Ports (8443) &amp; STARTTLS Basics</a></li>
+                        <li><a href="./check-smtp-imap-pop3-mail-tls.html" data-keywords="smtp 25 587 465 imap 143 993 pop3 110 995 mail starttls stls postfix dovecot exchange">SMTP, IMAP &amp; POP3 Mail Server TLS</a></li>
+                        <li><a href="./check-ldap-ldaps-and-adcs-certs.html" data-keywords="ldap 389 ldaps 636 active directory adcs domain controller asn1 ber starttls enterprise ca">LDAP STARTTLS, LDAPS (636) &amp; AD CS</a></li>
+                      </ul>
+                    </details>
+                    <details class="tree-subgroup">
+                      <summary>
+                        <span>Databases &amp; Remote Desktop</span>
+                        <span class="tree-subgroup-count">2</span>
+                      </summary>
+                      <ul class="tree-list">
+                        <li><a href="./rdp-mssql-tls-cert-cli.html" data-keywords="rdp 3389 x224 mssql 1433 tds ms-tds sql server windows terminal services nmap ssl-cert">RDP (3389) &amp; MSSQL (1433) TLS Certs</a></li>
+                        <li><a href="./check-postgresql-mysql-ftp-xmpp-tls.html" data-keywords="postgres postgresql 5432 sslrequest mysql mariadb 3306 ftp 21 ftps auth tls xmpp 5222 jabber">PostgreSQL, MySQL, FTP &amp; XMPP TLS</a></li>
+                      </ul>
+                    </details>
+                    <details class="tree-subgroup">
+                      <summary>
+                        <span>TCP Reachability &amp; Port Scans</span>
+                        <span class="tree-subgroup-count">2</span>
+                      </summary>
+                      <ul class="tree-list">
+                        <li><a href="./test-tcp-reachability-without-telnet-or-nc.html" data-keywords="tcp connect reachability latency -c --connect telnet nc netcat socket container distroless --connect-to">TCP Reachability Without telnet/nc (-c)</a></li>
+                        <li><a href="./unprivileged-tcp-portscan-vs-nmap.html" data-keywords="portscan peep portscan nmap -sT tcp connect unprivileged --full top 50 65535 rlimit_nofile emfile latency">Unprivileged TCP Port Scanning (peep portscan)</a></li>
+                      </ul>
+                    </details>
+                  </div>
+                </details>
+
+                <!-- 5. Networking & Offline Pre-Flight (6) -->
+                <details class="tree-group">
+                  <summary>
+                    <span>Networking &amp; Offline Pre-Flight</span>
+                    <span class="tree-group-count">6</span>
+                  </summary>
+                  <div class="tree-group-body">
+                  <ul class="tree-list tree-list-cathead">
+                    <li class="tree-overview-item"><a class="tree-cat-overview" href="./categories/networking.html" data-keywords="whats new overview changes release notes 0.10.x networking &amp; offline pre-flight">Overview &amp; What&rsquo;s New (0.10.x)</a></li>
+                  </ul>
+                    <details class="tree-subgroup">
+                      <summary>
+                        <span>CDNs, Proxies &amp; SNI Routing</span>
+                        <span class="tree-subgroup-count">2</span>
+                      </summary>
+                      <ul class="tree-list">
+                        <li><a href="./test-origin-ip-sni-behind-cdn.html" data-keywords="origin ip cdn cloudflare fastly akamai alb --connect-to --sni curl --resolve openssl -servername /etc/hosts">Origin IPs Behind CDNs (--connect-to vs --sni)</a></li>
+                        <li><a href="./debug-reverse-proxy-load-balancer-sni-routing.html" data-keywords="reverse proxy load balancer sni default cert fallback vhost envoy traefik nginx haproxy ingress --sni --connect-to">Reverse Proxy, Load Balancer &amp; SNI Routing</a></li>
+                      </ul>
+                    </details>
+                    <details class="tree-subgroup">
+                      <summary>
+                        <span>Offline Bundles, Keys &amp; Rollouts</span>
+                        <span class="tree-subgroup-count">4</span>
+                      </summary>
+                      <ul class="tree-list">
+                        <li><a href="./verify-local-pem-and-private-key.html" data-keywords="offline local pem der private key match -f -k --key rsa ecdsa ed25519 cert_key_mismatch openssl pkey">Local PEM/DER &amp; Private-Key Match Offline (-k)</a></li>
+                        <li><a href="./download-and-save-cert-chain-pem.html" data-keywords="download export save pem leaf intermediate root chain -s --save l i r c -showcerts awk">Download &amp; Save PEMs (-s l|i|r|c)</a></li>
+                        <li><a href="./verify-pem-bundle-order-before-nginx-haproxy-reload.html" data-keywords="nginx apache haproxy fullchain reload pre-flight bundle leaf-first ssl_certificate pem order">Pre-Flight nginx, Apache &amp; HAProxy Bundles</a></li>
+                        <li><a href="./certificate-rotation-and-renewal-runbook.html" data-keywords="rotation renewal runbook cutover pre-flight post-deploy rollback serial fingerprint --connect-to --targets">Zero-Downtime Cert Rotation Runbook</a></li>
+                      </ul>
+                    </details>
+                  </div>
+                </details>
+
+                <!-- 6. Revocation, Ciphers & Security (5) -->
+                <details class="tree-group">
+                  <summary>
+                    <span>Revocation, Ciphers &amp; Security</span>
+                    <span class="tree-group-count">5</span>
+                  </summary>
+                  <div class="tree-group-body">
+                  <ul class="tree-list tree-list-cathead">
+                    <li class="tree-overview-item"><a class="tree-cat-overview" href="./categories/security.html" data-keywords="whats new overview changes release notes 0.10.x revocation, ciphers &amp; security">Overview &amp; What&rsquo;s New (0.10.x)</a></li>
+                  </ul>
+                    <details class="tree-subgroup">
+                      <summary>
+                        <span>Ciphers, Protocols &amp; mTLS</span>
+                        <span class="tree-subgroup-count">2</span>
+                      </summary>
+                      <ul class="tree-list">
+                        <li><a href="./audit-ciphers-ocsp-crl-and-mtls.html" data-keywords="peep scan deep scan nmap ssl-enum-ciphers weak tls 1.0 1.1 rc4 3des cbc ocsp crl ct sct mtls">Deep Scan: Ciphers, OCSP, CRL &amp; CT SCTs</a></li>
+                        <li><a href="./debug-mutual-tls-mtls-client-cert-auth.html" data-keywords="mtls mutual tls client cert certificate_request acceptable_cas optional required zero trust istio">Mutual TLS (mTLS) &amp; Acceptable Client CAs</a></li>
+                      </ul>
+                    </details>
+                    <details class="tree-subgroup">
+                      <summary>
+                        <span>OCSP, CRL &amp; Transparency</span>
+                        <span class="tree-subgroup-count">3</span>
+                      </summary>
+                      <ul class="tree-list">
+                        <li><a href="./check-ocsp-stapling-and-must-staple.html" data-keywords="ocsp stapling live responder must-staple rfc 7633 revoked certid nextupdate ocsp_revoked openssl ocsp">OCSP Stapling, Live OCSP &amp; Must-Staple</a></li>
+                        <li><a href="./verify-crl-and-adcs-ldap-revocation.html" data-keywords="crl cdp distribution point http https ldap:// adcs certutil ldapsearch revocation crl_revoked">HTTP/HTTPS CRLs &amp; AD CS ldap:// CDPs</a></li>
+                        <li><a href="./check-certificate-transparency-scts-offline.html" data-keywords="ct certificate transparency sct signed certificate timestamp embedded x509 offline ct_no_scts ct_parse_error chrome">Certificate Transparency (CT) SCTs Offline</a></li>
+                      </ul>
+                    </details>
+                  </div>
+                </details>
+
+                <!-- 7. JSON Filtering (5) -->
+                <details class="tree-group">
+                  <summary>
+                    <span>JSON Filtering</span>
+                    <span class="tree-group-count">5</span>
+                  </summary>
+                  <div class="tree-group-body">
+                  <ul class="tree-list tree-list-cathead">
+                    <li class="tree-overview-item"><a class="tree-cat-overview" href="./categories/json-filtering.html" data-keywords="whats new overview changes release notes 0.10.x json filtering">Overview &amp; What&rsquo;s New (0.10.x)</a></li>
+                  </ul>
+                    <details class="tree-subgroup">
+                      <summary>
+                        <span>JSON Schemas &amp; Encoding</span>
+                        <span class="tree-subgroup-count">2</span>
+                      </summary>
+                      <ul class="tree-list">
+                        <li><a href="./json-schema-reference-all-commands.html" data-keywords="json schema -j --json inspect scan connect targets find-certs portscan docs --json field paths overall_status verdicts chain warnings">Complete JSON Schema Reference (All 7 Commands)</a></li>
+                        <li><a href="./json-enrichment-sanitization-and-ascii-modes.html" data-keywords="json enrichment -d --details -e --explain -v --verbose -p --plain-text ascii sanitization ansi control characters role_explanation pem omitempty">JSON Flags (-d/-e/-v/-p) &amp; Sanitization</a></li>
+                      </ul>
+                    </details>
+                    <details class="tree-subgroup">
+                      <summary>
+                        <span>jq Filter Recipes</span>
+                        <span class="tree-subgroup-count">3</span>
+                      </summary>
+                      <div class="tree-subgroup-body">
+                        <details class="tree-subsubgroup">
+                          <summary>
+                            <span>Single-Host &amp; Deep Scan</span>
+                            <span class="tree-subsubgroup-count">2</span>
+                          </summary>
+                          <ul class="tree-list">
+                            <li><a href="./jq-recipes-certificates-sans-expiry-and-pems.html" data-keywords="jq filter recipes .chain.certificates dns_names ip_addresses days_remaining not_after pem serial fingerprint subject issuer">jq: Certs, SANs, Expiry &amp; PEM Extraction</a></li>
+                            <li><a href="./jq-recipes-warnings-verdicts-ciphers-and-revocation.html" data-keywords="jq .warnings .verdicts browser_verdict service_verdict .ciphers.tls_versions .ciphers.supported_suites .ocsp_staple .ocsp .crl .handshake.client_cert_requested .ct .ca_origin">jq: Warnings, Verdicts, Ciphers &amp; OCSP/CRL</a></li>
+                          </ul>
+                        </details>
+                        <details class="tree-subsubgroup">
+                          <summary>
+                            <span>Fleet, Discovery &amp; Exports</span>
+                            <span class="tree-subsubgroup-count">1</span>
+                          </summary>
+                          <ul class="tree-list">
+                            <li><a href="./jq-recipes-multi-host-drift-discovery-and-csv.html" data-keywords="jq @csv @tsv markdown multi-host targets drift find-certs portscan .targets .unique_serials .drift_detected .certificates .open_ports group_by export">jq: Fleet Drift, find-certs, portscan &amp; CSV/TSV</a></li>
+                          </ul>
+                        </details>
+                      </div>
+                    </details>
+                  </div>
+                </details>
+
+                <!-- 8. Scripting with peep (9) -->
+                <details class="tree-group" open>
+                  <summary>
+                    <span>Scripting with peep</span>
+                    <span class="tree-group-count">9</span>
+                  </summary>
+                  <div class="tree-group-body">
+                  <ul class="tree-list tree-list-cathead">
+                    <li class="tree-overview-item"><a class="tree-cat-overview" href="./categories/scripting.html" data-keywords="whats new overview changes release notes 0.10.x scripting with peep">Overview &amp; What&rsquo;s New (0.10.x)</a></li>
+                  </ul>
+                    <details class="tree-subgroup">
+                      <summary>
+                        <span>Shell, PowerShell &amp; Python</span>
+                        <span class="tree-subgroup-count">5</span>
+                      </summary>
+                      <div class="tree-subgroup-body">
+                        <details class="tree-subsubgroup">
+                          <summary>
+                            <span>Bash &amp; POSIX sh</span>
+                            <span class="tree-subsubgroup-count">3</span>
+                          </summary>
+                          <ul class="tree-list">
+                            <li><a href="./bash-posix-shell-scripting-exit-codes-and-stdin.html" data-keywords="bash posix sh shell scripting exit codes 0 1 2 --fail --min-days stdin pipe set -euo pipefail xargs">Bash &amp; POSIX sh: Exit Codes (0/1/2) &amp; Stdin</a></li>
+                            <li><a href="./script-tls-checks-with-json-jq-and-plain-text.html" data-keywords="scripting audits --json -j jq -p --plain-text ascii cron logs alerting webhook slack pagerduty peep_no_update_check">Scripting Audits with --json, jq &amp; -p ASCII</a></li>
+                            <li><a href="./batch-fleet-audits-cron-monitors-and-csv-reports.html" data-keywords="batch fleet --targets hosts.txt cron systemd timer csv report html email summary concurrency">Batch Fleet Audits, Cron Monitors &amp; CSV Reports</a></li>
+                          </ul>
+                        </details>
+                        <details class="tree-subsubgroup">
+                          <summary>
+                            <span>PowerShell &amp; Python</span>
+                            <span class="tree-subsubgroup-count">2</span>
+                          </summary>
+                          <ul class="tree-list">
+                            <li><a href="./windows-powershell-automation-and-adcs-scripts.html" data-keywords="windows powershell pwsh convertfrom-json export-csv lastexitcode adcs iis schannel rdp ldaps">Windows PowerShell (ConvertFrom-Json &amp; AD CS)</a></li>
+                            <li><a href="./python-go-and-monitoring-plugin-integration.html" data-keywords="python subprocess json golang prometheus textfile exporter node_exporter nagios icinga zabbix datadog">Python, Prometheus, Nagios &amp; Monitoring Plugins</a></li>
+                          </ul>
+                        </details>
+                      </div>
+                    </details>
+                    <details class="tree-subgroup" open>
+                      <summary>
+                        <span>CI/CD, Containers &amp; Kubernetes</span>
+                        <span class="tree-subgroup-count">3</span>
+                      </summary>
+                      <ul class="tree-list">
+                        <li><a href="./github-actions-gitlab-ci-tls-expiry-gates.html" aria-current="page" data-keywords="github actions gitlab ci workflow pipeline exit 2 --fail --min-days 30 schedule renewal gate">GitHub Actions &amp; GitLab CI Exit-2 Gates</a></li>
+                        <li><a href="./cn-only-missing-sans-ci.html" data-keywords="cn-only common name missing_sans cert_cn_only cert_missing_sans windows cryptoapi ci gate regression">Catch CN-Only &amp; Missing-SAN Certs in CI</a></li>
+                        <li><a href="./docker-kubernetes-ingress-and-cert-manager-checks.html" data-keywords="docker container distroless kubernetes k8s kubectl secret tls.crt ingress cert-manager helm initcontainer pre-deploy">Docker, Kubernetes Secrets, Ingress &amp; Pre-Deploy</a></li>
+                      </ul>
+                    </details>
+                    <details class="tree-subgroup">
+                      <summary>
+                        <span>Discovery &amp; Fleet Drift</span>
+                        <span class="tree-subgroup-count">1</span>
+                      </summary>
+                      <ul class="tree-list">
+                        <li><a href="./discover-certs-and-fleet-drift.html" data-keywords="find-certs portscan nmap ssl-cert targets fleet drift serial mismatch load balancer multi-node">Discover TLS Ports (find-certs) &amp; Fleet Drift</a></li>
+                      </ul>
+                    </details>
+                  </div>
+                </details>
+
+                <!-- 9. Reference & Troubleshooting (2) -->
+                <details class="tree-group">
+                  <summary>
+                    <span>Reference &amp; Troubleshooting</span>
+                    <span class="tree-group-count">2</span>
+                  </summary>
+                  <ul class="tree-list">
+                    <li class="tree-overview-item"><a class="tree-cat-overview" href="./categories/reference.html" data-keywords="whats new overview changes release notes 0.10.x reference &amp; troubleshooting">Overview &amp; What&rsquo;s New (0.10.x)</a></li>
+                    <li><a href="./diagnostic-finding-codes-and-troubleshooting-index.html" data-keywords="finding codes index troubleshooting all 45 codes cert_expired chain_leaf_only chain_wrong_order cert_cn_only ocsp_revoked crl_revoked severity remediation">Complete Finding Codes Index (All 45 Codes)</a></li>
+                    <li><a href="./complete-cli-flags-env-vars-and-easter-eggs.html" data-keywords="cli flags options reference env vars ssl_cert_file ssl_cert_dir peep_no_update_check peep_no_install_prompt peep_man_dir peep_install_dir peep_no_path exit codes 0 1 2 subcommands easter eggs whytho shades blindfold stare polaroid blink show-me">All CLI Flags, Env Vars, Exit Codes &amp; Easter Eggs</a></li>
+                  </ul>
+                </details>
+
+                <p class="tree-empty" role="status" aria-live="polite" hidden>No matching guides found.</p>
+              </nav>
+            </details>
+          </aside>
+
+          <div class="docs-main">
+            <div class="docs-topbar">
+              <button type="button" id="docs-sidebar-show" class="sidebar-reopen-btn" aria-expanded="false" aria-controls="docs-sidebar-panel" hidden>&raquo; Show Navigation</button>
+              <nav class="breadcrumb" aria-label="Breadcrumb">
+                <a href="../">peep</a>
+                <span aria-hidden="true">/</span>
+                <a href="./">Guides</a>
+                <span aria-hidden="true">/</span>
+                <span aria-current="page">GitHub Actions &amp; GitLab CI TLS Gates</span>
+              </nav>
+            </div>
+
+            <article class="section guide-article">
+                  <div class="container guide-container">
+                    <header class="guide-header">
+                      <p class="section-kicker">Guide 45 &middot; Scripting with peep &middot; CI/CD, Containers &amp; Kubernetes</p>
+                      <h1>GitHub Actions &amp; GitLab CI TLS Expiry &amp; Chain Gates (<code>--fail</code>, <code>--min-days</code>)</h1>
+                      <p class="hero-lead">
+                        Homegrown CI bash scripts piping <code>openssl s_client</code> into <code>openssl x509 -checkend 2592000</code> only inspect the leaf certificate, mask TCP/DNS blips as expiry alerts, and completely miss missing intermediates or broken SANs. Gate single endpoints and entire fleets deterministically with <code>peep -p --fail --min-days 30</code>.
+                      </p>
+                    </header>
+
+                    <section class="guide-section" aria-label="Before and after comparison">
+                      <div class="rosetta-card">
+                        <div class="rosetta-panel-inner">
+                          <div class="rosetta-grid">
+                            <div class="rosetta-pane">
+                              <div class="rosetta-pane-head">
+                                <span class="rosetta-label">Before &middot; openssl -checkend bash wrapper</span>
+                                <span class="copy-wrap">
+                                  <button type="button" class="copy-btn copy-btn-subtle" command="--copy" commandfor="ci-before">
+                                    <svg class="icon-copy" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg>
+                                    <svg class="icon-check" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>
+                                    <span class="copy-label">Copy</span>
+                                    <span class="sr-only"> openssl checkend bash script</span>
+                                  </button>
+                                  <span class="sr-only" role="status"></span>
+                                </span>
+                              </div>
+                              <pre><code id="ci-before">for host in example.com api.example.com; do
+  openssl s_client -connect "$host:443" -servername "$host" &lt;/dev/null 2&gt;/dev/null \
+    | openssl x509 -noout -checkend 2592000 || exit 1
+done
+# Leaf-only, ignores intermediates &amp; SANs, conflates DNS timeouts with cert failures</code></pre>
+                            </div>
+
+                            <div class="rosetta-pane rosetta-pane-peep">
+                              <div class="rosetta-pane-head">
+                                <span class="rosetta-label">With peep</span>
+                                <span class="copy-wrap">
+                                  <button type="button" class="copy-btn copy-btn-subtle" command="--copy" commandfor="ci-after">
+                                    <svg class="icon-copy" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg>
+                                    <svg class="icon-check" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>
+                                    <span class="copy-label">Copy</span>
+                                    <span class="sr-only"> peep CI gate command</span>
+                                  </button>
+                                  <span class="sr-only" role="status"></span>
+                                </span>
+                              </div>
+                              <pre><code id="ci-after">peep -p --targets endpoints.txt --fail --min-days 30</code></pre>
+                            </div>
+                          </div>
+                          <p class="rosetta-takeaway">
+                            <strong>Why switch:</strong> One pure-Go binary checks leaf <em>and</em> intermediate expiry, wire-order trust, RFC 6125 SANs, and multi-host drift—emitting clean 7-bit ASCII logs (<code>-p</code>) and exact <code>0</code> / <code>1</code> / <code>2</code> exit codes.
+                          </p>
+                        </div>
+                      </div>
+                    </section>
+
+                    <section class="guide-section">
+                      <h2>1. Exact 3-State Exit Code Contract (<code>0</code> / <code>1</code> / <code>2</code>)</h2>
+                      <p>
+                        Unlike ad-hoc wrappers that return exit code <code>1</code> for everything, <code>peep</code> separates normal inspection, operational failures, and certificate policy breaches:
+                      </p>
+                      <div class="table-wrap">
+                        <table>
+                          <thead>
+                            <tr>
+                              <th>Exit Code</th>
+                              <th>Meaning</th>
+                              <th>Behavior in CI / Monitoring</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            <tr>
+                              <td><code>0</code></td>
+                              <td>Clean / Default Inspection</td>
+                              <td>Default inspection completed (without <code>--fail</code> or <code>--min-days</code>, <code>peep</code> returns <code>0</code> even on <code>fail</code> verdicts so <code>peep -j host | jq</code> never breaks), or all opt-in gates passed.</td>
+                            </tr>
+                            <tr>
+                              <td><code>1</code></td>
+                              <td>Network / Operational / CLI Error</td>
+                              <td>DNS failure, TCP timeout, connection refused, invalid flag/port, unreadable <code>--ca-bundle</code> or <code>--key</code>, or any unreachable host in a <code>--targets</code> batch. Safe signal to retry transient runner blips.</td>
+                            </tr>
+                            <tr>
+                              <td><code>2</code></td>
+                              <td>Opt-In Certificate Gate Tripped</td>
+                              <td><code>--fail</code> observed <code>overall_status == "fail"</code> (strict Service/API verdict) and/or <code>--min-days &lt;N&gt;</code> tripped <code>CERT_EXPIRING_THRESHOLD</code> on a leaf or intermediate CA. <strong>Full human or <code>--json</code> output is still written to stdout before exiting.</strong></td>
+                            </tr>
+                          </tbody>
+                        </table>
+                      </div>
+                      <p>
+                        Two CI hygiene flags make every pipeline cleaner: set <code>PEEP_NO_UPDATE_CHECK=1</code> to suppress the 24-hour GitHub Releases version check (also disabled automatically in <code>--json</code> mode), and pass <code>-p</code> (<code>--plain-text</code>) for strict 7-bit ASCII logs with zero ANSI escape codes or Unicode box-drawing characters.
+                      </p>
+                    </section>
+
+                    <section class="guide-section">
+                      <h2>2. GitHub Actions Scheduled &amp; Pre-Deploy TLS Gate</h2>
+                      <p>
+                        Create an <code>endpoints.txt</code> inventory in your repository (one <code>host[:port]</code> per line; blank lines and <code>#</code> comments are ignored; HTTPS, STARTTLS, RDP, and database ports auto-detect):
+                      </p>
+                      <div class="cmd-example">
+                        <p class="cmd-caption">Sample <code>endpoints.txt</code> repository inventory covering HTTPS, SMTP STARTTLS, and RDP listeners</p>
+                        <div class="guide-cmd">
+                          <pre><code id="ci-cmd-1"># endpoints.txt
+example.com
+api.example.com
+mail.example.com:587
+rdp.example.com:3389</code></pre>
+                          <span class="copy-wrap">
+                            <button type="button" class="copy-btn copy-btn-subtle" command="--copy" commandfor="ci-cmd-1">
+                              <svg class="icon-copy" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg>
+                              <svg class="icon-check" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>
+                              <span class="copy-label">Copy</span>
+                              <span class="sr-only"> endpoints.txt example</span>
+                            </button>
+                            <span class="sr-only" role="status"></span>
+                          </span>
+                        </div>
+                        <details class="cmd-output" open>
+                          <summary>Example output</summary>
+                          <pre><code>$ peep -p --targets endpoints.txt --fail --min-days 30
+MULTI-TARGET TLS INSPECTION (4 targets)
+
+TARGET                     IP              PROTO    TLS      STATUS  SERIAL         EXPIRES         NOTES
+------------------------------------------------------------------------------------------------------------
+example.com:443            198.51.100.10   TLS      TLSv1.3  [PASS]  49A2F7C1188... 74d (2027-03-08) ALPN h2
+api.example.com:443        198.51.100.11   TLS      TLSv1.3  [PASS]  49A2F7C1188... 74d (2027-03-08) ALPN h2
+mail.example.com:587       198.51.100.25   SMTP     TLSv1.3  [FAIL]  3E15B90442A... 19d (2027-01-12) CERT_EXPIRING_THRESHOLD
+rdp.example.com:3389       198.51.100.50   RDP      TLSv1.2  [PASS]  91D30F4478C... 112d (2027-04-15) OK
+
+Totals: 3 passed, 0 warned, 1 failed (completed in 203ms)
+Exit code: 2</code></pre>
+                        </details>
+                      </div>
+                      <p>
+                        Then drop this workflow into <code>.github/workflows/tls-gate.yml</code> to run daily checks, upload the JSON report even when exit code <code>2</code> fires, and surface plain-ASCII logs directly in the job output:
+                      </p>
+                      <div class="cmd-example">
+                        <p class="cmd-caption"><code>.github/workflows/tls-gate.yml</code> &mdash; scheduled GitHub Actions expiry gate with JSON artifact upload</p>
+                        <div class="guide-cmd">
+                          <pre><code id="ci-cmd-2">name: TLS Expiry &amp; Chain Gate
+on:
+  schedule:
+    - cron: "0 8 * * *"
+  workflow_dispatch:
+
+jobs:
+  tls-audit:
+    runs-on: ubuntu-latest
+    env:
+      PEEP_NO_UPDATE_CHECK: "1"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.24"
+
+      - name: Install peep
+        run: go install github.com/thexsa/peep/cmd/peep@latest
+
+      - name: Check endpoints (human-readable 7-bit ASCII gate)
+        run: |
+          peep -p --targets endpoints.txt --fail --min-days 30
+
+      - name: Save JSON audit artifact on failure or success
+        if: always()
+        run: |
+          set +e
+          peep -j -p --targets endpoints.txt --fail --min-days 30 &gt; tls-audit.json
+          rc=$?
+          set -e
+          jq '{total, passed, warned, failed, errors, drift_detected}' tls-audit.json
+          exit "$rc"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tls-audit-json
+          path: tls-audit.json</code></pre>
+                          <span class="copy-wrap">
+                            <button type="button" class="copy-btn copy-btn-subtle" command="--copy" commandfor="ci-cmd-2">
+                              <svg class="icon-copy" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg>
+                              <svg class="icon-check" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>
+                              <span class="copy-label">Copy</span>
+                              <span class="sr-only"> GitHub Actions TLS gate YAML</span>
+                            </button>
+                            <span class="sr-only" role="status"></span>
+                          </span>
+                        </div>
+                        <details class="cmd-output">
+                          <summary>Example output</summary>
+                          <pre><code>Run jq '{total, passed, warned, failed, errors, drift_detected}' tls-audit.json
+{
+  "total": 4,
+  "passed": 3,
+  "warned": 0,
+  "failed": 1,
+  "errors": null,
+  "drift_detected": true
+}
+Error: Process completed with exit code 2.
+Artifact tls-audit-json uploaded successfully (tls-audit.json).</code></pre>
+                        </details>
+                      </div>
+                    </section>
+
+                    <section class="guide-section">
+                      <h2>3. GitLab CI TLS Expiry &amp; Pre-Cutover Job</h2>
+                      <p>
+                        In GitLab CI, attach the structured JSON output with <code>artifacts: when: always</code> and branch cleanly on exit code <code>2</code> (certificate policy breach) versus exit code <code>1</code> (transient runner or DNS error):
+                      </p>
+                      <div class="cmd-example">
+                        <p class="cmd-caption"><code>.gitlab-ci.yml</code> job gating endpoints in 7-bit ASCII and archiving JSON even when exit code <code>2</code> fires</p>
+                        <div class="guide-cmd">
+                          <pre><code id="ci-cmd-3">tls-cert-gate:
+  stage: test
+  image: golang:1.24-alpine
+  variables:
+    PEEP_NO_UPDATE_CHECK: "1"
+  before_script:
+    - go install github.com/thexsa/peep/cmd/peep@latest
+  script:
+    - peep -p --targets endpoints.txt --fail --min-days 30
+  after_script:
+    - peep -j -p --targets endpoints.txt --fail --min-days 30 &gt; tls-report.json || true
+  artifacts:
+    when: always
+    expire_in: 14 days
+    paths:
+      - tls-report.json</code></pre>
+                          <span class="copy-wrap">
+                            <button type="button" class="copy-btn copy-btn-subtle" command="--copy" commandfor="ci-cmd-3">
+                              <svg class="icon-copy" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg>
+                              <svg class="icon-check" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>
+                              <span class="copy-label">Copy</span>
+                              <span class="sr-only"> GitLab CI TLS gate YAML</span>
+                            </button>
+                            <span class="sr-only" role="status"></span>
+                          </span>
+                        </div>
+                        <details class="cmd-output" open>
+                          <summary>Example output</summary>
+                          <pre><code>$ peep -p --targets endpoints.txt --fail --min-days 30
+MULTI-TARGET TLS INSPECTION (4 targets)
+...
+Totals: 3 passed, 0 warned, 1 failed (completed in 198ms)
+Running after_script
+$ peep -j -p --targets endpoints.txt --fail --min-days 30 &gt; tls-report.json || true
+Uploading artifacts for failed job
+tls-report.json: found 1 matching artifact files and directories
+ERROR: Job failed: exit code 2</code></pre>
+                        </details>
+                      </div>
+                    </section>
+
+                    <section class="guide-section">
+                      <h2>4. Pre-Cutover Origins, Local Bundles &amp; Deep Security Gates</h2>
+                      <p>
+                        The same <code>--fail</code> and <code>--min-days</code> exit-code contract works on canary backend IPs (<code>--connect-to</code>), offline PEM/key artifacts before deployment, internal PKI endpoints, and full <code>peep scan</code> security audits:
+                      </p>
+                      <div class="cmd-example">
+                        <p class="cmd-caption">Gate a canary backend IP before DNS cutover using <code>--connect-to</code></p>
+                        <div class="guide-cmd">
+                          <pre><code id="ci-cmd-4a">PEEP_NO_UPDATE_CHECK=1 peep -p api.example.com --connect-to 192.0.2.10 --fail --min-days 30</code></pre>
+                          <span class="copy-wrap">
+                            <button type="button" class="copy-btn copy-btn-subtle" command="--copy" commandfor="ci-cmd-4a">
+                              <svg class="icon-copy" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg>
+                              <svg class="icon-check" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>
+                              <span class="copy-label">Copy</span>
+                              <span class="sr-only"> canary backend pre-cutover gate command</span>
+                            </button>
+                            <span class="sr-only" role="status"></span>
+                          </span>
+                        </div>
+                        <details class="cmd-output" open>
+                          <summary>Example output</summary>
+                          <pre><code>Peeping at api.example.com:443
+Connect-To: 192.0.2.10:443
+IP: 192.0.2.10
+Protocol: Direct TLS
+Direct TLS handshake completed successfully
+
+Verdict: Main Character Energy
+Congrats, you didn't screw this one up. Everything's fine.
+
+No issues found.
+
+[PASS] TLS: TLSv1.3
+[PASS] Cipher: TLS_AES_128_GCM_SHA256
+[PASS] ALPN: h2
+
+Scan completed in 38ms
+Exit code: 0</code></pre>
+                        </details>
+                      </div>
+
+                      <div class="cmd-example">
+                        <p class="cmd-caption">Pre-flight a local fullchain PEM bundle and private key on disk before pushing to ingress</p>
+                        <div class="guide-cmd">
+                          <pre><code id="ci-cmd-4b">PEEP_NO_UPDATE_CHECK=1 peep -p ./fullchain.pem -k ./privkey.pem --sni api.example.com --fail --min-days 30</code></pre>
+                          <span class="copy-wrap">
+                            <button type="button" class="copy-btn copy-btn-subtle" command="--copy" commandfor="ci-cmd-4b">
+                              <svg class="icon-copy" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg>
+                              <svg class="icon-check" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>
+                              <span class="copy-label">Copy</span>
+                              <span class="sr-only"> offline bundle and key gate command</span>
+                            </button>
+                            <span class="sr-only" role="status"></span>
+                          </span>
+                        </div>
+                        <details class="cmd-output">
+                          <summary>Example output</summary>
+                          <pre><code>Peeping at local file ./fullchain.pem
+Verify Host (--sni): api.example.com
+Format: Local PEM File
+
+Verdict: Main Character Energy
+No issues found.
+
+[PASS] Key Match: Private key (ECDSA P-256 256-bit) matches leaf certificate public key
+
+[PASS] Chain verified against system trust store (Trusted Root: ISRG Root X1)
+Scan completed in 4ms
+Exit code: 0</code></pre>
+                        </details>
+                      </div>
+
+                      <div class="cmd-example">
+                        <p class="cmd-caption">Gate weak ciphers, legacy TLS 1.0/1.1, OCSP/CRL revocation, and expiry in one deep scan</p>
+                        <div class="guide-cmd">
+                          <pre><code id="ci-cmd-4c">PEEP_NO_UPDATE_CHECK=1 peep scan -p --fail --min-days 30 api.example.com</code></pre>
+                          <span class="copy-wrap">
+                            <button type="button" class="copy-btn copy-btn-subtle" command="--copy" commandfor="ci-cmd-4c">
+                              <svg class="icon-copy" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg>
+                              <svg class="icon-check" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>
+                              <span class="copy-label">Copy</span>
+                              <span class="sr-only"> deep scan CI gate command</span>
+                            </button>
+                            <span class="sr-only" role="status"></span>
+                          </span>
+                        </div>
+                        <details class="cmd-output">
+                          <summary>Example output</summary>
+                          <pre><code>Peeping at api.example.com:443
+IP: 198.51.100.11
+Protocol: Direct TLS
+Direct TLS handshake completed
+
+OCSP STAPLE CHECK
+Stapled            Yes
+Status             Good -- certificate is valid
+
+CERTIFICATE TRANSPARENCY
+Status             Certificate has 2 embedded SCT(s)
+
+SUPPORTED CIPHER SUITES &amp; TLS VERSIONS
+TLS Versions:
+  SSLv3      not supported
+  TLSv1.0    not supported
+  TLSv1.1    not supported
+  TLSv1.2    [PASS]
+  TLSv1.3    [PASS]
+All supported cipher suites are secure.
+
+VERDICTS
+  Main Character Energy
+
+Scan completed in 914ms
+Exit code: 0</code></pre>
+                        </details>
+                      </div>
+                    </section>
+
+                    <nav class="guide-pager" aria-label="Guide pagination">
+                      <a href="./python-go-and-monitoring-plugin-integration.html">
+                        <span class="guide-pager-label">&larr; Previous &middot; Guide 44</span>
+                        <strong>Python, Prometheus, Nagios &amp; Monitoring Plugins</strong>
+                      </a>
+                      <a class="guide-pager-next" href="./cn-only-missing-sans-ci.html">
+                        <span class="guide-pager-label">Next &middot; Guide 46 &rarr;</span>
+                        <strong>Catch CN-Only &amp; Missing-SAN Certs in CI</strong>
+                      </a>
+                    </nav>
+
+                    <section class="related-sections related-sections-compact" aria-label="Related documentation sections">
+                      <h2>Related Documentation Sections</h2>
+                      <div class="related-pills-row">
+                        <a class="related-pill related-pill-next" href="./categories/scripting.html">Scripting with peep &mdash; Overview &amp; What&rsquo;s New</a>
+                        <a class="related-pill" href="./categories/json-filtering.html">JSON Filtering</a>
+                        <a class="related-pill" href="./categories/networking.html">Networking &amp; Offline Pre-Flight</a>
+                        <a class="related-pill" href="./categories/reference.html">Reference &amp; Troubleshooting</a>
+                      </div>
+                    </section>
+
+                    <aside class="guide-next">
+                      <h2>Continue Exploring Guides</h2>
+                      <div class="guide-links-grid guide-links-grid-3">
+                        <a class="guide-link-card" href="./cn-only-missing-sans-ci.html">
+                          <strong>&larr; CN-Only &amp; Missing SANs</strong>
+                          <span>Defeat legacy Common Name fallback in CI/CD pipelines.</span>
+                        </a>
+                        <a class="guide-link-card" href="./">
+                          <strong>All Guides</strong>
+                          <span>Browse the full openssl &amp; nmap to peep command library.</span>
+                        </a>
+                        <a class="guide-link-card" href="./script-tls-checks-with-json-jq-and-plain-text.html">
+                          <strong>Next: --json, jq &amp; Plain Text &rarr;</strong>
+                          <span>Ready-to-use jq recipes and strict 7-bit ASCII (-p) output.</span>
+                        </a>
+                      </div>
+                      <div class="hero-cta-row" style="margin-top: 1.25rem;">
+                        <div class="install-pill">
+                          <span class="install-pill-prompt" aria-hidden="true">$</span>
+                          <code id="ci-install">go install github.com/thexsa/peep/cmd/peep@latest</code>
+                          <span class="copy-wrap">
+                            <button type="button" class="copy-btn" command="--copy" commandfor="ci-install">
+                              <svg class="icon-copy" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg>
+                              <svg class="icon-check" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>
+                              <span class="copy-label">Copy</span>
+                              <span class="sr-only"> go install command</span>
+                            </button>
+                            <span class="sr-only" role="status"></span>
+                          </span>
+                        </div>
+                        <a class="btn btn-primary" href="./">All Guides</a>
+                      </div>
+                    </aside>
+                  </div>
+                </article>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p class="footer-brand-lockup">
+        <img class="footer-brand-logo" src="../logo.svg" width="20" height="20" alt="">
+        <span><strong>peep</strong> v0.10.0 &mdash; Pure-Go TLS diagnostics in plain English. Built by <a href="https://github.com/thexsa">thexsa</a>.</span>
+      </p>
+      <ul class="footer-links">
+        <li><a href="../">Home</a></li>
+        <li><a href="./">Guides</a></li>
+        <li><a href="./releases/">Release Notes</a></li>
+        <li><a href="https://github.com/thexsa/peep">GitHub</a></li>
+        <li><a href="https://chromewebstore.google.com/detail/headerquarters/bjdldfnaippodjmmkgjhpbjghhjodeik">HeaderQuarters &mdash; HTTP Security Header Inspector</a></li>
+        <li><a href="../sitemap.xml">Sitemap</a></li>
+      </ul>
+    </div>
+  </footer>
+
+  <script>
+    (() => {
+      // 0. Version selector dropdown navigation
+      const versionSelect = document.getElementById("docs-version-select");
+      if (versionSelect) {
+        versionSelect.addEventListener("change", () => {
+          const dest = versionSelect.value;
+          if (dest) window.location.href = dest;
+        });
+      }
+
+      // 1. Mobile drawer auto-collapse & desktop collapsible sidebar toggle (default open, remembered)
+      const drawer = document.querySelector(".docs-mobile-drawer");
+      const docsLayout = document.getElementById("docs-layout");
+      const sidebarHideBtn = document.getElementById("docs-sidebar-hide");
+      const sidebarShowBtn = document.getElementById("docs-sidebar-show");
+      const SIDEBAR_STORAGE_KEY = "peep-docs-sidebar";
+      const mqNarrow = window.matchMedia ? window.matchMedia("(max-width: 980px)") : null;
+      const isNarrowViewport = () => Boolean(mqNarrow && mqNarrow.matches);
+
+      const readSidebarPref = () => {
+        try {
+          return window.localStorage.getItem(SIDEBAR_STORAGE_KEY) || "open";
+        } catch {
+          return "open";
+        }
+      };
+
+      const writeSidebarPref = (state) => {
+        try {
+          window.localStorage.setItem(SIDEBAR_STORAGE_KEY, state);
+        } catch {
+          // Ignore storage restrictions in private or sandboxed browsing contexts
+        }
+      };
+
+      let desktopSidebarCollapsed = readSidebarPref() === "collapsed";
+
+      const syncResponsiveSidebar = (isNarrow) => {
+        if (drawer) {
+          drawer.open = !isNarrow;
+        }
+        if (!docsLayout) return;
+        const collapsed = !isNarrow && desktopSidebarCollapsed;
+        docsLayout.classList.toggle("is-sidebar-collapsed", collapsed);
+        if (sidebarHideBtn) {
+          sidebarHideBtn.setAttribute("aria-expanded", collapsed ? "false" : "true");
+        }
+        if (sidebarShowBtn) {
+          sidebarShowBtn.hidden = !collapsed;
+          sidebarShowBtn.setAttribute("aria-expanded", collapsed ? "false" : "true");
+        }
+      };
+
+      syncResponsiveSidebar(isNarrowViewport());
+
+      if (mqNarrow && typeof mqNarrow.addEventListener === "function") {
+        mqNarrow.addEventListener("change", (event) => syncResponsiveSidebar(event.matches));
+      }
+
+      if (sidebarHideBtn && docsLayout) {
+        sidebarHideBtn.addEventListener("click", () => {
+          if (isNarrowViewport()) return;
+          desktopSidebarCollapsed = true;
+          writeSidebarPref("collapsed");
+          syncResponsiveSidebar(false);
+          if (sidebarShowBtn) sidebarShowBtn.focus();
+        });
+      }
+
+      if (sidebarShowBtn && docsLayout) {
+        sidebarShowBtn.addEventListener("click", () => {
+          desktopSidebarCollapsed = false;
+          writeSidebarPref("open");
+          syncResponsiveSidebar(isNarrowViewport());
+          if (sidebarHideBtn) sidebarHideBtn.focus();
+        });
+      }
+
+      // 2. Multi-level tree navigation (Expand/Collapse all + recursive live filter + optional hub finder sync)
+      const treeNav = document.querySelector(".tree-nav");
+      const treeSearchInput = document.getElementById("tree-search-input");
+      const hubSearchInput = document.getElementById("hub-search-input");
+      const hubClearBtn = document.getElementById("hub-finder-clear");
+      const hubStatus = document.getElementById("hub-finder-status");
+      const hubEmpty = document.getElementById("hub-finder-empty");
+      const hubResetBtns = Array.from(document.querySelectorAll("[data-hub-reset]"));
+      const finderChips = Array.from(document.querySelectorAll(".finder-chip"));
+      const hubSections = Array.from(document.querySelectorAll(".guides-cat-section"));
+      const hubCards = Array.from(document.querySelectorAll(".guides-cat-section .guide-link-card"));
+      const matchCountEl = document.querySelector(".tree-match-count");
+      const toggleBtns = Array.from(document.querySelectorAll(".tree-toggle-btn"));
+
+      let activeTopic = "all";
+      let applyTreeFilter = () => {};
+
+      if (treeNav) {
+        const allDetails = Array.from(treeNav.querySelectorAll("details"));
+        const detailsBottomUp = allDetails.slice().reverse();
+        const leafItems = Array.from(treeNav.querySelectorAll(".tree-list > li"));
+        const emptyMsg = treeNav.querySelector(".tree-empty");
+        const savedStates = new WeakMap();
+        let filtering = false;
+
+        const leafRecords = leafItems.map((item) => {
+          const link = item.querySelector("a");
+          const ancestors = [];
+          let cur = item.parentElement;
+          while (cur && cur !== treeNav) {
+            if (cur.tagName === "DETAILS") {
+              const sum = cur.querySelector(":scope > summary");
+              if (sum) ancestors.push(sum.textContent || "");
+            }
+            cur = cur.parentElement;
+          }
+          const haystack = `${link?.textContent || ""} ${link?.dataset.keywords || ""} ${ancestors.join(" ")}`.toLowerCase();
+          return { item, haystack };
+        });
+
+        const totalLeaves = leafRecords.length;
+
+        for (const btn of toggleBtns) {
+          btn.addEventListener("click", () => {
+            const shouldOpen = btn.dataset.treeAction === "expand";
+            for (const details of allDetails) {
+              if (!details.hidden) details.open = shouldOpen;
+            }
+          });
+        }
+
+        applyTreeFilter = (rawQuery) => {
+          const raw = (rawQuery || "").trim();
+          const tokens = raw.toLowerCase().split(/\s+/).filter(Boolean);
+
+          if (!tokens.length) {
+            if (filtering) {
+              for (const rec of leafRecords) rec.item.hidden = false;
+              for (const details of allDetails) {
+                details.hidden = false;
+                if (savedStates.has(details)) details.open = savedStates.get(details);
+              }
+              filtering = false;
+            }
+            if (matchCountEl) matchCountEl.textContent = "";
+            if (emptyMsg) {
+              emptyMsg.hidden = true;
+              emptyMsg.textContent = "No matching guides found.";
+            }
+            return;
+          }
+
+          if (!filtering) {
+            for (const details of allDetails) savedStates.set(details, details.open);
+            filtering = true;
+          }
+
+          let totalMatches = 0;
+          for (const rec of leafRecords) {
+            const matched = tokens.every((tok) => rec.haystack.includes(tok));
+            rec.item.hidden = !matched;
+            if (matched) totalMatches += 1;
+          }
+
+          for (const details of detailsBottomUp) {
+            const hasVisibleLeaf = Boolean(details.querySelector(".tree-list > li:not([hidden])"));
+            details.hidden = !hasVisibleLeaf;
+            if (hasVisibleLeaf) details.open = true;
+          }
+
+          if (matchCountEl) {
+            matchCountEl.textContent = `${totalMatches} of ${totalLeaves} matches`;
+          }
+          if (emptyMsg) {
+            emptyMsg.hidden = totalMatches > 0;
+            emptyMsg.textContent = totalMatches === 0 ? `No guides match "${raw}".` : "";
+          }
+        };
+      }
+
+      // Prepare hub catalog filter (only active on /guides/ hub pages)
+      const hubCardMeta = hubCards.map((card) => {
+        const section = card.closest(".guides-cat-section");
+        const sectionTitle = section?.querySelector("h2")?.textContent || "";
+        const topics = (card.dataset.topics || "").split(/\s+/).filter(Boolean);
+        const haystack = `${card.textContent || ""} ${card.dataset.keywords || ""} ${sectionTitle}`.toLowerCase();
+        return { card, section, topics, haystack };
+      });
+
+      const applyHubFilter = (rawQuery) => {
+        if (!hubSections.length) return;
+        const raw = (rawQuery || "").trim();
+        const tokens = raw.toLowerCase().split(/\s+/).filter(Boolean);
+        const hasFilter = tokens.length > 0 || activeTopic !== "all";
+
+        if (hubClearBtn) hubClearBtn.hidden = !hasFilter;
+
+        let visibleCards = 0;
+        const sectionCounts = new Map();
+        for (const section of hubSections) sectionCounts.set(section, 0);
+
+        for (const entry of hubCardMeta) {
+          const topicOk = activeTopic === "all" || entry.topics.includes(activeTopic);
+          const queryOk = !tokens.length || tokens.every((tok) => entry.haystack.includes(tok));
+          const show = topicOk && queryOk;
+          entry.card.hidden = !show;
+          if (show) {
+            visibleCards += 1;
+            sectionCounts.set(entry.section, (sectionCounts.get(entry.section) || 0) + 1);
+          }
+        }
+
+        for (const section of hubSections) {
+          section.hidden = (sectionCounts.get(section) || 0) === 0;
+        }
+
+        if (hubStatus) {
+          hubStatus.textContent = hasFilter
+            ? `Showing ${visibleCards} matching ${visibleCards === 1 ? "guide" : "guides"}`
+            : "Showing all guides";
+        }
+        if (hubEmpty) {
+          hubEmpty.hidden = visibleCards > 0;
+        }
+      };
+
+      const syncSearch = (value, source) => {
+        if (treeSearchInput && source !== treeSearchInput && treeSearchInput.value !== value) {
+          treeSearchInput.value = value;
+        }
+        if (hubSearchInput && source !== hubSearchInput && hubSearchInput.value !== value) {
+          hubSearchInput.value = value;
+        }
+        applyTreeFilter(value);
+        applyHubFilter(value);
+      };
+
+      const resetAllFilters = () => {
+        activeTopic = "all";
+        for (const chip of finderChips) {
+          chip.setAttribute("aria-pressed", chip.dataset.topic === "all" ? "true" : "false");
+        }
+        syncSearch("", null);
+      };
+
+      if (treeSearchInput) {
+        treeSearchInput.addEventListener("input", () => syncSearch(treeSearchInput.value, treeSearchInput));
+        treeSearchInput.addEventListener("keydown", (event) => {
+          if (event.key === "Escape" && treeSearchInput.value) {
+            syncSearch("", null);
+          }
+        });
+      }
+
+      if (hubSearchInput) {
+        hubSearchInput.addEventListener("input", () => syncSearch(hubSearchInput.value, hubSearchInput));
+        hubSearchInput.addEventListener("keydown", (event) => {
+          if (event.key === "Escape" && (hubSearchInput.value || activeTopic !== "all")) {
+            resetAllFilters();
+          }
+        });
+      }
+
+      for (const chip of finderChips) {
+        chip.addEventListener("click", () => {
+          activeTopic = chip.dataset.topic || "all";
+          for (const other of finderChips) {
+            other.setAttribute("aria-pressed", other === chip ? "true" : "false");
+          }
+          const currentQuery = hubSearchInput ? hubSearchInput.value : (treeSearchInput ? treeSearchInput.value : "");
+          applyHubFilter(currentQuery);
+        });
+      }
+
+      if (hubClearBtn) {
+        hubClearBtn.addEventListener("click", () => {
+          resetAllFilters();
+          if (hubSearchInput) hubSearchInput.focus();
+        });
+      }
+
+      for (const resetBtn of hubResetBtns) {
+        resetBtn.addEventListener("click", () => {
+          resetAllFilters();
+          if (hubSearchInput) hubSearchInput.focus();
+        });
+      }
+
+      // 3. Copy-to-clipboard with CommandEvent + click fallback
+      const timers = new WeakMap();
+      function legacyCopy(text) {
+        const previousFocus = document.activeElement;
+        const field = document.createElement("textarea");
+        field.value = text;
+        field.setAttribute("readonly", "");
+        field.style.cssText = "position:fixed;inset-block-start:0;opacity:0";
+        document.body.append(field);
+        field.select();
+        try {
+          return document.execCommand("copy");
+        } catch {
+          return false;
+        } finally {
+          field.remove();
+          if (previousFocus && typeof previousFocus.focus === "function") {
+            previousFocus.focus({ preventScroll: true });
+          }
+        }
+      }
+
+      function report(btn, ok) {
+        const status = btn.nextElementSibling;
+        const label = btn.querySelector(".copy-label");
+        clearTimeout(timers.get(btn));
+        btn.removeAttribute("data-copied");
+        btn.removeAttribute("data-failed");
+        if (label) label.textContent = ok ? "Copied!" : "Failed";
+        btn.setAttribute(ok ? "data-copied" : "data-failed", "");
+        if (status) status.textContent = ok ? "Copied" : "Copy failed";
+        timers.set(btn, setTimeout(() => {
+          btn.removeAttribute("data-copied");
+          btn.removeAttribute("data-failed");
+          if (label) label.textContent = "Copy";
+          if (status) status.textContent = "";
+        }, 2000));
+      }
+
+      async function runCopy(btn, target) {
+        if (!btn || !target) return;
+        const text = (target.innerText || target.textContent || "").trim();
+        if (!text) return;
+        let ok = false;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          try {
+            await navigator.clipboard.writeText(text);
+            ok = true;
+          } catch {
+            ok = legacyCopy(text);
+          }
+        } else {
+          ok = legacyCopy(text);
+        }
+        report(btn, ok);
+      }
+
+      if ("CommandEvent" in window) {
+        document.addEventListener("command", (event) => {
+          if (event.command === "--copy") runCopy(event.source, event.target);
+        }, true);
+      } else {
+        document.addEventListener("click", (event) => {
+          const btn = event.target.closest('button[command="--copy"]');
+          if (!btn) return;
+          runCopy(btn, document.getElementById(btn.getAttribute("commandfor")));
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

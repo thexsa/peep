@@ -10,6 +10,9 @@
   <meta name="theme-color" content="#0B0B0F">
   <link rel="canonical" href="https://peepcli.com/guides/verify-local-pem-and-private-key.html">
   <link rel="icon" type="image/svg+xml" href="../favicon.svg">
+  <link rel="icon" type="image/png" sizes="512x512" href="../icon-512.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="../apple-touch-icon.png">
+  <link rel="manifest" href="../manifest.webmanifest">
   <link rel="stylesheet" href="../styles.css">
 
   <!-- Open Graph -->
@@ -87,8 +90,21 @@
     ]
   }
   </script>
+
+  <noscript>
+    <style>
+      .tree-search-wrap,
+      .tree-toolbar,
+      .docs-hub-finder,
+      .copy-wrap,
+      .sidebar-collapse-btn,
+      .sidebar-reopen-btn {
+        display: none !important;
+      }
+    </style>
+  </noscript>
 </head>
-<body>
+<body class="docs-page">
   <a class="skip-link" href="#main-content">Skip to main content</a>
 
   <header class="site-header">
@@ -100,7 +116,7 @@
       </a>
       <nav class="site-nav" aria-label="Primary">
         <a href="../">Overview</a>
-        <a href="./">All Guides</a>
+        <a href="./" aria-current="page">Guides</a>
         <a href="../#compare">Compare</a>
         <a href="../#reference">CLI Reference</a>
         <a class="nav-cta" href="https://github.com/thexsa/peep">GitHub</a>
@@ -109,200 +125,816 @@
   </header>
 
   <main id="main-content">
-    <article class="section guide-article">
-      <div class="container guide-container">
-        <nav class="breadcrumb" aria-label="Breadcrumb">
-          <a href="../">peep</a>
-          <span aria-hidden="true">/</span>
-          <a href="./">Guides</a>
-          <span aria-hidden="true">/</span>
-          <span aria-current="page">Verify Local PEM &amp; Private Key Offline</span>
-        </nav>
+    <div class="docs-shell">
+      <div class="container">
+        <div id="docs-layout" class="docs-layout">
+          <aside id="docs-sidebar-panel" class="docs-sidebar" aria-label="peep documentation navigation">
+            <details class="docs-mobile-drawer" open>
+              <summary>
+                <span>Browse Documentation</span>
+                <span class="docs-mobile-meta">0.10.x</span>
+              </summary>
 
-        <header class="guide-header">
-          <p class="section-kicker">Guide 06 &middot; Offline Pre-Flight</p>
-          <h1>Verify Local PEM/DER Bundles &amp; Private Key Match Offline</h1>
-          <p class="hero-lead">
-            Reloading nginx, HAProxy, Envoy, or a Kubernetes TLS secret with a mismatched key or reversed chain triggers an instant outage. Pre-flight local <code>.pem</code>, <code>.crt</code>, <code>.cer</code>, and <code>.der</code> files completely offline—zero network sockets, zero key leakage—in one command.
-          </p>
-        </header>
+              <div class="docs-sidebar-head">
+                <span class="sidebar-title-lockup">
+                  <img class="sidebar-brand-logo" src="../logo.svg" width="18" height="18" alt="">
+                  <span class="docs-sidebar-title">Docs &amp; Guides (50)</span>
+                </span>
+                <div class="docs-sidebar-head-actions">
+                  <a class="docs-sidebar-home" href="./">Overview</a>
+                  <button type="button" id="docs-sidebar-hide" class="sidebar-collapse-btn" aria-expanded="true" aria-controls="docs-sidebar-panel" title="Hide navigation sidebar">&laquo; Hide</button>
+                </div>
+              </div>
 
-        <section class="guide-section" aria-label="Before and after comparison">
-          <div class="rosetta-card">
-            <div class="rosetta-panel-inner">
-              <div class="rosetta-grid">
-                <div class="rosetta-pane">
-                  <div class="rosetta-pane-head">
-                    <span class="rosetta-label">Before &middot; openssl modulus / pkey</span>
-                    <span class="copy-wrap">
-                      <button type="button" class="copy-btn copy-btn-subtle" command="--copy" commandfor="g6-before">
-                        <svg class="icon-copy" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg>
-                        <svg class="icon-check" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>
-                        <span class="copy-label">Copy</span>
-                        <span class="sr-only"> openssl pkey diff command</span>
-                      </button>
-                      <span class="sr-only" role="status"></span>
-                    </span>
+              <div class="version-switcher">
+                <label class="version-switcher-label" for="docs-version-select">Version</label>
+                <select id="docs-version-select" name="docs-version" class="version-select">
+                  <option value="./categories/networking.html" selected>0.10.x (latest)</option>
+                  <option value="./versions/0.9.x/categories/networking.html">0.9.x</option>
+                  <option value="./versions/0.8.x/categories/networking.html">0.8.x</option>
+                  <option value="./versions/0.7.x/categories/networking.html">0.7.x</option>
+                </select>
+              </div>
+
+              <div class="tree-search-wrap">
+                <label class="tree-search-label" for="tree-search-input">Search flags, codes, jq, protocols</label>
+                <input
+                  id="tree-search-input"
+                  class="tree-search"
+                  type="search"
+                  autocomplete="off"
+                  spellcheck="false"
+                >
+              </div>
+
+              <div class="tree-toolbar">
+                <div class="tree-toolbar-actions">
+                  <button type="button" class="tree-toggle-btn" data-tree-action="expand">Expand all</button>
+                  <button type="button" class="tree-toggle-btn" data-tree-action="collapse">Collapse all</button>
+                </div>
+                <span class="tree-match-count" aria-live="polite"></span>
+              </div>
+
+              <nav class="tree-nav" aria-label="Documentation navigation">
+                <a class="tree-overview-link" href="./">Documentation Overview</a>
+                <a class="tree-release-link" href="./releases/0.10.x.html">What&rsquo;s New &amp; Release Notes (0.10.x)</a>
+
+                <!-- 1. Getting Started & CLI Essentials (4) -->
+                <details class="tree-group">
+                  <summary>
+                    <span>Getting Started &amp; CLI Essentials</span>
+                    <span class="tree-group-count">4</span>
+                  </summary>
+                  <ul class="tree-list">
+                    <li class="tree-overview-item"><a class="tree-cat-overview" href="./categories/getting-started.html" data-keywords="whats new overview changes release notes 0.10.x getting started &amp; cli essentials">Overview &amp; What&rsquo;s New (0.10.x)</a></li>
+                    <li><a href="./install-update-and-cross-platform-setup.html" data-keywords="install update upgrade homebrew brew scoop winget curl powershell go install binary checksum sha256 macos linux windows aix freebsd cgo_enabled peep update">Install, Update &amp; OS Setup (macOS/Linux/Win/AIX)</a></li>
+                    <li><a href="./manual-offline-docs-and-shell-completion.html" data-keywords="man manual peep man --install manpath docs peep docs --search examples --examples completion bash zsh fish powershell offline help">Built-In Manual (peep man), peep docs &amp; Completions</a></li>
+                    <li><a href="./output-modes-details-explain-verbose-and-ascii.html" data-keywords="output modes -d --details -e --explain -v --verbose -r --raw -p --plain-text ascii cmd.exe aix color remediation cards x509">Output Modes (-d, -e, -v, -r, -p ASCII)</a></li>
+                    <li><a href="./target-parsing-urls-ipv6-and-offline-files.html" data-keywords="target parsing url https ldaps smtps ipv6 brackets port pem der local file -f --file stdin flag combinations --targets">Target Syntax: URLs, IPv6, Files &amp; Flag Combos</a></li>
+                  </ul>
+                </details>
+
+                <!-- 2. TLS & Certificate Inspection (6) -->
+                <details class="tree-group">
+                  <summary>
+                    <span>TLS &amp; Certificate Inspection</span>
+                    <span class="tree-group-count">6</span>
+                  </summary>
+                  <div class="tree-group-body">
+                  <ul class="tree-list tree-list-cathead">
+                    <li class="tree-overview-item"><a class="tree-cat-overview" href="./categories/core-tls.html" data-keywords="whats new overview changes release notes 0.10.x tls &amp; certificate inspection">Overview &amp; What&rsquo;s New (0.10.x)</a></li>
+                  </ul>
+                    <details class="tree-subgroup">
+                      <summary>
+                        <span>Handshake, Expiry &amp; Extensions</span>
+                        <span class="tree-subgroup-count">3</span>
+                      </summary>
+                      <ul class="tree-list">
+                        <li><a href="./check-ssl-cert-expiry-and-sans.html" data-keywords="expiry expiration days_remaining not_after not_before issuer subject sans dns_names ip_addresses openssl s_client x509 -dates">Check TLS Cert Expiry, Issuer &amp; SANs</a></li>
+                        <li><a href="./inspect-tls-handshake-version-and-alpn.html" data-keywords="tls 1.3 tls 1.2 handshake version cipher suite aead alpn h2 http2 http/1.1 curl openssl s_client negotiated_protocol">Inspect TLS Version, Cipher &amp; ALPN (h2)</a></li>
+                        <li><a href="./inspect-x509-extensions-and-san-types.html" data-keywords="raw x509 -r extensions key_usage extended_key_usage eku uri email othername asn1 oid spiffe upn openssl x509 -text">Raw X.509 Fields, EKUs &amp; Non-Host SANs</a></li>
+                      </ul>
+                    </details>
+                    <details class="tree-subgroup">
+                      <summary>
+                        <span>Hostnames, Wildcards &amp; Crypto</span>
+                        <span class="tree-subgroup-count">3</span>
+                      </summary>
+                      <ul class="tree-list">
+                        <li><a href="./check-wildcard-and-multi-domain-certs.html" data-keywords="wildcard multi-domain san apex subdomain rfc 6125 hostname_mismatch cert_hostname_mismatch multi-tenant">Wildcard (*.example.com) &amp; Multi-Domain SANs</a></li>
+                        <li><a href="./check-ipv4-ipv6-and-punycode-tls-certs.html" data-keywords="ipv4 ipv6 ip san idn punycode xn-- a-label u-label sni literal rfc 6066 ip_addresses">IPv4, IPv6 &amp; Punycode (xn--) TLS Certs</a></li>
+                        <li><a href="./audit-weak-keys-sha1-and-398-day-validity.html" data-keywords="weak key rsa 1024 sha1 md5 signature algorithm 398-day validity lifetime cert_weak_key cert_sha1 cert_long_validity ecdsa ed25519">Weak Keys, SHA-1 Signatures &amp; 398-Day Validity</a></li>
+                      </ul>
+                    </details>
                   </div>
-                  <pre><code id="g6-before"># RSA-only (fails on ECDSA/Ed25519):
+                </details>
+
+                <!-- 3. Chain & Trust Diagnostics (6) -->
+                <details class="tree-group">
+                  <summary>
+                    <span>Chain &amp; Trust Diagnostics</span>
+                    <span class="tree-group-count">6</span>
+                  </summary>
+                  <div class="tree-group-body">
+                  <ul class="tree-list tree-list-cathead">
+                    <li class="tree-overview-item"><a class="tree-cat-overview" href="./categories/chain-trust.html" data-keywords="whats new overview changes release notes 0.10.x chain &amp; trust diagnostics">Overview &amp; What&rsquo;s New (0.10.x)</a></li>
+                  </ul>
+                    <details class="tree-subgroup">
+                      <summary>
+                        <span>Wire-Order Chain Issues</span>
+                        <span class="tree-subgroup-count">3</span>
+                      </summary>
+                      <ul class="tree-list">
+                        <li><a href="./missing-intermediate-aia.html" data-keywords="missing intermediate aia authority information access chasing chrome keychain curl go chain_leaf_only chain_missing_intermediate chain_no_issuing_ca --explain">Missing Intermediates &amp; AIA Chasing</a></li>
+                        <li><a href="./fix-out-of-order-and-unnecessary-root-chains.html" data-keywords="chain_wrong_order chain_unnecessary_root reversed bundle wire order fullchain bloat rfc 8446">Out-of-Order Chains &amp; Extra Root Certs</a></li>
+                        <li><a href="./diagnose-wrong-intermediate-after-ca-rekey.html" data-keywords="chain_wrong_intermediate rekey cross-signed ski aki subject key identifier authority key identifier">Wrong / Re-Keyed Intermediate CAs</a></li>
+                      </ul>
+                    </details>
+                    <details class="tree-subgroup">
+                      <summary>
+                        <span>Trust Stores &amp; Verdicts</span>
+                        <span class="tree-subgroup-count">3</span>
+                      </summary>
+                      <ul class="tree-list">
+                        <li><a href="./debug-self-signed-and-untrusted-root-certs.html" data-keywords="self-signed expired not-yet-valid untrusted root cert_expired cert_not_yet_valid cert_self_signed chain_verification_failed -i --insecure">Self-Signed, Expired &amp; Not-Yet-Valid Certs</a></li>
+                        <li><a href="./browser-vs-service-api-dual-verdicts.html" data-keywords="browser_verdict service_verdict verdicts dual grading chrome firefox go openssl java python curl api">Browser vs. Service/API Dual Verdicts</a></li>
+                        <li><a href="./test-private-internal-ca-and-custom-trust-stores.html" data-keywords="internal-ca --internal-ca --ca-bundle ssl_cert_file ssl_cert_dir private pki corporate root ca enterprise trust store">Internal PKI (--ca-bundle, SSL_CERT_FILE)</a></li>
+                      </ul>
+                    </details>
+                  </div>
+                </details>
+
+                <!-- 4. Protocols, Ports & Services (7) -->
+                <details class="tree-group">
+                  <summary>
+                    <span>Protocols, Ports &amp; Services</span>
+                    <span class="tree-group-count">7</span>
+                  </summary>
+                  <div class="tree-group-body">
+                  <ul class="tree-list tree-list-cathead">
+                    <li class="tree-overview-item"><a class="tree-cat-overview" href="./categories/protocols.html" data-keywords="whats new overview changes release notes 0.10.x protocols, ports &amp; services">Overview &amp; What&rsquo;s New (0.10.x)</a></li>
+                  </ul>
+                    <details class="tree-subgroup">
+                      <summary>
+                        <span>STARTTLS &amp; Directory</span>
+                        <span class="tree-subgroup-count">3</span>
+                      </summary>
+                      <ul class="tree-list">
+                        <li><a href="./check-custom-port-and-starttls.html" data-keywords="custom port 8443 starttls -P --proto auto-detect protocol override openssl s_client -starttls">Custom Ports (8443) &amp; STARTTLS Basics</a></li>
+                        <li><a href="./check-smtp-imap-pop3-mail-tls.html" data-keywords="smtp 25 587 465 imap 143 993 pop3 110 995 mail starttls stls postfix dovecot exchange">SMTP, IMAP &amp; POP3 Mail Server TLS</a></li>
+                        <li><a href="./check-ldap-ldaps-and-adcs-certs.html" data-keywords="ldap 389 ldaps 636 active directory adcs domain controller asn1 ber starttls enterprise ca">LDAP STARTTLS, LDAPS (636) &amp; AD CS</a></li>
+                      </ul>
+                    </details>
+                    <details class="tree-subgroup">
+                      <summary>
+                        <span>Databases &amp; Remote Desktop</span>
+                        <span class="tree-subgroup-count">2</span>
+                      </summary>
+                      <ul class="tree-list">
+                        <li><a href="./rdp-mssql-tls-cert-cli.html" data-keywords="rdp 3389 x224 mssql 1433 tds ms-tds sql server windows terminal services nmap ssl-cert">RDP (3389) &amp; MSSQL (1433) TLS Certs</a></li>
+                        <li><a href="./check-postgresql-mysql-ftp-xmpp-tls.html" data-keywords="postgres postgresql 5432 sslrequest mysql mariadb 3306 ftp 21 ftps auth tls xmpp 5222 jabber">PostgreSQL, MySQL, FTP &amp; XMPP TLS</a></li>
+                      </ul>
+                    </details>
+                    <details class="tree-subgroup">
+                      <summary>
+                        <span>TCP Reachability &amp; Port Scans</span>
+                        <span class="tree-subgroup-count">2</span>
+                      </summary>
+                      <ul class="tree-list">
+                        <li><a href="./test-tcp-reachability-without-telnet-or-nc.html" data-keywords="tcp connect reachability latency -c --connect telnet nc netcat socket container distroless --connect-to">TCP Reachability Without telnet/nc (-c)</a></li>
+                        <li><a href="./unprivileged-tcp-portscan-vs-nmap.html" data-keywords="portscan peep portscan nmap -sT tcp connect unprivileged --full top 50 65535 rlimit_nofile emfile latency">Unprivileged TCP Port Scanning (peep portscan)</a></li>
+                      </ul>
+                    </details>
+                  </div>
+                </details>
+
+                <!-- 5. Networking & Offline Pre-Flight (6) -->
+                <details class="tree-group" open>
+                  <summary>
+                    <span>Networking &amp; Offline Pre-Flight</span>
+                    <span class="tree-group-count">6</span>
+                  </summary>
+                  <div class="tree-group-body">
+                  <ul class="tree-list tree-list-cathead">
+                    <li class="tree-overview-item"><a class="tree-cat-overview" href="./categories/networking.html" data-keywords="whats new overview changes release notes 0.10.x networking &amp; offline pre-flight">Overview &amp; What&rsquo;s New (0.10.x)</a></li>
+                  </ul>
+                    <details class="tree-subgroup">
+                      <summary>
+                        <span>CDNs, Proxies &amp; SNI Routing</span>
+                        <span class="tree-subgroup-count">2</span>
+                      </summary>
+                      <ul class="tree-list">
+                        <li><a href="./test-origin-ip-sni-behind-cdn.html" data-keywords="origin ip cdn cloudflare fastly akamai alb --connect-to --sni curl --resolve openssl -servername /etc/hosts">Origin IPs Behind CDNs (--connect-to vs --sni)</a></li>
+                        <li><a href="./debug-reverse-proxy-load-balancer-sni-routing.html" data-keywords="reverse proxy load balancer sni default cert fallback vhost envoy traefik nginx haproxy ingress --sni --connect-to">Reverse Proxy, Load Balancer &amp; SNI Routing</a></li>
+                      </ul>
+                    </details>
+                    <details class="tree-subgroup" open>
+                      <summary>
+                        <span>Offline Bundles, Keys &amp; Rollouts</span>
+                        <span class="tree-subgroup-count">4</span>
+                      </summary>
+                      <ul class="tree-list">
+                        <li><a href="./verify-local-pem-and-private-key.html" aria-current="page" data-keywords="offline local pem der private key match -f -k --key rsa ecdsa ed25519 cert_key_mismatch openssl pkey">Local PEM/DER &amp; Private-Key Match Offline (-k)</a></li>
+                        <li><a href="./download-and-save-cert-chain-pem.html" data-keywords="download export save pem leaf intermediate root chain -s --save l i r c -showcerts awk">Download &amp; Save PEMs (-s l|i|r|c)</a></li>
+                        <li><a href="./verify-pem-bundle-order-before-nginx-haproxy-reload.html" data-keywords="nginx apache haproxy fullchain reload pre-flight bundle leaf-first ssl_certificate pem order">Pre-Flight nginx, Apache &amp; HAProxy Bundles</a></li>
+                        <li><a href="./certificate-rotation-and-renewal-runbook.html" data-keywords="rotation renewal runbook cutover pre-flight post-deploy rollback serial fingerprint --connect-to --targets">Zero-Downtime Cert Rotation Runbook</a></li>
+                      </ul>
+                    </details>
+                  </div>
+                </details>
+
+                <!-- 6. Revocation, Ciphers & Security (5) -->
+                <details class="tree-group">
+                  <summary>
+                    <span>Revocation, Ciphers &amp; Security</span>
+                    <span class="tree-group-count">5</span>
+                  </summary>
+                  <div class="tree-group-body">
+                  <ul class="tree-list tree-list-cathead">
+                    <li class="tree-overview-item"><a class="tree-cat-overview" href="./categories/security.html" data-keywords="whats new overview changes release notes 0.10.x revocation, ciphers &amp; security">Overview &amp; What&rsquo;s New (0.10.x)</a></li>
+                  </ul>
+                    <details class="tree-subgroup">
+                      <summary>
+                        <span>Ciphers, Protocols &amp; mTLS</span>
+                        <span class="tree-subgroup-count">2</span>
+                      </summary>
+                      <ul class="tree-list">
+                        <li><a href="./audit-ciphers-ocsp-crl-and-mtls.html" data-keywords="peep scan deep scan nmap ssl-enum-ciphers weak tls 1.0 1.1 rc4 3des cbc ocsp crl ct sct mtls">Deep Scan: Ciphers, OCSP, CRL &amp; CT SCTs</a></li>
+                        <li><a href="./debug-mutual-tls-mtls-client-cert-auth.html" data-keywords="mtls mutual tls client cert certificate_request acceptable_cas optional required zero trust istio">Mutual TLS (mTLS) &amp; Acceptable Client CAs</a></li>
+                      </ul>
+                    </details>
+                    <details class="tree-subgroup">
+                      <summary>
+                        <span>OCSP, CRL &amp; Transparency</span>
+                        <span class="tree-subgroup-count">3</span>
+                      </summary>
+                      <ul class="tree-list">
+                        <li><a href="./check-ocsp-stapling-and-must-staple.html" data-keywords="ocsp stapling live responder must-staple rfc 7633 revoked certid nextupdate ocsp_revoked openssl ocsp">OCSP Stapling, Live OCSP &amp; Must-Staple</a></li>
+                        <li><a href="./verify-crl-and-adcs-ldap-revocation.html" data-keywords="crl cdp distribution point http https ldap:// adcs certutil ldapsearch revocation crl_revoked">HTTP/HTTPS CRLs &amp; AD CS ldap:// CDPs</a></li>
+                        <li><a href="./check-certificate-transparency-scts-offline.html" data-keywords="ct certificate transparency sct signed certificate timestamp embedded x509 offline ct_no_scts ct_parse_error chrome">Certificate Transparency (CT) SCTs Offline</a></li>
+                      </ul>
+                    </details>
+                  </div>
+                </details>
+
+                <!-- 7. JSON Filtering (5) -->
+                <details class="tree-group">
+                  <summary>
+                    <span>JSON Filtering</span>
+                    <span class="tree-group-count">5</span>
+                  </summary>
+                  <div class="tree-group-body">
+                  <ul class="tree-list tree-list-cathead">
+                    <li class="tree-overview-item"><a class="tree-cat-overview" href="./categories/json-filtering.html" data-keywords="whats new overview changes release notes 0.10.x json filtering">Overview &amp; What&rsquo;s New (0.10.x)</a></li>
+                  </ul>
+                    <details class="tree-subgroup">
+                      <summary>
+                        <span>JSON Schemas &amp; Encoding</span>
+                        <span class="tree-subgroup-count">2</span>
+                      </summary>
+                      <ul class="tree-list">
+                        <li><a href="./json-schema-reference-all-commands.html" data-keywords="json schema -j --json inspect scan connect targets find-certs portscan docs --json field paths overall_status verdicts chain warnings">Complete JSON Schema Reference (All 7 Commands)</a></li>
+                        <li><a href="./json-enrichment-sanitization-and-ascii-modes.html" data-keywords="json enrichment -d --details -e --explain -v --verbose -p --plain-text ascii sanitization ansi control characters role_explanation pem omitempty">JSON Flags (-d/-e/-v/-p) &amp; Sanitization</a></li>
+                      </ul>
+                    </details>
+                    <details class="tree-subgroup">
+                      <summary>
+                        <span>jq Filter Recipes</span>
+                        <span class="tree-subgroup-count">3</span>
+                      </summary>
+                      <div class="tree-subgroup-body">
+                        <details class="tree-subsubgroup">
+                          <summary>
+                            <span>Single-Host &amp; Deep Scan</span>
+                            <span class="tree-subsubgroup-count">2</span>
+                          </summary>
+                          <ul class="tree-list">
+                            <li><a href="./jq-recipes-certificates-sans-expiry-and-pems.html" data-keywords="jq filter recipes .chain.certificates dns_names ip_addresses days_remaining not_after pem serial fingerprint subject issuer">jq: Certs, SANs, Expiry &amp; PEM Extraction</a></li>
+                            <li><a href="./jq-recipes-warnings-verdicts-ciphers-and-revocation.html" data-keywords="jq .warnings .verdicts browser_verdict service_verdict .ciphers.tls_versions .ciphers.supported_suites .ocsp_staple .ocsp .crl .handshake.client_cert_requested .ct .ca_origin">jq: Warnings, Verdicts, Ciphers &amp; OCSP/CRL</a></li>
+                          </ul>
+                        </details>
+                        <details class="tree-subsubgroup">
+                          <summary>
+                            <span>Fleet, Discovery &amp; Exports</span>
+                            <span class="tree-subsubgroup-count">1</span>
+                          </summary>
+                          <ul class="tree-list">
+                            <li><a href="./jq-recipes-multi-host-drift-discovery-and-csv.html" data-keywords="jq @csv @tsv markdown multi-host targets drift find-certs portscan .targets .unique_serials .drift_detected .certificates .open_ports group_by export">jq: Fleet Drift, find-certs, portscan &amp; CSV/TSV</a></li>
+                          </ul>
+                        </details>
+                      </div>
+                    </details>
+                  </div>
+                </details>
+
+                <!-- 8. Scripting with peep (9) -->
+                <details class="tree-group">
+                  <summary>
+                    <span>Scripting with peep</span>
+                    <span class="tree-group-count">9</span>
+                  </summary>
+                  <div class="tree-group-body">
+                  <ul class="tree-list tree-list-cathead">
+                    <li class="tree-overview-item"><a class="tree-cat-overview" href="./categories/scripting.html" data-keywords="whats new overview changes release notes 0.10.x scripting with peep">Overview &amp; What&rsquo;s New (0.10.x)</a></li>
+                  </ul>
+                    <details class="tree-subgroup">
+                      <summary>
+                        <span>Shell, PowerShell &amp; Python</span>
+                        <span class="tree-subgroup-count">5</span>
+                      </summary>
+                      <div class="tree-subgroup-body">
+                        <details class="tree-subsubgroup">
+                          <summary>
+                            <span>Bash &amp; POSIX sh</span>
+                            <span class="tree-subsubgroup-count">3</span>
+                          </summary>
+                          <ul class="tree-list">
+                            <li><a href="./bash-posix-shell-scripting-exit-codes-and-stdin.html" data-keywords="bash posix sh shell scripting exit codes 0 1 2 --fail --min-days stdin pipe set -euo pipefail xargs">Bash &amp; POSIX sh: Exit Codes (0/1/2) &amp; Stdin</a></li>
+                            <li><a href="./script-tls-checks-with-json-jq-and-plain-text.html" data-keywords="scripting audits --json -j jq -p --plain-text ascii cron logs alerting webhook slack pagerduty peep_no_update_check">Scripting Audits with --json, jq &amp; -p ASCII</a></li>
+                            <li><a href="./batch-fleet-audits-cron-monitors-and-csv-reports.html" data-keywords="batch fleet --targets hosts.txt cron systemd timer csv report html email summary concurrency">Batch Fleet Audits, Cron Monitors &amp; CSV Reports</a></li>
+                          </ul>
+                        </details>
+                        <details class="tree-subsubgroup">
+                          <summary>
+                            <span>PowerShell &amp; Python</span>
+                            <span class="tree-subsubgroup-count">2</span>
+                          </summary>
+                          <ul class="tree-list">
+                            <li><a href="./windows-powershell-automation-and-adcs-scripts.html" data-keywords="windows powershell pwsh convertfrom-json export-csv lastexitcode adcs iis schannel rdp ldaps">Windows PowerShell (ConvertFrom-Json &amp; AD CS)</a></li>
+                            <li><a href="./python-go-and-monitoring-plugin-integration.html" data-keywords="python subprocess json golang prometheus textfile exporter node_exporter nagios icinga zabbix datadog">Python, Prometheus, Nagios &amp; Monitoring Plugins</a></li>
+                          </ul>
+                        </details>
+                      </div>
+                    </details>
+                    <details class="tree-subgroup">
+                      <summary>
+                        <span>CI/CD, Containers &amp; Kubernetes</span>
+                        <span class="tree-subgroup-count">3</span>
+                      </summary>
+                      <ul class="tree-list">
+                        <li><a href="./github-actions-gitlab-ci-tls-expiry-gates.html" data-keywords="github actions gitlab ci workflow pipeline exit 2 --fail --min-days 30 schedule renewal gate">GitHub Actions &amp; GitLab CI Exit-2 Gates</a></li>
+                        <li><a href="./cn-only-missing-sans-ci.html" data-keywords="cn-only common name missing_sans cert_cn_only cert_missing_sans windows cryptoapi ci gate regression">Catch CN-Only &amp; Missing-SAN Certs in CI</a></li>
+                        <li><a href="./docker-kubernetes-ingress-and-cert-manager-checks.html" data-keywords="docker container distroless kubernetes k8s kubectl secret tls.crt ingress cert-manager helm initcontainer pre-deploy">Docker, Kubernetes Secrets, Ingress &amp; Pre-Deploy</a></li>
+                      </ul>
+                    </details>
+                    <details class="tree-subgroup">
+                      <summary>
+                        <span>Discovery &amp; Fleet Drift</span>
+                        <span class="tree-subgroup-count">1</span>
+                      </summary>
+                      <ul class="tree-list">
+                        <li><a href="./discover-certs-and-fleet-drift.html" data-keywords="find-certs portscan nmap ssl-cert targets fleet drift serial mismatch load balancer multi-node">Discover TLS Ports (find-certs) &amp; Fleet Drift</a></li>
+                      </ul>
+                    </details>
+                  </div>
+                </details>
+
+                <!-- 9. Reference & Troubleshooting (2) -->
+                <details class="tree-group">
+                  <summary>
+                    <span>Reference &amp; Troubleshooting</span>
+                    <span class="tree-group-count">2</span>
+                  </summary>
+                  <ul class="tree-list">
+                    <li class="tree-overview-item"><a class="tree-cat-overview" href="./categories/reference.html" data-keywords="whats new overview changes release notes 0.10.x reference &amp; troubleshooting">Overview &amp; What&rsquo;s New (0.10.x)</a></li>
+                    <li><a href="./diagnostic-finding-codes-and-troubleshooting-index.html" data-keywords="finding codes index troubleshooting all 45 codes cert_expired chain_leaf_only chain_wrong_order cert_cn_only ocsp_revoked crl_revoked severity remediation">Complete Finding Codes Index (All 45 Codes)</a></li>
+                    <li><a href="./complete-cli-flags-env-vars-and-easter-eggs.html" data-keywords="cli flags options reference env vars ssl_cert_file ssl_cert_dir peep_no_update_check peep_no_install_prompt peep_man_dir peep_install_dir peep_no_path exit codes 0 1 2 subcommands easter eggs whytho shades blindfold stare polaroid blink show-me">All CLI Flags, Env Vars, Exit Codes &amp; Easter Eggs</a></li>
+                  </ul>
+                </details>
+
+                <p class="tree-empty" role="status" aria-live="polite" hidden>No matching guides found.</p>
+              </nav>
+            </details>
+          </aside>
+
+          <div class="docs-main">
+            <div class="docs-topbar">
+              <button type="button" id="docs-sidebar-show" class="sidebar-reopen-btn" aria-expanded="false" aria-controls="docs-sidebar-panel" hidden>&raquo; Show Navigation</button>
+              <nav class="breadcrumb" aria-label="Breadcrumb">
+                <a href="../">peep</a>
+                <span aria-hidden="true">/</span>
+                <a href="./">Guides</a>
+                <span aria-hidden="true">/</span>
+                <span aria-current="page">Verify Local PEM &amp; Private Key Offline</span>
+              </nav>
+            </div>
+
+            <article class="section guide-article">
+                  <div class="container guide-container">
+                    <header class="guide-header">
+                      <p class="section-kicker">Guide 26 &middot; Networking &amp; Offline Pre-Flight &middot; Offline Bundles, Keys &amp; Rollouts</p>
+                      <h1>Verify Local PEM/DER Bundles &amp; Private Key Match Offline</h1>
+                      <p class="hero-lead">
+                        Reloading nginx, HAProxy, Envoy, or a Kubernetes TLS secret with a mismatched key or reversed chain triggers an instant outage. Pre-flight local <code>.pem</code>, <code>.crt</code>, <code>.cer</code>, and <code>.der</code> files completely offline—zero network sockets, zero key leakage—in one command.
+                      </p>
+                    </header>
+
+                    <section class="guide-section" aria-label="Before and after comparison">
+                      <div class="rosetta-card">
+                        <div class="rosetta-panel-inner">
+                          <div class="rosetta-grid">
+                            <div class="rosetta-pane">
+                              <div class="rosetta-pane-head">
+                                <span class="rosetta-label">Before &middot; openssl modulus / pkey</span>
+                                <span class="copy-wrap">
+                                  <button type="button" class="copy-btn copy-btn-subtle" command="--copy" commandfor="g6-before">
+                                    <svg class="icon-copy" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg>
+                                    <svg class="icon-check" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>
+                                    <span class="copy-label">Copy</span>
+                                    <span class="sr-only"> openssl pkey diff command</span>
+                                  </button>
+                                  <span class="sr-only" role="status"></span>
+                                </span>
+                              </div>
+                              <pre><code id="g6-before"># RSA-only (fails on ECDSA/Ed25519):
 diff &lt;(openssl x509 -noout -modulus -in fullchain.pem) &lt;(openssl rsa -noout -modulus -in privkey.pem)
 # Modern key-agnostic check still ignores chain order &amp; SANs:
 diff &lt;(openssl x509 -noout -pubkey -in fullchain.pem) &lt;(openssl pkey -pubout -in privkey.pem)</code></pre>
-                </div>
+                            </div>
 
-                <div class="rosetta-pane rosetta-pane-peep">
-                  <div class="rosetta-pane-head">
-                    <span class="rosetta-label">With peep</span>
-                    <span class="copy-wrap">
-                      <button type="button" class="copy-btn copy-btn-subtle" command="--copy" commandfor="g6-after">
-                        <svg class="icon-copy" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg>
-                        <svg class="icon-check" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>
-                        <span class="copy-label">Copy</span>
-                        <span class="sr-only"> peep offline PEM and key check command</span>
-                      </button>
-                      <span class="sr-only" role="status"></span>
-                    </span>
+                            <div class="rosetta-pane rosetta-pane-peep">
+                              <div class="rosetta-pane-head">
+                                <span class="rosetta-label">With peep</span>
+                                <span class="copy-wrap">
+                                  <button type="button" class="copy-btn copy-btn-subtle" command="--copy" commandfor="g6-after">
+                                    <svg class="icon-copy" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg>
+                                    <svg class="icon-check" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>
+                                    <span class="copy-label">Copy</span>
+                                    <span class="sr-only"> peep offline PEM and key check command</span>
+                                  </button>
+                                  <span class="sr-only" role="status"></span>
+                                </span>
+                              </div>
+                              <pre><code id="g6-after">peep ./fullchain.pem -k ./privkey.pem --sni example.com</code></pre>
+                            </div>
+                          </div>
+                          <p class="rosetta-takeaway">
+                            <strong>Why switch:</strong> One offline check validates RSA, ECDSA, and Ed25519 keys (PKCS#8, PKCS#1, SEC1), preserves exact PEM file order to catch reversed <code>[Intermediate, Leaf]</code> bundles, checks SAN coverage, and verifies chain trust.
+                          </p>
+                        </div>
+                      </div>
+                    </section>
+
+                    <section class="guide-section">
+                      <h2>Why <code>openssl x509 -modulus</code> Breaks on Modern Certificates</h2>
+                      <ul>
+                        <li><strong>ECDSA and Ed25519 have no modulus:</strong> Most Let's Encrypt and modern ACME renewals now issue ECDSA P-256/P-384 certificates where <code>openssl rsa -modulus</code> fails immediately.</li>
+                        <li><strong>Silent reversed-bundle blindness:</strong> If someone concatenated <code>intermediate.crt</code> before <code>leaf.crt</code>, <code>openssl x509</code> reads only block #1 (the intermediate) and misreports both the public key and the SANs.</li>
+                        <li><strong>Zero chain or expiry feedback:</strong> Comparing public keys tells you nothing about omitted intermediates, unnecessary root certificates, missing SANs, or an expiring issuing CA.</li>
+                      </ul>
+                    </section>
+
+                    <section class="guide-section">
+                      <h2>1. Run a 100% Offline Bundle &amp; Private-Key Pre-Flight</h2>
+                      <p>
+                        <code>peep</code> auto-detects local files whenever the target starts with <code>./</code>, <code>../</code>, <code>/</code>, <code>~/</code>, or ends with <code>.pem</code>, <code>.crt</code>, <code>.cer</code>, or <code>.der</code>—or pass <code>-f</code> / <code>--file</code> explicitly. Combined HAProxy bundles that contain embedded <code>PRIVATE KEY</code> or <code>EC PARAMETERS</code> blocks are parsed cleanly:
+                      </p>
+                      <div class="cmd-example">
+                        <p class="cmd-caption">Inspect a local PEM bundle's order, trust chain, expiry, and embedded CT SCTs offline</p>
+                        <div class="guide-cmd">
+                          <pre><code id="g26-cmd-1a">peep ./fullchain.pem</code></pre>
+                          <span class="copy-wrap">
+                            <button type="button" class="copy-btn copy-btn-subtle" command="--copy" commandfor="g26-cmd-1a">
+                              <svg class="icon-copy" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg>
+                              <svg class="icon-check" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>
+                              <span class="copy-label">Copy</span>
+                              <span class="sr-only"> peep offline fullchain.pem command</span>
+                            </button>
+                            <span class="sr-only" role="status"></span>
+                          </span>
+                        </div>
+                        <details class="cmd-output" open>
+                          <summary>Example output</summary>
+                          <pre><code>Peeping at local file ./fullchain.pem
+Format: Local PEM File
+Offline pre-flight mode: inspecting the bundle BEFORE it breaks production. Smart.
+
+Verdict: Main Character Energy
+Somebody here actually reads documentation. Respect.
+
+No issues found.
+
+CHAIN OF TRUST
+
+[PASS] Leaf example.com
+  Expires: 84 days (Mar 18, 2027)
+  Covers: example.com, www.example.com
+  Key: ECDSA P-256
+  Serial: 04A1B2C3D4E5F60708090A0B0C0D0E0F
+  SHA-256: A1B2:C3D4:E5F6:0718:293A:4B5C:6D7E:8F90:1234:5678:9ABC:DEF0:1357:2468:ACE0:BDF1
+
+  `- [PASS] Issuing CA Example Trust Services E1
+     Expires: 1095 days (Dec 23, 2029)
+     Key: ECDSA P-384
+     Serial: 0102030405060708090A0B0C0D0E0F10
+     SHA-256: 1F2E:3D4C:5B6A:7988:0123:4567:89AB:CDEF:FEDC:BA98:7654:3210:1122:3344:5566:7788
+
+[PASS] Chain verified against system trust store (Trusted Root: Example Root CA R1)
+  CA Store: /etc/ssl/certs/ca-certificates.crt
+  Verified against the system trust store. No drama here.
+
+Scan completed in 3ms</code></pre>
+                        </details>
+                      </div>
+
+                      <div class="cmd-example">
+                        <p class="cmd-caption">Verify private-key match and SAN coverage offline before reloading nginx or Envoy</p>
+                        <div class="guide-cmd">
+                          <pre><code id="g26-cmd-1b">peep ./fullchain.pem -k ./privkey.pem --sni example.com</code></pre>
+                          <span class="copy-wrap">
+                            <button type="button" class="copy-btn copy-btn-subtle" command="--copy" commandfor="g26-cmd-1b">
+                              <svg class="icon-copy" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg>
+                              <svg class="icon-check" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>
+                              <span class="copy-label">Copy</span>
+                              <span class="sr-only"> peep offline bundle and key match command</span>
+                            </button>
+                            <span class="sr-only" role="status"></span>
+                          </span>
+                        </div>
+                        <details class="cmd-output">
+                          <summary>Example output</summary>
+                          <pre><code>Peeping at local file ./fullchain.pem
+Verify Host (--sni): example.com
+Format: Local PEM File
+Checking the PEM file before reloading nginx? Look at you being responsible.
+
+Verdict: Main Character Energy
+Chef's kiss. No notes.
+
+No issues found.
+
+[PASS] Key Match: Private key (ECDSA (P-256) 256-bit) matches leaf certificate public key
+  Public key math checks out. nginx won't scream on reload today.
+
+CHAIN OF TRUST
+
+[PASS] Leaf example.com
+  Expires: 84 days (Mar 18, 2027)
+  Covers: example.com, www.example.com
+  `- [PASS] Issuing CA Example Trust Services E1
+     Expires: 1095 days (Dec 23, 2029)
+
+[PASS] Chain verified against system trust store (Trusted Root: Example Root CA R1)
+
+Scan completed in 4ms</code></pre>
+                        </details>
+                      </div>
+
+                      <div class="cmd-example">
+                        <p class="cmd-caption">Inspect a binary DER certificate with explicit <code>-f</code>, key verification, and remediation explanations</p>
+                        <div class="guide-cmd">
+                          <pre><code id="g26-cmd-1c">peep -f /etc/ssl/certs/service.der -k /etc/ssl/private/service.key --explain</code></pre>
+                          <span class="copy-wrap">
+                            <button type="button" class="copy-btn copy-btn-subtle" command="--copy" commandfor="g26-cmd-1c">
+                              <svg class="icon-copy" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg>
+                              <svg class="icon-check" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>
+                              <span class="copy-label">Copy</span>
+                              <span class="sr-only"> peep DER file and key explain command</span>
+                            </button>
+                            <span class="sr-only" role="status"></span>
+                          </span>
+                        </div>
+                        <details class="cmd-output">
+                          <summary>Example output</summary>
+                          <pre><code>Peeping at local file /etc/ssl/certs/service.der
+Format: Local DER File
+Zero packets sent, 100% of the ASN.1 judged locally on disk.
+
+Verdict: Appears to be Written in Crayon
+
+Findings: 1 issue(s) detected
+  [FAIL] Private Key Does NOT Match Leaf Certificate
+
+[FAIL] Key Match: Private key (RSA 2048-bit) does NOT match leaf certificate public key (ECDSA P-256 256-bit)
+  Wrong private key. Reloading nginx with this pair is an instant outage.
+
+FINDINGS (1)
+
+[FAIL] Private Key Does NOT Match Leaf Certificate
+  Private key (RSA 2048-bit) does NOT match leaf certificate public key (ECDSA P-256 256-bit)
+  Why this matters:
+  A TLS server cannot complete handshakes unless its private key is the exact cryptographic counterpart to the public key embedded in the leaf certificate.
+  Recommended fix:
+  Locate the private key generated alongside this certificate's CSR or reissue the certificate using the private key you intend to deploy. Re-verify offline before reloading your server: peep -f fullchain.pem -k privkey.pem
+  Learn more: peep docs certs
+
+Scan completed in 4ms</code></pre>
+                        </details>
+                      </div>
+                      <p>
+                        <strong>Private-key hygiene:</strong> Offline inspections open zero network sockets. Private key bytes are parsed locally solely to derive the public key, zeroed in memory immediately afterward, and never printed or serialized into terminal or <code>--json</code> output. Passphrase-encrypted PEM keys return a clear operational error (exit code <code>1</code>).
+                      </p>
+                    </section>
+
+                    <section class="guide-section">
+                      <h2>2. What Offline Mode Catches (Plus Live-Endpoint Key Checks)</h2>
+                      <ul>
+                        <li><code>CERT_KEY_MISMATCH</code> — Private key does not cryptographically match the leaf certificate's public key (even when the bundle was reversed, <code>peep</code> identifies the true end-entity leaf!).</li>
+                        <li><code>CHAIN_WRONG_ORDER</code> — Exact file order check flags <code>[Intermediate, Leaf]</code> or <code>[Root, Intermediate, Leaf]</code> immediately.</li>
+                        <li><code>CHAIN_LEAF_ONLY</code> / <code>CHAIN_MISSING_INTERMEDIATE</code> — Flags omitted intermediates and prints an AIA download hint with <code>--explain</code>.</li>
+                        <li><code>CHAIN_UNNECESSARY_ROOT</code> — Warns if the Root CA was accidentally bundled into <code>fullchain.pem</code>.</li>
+                        <li><code>CERT_MISSING_SANS</code> / <code>CERT_HOSTNAME_MISMATCH</code> — Enforced deterministically against <code>--sni</code>.</li>
+                      </ul>
+                      <p>
+                        You can also pass <code>-k</code> against a <em>live</em> host—handy for confirming whether a server already reloaded onto your newly generated key pair—or verify an internal bundle against your enterprise root CA:
+                      </p>
+                      <div class="cmd-example">
+                        <p class="cmd-caption">Confirm a live endpoint is serving the certificate matching your local private key</p>
+                        <div class="guide-cmd">
+                          <pre><code id="g26-cmd-2a">peep api.example.com -k ./privkey.pem</code></pre>
+                          <span class="copy-wrap">
+                            <button type="button" class="copy-btn copy-btn-subtle" command="--copy" commandfor="g26-cmd-2a">
+                              <svg class="icon-copy" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg>
+                              <svg class="icon-check" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>
+                              <span class="copy-label">Copy</span>
+                              <span class="sr-only"> peep live endpoint key match command</span>
+                            </button>
+                            <span class="sr-only" role="status"></span>
+                          </span>
+                        </div>
+                        <details class="cmd-output" open>
+                          <summary>Example output</summary>
+                          <pre><code>Peeping at api.example.com:443
+IP: 192.0.2.10
+Protocol: Direct TLS
+Direct TLS handshake completed successfully
+
+Verdict: Main Character Energy
+No issues found.
+
+[PASS] Key Match: Private key (ECDSA (P-256) 256-bit) matches leaf certificate public key
+  Key pair verified. You did not grab last year's .key file by mistake.
+
+[PASS] TLS: TLSv1.3
+[PASS] Cipher: TLS_AES_256_GCM_SHA384
+[PASS] ALPN: h2
+
+CHAIN OF TRUST
+
+[PASS] Leaf api.example.com
+  Expires: 84 days (Mar 18, 2027)
+  Covers: api.example.com
+  `- [PASS] Issuing CA Example Trust Services E1
+
+[PASS] Chain verified against system trust store (Trusted Root: Example Root CA R1)
+
+Scan completed in 34ms</code></pre>
+                        </details>
+                      </div>
+
+                      <div class="cmd-example">
+                        <p class="cmd-caption">Verify a private-PKI bundle and private key offline against a custom enterprise root CA</p>
+                        <div class="guide-cmd">
+                          <pre><code id="g26-cmd-2b">peep ./fullchain.pem -k ./privkey.pem --sni internal.example.com --ca-bundle ./corp-root.pem --internal-ca</code></pre>
+                          <span class="copy-wrap">
+                            <button type="button" class="copy-btn copy-btn-subtle" command="--copy" commandfor="g26-cmd-2b">
+                              <svg class="icon-copy" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg>
+                              <svg class="icon-check" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>
+                              <span class="copy-label">Copy</span>
+                              <span class="sr-only"> peep offline private CA bundle and key match command</span>
+                            </button>
+                            <span class="sr-only" role="status"></span>
+                          </span>
+                        </div>
+                        <details class="cmd-output">
+                          <summary>Example output</summary>
+                          <pre><code>Peeping at local file ./fullchain.pem
+Verify Host (--sni): internal.example.com
+Format: Local PEM File
+Air-gapped cert inspection: all the judgment, none of the TCP packets.
+
+Verdict: Main Character Energy
+No issues found.
+
+[PASS] Key Match: Private key (ECDSA (P-256) 256-bit) matches leaf certificate public key
+  The private key fits the lock. Deploy away.
+
+CHAIN OF TRUST
+
+[PASS] Leaf internal.example.com
+  Expires: 350 days (Dec 09, 2027)
+  Covers: internal.example.com
+  `- [PASS] Issuing CA Example Corp Internal Issuing CA
+
+[PASS] Chain verified against custom CA bundle (./corp-root.pem) (Trusted Root: Example Corp Root CA)
+  CA Store: ./corp-root.pem
+
+Scan completed in 4ms</code></pre>
+                        </details>
+                      </div>
+                    </section>
+
+                    <section class="guide-section">
+                      <h2>3. Gate Deployments &amp; Secret Rotations in CI</h2>
+                      <p>
+                        Run <code>peep</code> in your Ansible, Terraform, or Kubernetes rollout job before reloading services. With <code>--fail --min-days 30</code>, any key mismatch, reversed bundle, missing SAN, or short-lived cert exits with code <code>2</code>:
+                      </p>
+                      <div class="cmd-example">
+                        <p class="cmd-caption">Gate a deployment or secret rotation offline with exit code 2 and inspect structured key-match JSON</p>
+                        <div class="guide-cmd">
+                          <pre><code id="g26-cmd-3a">peep ./fullchain.pem -k ./privkey.pem --sni api.example.com --fail --min-days 30 -j | jq '{overall_status, key_match, chain_order_ok: .chain.chain_order_correct, trusted: .chain.trust_store_verified}'</code></pre>
+                          <span class="copy-wrap">
+                            <button type="button" class="copy-btn copy-btn-subtle" command="--copy" commandfor="g26-cmd-3a">
+                              <svg class="icon-copy" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg>
+                              <svg class="icon-check" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>
+                              <span class="copy-label">Copy</span>
+                              <span class="sr-only"> CI offline bundle JSON gate command</span>
+                            </button>
+                            <span class="sr-only" role="status"></span>
+                          </span>
+                        </div>
+                        <details class="cmd-output" open>
+                          <summary>Example output</summary>
+                          <pre><code>{
+  "overall_status": "pass",
+  "key_match": {
+    "cert_key_bits": 256,
+    "cert_key_type": "ECDSA P-256",
+    "checked": true,
+    "detail": "Private key (ECDSA (P-256) 256-bit) matches leaf certificate public key",
+    "key_bits": 256,
+    "key_type": "ECDSA (P-256)",
+    "matched": true
+  },
+  "chain_order_ok": true,
+  "trusted": true
+}</code></pre>
+                        </details>
+                      </div>
+                    </section>
+
+                    <nav class="guide-pager" aria-label="Guide pagination">
+                      <a href="./debug-reverse-proxy-load-balancer-sni-routing.html">
+                        <span class="guide-pager-label">&larr; Previous &middot; Guide 25</span>
+                        <strong>Reverse Proxy, Load Balancer &amp; SNI Routing</strong>
+                      </a>
+                      <a class="guide-pager-next" href="./download-and-save-cert-chain-pem.html">
+                        <span class="guide-pager-label">Next &middot; Guide 27 &rarr;</span>
+                        <strong>Download &amp; Save PEMs (-s l|i|r|c)</strong>
+                      </a>
+                    </nav>
+
+                    <section class="related-sections related-sections-compact" aria-label="Related documentation sections">
+                      <h2>Related Documentation Sections</h2>
+                      <div class="related-pills-row">
+                        <a class="related-pill related-pill-next" href="./categories/networking.html">Networking &amp; Offline Pre-Flight &mdash; Overview &amp; What&rsquo;s New</a>
+                        <a class="related-pill" href="./categories/chain-trust.html">Chain &amp; Trust Diagnostics</a>
+                        <a class="related-pill" href="./categories/protocols.html">Protocols, Ports &amp; Services</a>
+                        <a class="related-pill" href="./categories/scripting.html">Scripting with peep</a>
+                      </div>
+                    </section>
+
+                    <aside class="guide-next">
+                      <h2>Continue Exploring Guides</h2>
+                      <div class="guide-links-grid guide-links-grid-3">
+                        <a class="guide-link-card" href="./test-origin-ip-sni-behind-cdn.html">
+                          <strong>&larr; Previous: Origin IP &amp; SNI</strong>
+                          <span>Dial backend IPs behind a CDN with --connect-to and --sni.</span>
+                        </a>
+                        <a class="guide-link-card" href="./">
+                          <strong>All Guides</strong>
+                          <span>Browse the full openssl &amp; nmap to peep command library.</span>
+                        </a>
+                        <a class="guide-link-card" href="./download-and-save-cert-chain-pem.html">
+                          <strong>Next: Download &amp; Save PEMs &rarr;</strong>
+                          <span>Export leaf, intermediate, root, or full-chain PEM files cleanly.</span>
+                        </a>
+                      </div>
+                      <div class="hero-cta-row" style="margin-top: 1.25rem;">
+                        <div class="install-pill">
+                          <span class="install-pill-prompt" aria-hidden="true">$</span>
+                          <code id="g6-install">go install github.com/thexsa/peep/cmd/peep@latest</code>
+                          <span class="copy-wrap">
+                            <button type="button" class="copy-btn" command="--copy" commandfor="g6-install">
+                              <svg class="icon-copy" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg>
+                              <svg class="icon-check" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>
+                              <span class="copy-label">Copy</span>
+                              <span class="sr-only"> go install command</span>
+                            </button>
+                            <span class="sr-only" role="status"></span>
+                          </span>
+                        </div>
+                        <a class="btn btn-primary" href="./">All Guides</a>
+                      </div>
+                    </aside>
                   </div>
-                  <pre><code id="g6-after">peep ./fullchain.pem -k ./privkey.pem --sni example.com</code></pre>
-                </div>
-              </div>
-              <p class="rosetta-takeaway">
-                <strong>Why switch:</strong> One offline check validates RSA, ECDSA, and Ed25519 keys (PKCS#8, PKCS#1, SEC1), preserves exact PEM file order to catch reversed <code>[Intermediate, Leaf]</code> bundles, checks SAN coverage, and verifies chain trust.
-              </p>
-            </div>
+                </article>
           </div>
-        </section>
-
-        <section class="guide-section">
-          <h2>Why <code>openssl x509 -modulus</code> Breaks on Modern Certificates</h2>
-          <ul>
-            <li><strong>ECDSA and Ed25519 have no modulus:</strong> Most Let's Encrypt and modern ACME renewals now issue ECDSA P-256/P-384 certificates where <code>openssl rsa -modulus</code> fails immediately.</li>
-            <li><strong>Silent reversed-bundle blindness:</strong> If someone concatenated <code>intermediate.crt</code> before <code>leaf.crt</code>, <code>openssl x509</code> reads only block #1 (the intermediate) and misreports both the public key and the SANs.</li>
-            <li><strong>Zero chain or expiry feedback:</strong> Comparing public keys tells you nothing about omitted intermediates, unnecessary root certificates, missing SANs, or an expiring issuing CA.</li>
-          </ul>
-        </section>
-
-        <section class="guide-section">
-          <h2>1. Run a 100% Offline Bundle &amp; Private-Key Pre-Flight</h2>
-          <p>
-            <code>peep</code> auto-detects local files whenever the target starts with <code>./</code>, <code>../</code>, <code>/</code>, <code>~/</code>, or ends with <code>.pem</code>, <code>.crt</code>, <code>.cer</code>, or <code>.der</code>—or pass <code>-f</code> / <code>--file</code> explicitly. Combined HAProxy bundles that contain embedded <code>PRIVATE KEY</code> or <code>EC PARAMETERS</code> blocks are parsed cleanly:
-          </p>
-          <div class="guide-cmd">
-            <pre><code id="g6-cmd-1"># Inspect bundle order, trust, expiry &amp; embedded CT SCTs offline
-peep ./fullchain.pem
-
-# Verify private key match + hostname SAN coverage before reloading nginx/Envoy
-peep ./fullchain.pem -k ./privkey.pem --sni example.com
-
-# Explicit -f/--file works with any extension or binary DER certificate
-peep -f /etc/ssl/certs/service.der -k /etc/ssl/private/service.key --explain</code></pre>
-            <span class="copy-wrap">
-              <button type="button" class="copy-btn copy-btn-subtle" command="--copy" commandfor="g6-cmd-1">
-                <svg class="icon-copy" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg>
-                <svg class="icon-check" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>
-                <span class="copy-label">Copy</span>
-                <span class="sr-only"> offline bundle and private key commands</span>
-              </button>
-              <span class="sr-only" role="status"></span>
-            </span>
-          </div>
-          <p>
-            <strong>Private-key hygiene:</strong> Offline inspections open zero network sockets. Private key bytes are parsed locally solely to derive the public key, zeroed in memory immediately afterward, and never printed or serialized into terminal or <code>--json</code> output. Passphrase-encrypted PEM keys return a clear operational error (exit code <code>1</code>).
-          </p>
-        </section>
-
-        <section class="guide-section">
-          <h2>2. What Offline Mode Catches (Plus Live-Endpoint Key Checks)</h2>
-          <ul>
-            <li><code>CERT_KEY_MISMATCH</code> — Private key does not cryptographically match the leaf certificate's public key (even when the bundle was reversed, <code>peep</code> identifies the true end-entity leaf!).</li>
-            <li><code>CHAIN_WRONG_ORDER</code> — Exact file order check flags <code>[Intermediate, Leaf]</code> or <code>[Root, Intermediate, Leaf]</code> immediately.</li>
-            <li><code>CHAIN_LEAF_ONLY</code> / <code>CHAIN_MISSING_INTERMEDIATE</code> — Flags omitted intermediates and prints an AIA download hint with <code>--explain</code>.</li>
-            <li><code>CHAIN_UNNECESSARY_ROOT</code> — Warns if the Root CA was accidentally bundled into <code>fullchain.pem</code>.</li>
-            <li><code>CERT_MISSING_SANS</code> / <code>CERT_HOSTNAME_MISMATCH</code> — Enforced deterministically against <code>--sni</code>.</li>
-          </ul>
-          <p>
-            You can also pass <code>-k</code> against a <em>live</em> host—handy for confirming whether a server already reloaded onto your newly generated key pair—or verify an internal bundle against your enterprise root CA:
-          </p>
-          <div class="guide-cmd">
-            <pre><code id="g6-cmd-2"># Verify whether a live endpoint is serving the cert for your local private key
-peep api.example.com -k ./privkey.pem
-
-# Verify a private-PKI bundle offline against a custom root CA
-peep ./fullchain.pem -k ./privkey.pem --sni internal.example.com --ca-bundle ./corp-root.pem --internal-ca</code></pre>
-            <span class="copy-wrap">
-              <button type="button" class="copy-btn copy-btn-subtle" command="--copy" commandfor="g6-cmd-2">
-                <svg class="icon-copy" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg>
-                <svg class="icon-check" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>
-                <span class="copy-label">Copy</span>
-                <span class="sr-only"> live key check and internal CA bundle commands</span>
-              </button>
-              <span class="sr-only" role="status"></span>
-            </span>
-          </div>
-        </section>
-
-        <section class="guide-section">
-          <h2>3. Gate Deployments &amp; Secret Rotations in CI</h2>
-          <p>
-            Run <code>peep</code> in your Ansible, Terraform, or Kubernetes rollout job before reloading services. With <code>--fail --min-days 30</code>, any key mismatch, reversed bundle, missing SAN, or short-lived cert exits with code <code>2</code>:
-          </p>
-          <div class="guide-cmd">
-            <pre><code id="g6-cmd-3">peep ./fullchain.pem -k ./privkey.pem --sni api.example.com --fail --min-days 30 -j | jq '{overall_status, key_match, chain_order_ok: .chain.chain_order_correct, trusted: .chain.trust_store_verified}'</code></pre>
-            <span class="copy-wrap">
-              <button type="button" class="copy-btn copy-btn-subtle" command="--copy" commandfor="g6-cmd-3">
-                <svg class="icon-copy" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg>
-                <svg class="icon-check" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>
-                <span class="copy-label">Copy</span>
-                <span class="sr-only"> CI offline bundle JSON gate command</span>
-              </button>
-              <span class="sr-only" role="status"></span>
-            </span>
-          </div>
-        </section>
-
-        <aside class="guide-next">
-          <h2>Continue Exploring Guides</h2>
-          <div class="guide-links-grid guide-links-grid-3">
-            <a class="guide-link-card" href="./test-origin-ip-sni-behind-cdn.html">
-              <strong>&larr; Previous: Origin IP &amp; SNI</strong>
-              <span>Dial backend IPs behind a CDN with --connect-to and --sni.</span>
-            </a>
-            <a class="guide-link-card" href="./">
-              <strong>All 10 Guides</strong>
-              <span>Browse the full openssl &amp; nmap to peep command library.</span>
-            </a>
-            <a class="guide-link-card" href="./download-and-save-cert-chain-pem.html">
-              <strong>Next: Download &amp; Save PEMs &rarr;</strong>
-              <span>Export leaf, intermediate, root, or full-chain PEM files cleanly.</span>
-            </a>
-          </div>
-          <div class="hero-cta-row" style="margin-top: 1.25rem;">
-            <div class="install-pill">
-              <span class="install-pill-prompt" aria-hidden="true">$</span>
-              <code id="g6-install">go install github.com/thexsa/peep/cmd/peep@latest</code>
-              <span class="copy-wrap">
-                <button type="button" class="copy-btn" command="--copy" commandfor="g6-install">
-                  <svg class="icon-copy" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg>
-                  <svg class="icon-check" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>
-                  <span class="copy-label">Copy</span>
-                  <span class="sr-only"> go install command</span>
-                </button>
-                <span class="sr-only" role="status"></span>
-              </span>
-            </div>
-            <a class="btn btn-primary" href="./">All Guides</a>
-          </div>
-        </aside>
+        </div>
       </div>
-    </article>
+    </div>
   </main>
 
   <footer class="site-footer">
     <div class="container footer-inner">
-      <p><strong>peep</strong> v0.10.0 &mdash; Pure-Go TLS diagnostics in plain English. Built by <a href="https://github.com/thexsa">thexsa</a>.</p>
+      <p class="footer-brand-lockup">
+        <img class="footer-brand-logo" src="../logo.svg" width="20" height="20" alt="">
+        <span><strong>peep</strong> v0.10.0 &mdash; Pure-Go TLS diagnostics in plain English. Built by <a href="https://github.com/thexsa">thexsa</a>.</span>
+      </p>
       <ul class="footer-links">
         <li><a href="../">Home</a></li>
-        <li><a href="./">All Guides</a></li>
+        <li><a href="./">Guides</a></li>
+        <li><a href="./releases/">Release Notes</a></li>
         <li><a href="https://github.com/thexsa/peep">GitHub</a></li>
         <li><a href="https://chromewebstore.google.com/detail/headerquarters/bjdldfnaippodjmmkgjhpbjghhjodeik">HeaderQuarters &mdash; HTTP Security Header Inspector</a></li>
         <li><a href="../sitemap.xml">Sitemap</a></li>
@@ -312,22 +944,313 @@ peep ./fullchain.pem -k ./privkey.pem --sni internal.example.com --ca-bundle ./c
 
   <script>
     (() => {
+      // 0. Version selector dropdown navigation
+      const versionSelect = document.getElementById("docs-version-select");
+      if (versionSelect) {
+        versionSelect.addEventListener("change", () => {
+          const dest = versionSelect.value;
+          if (dest) window.location.href = dest;
+        });
+      }
+
+      // 1. Mobile drawer auto-collapse & desktop collapsible sidebar toggle (default open, remembered)
+      const drawer = document.querySelector(".docs-mobile-drawer");
+      const docsLayout = document.getElementById("docs-layout");
+      const sidebarHideBtn = document.getElementById("docs-sidebar-hide");
+      const sidebarShowBtn = document.getElementById("docs-sidebar-show");
+      const SIDEBAR_STORAGE_KEY = "peep-docs-sidebar";
+      const mqNarrow = window.matchMedia ? window.matchMedia("(max-width: 980px)") : null;
+      const isNarrowViewport = () => Boolean(mqNarrow && mqNarrow.matches);
+
+      const readSidebarPref = () => {
+        try {
+          return window.localStorage.getItem(SIDEBAR_STORAGE_KEY) || "open";
+        } catch {
+          return "open";
+        }
+      };
+
+      const writeSidebarPref = (state) => {
+        try {
+          window.localStorage.setItem(SIDEBAR_STORAGE_KEY, state);
+        } catch {
+          // Ignore storage restrictions in private or sandboxed browsing contexts
+        }
+      };
+
+      let desktopSidebarCollapsed = readSidebarPref() === "collapsed";
+
+      const syncResponsiveSidebar = (isNarrow) => {
+        if (drawer) {
+          drawer.open = !isNarrow;
+        }
+        if (!docsLayout) return;
+        const collapsed = !isNarrow && desktopSidebarCollapsed;
+        docsLayout.classList.toggle("is-sidebar-collapsed", collapsed);
+        if (sidebarHideBtn) {
+          sidebarHideBtn.setAttribute("aria-expanded", collapsed ? "false" : "true");
+        }
+        if (sidebarShowBtn) {
+          sidebarShowBtn.hidden = !collapsed;
+          sidebarShowBtn.setAttribute("aria-expanded", collapsed ? "false" : "true");
+        }
+      };
+
+      syncResponsiveSidebar(isNarrowViewport());
+
+      if (mqNarrow && typeof mqNarrow.addEventListener === "function") {
+        mqNarrow.addEventListener("change", (event) => syncResponsiveSidebar(event.matches));
+      }
+
+      if (sidebarHideBtn && docsLayout) {
+        sidebarHideBtn.addEventListener("click", () => {
+          if (isNarrowViewport()) return;
+          desktopSidebarCollapsed = true;
+          writeSidebarPref("collapsed");
+          syncResponsiveSidebar(false);
+          if (sidebarShowBtn) sidebarShowBtn.focus();
+        });
+      }
+
+      if (sidebarShowBtn && docsLayout) {
+        sidebarShowBtn.addEventListener("click", () => {
+          desktopSidebarCollapsed = false;
+          writeSidebarPref("open");
+          syncResponsiveSidebar(isNarrowViewport());
+          if (sidebarHideBtn) sidebarHideBtn.focus();
+        });
+      }
+
+      // 2. Multi-level tree navigation (Expand/Collapse all + recursive live filter + optional hub finder sync)
+      const treeNav = document.querySelector(".tree-nav");
+      const treeSearchInput = document.getElementById("tree-search-input");
+      const hubSearchInput = document.getElementById("hub-search-input");
+      const hubClearBtn = document.getElementById("hub-finder-clear");
+      const hubStatus = document.getElementById("hub-finder-status");
+      const hubEmpty = document.getElementById("hub-finder-empty");
+      const hubResetBtns = Array.from(document.querySelectorAll("[data-hub-reset]"));
+      const finderChips = Array.from(document.querySelectorAll(".finder-chip"));
+      const hubSections = Array.from(document.querySelectorAll(".guides-cat-section"));
+      const hubCards = Array.from(document.querySelectorAll(".guides-cat-section .guide-link-card"));
+      const matchCountEl = document.querySelector(".tree-match-count");
+      const toggleBtns = Array.from(document.querySelectorAll(".tree-toggle-btn"));
+
+      let activeTopic = "all";
+      let applyTreeFilter = () => {};
+
+      if (treeNav) {
+        const allDetails = Array.from(treeNav.querySelectorAll("details"));
+        const detailsBottomUp = allDetails.slice().reverse();
+        const leafItems = Array.from(treeNav.querySelectorAll(".tree-list > li"));
+        const emptyMsg = treeNav.querySelector(".tree-empty");
+        const savedStates = new WeakMap();
+        let filtering = false;
+
+        const leafRecords = leafItems.map((item) => {
+          const link = item.querySelector("a");
+          const ancestors = [];
+          let cur = item.parentElement;
+          while (cur && cur !== treeNav) {
+            if (cur.tagName === "DETAILS") {
+              const sum = cur.querySelector(":scope > summary");
+              if (sum) ancestors.push(sum.textContent || "");
+            }
+            cur = cur.parentElement;
+          }
+          const haystack = `${link?.textContent || ""} ${link?.dataset.keywords || ""} ${ancestors.join(" ")}`.toLowerCase();
+          return { item, haystack };
+        });
+
+        const totalLeaves = leafRecords.length;
+
+        for (const btn of toggleBtns) {
+          btn.addEventListener("click", () => {
+            const shouldOpen = btn.dataset.treeAction === "expand";
+            for (const details of allDetails) {
+              if (!details.hidden) details.open = shouldOpen;
+            }
+          });
+        }
+
+        applyTreeFilter = (rawQuery) => {
+          const raw = (rawQuery || "").trim();
+          const tokens = raw.toLowerCase().split(/\s+/).filter(Boolean);
+
+          if (!tokens.length) {
+            if (filtering) {
+              for (const rec of leafRecords) rec.item.hidden = false;
+              for (const details of allDetails) {
+                details.hidden = false;
+                if (savedStates.has(details)) details.open = savedStates.get(details);
+              }
+              filtering = false;
+            }
+            if (matchCountEl) matchCountEl.textContent = "";
+            if (emptyMsg) {
+              emptyMsg.hidden = true;
+              emptyMsg.textContent = "No matching guides found.";
+            }
+            return;
+          }
+
+          if (!filtering) {
+            for (const details of allDetails) savedStates.set(details, details.open);
+            filtering = true;
+          }
+
+          let totalMatches = 0;
+          for (const rec of leafRecords) {
+            const matched = tokens.every((tok) => rec.haystack.includes(tok));
+            rec.item.hidden = !matched;
+            if (matched) totalMatches += 1;
+          }
+
+          for (const details of detailsBottomUp) {
+            const hasVisibleLeaf = Boolean(details.querySelector(".tree-list > li:not([hidden])"));
+            details.hidden = !hasVisibleLeaf;
+            if (hasVisibleLeaf) details.open = true;
+          }
+
+          if (matchCountEl) {
+            matchCountEl.textContent = `${totalMatches} of ${totalLeaves} matches`;
+          }
+          if (emptyMsg) {
+            emptyMsg.hidden = totalMatches > 0;
+            emptyMsg.textContent = totalMatches === 0 ? `No guides match "${raw}".` : "";
+          }
+        };
+      }
+
+      // Prepare hub catalog filter (only active on /guides/ hub pages)
+      const hubCardMeta = hubCards.map((card) => {
+        const section = card.closest(".guides-cat-section");
+        const sectionTitle = section?.querySelector("h2")?.textContent || "";
+        const topics = (card.dataset.topics || "").split(/\s+/).filter(Boolean);
+        const haystack = `${card.textContent || ""} ${card.dataset.keywords || ""} ${sectionTitle}`.toLowerCase();
+        return { card, section, topics, haystack };
+      });
+
+      const applyHubFilter = (rawQuery) => {
+        if (!hubSections.length) return;
+        const raw = (rawQuery || "").trim();
+        const tokens = raw.toLowerCase().split(/\s+/).filter(Boolean);
+        const hasFilter = tokens.length > 0 || activeTopic !== "all";
+
+        if (hubClearBtn) hubClearBtn.hidden = !hasFilter;
+
+        let visibleCards = 0;
+        const sectionCounts = new Map();
+        for (const section of hubSections) sectionCounts.set(section, 0);
+
+        for (const entry of hubCardMeta) {
+          const topicOk = activeTopic === "all" || entry.topics.includes(activeTopic);
+          const queryOk = !tokens.length || tokens.every((tok) => entry.haystack.includes(tok));
+          const show = topicOk && queryOk;
+          entry.card.hidden = !show;
+          if (show) {
+            visibleCards += 1;
+            sectionCounts.set(entry.section, (sectionCounts.get(entry.section) || 0) + 1);
+          }
+        }
+
+        for (const section of hubSections) {
+          section.hidden = (sectionCounts.get(section) || 0) === 0;
+        }
+
+        if (hubStatus) {
+          hubStatus.textContent = hasFilter
+            ? `Showing ${visibleCards} matching ${visibleCards === 1 ? "guide" : "guides"}`
+            : "Showing all guides";
+        }
+        if (hubEmpty) {
+          hubEmpty.hidden = visibleCards > 0;
+        }
+      };
+
+      const syncSearch = (value, source) => {
+        if (treeSearchInput && source !== treeSearchInput && treeSearchInput.value !== value) {
+          treeSearchInput.value = value;
+        }
+        if (hubSearchInput && source !== hubSearchInput && hubSearchInput.value !== value) {
+          hubSearchInput.value = value;
+        }
+        applyTreeFilter(value);
+        applyHubFilter(value);
+      };
+
+      const resetAllFilters = () => {
+        activeTopic = "all";
+        for (const chip of finderChips) {
+          chip.setAttribute("aria-pressed", chip.dataset.topic === "all" ? "true" : "false");
+        }
+        syncSearch("", null);
+      };
+
+      if (treeSearchInput) {
+        treeSearchInput.addEventListener("input", () => syncSearch(treeSearchInput.value, treeSearchInput));
+        treeSearchInput.addEventListener("keydown", (event) => {
+          if (event.key === "Escape" && treeSearchInput.value) {
+            syncSearch("", null);
+          }
+        });
+      }
+
+      if (hubSearchInput) {
+        hubSearchInput.addEventListener("input", () => syncSearch(hubSearchInput.value, hubSearchInput));
+        hubSearchInput.addEventListener("keydown", (event) => {
+          if (event.key === "Escape" && (hubSearchInput.value || activeTopic !== "all")) {
+            resetAllFilters();
+          }
+        });
+      }
+
+      for (const chip of finderChips) {
+        chip.addEventListener("click", () => {
+          activeTopic = chip.dataset.topic || "all";
+          for (const other of finderChips) {
+            other.setAttribute("aria-pressed", other === chip ? "true" : "false");
+          }
+          const currentQuery = hubSearchInput ? hubSearchInput.value : (treeSearchInput ? treeSearchInput.value : "");
+          applyHubFilter(currentQuery);
+        });
+      }
+
+      if (hubClearBtn) {
+        hubClearBtn.addEventListener("click", () => {
+          resetAllFilters();
+          if (hubSearchInput) hubSearchInput.focus();
+        });
+      }
+
+      for (const resetBtn of hubResetBtns) {
+        resetBtn.addEventListener("click", () => {
+          resetAllFilters();
+          if (hubSearchInput) hubSearchInput.focus();
+        });
+      }
+
+      // 3. Copy-to-clipboard with CommandEvent + click fallback
       const timers = new WeakMap();
       function legacyCopy(text) {
         const previousFocus = document.activeElement;
-        const f = document.createElement("textarea");
-        f.value = text;
-        f.setAttribute("readonly", "");
-        f.style.cssText = "position:fixed;inset-block-start:0;opacity:0";
-        document.body.append(f);
-        f.select();
-        try { return document.execCommand("copy"); } catch { return false; } finally {
-          f.remove();
+        const field = document.createElement("textarea");
+        field.value = text;
+        field.setAttribute("readonly", "");
+        field.style.cssText = "position:fixed;inset-block-start:0;opacity:0";
+        document.body.append(field);
+        field.select();
+        try {
+          return document.execCommand("copy");
+        } catch {
+          return false;
+        } finally {
+          field.remove();
           if (previousFocus && typeof previousFocus.focus === "function") {
             previousFocus.focus({ preventScroll: true });
           }
         }
       }
+
       function report(btn, ok) {
         const status = btn.nextElementSibling;
         const label = btn.querySelector(".copy-label");
@@ -344,21 +1267,32 @@ peep ./fullchain.pem -k ./privkey.pem --sni internal.example.com --ca-bundle ./c
           if (status) status.textContent = "";
         }, 2000));
       }
+
       async function runCopy(btn, target) {
         if (!btn || !target) return;
         const text = (target.innerText || target.textContent || "").trim();
         if (!text) return;
         let ok = false;
         if (navigator.clipboard && navigator.clipboard.writeText) {
-          try { await navigator.clipboard.writeText(text); ok = true; } catch { ok = legacyCopy(text); }
-        } else { ok = legacyCopy(text); }
+          try {
+            await navigator.clipboard.writeText(text);
+            ok = true;
+          } catch {
+            ok = legacyCopy(text);
+          }
+        } else {
+          ok = legacyCopy(text);
+        }
         report(btn, ok);
       }
+
       if ("CommandEvent" in window) {
-        document.addEventListener("command", (e) => { if (e.command === "--copy") runCopy(e.source, e.target); }, true);
+        document.addEventListener("command", (event) => {
+          if (event.command === "--copy") runCopy(event.source, event.target);
+        }, true);
       } else {
-        document.addEventListener("click", (e) => {
-          const btn = e.target.closest('button[command="--copy"]');
+        document.addEventListener("click", (event) => {
+          const btn = event.target.closest('button[command="--copy"]');
           if (!btn) return;
           runCopy(btn, document.getElementById(btn.getAttribute("commandfor")));
         });

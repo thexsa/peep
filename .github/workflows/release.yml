@@ -179,3 +179,56 @@ jobs:
           git add Formula/peep.rb
           git commit -m "peep ${VERSION}" || echo "No changes to commit"
           git push
+
+  update-docs:
+    name: Update Versioned Docs & Release Notes
+    needs: release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: write
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: true
+
+      - name: Generate and validate versioned docs & release notes
+        run: python3 scripts/docs_versions.py --add-version "${GITHUB_REF_NAME}" --check
+
+      - name: Commit and publish versioned docs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ -z "$(git status --porcelain docs/site-versions.json docs/archived-versions.json site/)" ]; then
+            echo "No versioned documentation changes to publish for ${GITHUB_REF_NAME}."
+            exit 0
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add -A -- docs/site-versions.json docs/archived-versions.json site/
+          git commit -m "docs(release): publish versioned docs and release notes for ${GITHUB_REF_NAME}"
+
+          if git push origin main; then
+            echo "Published versioned docs for ${GITHUB_REF_NAME} directly to main."
+            gh workflow run pages.yml --ref main || true
+          else
+            BRANCH="docs/release-${GITHUB_REF_NAME}"
+            echo "Direct push to main failed (e.g., branch protection); falling back to PR on ${BRANCH}."
+            git checkout -B "${BRANCH}"
+            git push --force origin "${BRANCH}"
+            EXISTING_PR="$(gh pr list --head "${BRANCH}" --state open --json number --jq '.[0].number // empty')"
+            if [ -z "${EXISTING_PR}" ]; then
+              gh pr create \
+                --base main \
+                --head "${BRANCH}" \
+                --title "docs(release): publish versioned docs and release notes for ${GITHUB_REF_NAME}" \
+                --body "Automated versioned documentation update, rolling \`n..n-9\` archive window shift, What's New overviews, and release notes for \`${GITHUB_REF_NAME}\`."
+            else
+              echo "Open pull request #${EXISTING_PR} already exists for ${BRANCH}; branch updated."
+            fi
+          fi
