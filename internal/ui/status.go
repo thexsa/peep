@@ -92,7 +92,7 @@ func RenderDualVerdict(v analyzer.DualVerdict) string {
 
 	// Special case: the ONLY issue is the unnecessary root cert
 	if isUnnecessaryRootOnly(v) {
-		badge := Theme.WarningStyle.Render("⚡ Unnecessary Main Character Arc")
+		badge := Theme.WarningStyle.Render("Unnecessary Main Character Arc")
 		lines = append(lines, fmt.Sprintf("  %s", badge))
 		lines = append(lines, fmt.Sprintf("  %s", Theme.MutedStyle.Render(PickSass(unnecessaryRootSayings))))
 	} else if v.BrowserVerdict == v.ServiceVerdict {
@@ -101,14 +101,14 @@ func RenderDualVerdict(v analyzer.DualVerdict) string {
 		lines = append(lines, fmt.Sprintf("  %s", Theme.MutedStyle.Render(RandomSaying(v.ServiceVerdict))))
 	} else {
 		// Different verdicts — show both
-		lines = append(lines, fmt.Sprintf("  🌐 Browser:      %s", StatusBadge(v.BrowserVerdict)))
-		lines = append(lines, fmt.Sprintf("  🤖 Service/API:  %s", StatusBadge(v.ServiceVerdict)))
+		lines = append(lines, fmt.Sprintf("  [Browser]      %s", StatusBadge(v.BrowserVerdict)))
+		lines = append(lines, fmt.Sprintf("  [Service]      %s", StatusBadge(v.ServiceVerdict)))
 
 		// Root cause codes
 		if len(v.RootCauses) > 0 {
 			lines = append(lines, "")
 			for _, code := range v.RootCauses {
-				lines = append(lines, fmt.Sprintf("     👉 %s", Theme.MutedStyle.Render(code)))
+				lines = append(lines, fmt.Sprintf("     -> %s", Theme.MutedStyle.Render(code)))
 			}
 		}
 

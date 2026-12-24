@@ -87,7 +87,7 @@ func RenderSummaryHeader(host, port, ip, protocol string, report *analyzer.Diagn
 	// Prominent callout: server didn't include issuing CA
 	if report.Chain.NoIssuingCAInResponse {
 		lines = append(lines, "")
-		lines = append(lines, Theme.ErrorStyle.Render("  ⚠ SERVER DID NOT INCLUDE THE ISSUING CA IN ITS RESPONSE"))
+		lines = append(lines, Theme.ErrorStyle.Render("  [FAIL] SERVER DID NOT INCLUDE THE ISSUING CA IN ITS RESPONSE"))
 		lines = append(lines, wrapBlock(noIssuingCABannerSaying(), "    ", ContentWidth(4), Theme.MutedStyle)...)
 	}
 
@@ -96,7 +96,7 @@ func RenderSummaryHeader(host, port, ip, protocol string, report *analyzer.Diagn
 	lines = append(lines, "")
 	if isUnnecessaryRootOnly(report.Verdicts) {
 		// Special verdict for the unnecessary root cert case
-		badge := Theme.WarningStyle.Render("⚡ Unnecessary Main Character Arc")
+		badge := Theme.WarningStyle.Render("Unnecessary Main Character Arc")
 		lines = append(lines, fmt.Sprintf("  Verdict: %s", badge))
 		saying := PickSass(unnecessaryRootSayings)
 		lines = append(lines, wrapBlock(saying, "  ", maxW, Theme.MutedStyle)...)
@@ -107,8 +107,8 @@ func RenderSummaryHeader(host, port, ip, protocol string, report *analyzer.Diagn
 		lines = append(lines, wrapBlock(saying, "  ", maxW, Theme.MutedStyle)...)
 	} else {
 		// Different verdicts — show both inline
-		lines = append(lines, fmt.Sprintf("  🌐 Browser:      %s", StatusBadge(report.Verdicts.BrowserVerdict)))
-		lines = append(lines, fmt.Sprintf("  🤖 Service/API:  %s", StatusBadge(report.Verdicts.ServiceVerdict)))
+		lines = append(lines, fmt.Sprintf("  [Browser]      %s", StatusBadge(report.Verdicts.BrowserVerdict)))
+		lines = append(lines, fmt.Sprintf("  [Service]      %s", StatusBadge(report.Verdicts.ServiceVerdict)))
 	}
 
 	// Quick findings summary
@@ -174,7 +174,7 @@ func RenderVersion(version, installMethod, platform string) string {
 
 // RenderUpdateNotification returns a styled one-liner for update availability.
 func RenderUpdateNotification(current, latest string) string {
-	msg := fmt.Sprintf("\n  💡 Update available: v%s → v%s (run `peep update` to upgrade)\n", current, latest)
+	msg := fmt.Sprintf("\n  Update available: v%s -> v%s (run `peep update` to upgrade)\n", current, latest)
 	return StripEmoji(Theme.WarningStyle.Render(msg))
 }
 

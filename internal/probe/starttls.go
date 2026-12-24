@@ -47,7 +47,7 @@ func probeSTARTTLS(target, hostname string, timeout time.Duration, customTLS *tl
 
 	// Step 4: Check for STARTTLS capability
 	if !strings.Contains(strings.ToUpper(ehloResp), "STARTTLS") {
-		notes = append(notes, "⚠️  STARTTLS not supported — this mail server is sending your emails on postcards. Everyone on the route can read them.")
+		notes = append(notes, "[WARN] STARTTLS not supported — this mail server is sending your emails on postcards. Everyone on the route can read them.")
 		return nil, remoteIP, notes, fmt.Errorf("STARTTLS not advertised by server — connection is plaintext only")
 	}
 

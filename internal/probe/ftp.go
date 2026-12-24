@@ -57,7 +57,7 @@ func probeFTPStartTLS(target, hostname string, timeout time.Duration, customTLS 
 		}
 
 		if !strings.HasPrefix(authResp, "234") {
-			notes = append(notes, "⚠️  Neither AUTH TLS nor AUTH SSL accepted — this FTP server doesn't support encryption.")
+			notes = append(notes, "[WARN] Neither AUTH TLS nor AUTH SSL accepted — this FTP server doesn't support encryption.")
 			return nil, remoteIP, notes, fmt.Errorf("FTP server rejected AUTH TLS/SSL: %s", strings.TrimSpace(authResp))
 		}
 		notes = append(notes, "AUTH SSL accepted (legacy — AUTH TLS is preferred)")

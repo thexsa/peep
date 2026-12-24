@@ -13,6 +13,11 @@ import (
 // Add a new entry for each release. The key is the version WITHOUT the "v" prefix.
 // The blurb should be brief — detailed changelog is in CHANGELOG.md and on GitHub.
 var releaseNotes = map[string]string{
+	"0.10.0": `* Cross-OS manual page: embedded 'peep man' (works on Windows/all OSes) + 'peep man --install' for native 'man peep'
+* Semantic PEM saving: -s l|i|r|c (leaf, intermediate, root, chain) -- numeric indices & 'all' still supported
+* Aligned Chain of Trust expiry colors (>30d green, 15-30d yellow, <=14d red) so fresh 90-day ACME certs show green
+* Cleaner minimal --help with typed flag hints, zero emojis across CLI/docs, and hidden Easter-egg aliases
+* 10 openssl/nmap replacement playbooks now live at https://peepcli.com/guides/`,
 	"0.9.0": `* SNI & backend dial overrides (--sni <hostname>, --connect-to <host[:port]>)
 * Offline PEM/DER bundle & private-key match pre-flight (peep ./fullchain.pem -k ./privkey.pem)
 * Passive ALPN (h2 / http/1.1) & mutual-TLS (mTLS) client-cert bouncer detection

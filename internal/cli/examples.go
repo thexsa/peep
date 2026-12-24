@@ -68,26 +68,26 @@ func rootExamples() exampleSet {
 		examples: []example{
 			{
 				description: "Quick check on port 443:",
-				command:     "peep your.endpoint.com",
+				command:     "peep example.com",
 			},
 			{
 				description: "Check a specific port:",
-				command:     "peep your.domain.com:8443",
+				command:     "peep example.com:8443",
 			},
 			{
 				description: "SMTP with STARTTLS:",
-				command:     "peep mail.company.com:587",
+				command:     "peep mail.example.com:587",
 			},
 			{
 				description: "Check an IPv6 endpoint:",
-				command:     "peep \"[2607:f8b0:4005:801::200e]:443\"",
+				command:     "peep \"[2001:db8::1]:443\"",
 			},
 			{
-				description: "Override TLS SNI and SAN verification hostname against a raw IP:",
+				description: "Dial a raw IP and override TLS SNI & SAN verification hostname (--sni):",
 				command:     "peep 192.0.2.10:443 --sni api.example.com",
 			},
 			{
-				description: "Test a specific backend node IP while verifying api.example.com:",
+				description: "Verify api.example.com (SNI + SAN) while dialing a specific backend IP (--connect-to):",
 				command:     "peep api.example.com --connect-to 192.0.2.10",
 			},
 			{
@@ -108,47 +108,51 @@ func rootExamples() exampleSet {
 			},
 			{
 				description: "Get detailed cert cards and explanations for every finding:",
-				command:     "peep your.endpoint.com --whytho --details",
+				command:     "peep example.com -e -d",
 			},
 			{
-				description: "Clean 7-bit ASCII output (no color, no emoji) for tickets, CI logs, or cmd.exe:",
-				command:     "peep your.endpoint.com -p --whytho",
+				description: "Clean 7-bit ASCII output (no ANSI color or box-drawing) for tickets, CI logs, or cmd.exe:",
+				command:     "peep example.com -p -e",
 			},
 			{
-				description: "Full verbose output with PEM certs and explanations:",
-				command:     "peep your.endpoint.com --verbose --whytho",
+				description: "Full verbose output with raw X.509 fields, PEM blocks, and explanations:",
+				command:     "peep example.com -v -e",
 			},
 			{
-				description: "Save all certificate PEMs to files:",
-				command:     "peep your.endpoint.com --save",
+				description: "Save just the leaf certificate PEM (<host>_leaf.pem):",
+				command:     "peep -s l example.com",
+			},
+			{
+				description: "Save the full certificate chain PEM (<host>_fullchain.pem; also supports -s i and -s r):",
+				command:     "peep -s c example.com",
 			},
 			{
 				description: "Output as JSON and pipe to jq to extract specific data:",
-				command:     "peep your.domain.com --json | jq '.overall_status'",
+				command:     "peep api.example.com --json | jq '.overall_status'",
 			},
 			{
 				description: "Extract expiration info for all certs in the chain:",
-				command:     "peep your.domain.com --json | jq '.chain.certificates[] | {subject, days_remaining, not_after}'",
+				command:     "peep api.example.com --json | jq '.chain.certificates[] | {subject, days_remaining, not_after}'",
 			},
 			{
 				description: "Check whether the leaf cert is missing SANs or relying on CN-only fallback:",
-				command:     "peep your.domain.com --json | jq '.chain.certificates[0] | {common_name, dns_names, missing_sans, cn_only_match}'",
+				command:     "peep api.example.com --json | jq '.chain.certificates[0] | {common_name, dns_names, missing_sans, cn_only_match}'",
 			},
 			{
 				description: "Extract just the leaf certificate PEM (requires -v):",
-				command:     "peep your.domain.com --json -v | jq -r '.chain.certificates[0].pem'",
+				command:     "peep api.example.com --json -v | jq -r '.chain.certificates[0].pem'",
 			},
 			{
 				description: "Get all warnings with fix recommendations (requires -e):",
-				command:     "peep your.domain.com --json -e | jq '.warnings[] | {title, fix}'",
+				command:     "peep api.example.com --json -e | jq '.warnings[] | {title, fix}'",
 			},
 			{
 				description: "TCP connectivity check (like telnet/netcat) — no TLS:",
-				command:     "peep -c your.endpoint.com:3389",
+				command:     "peep -c example.com:3389",
 			},
 			{
 				description: "Connectivity check with JSON output:",
-				command:     "peep -c -j your.endpoint.com:443",
+				command:     "peep -c -j example.com:443",
 			},
 		},
 	}
@@ -164,43 +168,47 @@ func scanExamples() exampleSet {
 		examples: []example{
 			{
 				description: "Full deep scan on default port (OCSP, CRL, CT, ciphers, TLS versions):",
-				command:     "peep scan your.endpoint.com",
+				command:     "peep scan example.com",
 			},
 			{
 				description: "Deep scan with explanations and fix recommendations:",
-				command:     "peep scan your.endpoint.com --whytho",
+				command:     "peep scan example.com -e",
 			},
 			{
 				description: "Protocol-aware deep scan (ciphers & TLS versions over SMTP STARTTLS or RDP):",
-				command:     "peep scan mail.company.com:587",
+				command:     "peep scan mail.example.com:587",
 			},
 			{
 				description: "Scan an internal server with a custom CA bundle:",
-				command:     "peep scan internal.corp.local --internal-ca --ca-bundle /path/to/ca.pem",
+				command:     "peep scan internal.example.com --internal-ca --ca-bundle /path/to/ca.pem",
 			},
 			{
-				description: "Deep scan a specific backend IP using --connect-to or --sni:",
+				description: "Deep scan a raw IP with explicit SNI & SAN verification host (--sni):",
+				command:     "peep scan 192.0.2.10:443 --sni api.example.com",
+			},
+			{
+				description: "Deep scan api.example.com against a specific backend IP (--connect-to):",
 				command:     "peep scan api.example.com --connect-to 192.0.2.10",
 			},
 			{
 				description: "Deep scan with CI threshold gate (exit code 2 on fail or < 30 days left):",
-				command:     "peep scan --fail --min-days 30 your.endpoint.com",
+				command:     "peep scan --fail --min-days 30 example.com",
 			},
 			{
 				description: "Output as JSON and extract supported cipher suites:",
-				command:     "peep scan your.domain.com --json | jq '.ciphers.supported_suites[] | .name'",
+				command:     "peep scan api.example.com --json | jq '.ciphers.supported_suites[] | .name'",
 			},
 			{
 				description: "Check which TLS versions the server supports:",
-				command:     "peep scan your.domain.com --json | jq '.ciphers.tls_versions'",
+				command:     "peep scan api.example.com --json | jq '.ciphers.tls_versions'",
 			},
 			{
 				description: "Get OCSP and CRL revocation status:",
-				command:     "peep scan your.domain.com --json | jq '{ocsp: .ocsp.status_text, crl: .crl.status_text, crl_revoked: .crl.is_revoked}'",
+				command:     "peep scan api.example.com --json | jq '{ocsp: .ocsp.status_text, crl: .crl.status_text, crl_revoked: .crl.is_revoked}'",
 			},
 			{
 				description: "Extract Certificate Transparency log entries:",
-				command:     "peep scan your.domain.com --json | jq '.ct.scts[] | {log: .log_name, timestamp: .timestamp}'",
+				command:     "peep scan api.example.com --json | jq '.ct.scts[] | {log: .log_name, timestamp: .timestamp}'",
 			},
 		},
 	}
@@ -315,7 +323,7 @@ func renderExamples(es exampleSet) {
 
 	// jq tip
 	if es.jqTip {
-		b.WriteString(ui.Theme.MutedStyle.Render("  💡 Tip: Install jq (https://jqlang.github.io/jq/) for easy JSON extraction."))
+		b.WriteString(ui.Theme.MutedStyle.Render("  Tip: Install jq (https://jqlang.github.io/jq/) for easy JSON extraction."))
 		b.WriteString("\n")
 	}
 

@@ -159,6 +159,20 @@ choose_install_dir() {
 # Verify checksum
 # ---------------------------------------------------------------------------
 
+# Compute actual SHA-256 digest (sha256sum on Linux, shasum on macOS, openssl on AIX).
+compute_sha256() {
+  target_path="$1"
+  if command -v sha256sum >/dev/null 2>&1; then
+    sha256sum "${target_path}" | awk '{print $1}'
+  elif command -v shasum >/dev/null 2>&1; then
+    shasum -a 256 "${target_path}" | awk '{print $1}'
+  elif command -v openssl >/dev/null 2>&1; then
+    openssl dgst -sha256 "${target_path}" | awk '{print $NF}'
+  else
+    return 1
+  fi
+}
+
 verify_checksum() {
   binary_path="$1"
   checksums_path="$2"
@@ -175,16 +189,8 @@ verify_checksum() {
     error "No SHA-256 checksum entry found for ${binary_name} in checksums-sha256.txt — aborting."
   fi
 
-  # Compute actual checksum (sha256sum on Linux, shasum on macOS, openssl on AIX).
-  if command -v sha256sum >/dev/null 2>&1; then
-    actual=$(sha256sum "${binary_path}" | awk '{print $1}')
-  elif command -v shasum >/dev/null 2>&1; then
-    actual=$(shasum -a 256 "${binary_path}" | awk '{print $1}')
-  elif command -v openssl >/dev/null 2>&1; then
-    actual=$(openssl dgst -sha256 "${binary_path}" | awk '{print $NF}')
-  else
+  actual=$(compute_sha256 "${binary_path}") || \
     error "Neither sha256sum, shasum, nor openssl found — aborting because SHA-256 checksum cannot be verified."
-  fi
 
   if [ "${actual}" != "${expected}" ]; then
     error "Checksum verification failed!
@@ -194,6 +200,78 @@ verify_checksum() {
   fi
 
   info "Checksum verified ✓"
+}
+
+# ---------------------------------------------------------------------------
+# Best-effort man page installation (SHA-256 verified)
+# ---------------------------------------------------------------------------
+
+install_manpage() {
+  MAN_INSTALLED_PATH=""
+  checksums_path="${TMPDIR_INSTALL}/checksums-sha256.txt"
+
+  # Skip silently on older releases that do not ship peep.1.
+  expected_man=$(awk '$2 == "peep.1" || $2 == "*peep.1" {print $1; exit}' "${checksums_path}")
+  if [ -z "${expected_man}" ]; then
+    return 0
+  fi
+
+  # Determine matching share/man/man1 directory.
+  if [ -n "${PEEP_MAN_DIR:-}" ]; then
+    MAN_DIR="${PEEP_MAN_DIR}"
+    MAN_NEED_SUDO="false"
+  else
+    case "${INSTALL_DIR}" in
+      */bin)
+        MAN_PREFIX="${INSTALL_DIR%/bin}"
+        if [ -n "${MAN_PREFIX}" ]; then
+          MAN_DIR="${MAN_PREFIX}/share/man/man1"
+          MAN_NEED_SUDO="${NEED_SUDO}"
+        else
+          MAN_DIR="${HOME}/.local/share/man/man1"
+          MAN_NEED_SUDO="false"
+        fi
+        ;;
+      *)
+        MAN_DIR="${HOME}/.local/share/man/man1"
+        MAN_NEED_SUDO="false"
+        ;;
+    esac
+  fi
+
+  MAN_URL="https://github.com/${REPO}/releases/download/${VERSION}/peep.1"
+  if ! curl -sSfL -o "${TMPDIR_INSTALL}/peep.1" "${MAN_URL}" 2>/dev/null; then
+    warn "Could not download peep.1 man page (run 'peep man' or 'peep man --install' instead)."
+    return 0
+  fi
+
+  actual_man=$(compute_sha256 "${TMPDIR_INSTALL}/peep.1" 2>/dev/null) || {
+    warn "Could not verify peep.1 SHA-256 checksum — skipping man page install."
+    return 0
+  }
+
+  if [ "${actual_man}" != "${expected_man}" ]; then
+    warn "SHA-256 checksum mismatch for peep.1 — skipping man page install."
+    return 0
+  fi
+
+  chmod 644 "${TMPDIR_INSTALL}/peep.1" 2>/dev/null || true
+
+  if [ "${MAN_NEED_SUDO}" = "true" ]; then
+    if sudo mkdir -p "${MAN_DIR}" 2>/dev/null && sudo mv "${TMPDIR_INSTALL}/peep.1" "${MAN_DIR}/peep.1" 2>/dev/null; then
+      MAN_INSTALLED_PATH="${MAN_DIR}/peep.1"
+    else
+      warn "Could not install man page to ${MAN_DIR}/peep.1 (run 'peep man --install' later)."
+    fi
+  else
+    if mkdir -p "${MAN_DIR}" 2>/dev/null && mv "${TMPDIR_INSTALL}/peep.1" "${MAN_DIR}/peep.1" 2>/dev/null; then
+      MAN_INSTALLED_PATH="${MAN_DIR}/peep.1"
+    else
+      warn "Could not install man page to ${MAN_DIR}/peep.1 (run 'peep man --install' later)."
+    fi
+  fi
+
+  return 0
 }
 
 # ---------------------------------------------------------------------------
@@ -260,11 +338,18 @@ main() {
     mv "${TMPDIR_INSTALL}/${BINARY_NAME}" "${INSTALL_DIR}/peep"
   fi
 
+  # Best-effort SHA-256-verified man page installation.
+  install_manpage || true
+
   # Success message.
   printf "\n✓ peep %s installed to %s/peep\n" "${VERSION}" "${INSTALL_DIR}"
+  if [ -n "${MAN_INSTALLED_PATH:-}" ]; then
+    printf "✓ man page installed to %s\n" "${MAN_INSTALLED_PATH}"
+  fi
   printf "\nGet started:\n"
   printf "  peep google.com\n"
   printf "  peep --examples\n"
+  printf "  peep man\n"
   printf "  peep --help\n"
 
   # Warn if install directory is not in PATH.

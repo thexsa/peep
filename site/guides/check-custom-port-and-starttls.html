@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Check TLS Certs on Port 8443 &amp; STARTTLS in Terminal | peep</title>
+  <meta name="description" content="Inspect TLS certificates on custom ports like 8443 and STARTTLS services (SMTP, IMAP, POP3, LDAP, FTP, XMPP) with peep—replacing openssl -starttls and nmap ssl-cert.">
+  <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#0B0B0F">
+  <link rel="canonical" href="https://peepcli.com/guides/check-custom-port-and-starttls.html">
+  <link rel="icon" type="image/svg+xml" href="../favicon.svg">
+  <link rel="stylesheet" href="../styles.css">
+
+  <!-- Open Graph -->
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="peep">
+  <meta property="og:title" content="Check TLS Certs on Port 8443 &amp; STARTTLS in Terminal | peep">
+  <meta property="og:description" content="Inspect TLS certificates on custom ports like 8443 and STARTTLS services (SMTP, IMAP, POP3, LDAP, FTP, XMPP) with peep—replacing openssl -starttls and nmap ssl-cert.">
+  <meta property="og:url" content="https://peepcli.com/guides/check-custom-port-and-starttls.html">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:image" content="https://peepcli.com/og-card.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1280">
+  <meta property="og:image:height" content="640">
+  <meta property="og:image:alt" content="peep CLI inspecting TLS certificates on custom port 8443 and SMTP, IMAP, LDAP, FTP, and XMPP STARTTLS">
+
+  <!-- X / Twitter Card -->
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Check TLS Certs on Port 8443 &amp; STARTTLS in Terminal | peep">
+  <meta name="twitter:description" content="Inspect TLS certificates on custom ports like 8443 and STARTTLS services (SMTP, IMAP, POP3, LDAP, FTP, XMPP) with peep—replacing openssl -starttls and nmap ssl-cert.">
+  <meta name="twitter:image" content="https://peepcli.com/og-card.png">
+  <meta name="twitter:image:alt" content="peep CLI inspecting TLS certificates on custom port 8443 and SMTP, IMAP, LDAP, FTP, and XMPP STARTTLS">
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "TechArticle",
+    "headline": "Inspect TLS Certs on Custom Ports (8443) & STARTTLS (SMTP, IMAP, POP3, LDAP, FTP, XMPP)",
+    "description": "How to check TLS certificates on non-standard ports like 8443 and automatically negotiate SMTP, IMAP, POP3, LDAP, FTP, and XMPP STARTTLS upgrades using peep instead of openssl -starttls or nmap.",
+    "url": "https://peepcli.com/guides/check-custom-port-and-starttls.html",
+    "image": "https://peepcli.com/og-card.png",
+    "datePublished": "2026-12-23",
+    "dateModified": "2026-12-23",
+    "author": {
+      "@type": "Person",
+      "name": "thexsa",
+      "url": "https://github.com/thexsa"
+    },
+    "publisher": {
+      "@type": "Person",
+      "name": "thexsa",
+      "url": "https://github.com/thexsa"
+    },
+    "about": [
+      "STARTTLS certificate inspection",
+      "SMTP port 587 TLS",
+      "Custom port 8443 SSL check",
+      "LDAP IMAP POP3 FTP XMPP TLS"
+    ]
+  }
+  </script>
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+      {
+        "@type": "ListItem",
+        "position": 1,
+        "name": "peep CLI",
+        "item": "https://peepcli.com/"
+      },
+      {
+        "@type": "ListItem",
+        "position": 2,
+        "name": "TLS Guides",
+        "item": "https://peepcli.com/guides/"
+      },
+      {
+        "@type": "ListItem",
+        "position": 3,
+        "name": "Custom Ports & STARTTLS",
+        "item": "https://peepcli.com/guides/check-custom-port-and-starttls.html"
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="../">
+        <img src="../logo.svg" width="26" height="26" alt="">
+        <span>peep</span>
+        <span class="version-pill">v0.10.0</span>
+      </a>
+      <nav class="site-nav" aria-label="Primary">
+        <a href="../">Overview</a>
+        <a href="./">All Guides</a>
+        <a href="../#compare">Compare</a>
+        <a href="../#reference">CLI Reference</a>
+        <a class="nav-cta" href="https://github.com/thexsa/peep">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main-content">
+    <article class="section guide-article">
+      <div class="container guide-container">
+        <nav class="breadcrumb" aria-label="Breadcrumb">
+          <a href="../">peep</a>
+          <span aria-hidden="true">/</span>
+          <a href="./">Guides</a>
+          <span aria-hidden="true">/</span>
+          <span aria-current="page">Custom Ports (8443) &amp; STARTTLS</span>
+        </nav>
+
+        <header class="guide-header">
+          <p class="section-kicker">Guide 03 &middot; Ports &amp; STARTTLS</p>
+          <h1>Inspect TLS Certs on Custom Ports (<code>8443</code>) &amp; STARTTLS</h1>
+          <p class="hero-lead">
+            Checking a certificate on port <code>8443</code>, SMTP submission (<code>587</code>), LDAP (<code>389</code>), or FTP (<code>21</code>) shouldn't require remembering protocol-specific <code>openssl -starttls</code> flags or pulling in <code>nmap</code>. Give <code>peep</code> a <code>host:port</code> and it negotiates the exact upgrade automatically.
+          </p>
+        </header>
+
+        <section class="guide-section" aria-label="Before and after comparison">
+          <div class="rosetta-card">
+            <div class="rosetta-panel-inner">
+              <div class="rosetta-grid">
+                <div class="rosetta-pane">
+                  <div class="rosetta-pane-head">
+                    <span class="rosetta-label">Before &middot; openssl &amp; nmap</span>
+                    <span class="copy-wrap">
+                      <button type="button" class="copy-btn copy-btn-subtle" command="--copy" commandfor="g3-before">
+                        <svg class="icon-copy" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg>
+                        <svg class="icon-check" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>
+                        <span class="copy-label">Copy</span>
+                        <span class="sr-only"> openssl starttls and nmap commands</span>
+                      </button>
+                      <span class="sr-only" role="status"></span>
+                    </span>
+                  </div>
+                  <pre><code id="g3-before">nmap -p 8443 --script ssl-cert example.com
+openssl s_client -connect mail.example.com:587 -starttls smtp -servername mail.example.com &lt;/dev/null 2&gt;/dev/null | openssl x509 -noout -dates -ext subjectAltName</code></pre>
+                </div>
+
+                <div class="rosetta-pane rosetta-pane-peep">
+                  <div class="rosetta-pane-head">
+                    <span class="rosetta-label">With peep</span>
+                    <span class="copy-wrap">
+                      <button type="button" class="copy-btn copy-btn-subtle" command="--copy" commandfor="g3-after">
+                        <svg class="icon-copy" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg>
+                        <svg class="icon-check" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>
+                        <span class="copy-label">Copy</span>
+                        <span class="sr-only"> peep custom port and STARTTLS commands</span>
+                      </button>
+                      <span class="sr-only" role="status"></span>
+                    </span>
+                  </div>
+                  <pre><code id="g3-after">peep example.com:8443
+peep mail.example.com:587</code></pre>
+                </div>
+              </div>
+              <p class="rosetta-takeaway">
+                <strong>Why switch:</strong> Smart port-based detection handles direct TLS and STARTTLS upgrades automatically—and <code>peep scan</code> even enumerates supported TLS versions and cipher suites over STARTTLS.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <section class="guide-section">
+          <h2>1. Inspect Custom Ports, Full URLs &amp; IPv6 Targets</h2>
+          <p>
+            Append any port with <code>:port</code>, paste a full HTTPS URL, or bracket an IPv6 address. If a handshake times out, run <code>-c</code> (<code>--connect</code>) first to separate firewall blocks from TLS errors:
+          </p>
+          <div class="guide-cmd">
+            <pre><code id="g3-cmd-1">peep example.com:8443                   # Direct TLS on alternate HTTPS port
+peep https://api.example.com:8443/ping  # URLs work directly (scheme &amp; path stripped)
+peep "[2001:db8::10]:8443" --sni api.example.com
+peep -c example.com:8443                # TCP-only reachability check before TLS</code></pre>
+            <span class="copy-wrap">
+              <button type="button" class="copy-btn copy-btn-subtle" command="--copy" commandfor="g3-cmd-1">
+                <svg class="icon-copy" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg>
+                <svg class="icon-check" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>
+                <span class="copy-label">Copy</span>
+                <span class="sr-only"> custom port and IPv6 commands</span>
+              </button>
+              <span class="sr-only" role="status"></span>
+            </span>
+          </div>
+        </section>
+
+        <section class="guide-section">
+          <h2>2. Auto-Detected STARTTLS &amp; Implicit TLS Ports</h2>
+          <p>
+            Unlike implicit TLS (where TLS starts on byte zero), STARTTLS protocols open a plaintext banner and negotiate an upgrade before exchanging TLS <code>ClientHello</code> records. <code>peep</code> detects each standard port automatically:
+          </p>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Port(s)</th>
+                  <th>Protocol</th>
+                  <th>Wire Negotiation</th>
+                  <th><code>-P</code> Value</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code>587</code>, <code>25</code></td>
+                  <td>SMTP</td>
+                  <td><code>EHLO</code> + <code>STARTTLS</code> upgrade</td>
+                  <td><code>smtp</code></td>
+                </tr>
+                <tr>
+                  <td><code>143</code></td>
+                  <td>IMAP</td>
+                  <td><code>CAPABILITY</code> + <code>STARTTLS</code> upgrade</td>
+                  <td><code>imap</code></td>
+                </tr>
+                <tr>
+                  <td><code>110</code></td>
+                  <td>POP3</td>
+                  <td><code>STLS</code> upgrade</td>
+                  <td><code>pop3</code></td>
+                </tr>
+                <tr>
+                  <td><code>389</code></td>
+                  <td>LDAP</td>
+                  <td>ASN.1 BER ExtendedReq OID <code>1.3.6.1.4.1.1466.20037</code></td>
+                  <td><code>ldap</code></td>
+                </tr>
+                <tr>
+                  <td><code>21</code></td>
+                  <td>FTP</td>
+                  <td>RFC 4217 <code>AUTH TLS</code> (with <code>AUTH SSL</code> fallback)</td>
+                  <td><code>ftp</code></td>
+                </tr>
+                <tr>
+                  <td><code>5222</code></td>
+                  <td>XMPP</td>
+                  <td>XML stream <code>&lt;starttls&gt;</code> upgrade</td>
+                  <td><code>xmpp</code></td>
+                </tr>
+                <tr>
+                  <td><code>443</code>, <code>8443</code>, <code>465</code>, <code>636</code>, <code>853</code>, <code>990</code>, <code>993</code>, <code>995</code>, <code>5986</code></td>
+                  <td>Implicit TLS</td>
+                  <td>Direct TLS (HTTPS, SMTPS, LDAPS, DoT, FTPS, IMAPS, POP3S, WinRM)</td>
+                  <td><code>tls</code></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="guide-cmd">
+            <pre><code id="g3-cmd-2">peep mail.example.com:587       # SMTP STARTTLS
+peep imap.example.com:143       # IMAP STARTTLS
+peep pop.example.com:110        # POP3 STLS
+peep ldap.example.com:389       # LDAP STARTTLS
+peep ftp.example.com:21         # FTP AUTH TLS
+peep xmpp.example.com:5222      # XMPP STARTTLS</code></pre>
+            <span class="copy-wrap">
+              <button type="button" class="copy-btn copy-btn-subtle" command="--copy" commandfor="g3-cmd-2">
+                <svg class="icon-copy" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg>
+                <svg class="icon-check" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>
+                <span class="copy-label">Copy</span>
+                <span class="sr-only"> STARTTLS inspection commands</span>
+              </button>
+              <span class="sr-only" role="status"></span>
+            </span>
+          </div>
+        </section>
+
+        <section class="guide-section">
+          <h2>3. Override Protocols on Non-Standard Ports with <code>-P</code> / <code>--proto</code></h2>
+          <p>
+            Mail relays on port <code>2525</code>, containerized LDAP on <code>1389</code>, or implicit-TLS services behind non-standard ports are handled explicitly via <code>-P</code> (or <code>--proto</code>). Both <code>peep</code> and <code>peep scan</code> honor <code>-P</code>:
+          </p>
+          <div class="guide-cmd">
+            <pre><code id="g3-cmd-3">peep -P smtp mail.example.com:2525
+peep -P ldap ldap.example.com:1389 --ca-bundle ./corp-root.pem --internal-ca
+peep scan -P smtp mail.example.com:2525 --explain
+peep --fail --min-days 30 -j mail.example.com:587 | jq '{protocol: .target.protocol, status: .overall_status, days_remaining: .chain.certificates[0].days_remaining}'</code></pre>
+            <span class="copy-wrap">
+              <button type="button" class="copy-btn copy-btn-subtle" command="--copy" commandfor="g3-cmd-3">
+                <svg class="icon-copy" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg>
+                <svg class="icon-check" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>
+                <span class="copy-label">Copy</span>
+                <span class="sr-only"> proto override and STARTTLS deep scan commands</span>
+              </button>
+              <span class="sr-only" role="status"></span>
+            </span>
+          </div>
+          <p>
+            Need a quick refresher on how STARTTLS downgrade attacks and implicit TLS differ? Run <code>peep docs starttls</code> directly in your terminal.
+          </p>
+        </section>
+
+        <aside class="guide-next">
+          <h2>Continue Exploring Guides</h2>
+          <div class="guide-links-grid guide-links-grid-3">
+            <a class="guide-link-card" href="./missing-intermediate-aia.html">
+              <strong>&larr; Previous: Missing Intermediates</strong>
+              <span>Debug wire-order chains and AIA chasing in curl and Go.</span>
+            </a>
+            <a class="guide-link-card" href="./">
+              <strong>All 10 Guides</strong>
+              <span>Browse the full openssl &amp; nmap to peep command library.</span>
+            </a>
+            <a class="guide-link-card" href="./rdp-mssql-tls-cert-cli.html">
+              <strong>Next: RDP, MSSQL &amp; Databases &rarr;</strong>
+              <span>Inspect RDP 3389, MSSQL 1433, PostgreSQL &amp; MySQL certs.</span>
+            </a>
+          </div>
+          <div class="hero-cta-row" style="margin-top: 1.25rem;">
+            <div class="install-pill">
+              <span class="install-pill-prompt" aria-hidden="true">$</span>
+              <code id="g3-install">go install github.com/thexsa/peep/cmd/peep@latest</code>
+              <span class="copy-wrap">
+                <button type="button" class="copy-btn" command="--copy" commandfor="g3-install">
+                  <svg class="icon-copy" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg>
+                  <svg class="icon-check" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>
+                  <span class="copy-label">Copy</span>
+                  <span class="sr-only"> go install command</span>
+                </button>
+                <span class="sr-only" role="status"></span>
+              </span>
+            </div>
+            <a class="btn btn-primary" href="./">All Guides</a>
+          </div>
+        </aside>
+      </div>
+    </article>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p><strong>peep</strong> v0.10.0 &mdash; Pure-Go TLS diagnostics in plain English. Built by <a href="https://github.com/thexsa">thexsa</a>.</p>
+      <ul class="footer-links">
+        <li><a href="../">Home</a></li>
+        <li><a href="./">All Guides</a></li>
+        <li><a href="https://github.com/thexsa/peep">GitHub</a></li>
+        <li><a href="https://chromewebstore.google.com/detail/headerquarters/bjdldfnaippodjmmkgjhpbjghhjodeik">HeaderQuarters &mdash; HTTP Security Header Inspector</a></li>
+        <li><a href="../sitemap.xml">Sitemap</a></li>
+      </ul>
+    </div>
+  </footer>
+
+  <script>
+    (() => {
+      const timers = new WeakMap();
+      function legacyCopy(text) {
+        const previousFocus = document.activeElement;
+        const f = document.createElement("textarea");
+        f.value = text;
+        f.setAttribute("readonly", "");
+        f.style.cssText = "position:fixed;inset-block-start:0;opacity:0";
+        document.body.append(f);
+        f.select();
+        try { return document.execCommand("copy"); } catch { return false; } finally {
+          f.remove();
+          if (previousFocus && typeof previousFocus.focus === "function") {
+            previousFocus.focus({ preventScroll: true });
+          }
+        }
+      }
+      function report(btn, ok) {
+        const status = btn.nextElementSibling;
+        const label = btn.querySelector(".copy-label");
+        clearTimeout(timers.get(btn));
+        btn.removeAttribute("data-copied");
+        btn.removeAttribute("data-failed");
+        if (label) label.textContent = ok ? "Copied!" : "Failed";
+        btn.setAttribute(ok ? "data-copied" : "data-failed", "");
+        if (status) status.textContent = ok ? "Copied" : "Copy failed";
+        timers.set(btn, setTimeout(() => {
+          btn.removeAttribute("data-copied");
+          btn.removeAttribute("data-failed");
+          if (label) label.textContent = "Copy";
+          if (status) status.textContent = "";
+        }, 2000));
+      }
+      async function runCopy(btn, target) {
+        if (!btn || !target) return;
+        const text = (target.innerText || target.textContent || "").trim();
+        if (!text) return;
+        let ok = false;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          try { await navigator.clipboard.writeText(text); ok = true; } catch { ok = legacyCopy(text); }
+        } else { ok = legacyCopy(text); }
+        report(btn, ok);
+      }
+      if ("CommandEvent" in window) {
+        document.addEventListener("command", (e) => { if (e.command === "--copy") runCopy(e.source, e.target); }, true);
+      } else {
+        document.addEventListener("click", (e) => {
+          const btn = e.target.closest('button[command="--copy"]');
+          if (!btn) return;
+          runCopy(btn, document.getElementById(btn.getAttribute("commandfor")));
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

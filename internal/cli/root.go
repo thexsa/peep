@@ -103,47 +103,17 @@ var (
 var rootCmd = &cobra.Command{
 	Use:   "peep <host>[:<port>] [host2...]",
 	Short: "peep -- your digital eyes for TLS diagnostics",
-	Long: `peep is a TLS diagnostic tool for support engineers, SREs, platform
-folks, and anyone who is tired of pretending hex dumps are a personality.
-It peeps into TLS handshakes & certificate chains, & tells you what's
-broken in plain English, instead of cryptographic cave paintings -- because
-"PKIX path building failed" was not helpful.
-
-Smart protocol detection: peep handles HTTPS, SMTP, RDP, LDAP,
-FTP, POP3, IMAP, MSSQL, MySQL, PostgreSQL, XMPP, and local PEM/DER files.
-Just give it a host, port, or local certificate path.
+	Long: `peep -- TLS diagnostics and certificate chain inspector for humans.
+Auto-detects HTTPS, STARTTLS, RDP, databases, and local PEM/DER files.
 
 Examples:
-  peep example.com                          Quick check on port 443
-  peep example.com:8443                     Check a specific port
-  peep 192.0.2.10:443 --sni api.example.com Override SNI & SAN verification host
-  peep api.example.com --connect-to 192.0.2.10  Test a specific backend IP directly
-  peep ./fullchain.pem --key ./privkey.pem  Offline PEM/DER + private-key match check
-  peep --fail --min-days 30 example.com     CI gate (exits 2 on fail or <30d remaining)
-  peep web1.example.com web2.example.com    Multi-host check & certificate drift audit
-  peep --targets hosts.txt                  Batch check from file (or '-' for stdin)
-  peep -c server:3389                       TCP connectivity check (like telnet/nc)
-  peep -d example.com                       Cert detail cards
-  peep -v example.com                       Full details + base64 PEM certs
-  peep --whytho example.com                 Explain issues with fixes & doc refs
-  peep scan example.com         Deep scan with cipher enumeration
-  peep portscan example.com     TCP port scan (top 50 ports)
-  peep find-certs example.com   Discover TLS certificates across ports
-  peep -P smtp server:2525      Force SMTP protocol on non-standard port
-  peep --save example.com       Save all cert PEMs to files
-  peep --save 0 example.com     Save just the leaf cert PEM
-  peep --raw example.com        Raw x509 text output for each cert
-  peep docs                     Browse the built-in TLS reference guide
-  peep docs --search java       Search docs for a keyword
-  peep docs --all               Show all docs at once (man-page style)
-  peep docs crl --json          Output a doc topic as JSON
+  peep example.com                              Quick TLS & chain check
+  peep api.example.com --connect-to 192.0.2.10  Test a specific backend IP
+  peep ./fullchain.pem -k ./privkey.pem         Offline bundle & key match
+  peep -e -s l example.com                      Explain issues & save leaf PEM
+  peep scan example.com                         Deep scan (ciphers, OCSP, CRL, CT)
 
-Use --examples on any command for detailed usage examples with jq queries:
-  peep --examples               Show examples for the root command
-  peep scan --examples          Show examples for deep scans
-  peep portscan --examples      Show port scan examples
-  peep find-certs --examples    Show cert discovery examples
-  peep docs --examples          Show examples for the docs browser`,
+Run 'man peep' (or 'peep man') for the complete manual, or 'peep --examples' for jq recipes.`,
 	Args:          cobra.ArbitraryArgs,
 	SilenceUsage:  true,
 	SilenceErrors: true,
@@ -166,70 +136,70 @@ Use --examples on any command for detailed usage examples with jq queries:
 
 func init() {
 	// -P / --proto
-	rootCmd.PersistentFlags().StringVarP(&flagProto, "proto", "P", "", "Force protocol: tls, smtp, rdp, ldap, ftp, pop3, imap, mssql, mysql, postgres, xmpp")
+	rootCmd.PersistentFlags().StringVarP(&flagProto, "proto", "P", "", "Force protocol `name`: tls, smtp, rdp, ldap, ftp, pop3, imap, mssql, mysql, postgres, xmpp")
 
-	// -t / --timeout / --blink
-	rootCmd.PersistentFlags().IntVarP(&flagTimeout, "timeout", "t", 5, "Connection timeout in seconds (alias: --blink)")
-	rootCmd.PersistentFlags().IntVar(&flagTimeout, "blink", 5, "Connection timeout in seconds (alias for --timeout)")
+	// -t / --timeout (hidden alias: --blink)
+	rootCmd.PersistentFlags().IntVarP(&flagTimeout, "timeout", "t", 5, "Connection timeout (`sec`)")
+	rootCmd.PersistentFlags().IntVar(&flagTimeout, "blink", 5, "Connection timeout in seconds")
 
 	// -j / --json
 	rootCmd.PersistentFlags().BoolVarP(&flagJSON, "json", "j", false, "Output as JSON (for scripting)")
 
-	// -p / --plain-text / --shades
-	rootCmd.PersistentFlags().BoolVarP(&flagPlainText, "plain-text", "p", false, "Plain text output — no color, no emoji (alias: --shades)")
-	rootCmd.PersistentFlags().BoolVar(&flagPlainText, "shades", false, "Plain text output (alias for --plain-text)")
+	// -p / --plain-text (hidden alias: --shades)
+	rootCmd.PersistentFlags().BoolVarP(&flagPlainText, "plain-text", "p", false, "Plain 7-bit ASCII output (no ANSI color or box-drawing)")
+	rootCmd.PersistentFlags().BoolVar(&flagPlainText, "shades", false, "Plain 7-bit ASCII output")
 
-	// -i / --insecure / --blindfold
-	rootCmd.PersistentFlags().BoolVarP(&flagInsecure, "insecure", "i", false, "Skip system trust store verification (alias: --blindfold)")
-	rootCmd.PersistentFlags().BoolVar(&flagInsecure, "blindfold", false, "Skip trust store verification (alias for --insecure)")
+	// -i / --insecure (hidden alias: --blindfold)
+	rootCmd.PersistentFlags().BoolVarP(&flagInsecure, "insecure", "i", false, "Skip system trust store verification")
+	rootCmd.PersistentFlags().BoolVar(&flagInsecure, "blindfold", false, "Skip system trust store verification")
 
-	// -v / --verbose / --stare (PEM certs + raw x509)
-	rootCmd.PersistentFlags().BoolVarP(&flagVerbose, "verbose", "v", false, "Show PEM encoded certs and raw x509 output (alias: --stare)")
-	rootCmd.PersistentFlags().BoolVar(&flagVerbose, "stare", false, "Show PEM + raw x509 output (alias for --verbose)")
+	// -v / --verbose (hidden alias: --stare)
+	rootCmd.PersistentFlags().BoolVarP(&flagVerbose, "verbose", "v", false, "Show raw X.509 fields and PEM blocks (and include PEM in JSON)")
+	rootCmd.PersistentFlags().BoolVar(&flagVerbose, "stare", false, "Show raw X.509 fields and PEM blocks")
 
 	// -d / --details (cert detail cards)
-	rootCmd.PersistentFlags().BoolVarP(&flagDetails, "details", "d", false, "Show detailed cert info cards")
+	rootCmd.PersistentFlags().BoolVarP(&flagDetails, "details", "d", false, "Show detailed certificate info cards")
 
-	// -e / --explain / --whytho
-	rootCmd.PersistentFlags().BoolVarP(&flagExplain, "explain", "e", false, "Explain each issue with fix recommendations (alias: --whytho)")
-	rootCmd.PersistentFlags().BoolVar(&flagExplain, "whytho", false, "Explain issues with fixes (alias for --explain)")
+	// -e / --explain (hidden alias: --whytho)
+	rootCmd.PersistentFlags().BoolVarP(&flagExplain, "explain", "e", false, "Explain each issue with fix recommendations")
+	rootCmd.PersistentFlags().BoolVar(&flagExplain, "whytho", false, "Explain each issue with fix recommendations")
 
-	// -s / --save / --polaroid (string: empty = all, or index number)
-	rootCmd.PersistentFlags().StringVarP(&flagSave, "save", "s", "", "Save cert PEM(s) to files. No value = all, or specify index (alias: --polaroid)")
-	rootCmd.PersistentFlags().Lookup("save").NoOptDefVal = "all"
-	rootCmd.PersistentFlags().StringVar(&flagSave, "polaroid", "", "Save cert PEM(s) (alias for --save)")
-	rootCmd.PersistentFlags().Lookup("polaroid").NoOptDefVal = "all"
+	// -s / --save (hidden alias: --polaroid)
+	rootCmd.PersistentFlags().StringVarP(&flagSave, "save", "s", "", "Save cert PEM(s): `l|i|r|c` (leaf, intermediate, root, chain; default: c)")
+	rootCmd.PersistentFlags().Lookup("save").NoOptDefVal = "c"
+	rootCmd.PersistentFlags().StringVar(&flagSave, "polaroid", "", "Save cert PEM(s)")
+	rootCmd.PersistentFlags().Lookup("polaroid").NoOptDefVal = "c"
 
-	// -r / --raw
-	rootCmd.PersistentFlags().BoolVarP(&flagRaw, "raw", "r", false, "Show raw x509 text output for each cert in the chain")
+	// -r / --raw (hidden from short --help; -v includes raw X.509 + PEM)
+	rootCmd.PersistentFlags().BoolVarP(&flagRaw, "raw", "r", false, "Show raw X.509 text output for each cert in the chain")
 
 	// --internal-ca
 	rootCmd.PersistentFlags().BoolVar(&flagInternalCA, "internal-ca", false,
-		"Adjust grading for internal/private CA certificates (skips SCT and 398-day validity checks)")
+		"Adjust grading for internal/private CA certs (skips SCT and 398-day checks)")
 
 	// --ca-bundle
 	rootCmd.PersistentFlags().StringVar(&flagCABundle, "ca-bundle", "",
-		"Path to a CA certificate bundle (.pem, .crt, .cer, .der) — replaces system trust store")
+		"Custom CA bundle `path` (.pem/.crt/.der) -- replaces system trust store")
 
 	// -c / --connect
 	rootCmd.PersistentFlags().BoolVarP(&flagConnCheck, "connect", "c", false, "TCP connectivity check only -- no TLS")
 
 	// --sni / --connect-to
-	rootCmd.PersistentFlags().StringVar(&flagSNI, "sni", "", "Override TLS SNI ServerName and X.509 SAN verification hostname")
-	rootCmd.PersistentFlags().StringVar(&flagConnectTo, "connect-to", "", "Dial this backend IP or host[:port] while keeping target host for SNI and SAN verification")
+	rootCmd.PersistentFlags().StringVar(&flagSNI, "sni", "", "Override TLS SNI ServerName and SAN verification `host`")
+	rootCmd.PersistentFlags().StringVar(&flagConnectTo, "connect-to", "", "Dial backend `addr` (IP or host[:port]) while keeping target host for SNI/SAN")
 
-	// -f / --file & -k / --key (offline bundle & private-key match pre-flight)
-	rootCmd.PersistentFlags().StringVarP(&flagFile, "file", "f", "", "Inspect a local PEM bundle or DER certificate file offline")
-	rootCmd.PersistentFlags().StringVarP(&flagKey, "key", "k", "", "Verify that a local RSA, ECDSA, or Ed25519 private key matches the leaf certificate")
+	// -f / --file (hidden from short --help; positional local paths auto-detect) & -k / --key
+	rootCmd.PersistentFlags().StringVarP(&flagFile, "file", "f", "", "Inspect a local PEM/DER certificate `path` offline")
+	rootCmd.PersistentFlags().StringVarP(&flagKey, "key", "k", "", "Verify local PEM/DER private key `path` (RSA/ECDSA/Ed25519) matches leaf cert")
 
 	// --fail & --min-days (CI / monitoring exit code 2 gates)
 	rootCmd.PersistentFlags().BoolVar(&flagFail, "fail", false, "Exit with code 2 when overall diagnostic status is fail")
-	rootCmd.PersistentFlags().IntVar(&flagMinDays, "min-days", 0, "Require at least N days remaining on chain certificates (exits with code 2 if below)")
+	rootCmd.PersistentFlags().IntVar(&flagMinDays, "min-days", 0, "Exit with code 2 if any chain cert has fewer than `N` days remaining")
 
 	// --targets (multi-host batch input)
-	rootCmd.PersistentFlags().StringVar(&flagTargets, "targets", "", "Read newline-delimited targets from file (or '-' for stdin)")
+	rootCmd.PersistentFlags().StringVar(&flagTargets, "targets", "", "Read newline-delimited targets from `path` (or '-' for stdin)")
 
-	// Shell completion hints for file and protocol flags
+	// Shell completion hints for file, protocol, and save flags
 	_ = rootCmd.MarkPersistentFlagFilename("file", "pem", "crt", "cer", "der")
 	_ = rootCmd.MarkPersistentFlagFilename("key", "key", "pem", "der")
 	_ = rootCmd.MarkPersistentFlagFilename("ca-bundle", "pem", "crt", "cer", "der")
@@ -249,14 +219,27 @@ func init() {
 			"xmpp\tXMPP STARTTLS stream upgrade (port 5222)",
 		}, cobra.ShellCompDirectiveNoFileComp
 	})
+	_ = rootCmd.RegisterFlagCompletionFunc("save", func(cmd *cobra.Command, args []string, toComplete string) ([]string, cobra.ShellCompDirective) {
+		return []string{
+			"l\tSave leaf certificate (<host>_leaf.pem)",
+			"i\tSave intermediate CA certificate(s) (<host>_intermediate.pem)",
+			"r\tSave root CA certificate if sent (<host>_root.pem)",
+			"c\tSave full certificate chain (<host>_fullchain.pem)",
+			"leaf\tSave leaf certificate (<host>_leaf.pem)",
+			"intermediate\tSave intermediate CA certificate(s) (<host>_intermediate.pem)",
+			"root\tSave root CA certificate if sent (<host>_root.pem)",
+			"chain\tSave full certificate chain (<host>_fullchain.pem)",
+		}, cobra.ShellCompDirectiveNoFileComp
+	})
 
-	// --examples / --show-me
-	rootCmd.PersistentFlags().BoolVar(&flagExamples, "examples", false, "Show contextual usage examples with jq queries")
-	rootCmd.PersistentFlags().BoolVar(&flagExamples, "show-me", false, "Show usage examples (alias for --examples)")
+	// --examples (hidden alias: --show-me)
+	rootCmd.PersistentFlags().BoolVar(&flagExamples, "examples", false, "Show contextual usage examples with jq recipes")
+	rootCmd.PersistentFlags().BoolVar(&flagExamples, "show-me", false, "Show contextual usage examples")
 
-	// Hide themed aliases from help — they'll be mentioned in primary flag descriptions
-	for _, alias := range []string{"blink", "shades", "blindfold", "stare", "whytho", "polaroid", "show-me"} {
-		rootCmd.PersistentFlags().MarkHidden(alias)
+	// Hide themed Easter-egg aliases and redundant compatibility flags (-r/--raw, -f/--file)
+	// from default --help while keeping all of them 100% functional.
+	for _, hidden := range []string{"blink", "shades", "blindfold", "stare", "whytho", "polaroid", "show-me", "raw", "file"} {
+		_ = rootCmd.PersistentFlags().MarkHidden(hidden)
 	}
 
 	// Ensure --help output honors -p / --plain-text / --shades with strict 7-bit ASCII
@@ -298,8 +281,8 @@ func Execute() error {
 	if !flagJSON {
 		printUpdateNotification(backgroundUpdateCh)
 		switch executedCmdName {
-		case "whatsnew", "completion", "update":
-			// Skip: whatsnew is internal, completion prints shell scripts, and
+		case "whatsnew", "completion", "update", "man":
+			// Skip: whatsnew is internal, completion/man print structured output, and
 			// update handles the Windows setup prompt directly inside runUpdate.
 		default:
 			maybeOfferFirstRunWindowsInstall()
@@ -319,7 +302,7 @@ func startBackgroundUpdateCheck(cmdName string) <-chan *updater.UpdateInfo {
 		return ch
 	}
 	switch cmdName {
-	case "update", "upgrade", "completion", "whatsnew", "docs", "version":
+	case "update", "upgrade", "completion", "whatsnew", "docs", "version", "man":
 		close(ch)
 		return ch
 	}
@@ -382,6 +365,17 @@ func preprocessSaveArgs() {
 	os.Args = rewriteSaveArgs(os.Args)
 }
 
+// isSaveSelectorArg reports whether arg is a recognized -s/--save selector
+// (l/leaf, i/intermediate, r/root, c/chain, all, or an integer chain index).
+func isSaveSelectorArg(arg string) bool {
+	switch strings.ToLower(strings.TrimSpace(arg)) {
+	case "l", "leaf", "i", "intermediate", "r", "root", "c", "chain", "all":
+		return true
+	}
+	_, err := strconv.Atoi(arg)
+	return err == nil
+}
+
 func rewriteSaveArgs(rawArgs []string) []string {
 	if len(rawArgs) <= 1 {
 		return rawArgs
@@ -414,7 +408,7 @@ func rewriteSaveArgs(rawArgs []string) []string {
 		}
 		if (arg == "-s" || arg == "--save" || arg == "--polaroid") && i+1 < len(args) {
 			next := args[i+1]
-			if _, err := strconv.Atoi(next); err == nil || strings.EqualFold(next, "all") {
+			if isSaveSelectorArg(next) {
 				newArgs = append(newArgs, arg+"="+next)
 				i++
 				continue

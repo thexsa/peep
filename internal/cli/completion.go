@@ -327,7 +327,7 @@ func installFish() error {
 
 	// Fish auto-loads from this directory — no rc edit needed
 	fmt.Println()
-	printCompLine(ui.Theme.BoldStyle.Render("  ✅ Fish completions installed!"))
+	printCompLine(ui.Theme.BoldStyle.Render("  [OK] Fish completions installed!"))
 	fmt.Println()
 	printCompLine(ui.Theme.MutedStyle.Render(fmt.Sprintf("  Wrote: %s", completionFile)))
 	printCompLine(ui.Theme.MutedStyle.Render("  Fish auto-loads from this directory — no config changes needed."))
@@ -370,7 +370,7 @@ func installPowerShell() error {
 	}
 
 	fmt.Println()
-	printCompLine(ui.Theme.BoldStyle.Render("  ✅ PowerShell completions installed!"))
+	printCompLine(ui.Theme.BoldStyle.Render("  [OK] PowerShell completions installed!"))
 	fmt.Println()
 	printCompLine(ui.Theme.MutedStyle.Render(fmt.Sprintf("  Updated: %s", profilePath)))
 	fmt.Println()
@@ -378,7 +378,7 @@ func installPowerShell() error {
 	printCompLine(ui.Theme.InfoStyle.Render(fmt.Sprintf("    . \"%s\"", profilePath)))
 	fmt.Println()
 	if runtime.GOOS == "windows" {
-		printCompLine(ui.Theme.WarningStyle.Render("  ⚠️  If you get an execution policy error, run:"))
+		printCompLine(ui.Theme.WarningStyle.Render("  [WARN] If you get an execution policy error, run:"))
 		printCompLine(ui.Theme.InfoStyle.Render("    Set-ExecutionPolicy RemoteSigned -Scope CurrentUser"))
 		fmt.Println()
 	}
@@ -440,7 +440,7 @@ func appendIfMissing(filePath, marker, content string) error {
 
 func printSuccess(shell, rcFile, reloadCmd string) {
 	fmt.Println()
-	printCompLine(ui.Theme.BoldStyle.Render(fmt.Sprintf("  ✅ %s completions installed!", shell)))
+	printCompLine(ui.Theme.BoldStyle.Render(fmt.Sprintf("  [OK] %s completions installed!", shell)))
 	fmt.Println()
 	printCompLine(ui.Theme.MutedStyle.Render(fmt.Sprintf("  Updated: %s", rcFile)))
 	fmt.Println()

@@ -64,10 +64,17 @@ jobs:
           echo "Building windows/arm64..."
           CGO_ENABLED=0 GOOS=windows GOARCH=arm64   go build -trimpath -ldflags="$LDFLAGS" -o dist/peep-windows-arm64.exe  ./cmd/peep
 
+          echo "Staging man page..."
+          cmp -s docs/peep.1 internal/cli/manpage/peep.1 || {
+            echo "ERROR: docs/peep.1 and internal/cli/manpage/peep.1 are out of sync" >&2
+            exit 1
+          }
+          cp docs/peep.1 dist/peep.1
+
       - name: Verify zero build-host path leaks in release binaries
         run: |
-          if grep -a -E '(/home/runner/|/Users/)' dist/peep-*; then
-            echo "ERROR: absolute build-host filesystem path leaked into release binary" >&2
+          if grep -a -E '(/home/runner/|/Users/)' dist/peep-* dist/peep.1; then
+            echo "ERROR: absolute build-host filesystem path leaked into release artifact" >&2
             exit 1
           fi
 
@@ -91,6 +98,7 @@ jobs:
             dist/peep-aix-ppc64
             dist/peep-windows-amd64.exe
             dist/peep-windows-arm64.exe
+            dist/peep.1
             dist/checksums-sha256.txt
 
       - name: Update Homebrew formula
@@ -108,12 +116,13 @@ jobs:
           SHA_DARWIN_AMD64=$(awk '$2 == "peep-darwin-amd64" || $2 == "*peep-darwin-amd64" {print $1; exit}' dist/checksums-sha256.txt)
           SHA_LINUX_AMD64=$(awk '$2 == "peep-linux-amd64" || $2 == "*peep-linux-amd64" {print $1; exit}' dist/checksums-sha256.txt)
           SHA_LINUX_ARM64=$(awk '$2 == "peep-linux-arm64" || $2 == "*peep-linux-arm64" {print $1; exit}' dist/checksums-sha256.txt)
+          SHA_MANPAGE=$(awk '$2 == "peep.1" || $2 == "*peep.1" {print $1; exit}' dist/checksums-sha256.txt)
 
           # Generate formula
           cat > /tmp/peep.rb << FORMULA
           class Peep < Formula
             desc "TLS diagnostic tool — peeps into handshakes and certificate chains"
-            homepage "https://github.com/thexsa/peep"
+            homepage "https://peepcli.com/"
             version "${VERSION}"
             license "Apache-2.0"
 
@@ -137,13 +146,22 @@ jobs:
               end
             end
 
+            resource "manpage" do
+              url "https://github.com/thexsa/peep/releases/download/v${VERSION}/peep.1"
+              sha256 "${SHA_MANPAGE}"
+            end
+
             def install
               binary = Dir["peep-*"].first || "peep"
               bin.install binary => "peep"
+              resource("manpage").stage do
+                man1.install "peep.1"
+              end
             end
 
             test do
               assert_match "peep", shell_output("#{bin}/peep --help")
+              assert_predicate man1/"peep.1", :exist?
             end
           end
           FORMULA

@@ -89,8 +89,6 @@ var (
 // whitespace from built-in doc content for clean JSON output.
 func cleanForJSON(s string) []string {
 	semantic := strings.NewReplacer(
-		"✅", "[PASS]", "❌", "[FAIL]",
-		"⚠️", "[!]", "⚠", "[!]",
 		"→", "->", "←", "<-",
 		"—", "--", "–", "-",
 		"━", "-", "─", "-", "═", "=",
@@ -297,7 +295,7 @@ func runDocs(cmd *cobra.Command, args []string) error {
 			printJSONError(errMsg)
 			return newSilentExitError(errMsg)
 		}
-		msg := ui.StripEmoji(fmt.Sprintf("❌ Unknown topic: %q", ui.SanitizeUntrusted(args[0])))
+		msg := ui.StripEmoji(fmt.Sprintf("[FAIL] Unknown topic: %q", ui.SanitizeUntrusted(args[0])))
 		fmt.Println(ui.Theme.ErrorStyle.Render(msg))
 		fmt.Println()
 		toc := ui.StripEmoji(education.TableOfContents())

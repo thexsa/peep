@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Discover TLS Certs Across Ports &amp; Detect Fleet Drift | peep</title>
+  <meta name="description" content="Replace nmap --script ssl-cert sweeps and bash loops with peep find-certs, peep portscan, and multi-host --targets checks to catch stale certificates and load-balancer drift.">
+  <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#0B0B0F">
+  <link rel="canonical" href="https://peepcli.com/guides/discover-certs-and-fleet-drift.html">
+  <link rel="icon" type="image/svg+xml" href="../favicon.svg">
+  <link rel="stylesheet" href="../styles.css">
+
+  <!-- Open Graph -->
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="peep">
+  <meta property="og:title" content="Discover TLS Certs Across Ports &amp; Detect Fleet Drift | peep">
+  <meta property="og:description" content="Replace nmap --script ssl-cert sweeps and bash loops with peep find-certs, peep portscan, and multi-host --targets checks to catch stale certificates and load-balancer drift.">
+  <meta property="og:url" content="https://peepcli.com/guides/discover-certs-and-fleet-drift.html">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:image" content="https://peepcli.com/og-card.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1280">
+  <meta property="og:image:height" content="640">
+  <meta property="og:image:alt" content="peep CLI discovering TLS certificates across ports and auditing multi-host fleet certificate drift">
+
+  <!-- X / Twitter Card -->
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Discover TLS Certs Across Ports &amp; Detect Fleet Drift | peep">
+  <meta name="twitter:description" content="Replace nmap --script ssl-cert sweeps and bash loops with peep find-certs, peep portscan, and multi-host --targets checks to catch stale certificates and load-balancer drift.">
+  <meta name="twitter:image" content="https://peepcli.com/og-card.png">
+  <meta name="twitter:image:alt" content="peep CLI discovering TLS certificates across ports and auditing multi-host fleet certificate drift">
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "TechArticle",
+    "headline": "Discover TLS Certs Across Ports & Detect Multi-Host Certificate Drift",
+    "description": "How to replace nmap --script ssl-cert sweeps and bash loops with peep find-certs, peep portscan, and concurrent multi-host --targets drift detection across load-balanced fleets.",
+    "url": "https://peepcli.com/guides/discover-certs-and-fleet-drift.html",
+    "image": "https://peepcli.com/og-card.png",
+    "datePublished": "2026-12-23",
+    "dateModified": "2026-12-23",
+    "author": {
+      "@type": "Person",
+      "name": "thexsa",
+      "url": "https://github.com/thexsa"
+    },
+    "publisher": {
+      "@type": "Person",
+      "name": "thexsa",
+      "url": "https://github.com/thexsa"
+    },
+    "about": [
+      "TLS certificate port discovery",
+      "Multi-host certificate drift detection",
+      "nmap ssl-cert alternative",
+      "Load balancer certificate inventory"
+    ]
+  }
+  </script>
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+      {
+        "@type": "ListItem",
+        "position": 1,
+        "name": "peep CLI",
+        "item": "https://peepcli.com/"
+      },
+      {
+        "@type": "ListItem",
+        "position": 2,
+        "name": "TLS Guides",
+        "item": "https://peepcli.com/guides/"
+      },
+      {
+        "@type": "ListItem",
+        "position": 3,
+        "name": "Discover Certs & Detect Fleet Drift",
+        "item": "https://peepcli.com/guides/discover-certs-and-fleet-drift.html"
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="../">
+        <img src="../logo.svg" width="26" height="26" alt="">
+        <span>peep</span>
+        <span class="version-pill">v0.10.0</span>
+      </a>
+      <nav class="site-nav" aria-label="Primary">
+        <a href="../">Overview</a>
+        <a href="./">All Guides</a>
+        <a href="../#compare">Compare</a>
+        <a href="../#reference">CLI Reference</a>
+        <a class="nav-cta" href="https://github.com/thexsa/peep">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main-content">
+    <article class="section guide-article">
+      <div class="container guide-container">
+        <nav class="breadcrumb" aria-label="Breadcrumb">
+          <a href="../">peep</a>
+          <span aria-hidden="true">/</span>
+          <a href="./">Guides</a>
+          <span aria-hidden="true">/</span>
+          <span aria-current="page">Discover Certs &amp; Fleet Drift</span>
+        </nav>
+
+        <header class="guide-header">
+          <p class="section-kicker">Guide 10 &middot; Discovery &amp; Fleet</p>
+          <h1>Discover TLS Certs Across Ports &amp; Detect Multi-Host Certificate Drift</h1>
+          <p class="hero-lead">
+            Forgotten admin ports (<code>8443</code>, <code>6443</code>, <code>3389</code>, <code>10250</code>) and single load-balancer nodes that missed cert rotation cause the hardest intermittent outages. Use <code>peep find-certs</code>, <code>peep portscan</code>, and multi-host <code>--targets</code> checks to inventory ports and catch certificate drift in seconds—with zero root privileges.
+          </p>
+        </header>
+
+        <section class="guide-section" aria-label="Before and after comparison">
+          <div class="rosetta-card">
+            <div class="rosetta-panel-inner">
+              <div class="rosetta-grid">
+                <div class="rosetta-pane">
+                  <div class="rosetta-pane-head">
+                    <span class="rosetta-label">Before &middot; nmap + bash loop</span>
+                    <span class="copy-wrap">
+                      <button type="button" class="copy-btn copy-btn-subtle" command="--copy" commandfor="g10-before">
+                        <svg class="icon-copy" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg>
+                        <svg class="icon-check" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>
+                        <span class="copy-label">Copy</span>
+                        <span class="sr-only"> nmap and openssl bash loop commands</span>
+                      </button>
+                      <span class="sr-only" role="status"></span>
+                    </span>
+                  </div>
+                  <pre><code id="g10-before">nmap -p 21,25,389,443,587,636,1433,3306,3389,5432,8443 --script ssl-cert example.com
+for h in web1.example.com web2.example.com web3.example.com; do
+  openssl s_client -connect "$h:443" -servername "$h" &lt;/dev/null 2&gt;/dev/null | openssl x509 -noout -serial -enddate
+done</code></pre>
+                </div>
+
+                <div class="rosetta-pane rosetta-pane-peep">
+                  <div class="rosetta-pane-head">
+                    <span class="rosetta-label">With peep</span>
+                    <span class="copy-wrap">
+                      <button type="button" class="copy-btn copy-btn-subtle" command="--copy" commandfor="g10-after">
+                        <svg class="icon-copy" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg>
+                        <svg class="icon-check" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>
+                        <span class="copy-label">Copy</span>
+                        <span class="sr-only"> peep find-certs and multi-host commands</span>
+                      </button>
+                      <span class="sr-only" role="status"></span>
+                    </span>
+                  </div>
+                  <pre><code id="g10-after">peep find-certs example.com
+peep web1.example.com web2.example.com web3.example.com</code></pre>
+                </div>
+              </div>
+              <p class="rosetta-takeaway">
+                <strong>Why switch:</strong> Protocol-aware discovery across top 50 (or all 65,535) ports with zero root rights, plus concurrent fleet checks that automatically group leaf SHA-256 fingerprints and serials to pinpoint drifted nodes.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <section class="guide-section">
+          <h2>1. Discover Listening Ports &amp; TLS Certificates Without Root</h2>
+          <p>
+            <code>peep portscan</code> runs an unprivileged TCP connect scan (like <code>nmap -sT</code>) across the top 50 TLS/service ports (including HTTPS, Kubernetes API <code>6443</code>, Vault <code>8200</code>, Kubelet <code>10250</code>, RDP <code>3389</code>, MSSQL <code>1433</code>, PostgreSQL <code>5432</code>, MySQL <code>3306</code>, and mail/LDAP ports). <code>peep find-certs</code> goes further by running the right pre-TLS upgrade per port (STARTTLS, RDP X.224, MS-TDS, PostgreSQL, MySQL, or Direct TLS) and grading every discovered certificate:
+          </p>
+          <div class="guide-cmd">
+            <pre><code id="g10-cmd-1">peep portscan example.com           # Top 50 TLS/service ports (no root required)
+peep portscan --full example.com    # Full TCP connect scan across all 65,535 ports
+peep find-certs example.com         # Protocol-aware cert discovery across top 50 ports
+peep find-certs --full example.com  # Discover TLS certs across all 65,535 ports</code></pre>
+            <span class="copy-wrap">
+              <button type="button" class="copy-btn copy-btn-subtle" command="--copy" commandfor="g10-cmd-1">
+                <svg class="icon-copy" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg>
+                <svg class="icon-check" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>
+                <span class="copy-label">Copy</span>
+                <span class="sr-only"> portscan and find-certs commands</span>
+              </button>
+              <span class="sr-only" role="status"></span>
+            </span>
+          </div>
+          <p>
+            Every discovered certificate is classified deterministically into <code>valid</code>, <code>expiring</code> (&le; 30 days), <code>expired</code>, <code>not-yet-valid</code>, <code>missing-sans</code>, <code>cn-only</code>, or <code>hostname-mismatch</code>—even on legacy ports behind firewalls.
+          </p>
+        </section>
+
+        <section class="guide-section">
+          <h2>2. Catch Multi-Host Certificate Drift Behind Load Balancers</h2>
+          <p>
+            When two or more targets are passed on the command line (or via <code>--targets</code>), <code>peep</code> inspects up to 16 hosts concurrently while preserving input order, renders a compact fleet table, and prints a <strong>Certificate Drift Summary</strong>. Targets are grouped by full leaf SHA-256 fingerprint + serial number (so colliding serial numbers from different CAs are never confused), highlighting the earliest-expiring group and flagging verdict drift even when certificates match:
+          </p>
+          <div class="guide-cmd">
+            <pre><code id="g10-cmd-2"># Compare web nodes concurrently for mismatched serials or divergent verdicts
+peep web1.example.com web2.example.com web3.example.com
+
+# Compare raw backend IPs serving the same virtual host behind a load balancer
+peep 192.0.2.10 192.0.2.20 --sni api.example.com</code></pre>
+            <span class="copy-wrap">
+              <button type="button" class="copy-btn copy-btn-subtle" command="--copy" commandfor="g10-cmd-2">
+                <svg class="icon-copy" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg>
+                <svg class="icon-check" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>
+                <span class="copy-label">Copy</span>
+                <span class="sr-only"> multi-host drift commands</span>
+              </button>
+              <span class="sr-only" role="status"></span>
+            </span>
+          </div>
+        </section>
+
+        <section class="guide-section">
+          <h2>3. Batch Audits with <code>--targets</code> Files, Stdin &amp; JSON Queries</h2>
+          <p>
+            Store one target per line in a plain text file (blank lines and <code>#</code> comments are ignored; mix HTTPS, custom ports, STARTTLS, RDP, and even local PEM paths freely) or stream hostnames directly into <code>--targets -</code> from stdin:
+          </p>
+          <div class="guide-cmd">
+            <pre><code id="g10-cmd-3"># Audit an inventory file and exit 2 if any host fails or has &lt; 14 days remaining
+peep --targets hosts.txt --fail --min-days 14
+
+# Stream targets from stdin and check drift + failures in JSON
+printf 'web1.example.com\nweb2.example.com\nweb3.example.com\n' \
+  | peep --targets - -j | jq '{total, passed, warned, failed, errors, drift_detected, unique_serials}'
+
+# Find expiring, self-signed, or SAN-less ports from find-certs JSON
+peep find-certs -j example.com | jq '.certificates[] | select(.status != "valid") | {port, protocol, subject, not_after, status}'</code></pre>
+            <span class="copy-wrap">
+              <button type="button" class="copy-btn copy-btn-subtle" command="--copy" commandfor="g10-cmd-3">
+                <svg class="icon-copy" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg>
+                <svg class="icon-check" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>
+                <span class="copy-label">Copy</span>
+                <span class="sr-only"> batch targets and discovery JSON commands</span>
+              </button>
+              <span class="sr-only" role="status"></span>
+            </span>
+          </div>
+          <p>
+            In batch mode, if any target fails to connect, <code>peep</code> reports the complete fleet table/JSON and exits with code <code>1</code>; if all targets are reachable and <code>--fail</code> or <code>--min-days</code> trips on any host, it exits with code <code>2</code>.
+          </p>
+        </section>
+
+        <aside class="guide-next">
+          <h2>Continue Exploring Guides</h2>
+          <div class="guide-links-grid guide-links-grid-3">
+            <a class="guide-link-card" href="./audit-ciphers-ocsp-crl-and-mtls.html">
+              <strong>&larr; Previous: Ciphers, OCSP &amp; mTLS</strong>
+              <span>Run peep scan for TLS versions, weak ciphers, OCSP, CRL &amp; mTLS.</span>
+            </a>
+            <a class="guide-link-card" href="./">
+              <strong>All 10 Guides</strong>
+              <span>Browse the full openssl &amp; nmap to peep command library.</span>
+            </a>
+            <a class="guide-link-card" href="./check-ssl-cert-expiry-and-sans.html">
+              <strong>Start at Guide 01: Expiry &amp; SANs &rarr;</strong>
+              <span>Replace openssl s_client | openssl x509 with one command.</span>
+            </a>
+          </div>
+          <div class="hero-cta-row" style="margin-top: 1.25rem;">
+            <div class="install-pill">
+              <span class="install-pill-prompt" aria-hidden="true">$</span>
+              <code id="g10-install">go install github.com/thexsa/peep/cmd/peep@latest</code>
+              <span class="copy-wrap">
+                <button type="button" class="copy-btn" command="--copy" commandfor="g10-install">
+                  <svg class="icon-copy" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg>
+                  <svg class="icon-check" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>
+                  <span class="copy-label">Copy</span>
+                  <span class="sr-only"> go install command</span>
+                </button>
+                <span class="sr-only" role="status"></span>
+              </span>
+            </div>
+            <a class="btn btn-primary" href="./">All Guides</a>
+          </div>
+        </aside>
+      </div>
+    </article>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p><strong>peep</strong> v0.10.0 &mdash; Pure-Go TLS diagnostics in plain English. Built by <a href="https://github.com/thexsa">thexsa</a>.</p>
+      <ul class="footer-links">
+        <li><a href="../">Home</a></li>
+        <li><a href="./">All Guides</a></li>
+        <li><a href="https://github.com/thexsa/peep">GitHub</a></li>
+        <li><a href="https://chromewebstore.google.com/detail/headerquarters/bjdldfnaippodjmmkgjhpbjghhjodeik">HeaderQuarters &mdash; HTTP Security Header Inspector</a></li>
+        <li><a href="../sitemap.xml">Sitemap</a></li>
+      </ul>
+    </div>
+  </footer>
+
+  <script>
+    (() => {
+      const timers = new WeakMap();
+      function legacyCopy(text) {
+        const previousFocus = document.activeElement;
+        const f = document.createElement("textarea");
+        f.value = text;
+        f.setAttribute("readonly", "");
+        f.style.cssText = "position:fixed;inset-block-start:0;opacity:0";
+        document.body.append(f);
+        f.select();
+        try { return document.execCommand("copy"); } catch { return false; } finally {
+          f.remove();
+          if (previousFocus && typeof previousFocus.focus === "function") {
+            previousFocus.focus({ preventScroll: true });
+          }
+        }
+      }
+      function report(btn, ok) {
+        const status = btn.nextElementSibling;
+        const label = btn.querySelector(".copy-label");
+        clearTimeout(timers.get(btn));
+        btn.removeAttribute("data-copied");
+        btn.removeAttribute("data-failed");
+        if (label) label.textContent = ok ? "Copied!" : "Failed";
+        btn.setAttribute(ok ? "data-copied" : "data-failed", "");
+        if (status) status.textContent = ok ? "Copied" : "Copy failed";
+        timers.set(btn, setTimeout(() => {
+          btn.removeAttribute("data-copied");
+          btn.removeAttribute("data-failed");
+          if (label) label.textContent = "Copy";
+          if (status) status.textContent = "";
+        }, 2000));
+      }
+      async function runCopy(btn, target) {
+        if (!btn || !target) return;
+        const text = (target.innerText || target.textContent || "").trim();
+        if (!text) return;
+        let ok = false;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          try { await navigator.clipboard.writeText(text); ok = true; } catch { ok = legacyCopy(text); }
+        } else { ok = legacyCopy(text); }
+        report(btn, ok);
+      }
+      if ("CommandEvent" in window) {
+        document.addEventListener("command", (e) => { if (e.command === "--copy") runCopy(e.source, e.target); }, true);
+      } else {
+        document.addEventListener("click", (e) => {
+          const btn = e.target.closest('button[command="--copy"]');
+          if (!btn) return;
+          runCopy(btn, document.getElementById(btn.getAttribute("commandfor")));
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

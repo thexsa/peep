@@ -1,8 +1,4 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="peep TLS diagnostic CLI icon">
-  <rect width="64" height="64" rx="14" fill="#0B0F19"/>
-  <rect x="3" y="3" width="58" height="58" rx="11" fill="none" stroke="#818CF8" stroke-width="2.5"/>
-  <path d="M10 32C15.5 21.5 23.2 17 32 17c8.8 0 16.5 4.5 22 15-5.5 10.5-13.2 15-22 15-8.8 0-16.5-4.5-22-15Z" fill="#111827" stroke="#818CF8" stroke-width="3" stroke-linejoin="round"/>
-  <circle cx="32" cy="32" r="8.5" fill="#34D399"/>
-  <circle cx="32" cy="32" r="3.8" fill="#0B0F19"/>
-  <circle cx="35" cy="29" r="1.6" fill="#E2E8F0"/>
+  <style>path { fill: #111111; } @media (prefers-color-scheme: dark) { path { fill: #FAFAFA; } }</style>
+  <path fill-rule="evenodd" clip-rule="evenodd" d="M18 4H46C53.732 4 60 10.268 60 18V46C60 53.732 53.732 60 46 60H18C10.268 60 4 53.732 4 46V18C4 10.268 10.268 4 18 4ZM15 18H27C33.1 18 37.5 22.2 37.5 28.2C37.5 34.2 33.1 38.4 27 38.4H21.5V49H15V18ZM21.5 23.6V32.8H26.4C29.4 32.8 31.3 31 31.3 28.2C31.3 25.4 29.4 23.6 26.4 23.6H21.5ZM37.5 41.2H50.5V46.8H37.5V41.2Z"/>
 </svg>

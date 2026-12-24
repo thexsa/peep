@@ -288,25 +288,25 @@ func renderDiscoverTable(host string, results []certDiscoveryResult, duration ti
 			var statusIcon string
 			switch r.Status {
 			case "valid":
-				statusIcon = ui.Theme.SuccessStyle.Render("✓")
+				statusIcon = ui.Theme.SuccessStyle.Render("[OK]")
 				valid++
 			case "expiring":
-				statusIcon = ui.Theme.WarningStyle.Render("⚠")
+				statusIcon = ui.Theme.WarningStyle.Render("[WARN]")
 				expiring++
 			case "expired":
-				statusIcon = ui.Theme.ErrorStyle.Render("✗")
+				statusIcon = ui.Theme.ErrorStyle.Render("[FAIL]")
 				expired++
 			case "not-yet-valid":
-				statusIcon = ui.Theme.ErrorStyle.Render("✗ future")
+				statusIcon = ui.Theme.ErrorStyle.Render("[FAIL] future")
 				notYetValid++
 			case "missing-sans":
-				statusIcon = ui.Theme.ErrorStyle.Render("✗ no SANs")
+				statusIcon = ui.Theme.ErrorStyle.Render("[FAIL] no SANs")
 				invalidSAN++
 			case "cn-only":
-				statusIcon = ui.Theme.ErrorStyle.Render("✗ CN-only")
+				statusIcon = ui.Theme.ErrorStyle.Render("[FAIL] CN-only")
 				invalidSAN++
 			case "hostname-mismatch":
-				statusIcon = ui.Theme.ErrorStyle.Render("✗ mismatch")
+				statusIcon = ui.Theme.ErrorStyle.Render("[FAIL] mismatch")
 				mismatch++
 			}
 

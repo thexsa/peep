@@ -369,10 +369,15 @@ func TestV090_CompletionsAndWhatsNew090ZeroEmoji(t *testing.T) {
 		t.Fatalf("__complete -- failed: %v", err)
 	}
 	gotFlags := compOut.String()
-	for _, fl := range []string{"--sni", "--connect-to", "--file", "--key", "--fail", "--min-days", "--targets"} {
+	for _, fl := range []string{"--sni", "--connect-to", "--key", "--fail", "--min-days", "--targets"} {
 		if !strings.Contains(gotFlags, fl) {
 			t.Errorf("__complete -- missing flag %s in output:\n%s", fl, gotFlags)
 		}
+	}
+	// --file (-f) is intentionally hidden from default help/completion (positional paths auto-detect)
+	// while remaining registered and functional.
+	if f := rootCmd.PersistentFlags().Lookup("file"); f == nil || f.Shorthand != "f" || !f.Hidden {
+		t.Errorf("expected --file (-f) to remain registered and hidden, got %+v", f)
 	}
 
 	compOut.Reset()

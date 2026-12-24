@@ -90,7 +90,7 @@ func probeIMAPStartTLS(target, hostname string, timeout time.Duration, customTLS
 		}
 		if strings.HasPrefix(line, "a002 ") {
 			if !strings.HasPrefix(line, "a002 OK") {
-				notes = append(notes, "⚠️  STARTTLS command rejected — this IMAP server might not support encryption.")
+				notes = append(notes, "[WARN] STARTTLS command rejected — this IMAP server might not support encryption.")
 				return nil, remoteIP, notes, fmt.Errorf("IMAP server rejected STARTTLS: %s", strings.TrimSpace(line))
 			}
 			completedStartTLS = true

@@ -237,7 +237,7 @@ func RenderCTLogResult(result analyzer.CTLogResult, internalCA bool) string {
 			ts := sct.Timestamp.Format("Jan 02, 2006 15:04:05 MST")
 			lines = append(lines, renderKV(
 				fmt.Sprintf("  SCT #%d", i+1),
-				fmt.Sprintf("%s  %s", Theme.SuccessStyle.Render("✓ "+logName), Theme.MutedStyle.Render(ts))))
+				fmt.Sprintf("%s  %s", Theme.SuccessStyle.Render("[OK] "+logName), Theme.MutedStyle.Render(ts))))
 		}
 	} else if result.IsPrivateCA || internalCA {
 		lines = append(lines, renderKV("Status", Theme.MutedStyle.Render("No embedded SCTs (expected for internal CA)")))

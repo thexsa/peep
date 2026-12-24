@@ -74,7 +74,7 @@ func probeMySQLSSL(target, hostname string, timeout time.Duration, customTLS *tl
 
 	// CLIENT_SSL is bit 11 (0x00000800)
 	if (capabilities & 0x0800) == 0 {
-		notes = append(notes, "⚠️  MySQL server does not support SSL (CLIENT_SSL capability flag not set)")
+		notes = append(notes, "[WARN] MySQL server does not support SSL (CLIENT_SSL capability flag not set)")
 		return nil, remoteIP, notes, fmt.Errorf("MySQL server does not support SSL")
 	}
 

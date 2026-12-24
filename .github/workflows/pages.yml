@@ -46,6 +46,7 @@ jobs:
               site / "index.html",
               site / "styles.css",
               site / "favicon.svg",
+              site / "logo.svg",
               site / "demo.gif",
               site / "og-card.png",
               site / "CNAME",
