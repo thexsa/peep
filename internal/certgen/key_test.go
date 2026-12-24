@@ -256,7 +256,9 @@ func TestPBES2_OpenSSLInterop(t *testing.T) {
 	if err != nil {
 		t.Fatalf("PublicKeyPEM: %v", err)
 	}
-	if !bytes.Equal(bytes.TrimSpace(out), bytes.TrimSpace(wantPubPEM)) {
+	gotPubPEM := bytes.TrimSpace(bytes.ReplaceAll(out, []byte("\r\n"), []byte("\n")))
+	wantPubNorm := bytes.TrimSpace(bytes.ReplaceAll(wantPubPEM, []byte("\r\n"), []byte("\n")))
+	if !bytes.Equal(gotPubPEM, wantPubNorm) {
 		t.Fatalf("openssl decrypted public key mismatch:\ngot:\n%s\nwant:\n%s", out, wantPubPEM)
 	}
 

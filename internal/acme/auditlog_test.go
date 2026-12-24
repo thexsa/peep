@@ -546,13 +546,19 @@ func TestSystemdServiceUserHardeningAndInjectionRejection(t *testing.T) {
 			t.Fatalf("normalizeScheduleOptions: %v", err)
 		}
 		svc := RenderSystemdService(norm)
+		wantStateArg := `--state-dir ` + quoteSystemdArg(norm.StateDir)
+		wantLogArg := `--log-file ` + quoteSystemdArg(norm.LogFile)
+		if runtime.GOOS != "windows" {
+			wantStateArg = `--state-dir "/var/lib/peep/acme"`
+			wantLogArg = `--log-file "/var/log/peep/peep_acme.log"`
+		}
 		for _, want := range []string{
 			"User=peep-acme\n",
 			"Group=peep-adm\n",
 			"NoNewPrivileges=true\n",
 			"PrivateTmp=true\n",
-			`--state-dir "/var/lib/peep/acme"`,
-			`--log-file "/var/log/peep/peep_acme.log"`,
+			wantStateArg,
+			wantLogArg,
 		} {
 			if !strings.Contains(svc, want) {
 				t.Fatalf("expected %q in rendered systemd unit:\n%s", want, svc)

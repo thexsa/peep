@@ -13,9 +13,7 @@ import (
 	"net"
 	"net/http"
 	"os"
-	"os/exec"
 	"path/filepath"
-	"runtime"
 	"strings"
 	"time"
 
@@ -848,13 +846,7 @@ func (m *Manager) runPostHook(ctx context.Context, cert ManagedCert, cmdStr, ser
 	hookCtx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 
-	var cmd *exec.Cmd
-	if runtime.GOOS == "windows" {
-		cmd = exec.CommandContext(hookCtx, "cmd", "/C", cmdStr)
-	} else {
-		cmd = exec.CommandContext(hookCtx, "sh", "-c", cmdStr)
-	}
-	configureHookProcessGroup(cmd)
+	cmd := buildHookCommand(hookCtx, cmdStr)
 
 	certPath := firstNonEmpty(cert.Deploy.CertPath, paths.Cert)
 	chainPath := firstNonEmpty(cert.Deploy.ChainPath, paths.Chain)

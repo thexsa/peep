@@ -3,10 +3,17 @@
 package acme
 
 import (
+	"context"
 	"os/exec"
 	"syscall"
 	"time"
 )
+
+func buildHookCommand(ctx context.Context, cmdStr string) *exec.Cmd {
+	cmd := exec.CommandContext(ctx, "sh", "-c", cmdStr)
+	configureHookProcessGroup(cmd)
+	return cmd
+}
 
 // configureHookProcessGroup isolates post-deploy hook execution in its own process group
 // so timeouts terminate both the shell and any child/grandchild processes cleanly.
