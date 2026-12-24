@@ -522,7 +522,7 @@
             <article class="section guide-article">
                   <div class="container guide-container">
                     <header class="guide-header">
-                      <p class="section-kicker">Guide 26 &middot; Networking &amp; Offline Pre-Flight &middot; Offline Bundles, Keys &amp; Rollouts</p>
+                      <p class="section-kicker">Networking &amp; Offline Pre-Flight / Offline Bundles, Keys &amp; Rollouts</p>
                       <h1>Verify Local PEM/DER Bundles &amp; Private Key Match Offline</h1>
                       <p class="hero-lead">
                         Reloading nginx, HAProxy, Envoy, or a Kubernetes TLS secret with a mismatched key or reversed chain triggers an instant outage. Pre-flight local <code>.pem</code>, <code>.crt</code>, <code>.cer</code>, and <code>.der</code> files completely offline—zero network sockets, zero key leakage—in one command.
@@ -863,41 +863,44 @@ Scan completed in 4ms</code></pre>
                       </div>
                     </section>
 
-                    <nav class="guide-pager" aria-label="Guide pagination">
-                      <a href="./debug-reverse-proxy-load-balancer-sni-routing.html">
-                        <span class="guide-pager-label">&larr; Previous &middot; Guide 25</span>
-                        <strong>Reverse Proxy, Load Balancer &amp; SNI Routing</strong>
-                      </a>
-                      <a class="guide-pager-next" href="./download-and-save-cert-chain-pem.html">
-                        <span class="guide-pager-label">Next &middot; Guide 27 &rarr;</span>
-                        <strong>Download &amp; Save PEMs (-s l|i|r|c)</strong>
-                      </a>
-                    </nav>
-
                     <section class="related-sections related-sections-compact" aria-label="Related documentation sections">
-                      <h2>Related Documentation Sections</h2>
                       <div class="related-pills-row">
-                        <a class="related-pill related-pill-next" href="./categories/networking.html">Networking &amp; Offline Pre-Flight &mdash; Overview &amp; What&rsquo;s New</a>
-                        <a class="related-pill" href="./categories/chain-trust.html">Chain &amp; Trust Diagnostics</a>
-                        <a class="related-pill" href="./categories/protocols.html">Protocols, Ports &amp; Services</a>
+                        <span class="section-footer-rel-label related-sections-label">Related sections:</span>
+                        <a class="related-pill related-pill-next" href="./categories/networking.html">Networking &amp; Offline Overview</a>
+                        <a class="related-pill" href="./categories/chain-trust.html">Chain &amp; Trust</a>
+                        <a class="related-pill" href="./categories/protocols.html">Protocols &amp; Ports</a>
                         <a class="related-pill" href="./categories/scripting.html">Scripting with peep</a>
                       </div>
                     </section>
 
+                    <nav class="guide-pager" aria-label="Guide pagination">
+                      <a href="./debug-reverse-proxy-load-balancer-sni-routing.html">
+                        <span class="guide-pager-label">&larr; Previous</span>
+                        <strong>Reverse Proxy, Load Balancer &amp; SNI Routing</strong>
+                      </a>
+                      <a class="guide-pager-next" href="./download-and-save-cert-chain-pem.html">
+                        <span class="guide-pager-label">Next &rarr;</span>
+                        <strong>Download &amp; Save PEMs (-s l|i|r|c)</strong>
+                      </a>
+                    </nav>
+
                     <aside class="guide-next">
                       <h2>Continue Exploring Guides</h2>
-                      <div class="guide-links-grid guide-links-grid-3">
-                        <a class="guide-link-card" href="./test-origin-ip-sni-behind-cdn.html">
-                          <strong>&larr; Previous: Origin IP &amp; SNI</strong>
-                          <span>Dial backend IPs behind a CDN with --connect-to and --sni.</span>
+                      <div class="index-list index-list-compact">
+                        <a class="index-row" href="./test-origin-ip-sni-behind-cdn.html">
+                          <span class="index-row-title">&larr; Previous: Origin IP &amp; SNI</span>
+                          <span class="index-row-desc">Dial backend IPs behind a CDN with --connect-to and --sni.</span>
+                          <span class="index-row-meta"><span class="index-row-arrow" aria-hidden="true">&rarr;</span></span>
                         </a>
-                        <a class="guide-link-card" href="./">
-                          <strong>All Guides</strong>
-                          <span>Browse the full openssl &amp; nmap to peep command library.</span>
+                        <a class="index-row" href="./">
+                          <span class="index-row-title">All Guides</span>
+                          <span class="index-row-desc">Browse the full openssl &amp; nmap to peep command library.</span>
+                          <span class="index-row-meta"><span class="index-row-arrow" aria-hidden="true">&rarr;</span></span>
                         </a>
-                        <a class="guide-link-card" href="./download-and-save-cert-chain-pem.html">
-                          <strong>Next: Download &amp; Save PEMs &rarr;</strong>
-                          <span>Export leaf, intermediate, root, or full-chain PEM files cleanly.</span>
+                        <a class="index-row" href="./download-and-save-cert-chain-pem.html">
+                          <span class="index-row-title">Next: Download &amp; Save PEMs</span>
+                          <span class="index-row-desc">Export leaf, intermediate, root, or full-chain PEM files cleanly.</span>
+                          <span class="index-row-meta"><span class="index-row-arrow" aria-hidden="true">&rarr;</span></span>
                         </a>
                       </div>
                       <div class="hero-cta-row" style="margin-top: 1.25rem;">
@@ -1031,7 +1034,7 @@ Scan completed in 4ms</code></pre>
       const hubResetBtns = Array.from(document.querySelectorAll("[data-hub-reset]"));
       const finderChips = Array.from(document.querySelectorAll(".finder-chip"));
       const hubSections = Array.from(document.querySelectorAll(".guides-cat-section"));
-      const hubCards = Array.from(document.querySelectorAll(".guides-cat-section .guide-link-card"));
+      const hubCards = Array.from(document.querySelectorAll(".guides-cat-section .index-row, .guides-cat-section .guide-link-card"));
       const matchCountEl = document.querySelector(".tree-match-count");
       const toggleBtns = Array.from(document.querySelectorAll(".tree-toggle-btn"));
 
@@ -1129,6 +1132,7 @@ Scan completed in 4ms</code></pre>
         const haystack = `${card.textContent || ""} ${card.dataset.keywords || ""} ${sectionTitle}`.toLowerCase();
         return { card, section, topics, haystack };
       });
+      const catalogSections = new Set(hubCardMeta.map((entry) => entry.section));
 
       const applyHubFilter = (rawQuery) => {
         if (!hubSections.length) return;
@@ -1154,7 +1158,11 @@ Scan completed in 4ms</code></pre>
         }
 
         for (const section of hubSections) {
-          section.hidden = (sectionCounts.get(section) || 0) === 0;
+          if (catalogSections.has(section)) {
+            section.hidden = (sectionCounts.get(section) || 0) === 0;
+          } else {
+            section.hidden = hasFilter;
+          }
         }
 
         if (hubStatus) {
@@ -1228,6 +1236,44 @@ Scan completed in 4ms</code></pre>
           if (hubSearchInput) hubSearchInput.focus();
         });
       }
+
+      // 2b. Global '/' keyboard shortcut to focus documentation search
+      document.addEventListener("keydown", (event) => {
+        if (event.key !== "/" || event.ctrlKey || event.metaKey || event.altKey) return;
+        const active = document.activeElement;
+        const target = (event.target instanceof Element ? event.target : null) || (active instanceof Element ? active : null);
+        if (target) {
+          const tag = target.tagName;
+          if (
+            tag === "INPUT" ||
+            tag === "TEXTAREA" ||
+            tag === "SELECT" ||
+            target.isContentEditable ||
+            target.closest("[contenteditable='true'], [contenteditable='']")
+          ) {
+            return;
+          }
+        }
+        if (hubSearchInput) {
+          event.preventDefault();
+          hubSearchInput.focus();
+          hubSearchInput.select();
+          return;
+        }
+        if (treeSearchInput) {
+          event.preventDefault();
+          if (drawer && !drawer.open) {
+            drawer.open = true;
+          }
+          if (!isNarrowViewport() && desktopSidebarCollapsed) {
+            desktopSidebarCollapsed = false;
+            writeSidebarPref("open");
+            syncResponsiveSidebar(false);
+          }
+          treeSearchInput.focus();
+          treeSearchInput.select();
+        }
+      });
 
       // 3. Copy-to-clipboard with CommandEvent + click fallback
       const timers = new WeakMap();

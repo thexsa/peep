@@ -522,7 +522,7 @@
             <article class="section guide-article">
                   <div class="container guide-container">
                     <header class="guide-header">
-                      <p class="section-kicker">Guide 50 &middot; Reference &amp; Troubleshooting</p>
+                      <p class="section-kicker">Reference &amp; Troubleshooting</p>
                       <h1>Complete CLI Reference: Subcommands, Flags, Env Vars, Exit Codes &amp; Easter Eggs</h1>
                       <p class="hero-lead">
                         The single-page ground-truth reference for <code>peep</code> v0.10.0—covering every subcommand, persistent and subcommand-specific flag, environment variable, exit code, and hidden compatibility or Easter-egg alias. Prefer reading offline? Run <code>peep man</code> directly in your terminal.
@@ -995,9 +995,19 @@ CERTIFICATES SAVED
                       </div>
                     </section>
 
+                    <section class="related-sections related-sections-compact" aria-label="Related documentation sections">
+                      <div class="related-pills-row">
+                        <span class="section-footer-rel-label related-sections-label">Related sections:</span>
+                        <a class="related-pill related-pill-next" href="./categories/reference.html">Reference Overview</a>
+                        <a class="related-pill" href="./categories/getting-started.html">Getting Started</a>
+                        <a class="related-pill" href="./categories/json-filtering.html">JSON Filtering</a>
+                        <a class="related-pill" href="./categories/scripting.html">Scripting with peep</a>
+                      </div>
+                    </section>
+
                     <nav class="guide-pager" aria-label="Guide pagination">
                       <a href="./diagnostic-finding-codes-and-troubleshooting-index.html">
-                        <span class="guide-pager-label">&larr; Previous &middot; Guide 49</span>
+                        <span class="guide-pager-label">&larr; Previous</span>
                         <strong>Complete Finding Codes Index (All 45 Codes)</strong>
                       </a>
                       <a class="guide-pager-next" href="./releases/0.10.x.html">
@@ -1006,30 +1016,23 @@ CERTIFICATES SAVED
                       </a>
                     </nav>
 
-                    <section class="related-sections related-sections-compact" aria-label="Related documentation sections">
-                      <h2>Related Documentation Sections</h2>
-                      <div class="related-pills-row">
-                        <a class="related-pill related-pill-next" href="./categories/reference.html">Reference &amp; Troubleshooting &mdash; Overview &amp; What&rsquo;s New</a>
-                        <a class="related-pill" href="./categories/getting-started.html">Getting Started &amp; CLI Essentials</a>
-                        <a class="related-pill" href="./categories/json-filtering.html">JSON Filtering</a>
-                        <a class="related-pill" href="./categories/scripting.html">Scripting with peep</a>
-                      </div>
-                    </section>
-
                     <aside class="guide-next">
                       <h2>Continue Exploring Guides</h2>
-                      <div class="guide-links-grid guide-links-grid-3">
-                        <a class="guide-link-card" href="./install-update-and-cross-platform-setup.html">
-                          <strong>Install &amp; Cross-Platform Setup</strong>
-                          <span>Homebrew, Go, SHA-256 install.sh, Windows install.ps1, and AIX builds.</span>
+                      <div class="index-list index-list-compact">
+                        <a class="index-row" href="./install-update-and-cross-platform-setup.html">
+                          <span class="index-row-title">Install &amp; Cross-Platform Setup</span>
+                          <span class="index-row-desc">Homebrew, Go, SHA-256 install.sh, Windows install.ps1, and AIX builds.</span>
+                          <span class="index-row-meta"><span class="index-row-arrow" aria-hidden="true">&rarr;</span></span>
                         </a>
-                        <a class="guide-link-card" href="./output-modes-details-explain-verbose-and-ascii.html">
-                          <strong>Output Modes (-d, -e, -v, -p, -j)</strong>
-                          <span>See how flags compose in terminal cards, 7-bit ASCII logs, and JSON.</span>
+                        <a class="index-row" href="./output-modes-details-explain-verbose-and-ascii.html">
+                          <span class="index-row-title">Output Modes (-d, -e, -v, -p, -j)</span>
+                          <span class="index-row-desc">See how flags compose in terminal cards, 7-bit ASCII logs, and JSON.</span>
+                          <span class="index-row-meta"><span class="index-row-arrow" aria-hidden="true">&rarr;</span></span>
                         </a>
-                        <a class="guide-link-card" href="./github-actions-gitlab-ci-tls-expiry-gates.html">
-                          <strong>CI/CD Exit-2 Gates</strong>
-                          <span>Wire <code>--fail</code> and <code>--min-days</code> into GitHub Actions and GitLab CI.</span>
+                        <a class="index-row" href="./github-actions-gitlab-ci-tls-expiry-gates.html">
+                          <span class="index-row-title">CI/CD Exit-2 Gates</span>
+                          <span class="index-row-desc">Wire <code>--fail</code> and <code>--min-days</code> into GitHub Actions and GitLab CI.</span>
+                          <span class="index-row-meta"><span class="index-row-arrow" aria-hidden="true">&rarr;</span></span>
                         </a>
                       </div>
                       <div class="hero-cta-row" style="margin-top: 1.25rem;">
@@ -1163,7 +1166,7 @@ CERTIFICATES SAVED
       const hubResetBtns = Array.from(document.querySelectorAll("[data-hub-reset]"));
       const finderChips = Array.from(document.querySelectorAll(".finder-chip"));
       const hubSections = Array.from(document.querySelectorAll(".guides-cat-section"));
-      const hubCards = Array.from(document.querySelectorAll(".guides-cat-section .guide-link-card"));
+      const hubCards = Array.from(document.querySelectorAll(".guides-cat-section .index-row, .guides-cat-section .guide-link-card"));
       const matchCountEl = document.querySelector(".tree-match-count");
       const toggleBtns = Array.from(document.querySelectorAll(".tree-toggle-btn"));
 
@@ -1261,6 +1264,7 @@ CERTIFICATES SAVED
         const haystack = `${card.textContent || ""} ${card.dataset.keywords || ""} ${sectionTitle}`.toLowerCase();
         return { card, section, topics, haystack };
       });
+      const catalogSections = new Set(hubCardMeta.map((entry) => entry.section));
 
       const applyHubFilter = (rawQuery) => {
         if (!hubSections.length) return;
@@ -1286,7 +1290,11 @@ CERTIFICATES SAVED
         }
 
         for (const section of hubSections) {
-          section.hidden = (sectionCounts.get(section) || 0) === 0;
+          if (catalogSections.has(section)) {
+            section.hidden = (sectionCounts.get(section) || 0) === 0;
+          } else {
+            section.hidden = hasFilter;
+          }
         }
 
         if (hubStatus) {
@@ -1360,6 +1368,44 @@ CERTIFICATES SAVED
           if (hubSearchInput) hubSearchInput.focus();
         });
       }
+
+      // 2b. Global '/' keyboard shortcut to focus documentation search
+      document.addEventListener("keydown", (event) => {
+        if (event.key !== "/" || event.ctrlKey || event.metaKey || event.altKey) return;
+        const active = document.activeElement;
+        const target = (event.target instanceof Element ? event.target : null) || (active instanceof Element ? active : null);
+        if (target) {
+          const tag = target.tagName;
+          if (
+            tag === "INPUT" ||
+            tag === "TEXTAREA" ||
+            tag === "SELECT" ||
+            target.isContentEditable ||
+            target.closest("[contenteditable='true'], [contenteditable='']")
+          ) {
+            return;
+          }
+        }
+        if (hubSearchInput) {
+          event.preventDefault();
+          hubSearchInput.focus();
+          hubSearchInput.select();
+          return;
+        }
+        if (treeSearchInput) {
+          event.preventDefault();
+          if (drawer && !drawer.open) {
+            drawer.open = true;
+          }
+          if (!isNarrowViewport() && desktopSidebarCollapsed) {
+            desktopSidebarCollapsed = false;
+            writeSidebarPref("open");
+            syncResponsiveSidebar(false);
+          }
+          treeSearchInput.focus();
+          treeSearchInput.select();
+        }
+      });
 
       // 3. Copy-to-clipboard with CommandEvent + click fallback
       const timers = new WeakMap();

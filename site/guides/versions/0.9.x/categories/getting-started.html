@@ -541,59 +541,47 @@
               <p class="hero-lead">Install peep across operating systems, access built-in offline documentation and man pages, pick the right output mode, and master target parsing.</p>
             </header>
 
-            <section class="guide-section" aria-label="What is new in 0.9.x">
-              <h2>What&rsquo;s New in 0.9.x (since 0.8.x)</h2>
-              <div class="whats-new-card">
-                <div class="whats-new-head">
-                  <span class="whats-new-badge">What&rsquo;s New in 0.9.x (since 0.8.x)</span>
-                  <span class="whats-new-date">2026-12-23</span>
+            <section class="editorial-wn" aria-label="What is new in 0.9.x">
+              <div class="editorial-wn-rail">
+                <span class="editorial-wn-ver editorial-wn-version">What&rsquo;s New &middot; 0.9.x</span>
+                <span class="editorial-wn-meta editorial-wn-since">Latest v0.9.0 &middot; since 0.8.x</span>
+                <span class="editorial-wn-date">Released 2026-12-23</span>
+                <div class="editorial-wn-links">
+                  <a href="../../../releases/0.9.x.html#getting-started">Full release notes &rarr;</a>
                 </div>
-                <p class="whats-new-headline">Target parser now auto-detects local PEM/DER files, multi-host lists, and --targets stdin.</p>
-                <ul class="whats-new-list">
-                <li>Pass local certificate files directly (peep ./fullchain.pem) without needing -f, or feed host inventories via --targets hosts.txt or --targets -.</li>
-                <li>Note: Embedded peep man was added later in 0.10.x; in 0.9.x use peep --help, peep --examples, and peep docs.</li>
+              </div>
+              <div class="editorial-wn-body">
+                <p class="editorial-wn-lead">Target parser now auto-detects local PEM/DER files, multi-host lists, and --targets stdin.</p>
+                <ul class="whats-new-list editorial-wn-list">
+                  <li>Pass local certificate files directly (peep ./fullchain.pem) without needing -f, or feed host inventories via --targets hosts.txt or --targets -.</li>
+                  <li>Note: Embedded peep man was added later in 0.10.x; in 0.9.x use peep --help, peep --examples, and peep docs.</li>
                 </ul>
-              <p class="version-note-inline"><strong>Version note (0.9.x):</strong> In 0.9.x, peep man is not yet available (added in 0.10.x); use peep docs and peep --examples for offline reference.</p>
-                <div class="whats-new-actions">
-                  <a class="whats-new-link" href="../../../releases/0.9.x.html#getting-started">Full 0.9.x technical release notes &rarr;</a>
-                </div>
+                <p class="version-note-inline"><strong>Version note (0.9.x):</strong> In 0.9.x, peep man is not yet available (added in 0.10.x); use peep docs and peep --examples for offline reference.</p>
               </div>
             </section>
 
             <section class="guide-section">
               <h2>Guides Available in 0.9.x</h2>
-              <div class="guide-links-grid">
-                <a class="guide-link-card" href="../../../install-update-and-cross-platform-setup.html">
-                  <div class="guide-card-meta">
-                    <span class="guide-card-num">01</span>
-                    <span class="guide-card-tag">Setup &amp; Updates</span>
-                  </div>
-                  <strong>Install, Update &amp; OS Setup (macOS/Linux/Win/AIX)</strong>
-                  <span>Install via Homebrew, Scoop, shell/PowerShell scripts, or <code>go install</code>, verify SHA-256 checksums, and upgrade with <code>peep update</code>.</span>
+              <div class="index-list">
+                <a class="index-row" href="../../../install-update-and-cross-platform-setup.html">
+                  <span class="index-row-title">Install, Update &amp; OS Setup (macOS/Linux/Win/AIX)</span>
+                  <span class="index-row-desc">Install via Homebrew, Scoop, shell/PowerShell scripts, or <code>go install</code>, verify SHA-256 checksums, and upgrade with <code>peep update</code>.</span>
+                  <span class="index-row-meta"><span>Setup &amp; Updates</span><span class="index-row-arrow" aria-hidden="true">&rarr;</span></span>
                 </a>
-                <a class="guide-link-card" href="../../../manual-offline-docs-and-shell-completion.html">
-                  <div class="guide-card-meta">
-                    <span class="guide-card-num">02</span>
-                    <span class="guide-card-tag">Offline Docs</span>
-                  </div>
-                  <strong>Built-In Manual (<code>peep man</code>), <code>peep docs</code> &amp; Completions</strong>
-                  <span>Read the embedded <code>peep(1)</code> man page, search air-gapped TLS topics with <code>peep docs --search</code>, and configure shell completions.</span>
+                <a class="index-row" href="../../../manual-offline-docs-and-shell-completion.html">
+                  <span class="index-row-title">Built-In Manual (<code>peep man</code>), <code>peep docs</code> &amp; Completions</span>
+                  <span class="index-row-desc">Read the embedded <code>peep(1)</code> man page, search air-gapped TLS topics with <code>peep docs --search</code>, and configure shell completions.</span>
+                  <span class="index-row-meta"><span>Offline Docs</span><span class="index-row-arrow" aria-hidden="true">&rarr;</span></span>
                 </a>
-                <a class="guide-link-card" href="../../../output-modes-details-explain-verbose-and-ascii.html">
-                  <div class="guide-card-meta">
-                    <span class="guide-card-num">03</span>
-                    <span class="guide-card-tag">Output Modes</span>
-                  </div>
-                  <strong>Output Modes (<code>-d</code>, <code>-e</code>, <code>-v</code>, <code>-r</code>, <code>-p</code> ASCII)</strong>
-                  <span>Switch between concise terminal summaries, per-certificate cards, plain-English remediation hints, raw X.509 dumps, and strict 7-bit ASCII logs.</span>
+                <a class="index-row" href="../../../output-modes-details-explain-verbose-and-ascii.html">
+                  <span class="index-row-title">Output Modes (<code>-d</code>, <code>-e</code>, <code>-v</code>, <code>-r</code>, <code>-p</code> ASCII)</span>
+                  <span class="index-row-desc">Switch between concise terminal summaries, per-certificate cards, plain-English remediation hints, raw X.509 dumps, and strict 7-bit ASCII logs.</span>
+                  <span class="index-row-meta"><span>Output Modes</span><span class="index-row-arrow" aria-hidden="true">&rarr;</span></span>
                 </a>
-                <a class="guide-link-card" href="../../../target-parsing-urls-ipv6-and-offline-files.html">
-                  <div class="guide-card-meta">
-                    <span class="guide-card-num">04</span>
-                    <span class="guide-card-tag">Target Syntax</span>
-                  </div>
-                  <strong>Target Syntax: URLs, IPv6, Files &amp; Flag Combos</strong>
-                  <span>Pass bare hostnames, scheme URLs, bracketed IPv6 sockets, local PEM/DER files, or stdin target lists—and combine flags cleanly.</span>
+                <a class="index-row" href="../../../target-parsing-urls-ipv6-and-offline-files.html">
+                  <span class="index-row-title">Target Syntax: URLs, IPv6, Files &amp; Flag Combos</span>
+                  <span class="index-row-desc">Pass bare hostnames, scheme URLs, bracketed IPv6 sockets, local PEM/DER files, or stdin target lists—and combine flags cleanly.</span>
+                  <span class="index-row-meta"><span>Target Syntax</span><span class="index-row-arrow" aria-hidden="true">&rarr;</span></span>
                 </a>
               </div>
             </section>
@@ -643,26 +631,26 @@
 
             <section class="related-sections" aria-label="Next and related sections">
               <h2>Continue &amp; Related Sections</h2>
-              <div class="related-sections-grid">
-                <a class="related-section-card related-section-card-next" href="../../../versions/0.9.x/categories/core-tls.html">
-                  <span class="related-section-kicker">Next Section &rarr;</span>
-                  <strong>TLS &amp; Certificate Inspection</strong>
-                  <span>Inspect handshakes, ALPN, expiry countdowns, raw X.509 extensions, wildcard and IP/IDN SANs, and cryptographic strength without fragile openssl pipes.</span>
+              <div class="index-list index-list-compact">
+                <a class="index-row index-row-next" href="../../../versions/0.9.x/categories/core-tls.html">
+                  <span class="index-row-title">Next section: TLS &amp; Certificate Inspection</span>
+                  <span class="index-row-desc">Inspect handshakes, ALPN, expiry countdowns, raw X.509 extensions, wildcard and IP/IDN SANs, and cryptographic strength without fragile openssl pipes.</span>
+                  <span class="index-row-meta"><span class="index-row-kicker">Next</span><span class="index-row-arrow" aria-hidden="true">&rarr;</span></span>
                 </a>
-                <a class="related-section-card" href="../../../versions/0.9.x/categories/core-tls.html">
-                  <span class="related-section-kicker">Related Section</span>
-                  <strong>TLS &amp; Certificate Inspection</strong>
-                  <span>Inspect handshakes, ALPN, expiry countdowns, raw X.509 extensions, wildcard and IP/IDN SANs, and cryptographic strength without fragile openssl pipes.</span>
+                <a class="index-row" href="../../../versions/0.9.x/categories/core-tls.html">
+                  <span class="index-row-title">TLS &amp; Certificate Inspection</span>
+                  <span class="index-row-desc">Inspect handshakes, ALPN, expiry countdowns, raw X.509 extensions, wildcard and IP/IDN SANs, and cryptographic strength without fragile openssl pipes.</span>
+                  <span class="index-row-meta"><span class="index-row-tag">Related</span><span class="index-row-arrow" aria-hidden="true">&rarr;</span></span>
                 </a>
-                <a class="related-section-card" href="../../../versions/0.9.x/categories/json-filtering.html">
-                  <span class="related-section-kicker">Related Section</span>
-                  <strong>JSON Filtering</strong>
-                  <span>Complete JSON schemas for every peep command, flag enrichment and ASCII sanitization rules, plus production jq filter recipes and CSV/TSV exports.</span>
+                <a class="index-row" href="../../../versions/0.9.x/categories/json-filtering.html">
+                  <span class="index-row-title">JSON Filtering</span>
+                  <span class="index-row-desc">Complete JSON schemas for every peep command, flag enrichment and ASCII sanitization rules, plus production jq filter recipes and CSV/TSV exports.</span>
+                  <span class="index-row-meta"><span class="index-row-tag">Related</span><span class="index-row-arrow" aria-hidden="true">&rarr;</span></span>
                 </a>
-                <a class="related-section-card" href="../../../versions/0.9.x/categories/reference.html">
-                  <span class="related-section-kicker">Related Section</span>
-                  <strong>Reference &amp; Troubleshooting</strong>
-                  <span>Encyclopedic lookup tables for all 45 diagnostic finding codes, every CLI flag, environment variable, exit code, and hidden Easter-egg alias.</span>
+                <a class="index-row" href="../../../versions/0.9.x/categories/reference.html">
+                  <span class="index-row-title">Reference &amp; Troubleshooting</span>
+                  <span class="index-row-desc">Encyclopedic lookup tables for all 45 diagnostic finding codes, every CLI flag, environment variable, exit code, and hidden Easter-egg alias.</span>
+                  <span class="index-row-meta"><span class="index-row-tag">Related</span><span class="index-row-arrow" aria-hidden="true">&rarr;</span></span>
                 </a>
               </div>
             </section>
@@ -789,7 +777,7 @@
       const hubResetBtns = Array.from(document.querySelectorAll("[data-hub-reset]"));
       const finderChips = Array.from(document.querySelectorAll(".finder-chip"));
       const hubSections = Array.from(document.querySelectorAll(".guides-cat-section"));
-      const hubCards = Array.from(document.querySelectorAll(".guides-cat-section .guide-link-card"));
+      const hubCards = Array.from(document.querySelectorAll(".guides-cat-section .index-row, .guides-cat-section .guide-link-card"));
       const matchCountEl = document.querySelector(".tree-match-count");
       const toggleBtns = Array.from(document.querySelectorAll(".tree-toggle-btn"));
 
@@ -887,6 +875,7 @@
         const haystack = `${card.textContent || ""} ${card.dataset.keywords || ""} ${sectionTitle}`.toLowerCase();
         return { card, section, topics, haystack };
       });
+      const catalogSections = new Set(hubCardMeta.map((entry) => entry.section));
 
       const applyHubFilter = (rawQuery) => {
         if (!hubSections.length) return;
@@ -912,7 +901,11 @@
         }
 
         for (const section of hubSections) {
-          section.hidden = (sectionCounts.get(section) || 0) === 0;
+          if (catalogSections.has(section)) {
+            section.hidden = (sectionCounts.get(section) || 0) === 0;
+          } else {
+            section.hidden = hasFilter;
+          }
         }
 
         if (hubStatus) {
@@ -986,6 +979,44 @@
           if (hubSearchInput) hubSearchInput.focus();
         });
       }
+
+      // 2b. Global '/' keyboard shortcut to focus documentation search
+      document.addEventListener("keydown", (event) => {
+        if (event.key !== "/" || event.ctrlKey || event.metaKey || event.altKey) return;
+        const active = document.activeElement;
+        const target = (event.target instanceof Element ? event.target : null) || (active instanceof Element ? active : null);
+        if (target) {
+          const tag = target.tagName;
+          if (
+            tag === "INPUT" ||
+            tag === "TEXTAREA" ||
+            tag === "SELECT" ||
+            target.isContentEditable ||
+            target.closest("[contenteditable='true'], [contenteditable='']")
+          ) {
+            return;
+          }
+        }
+        if (hubSearchInput) {
+          event.preventDefault();
+          hubSearchInput.focus();
+          hubSearchInput.select();
+          return;
+        }
+        if (treeSearchInput) {
+          event.preventDefault();
+          if (drawer && !drawer.open) {
+            drawer.open = true;
+          }
+          if (!isNarrowViewport() && desktopSidebarCollapsed) {
+            desktopSidebarCollapsed = false;
+            writeSidebarPref("open");
+            syncResponsiveSidebar(false);
+          }
+          treeSearchInput.focus();
+          treeSearchInput.select();
+        }
+      });
 
       // 3. Copy-to-clipboard with CommandEvent + click fallback
       const timers = new WeakMap();

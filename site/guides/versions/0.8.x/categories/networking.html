@@ -523,34 +523,31 @@
               <p class="hero-lead">Pin origin IPs behind CDNs and load balancers, verify local PEM bundles and private keys offline, save chains, and execute zero-downtime rotations.</p>
             </header>
 
-            <section class="guide-section" aria-label="What is new in 0.8.x">
-              <h2>What&rsquo;s New in 0.8.x (since 0.7.x)</h2>
-              <div class="whats-new-card">
-                <div class="whats-new-head">
-                  <span class="whats-new-badge whats-new-badge-stable">Stable in 0.8.x (since 0.7.x)</span>
-                  <span class="whats-new-date">2026-11-10</span>
+            <section class="editorial-wn" aria-label="What is new in 0.8.x">
+              <div class="editorial-wn-rail">
+                <span class="editorial-wn-ver editorial-wn-version">Stable &middot; 0.8.x</span>
+                <span class="editorial-wn-meta editorial-wn-since">Latest v0.8.1 &middot; since 0.7.x</span>
+                <span class="editorial-wn-date">Released 2026-11-10</span>
+                <div class="editorial-wn-links">
+                  <a href="../../../releases/0.8.x.html#networking">Full release notes &rarr;</a>
                 </div>
-                <p class="whats-new-headline">Stable in 0.8.x — live PEM export (-s) carries forward with IPv6 support.</p>
-                <ul class="whats-new-list">
-                <li>Export certificates from live IPv4 and IPv6 hosts using -s all or numeric chain indices (-s 0, -s 1).</li>
+              </div>
+              <div class="editorial-wn-body">
+                <p class="editorial-wn-lead">Stable in 0.8.x — live PEM export (-s) carries forward with IPv6 support.</p>
+                <ul class="whats-new-list editorial-wn-list">
+                  <li>Export certificates from live IPv4 and IPv6 hosts using -s all or numeric chain indices (-s 0, -s 1).</li>
                 </ul>
-              <p class="version-note-inline"><strong>Version note (0.8.x):</strong> --connect-to, --sni, offline PEM/DER (-f), and private-key match (-k) were introduced in 0.9.x; semantic -s l|i|r|c arrived in 0.10.x.</p>
-                <div class="whats-new-actions">
-                  <a class="whats-new-link" href="../../../releases/0.8.x.html#networking">Full 0.8.x technical release notes &rarr;</a>
-                </div>
+                <p class="version-note-inline"><strong>Version note (0.8.x):</strong> --connect-to, --sni, offline PEM/DER (-f), and private-key match (-k) were introduced in 0.9.x; semantic -s l|i|r|c arrived in 0.10.x.</p>
               </div>
             </section>
 
             <section class="guide-section">
               <h2>Guides Available in 0.8.x</h2>
-              <div class="guide-links-grid">
-                <a class="guide-link-card" href="../../../download-and-save-cert-chain-pem.html">
-                  <div class="guide-card-meta">
-                    <span class="guide-card-num">24</span>
-                    <span class="guide-card-tag">PEM Export</span>
-                  </div>
-                  <strong>Download &amp; Save PEMs (<code>-s l|i|r|c</code>)</strong>
-                  <span>Replace brittle <code>openssl s_client -showcerts | awk</code> pipelines with role-based leaf, intermediate, root, or full-chain PEM exports.</span>
+              <div class="index-list">
+                <a class="index-row" href="../../../download-and-save-cert-chain-pem.html">
+                  <span class="index-row-title">Download &amp; Save PEMs (<code>-s l|i|r|c</code>)</span>
+                  <span class="index-row-desc">Replace brittle <code>openssl s_client -showcerts | awk</code> pipelines with role-based leaf, intermediate, root, or full-chain PEM exports.</span>
+                  <span class="index-row-meta"><span>PEM Export</span><span class="index-row-arrow" aria-hidden="true">&rarr;</span></span>
                 </a>
               </div>
             </section>
@@ -611,26 +608,26 @@
 
             <section class="related-sections" aria-label="Next and related sections">
               <h2>Continue &amp; Related Sections</h2>
-              <div class="related-sections-grid">
-                <a class="related-section-card related-section-card-next" href="../../../versions/0.8.x/categories/security.html">
-                  <span class="related-section-kicker">Next Section &rarr;</span>
-                  <strong>Revocation, Ciphers &amp; Security</strong>
-                  <span>Deep-scan cipher suites and legacy TLS downgrades, verify OCSP stapling and CRLs including AD CS LDAP CDPs, check CT SCTs, and debug mTLS.</span>
+              <div class="index-list index-list-compact">
+                <a class="index-row index-row-next" href="../../../versions/0.8.x/categories/security.html">
+                  <span class="index-row-title">Next section: Revocation, Ciphers &amp; Security</span>
+                  <span class="index-row-desc">Deep-scan cipher suites and legacy TLS downgrades, verify OCSP stapling and CRLs including AD CS LDAP CDPs, check CT SCTs, and debug mTLS.</span>
+                  <span class="index-row-meta"><span class="index-row-kicker">Next</span><span class="index-row-arrow" aria-hidden="true">&rarr;</span></span>
                 </a>
-                <a class="related-section-card" href="../../../versions/0.8.x/categories/chain-trust.html">
-                  <span class="related-section-kicker">Related Section</span>
-                  <strong>Chain &amp; Trust Diagnostics</strong>
-                  <span>Audit exact wire-order certificate chains, defeat silent browser AIA chasing, understand dual verdicts, and configure private enterprise trust stores.</span>
+                <a class="index-row" href="../../../versions/0.8.x/categories/chain-trust.html">
+                  <span class="index-row-title">Chain &amp; Trust Diagnostics</span>
+                  <span class="index-row-desc">Audit exact wire-order certificate chains, defeat silent browser AIA chasing, understand dual verdicts, and configure private enterprise trust stores.</span>
+                  <span class="index-row-meta"><span class="index-row-tag">Related</span><span class="index-row-arrow" aria-hidden="true">&rarr;</span></span>
                 </a>
-                <a class="related-section-card" href="../../../versions/0.8.x/categories/protocols.html">
-                  <span class="related-section-kicker">Related Section</span>
-                  <strong>Protocols, Ports &amp; Services</strong>
-                  <span>Auto-detect 11 TLS and STARTTLS protocols across mail, LDAP, RDP, and databases, verify TCP reachability, and run unprivileged port scans.</span>
+                <a class="index-row" href="../../../versions/0.8.x/categories/protocols.html">
+                  <span class="index-row-title">Protocols, Ports &amp; Services</span>
+                  <span class="index-row-desc">Auto-detect 11 TLS and STARTTLS protocols across mail, LDAP, RDP, and databases, verify TCP reachability, and run unprivileged port scans.</span>
+                  <span class="index-row-meta"><span class="index-row-tag">Related</span><span class="index-row-arrow" aria-hidden="true">&rarr;</span></span>
                 </a>
-                <a class="related-section-card" href="../../../versions/0.8.x/categories/scripting.html">
-                  <span class="related-section-kicker">Related Section</span>
-                  <strong>Scripting with peep</strong>
-                  <span>Automate TLS checks across Bash, POSIX sh, PowerShell, Python, Prometheus, Nagios, GitHub Actions, GitLab CI, Docker, and Kubernetes.</span>
+                <a class="index-row" href="../../../versions/0.8.x/categories/scripting.html">
+                  <span class="index-row-title">Scripting with peep</span>
+                  <span class="index-row-desc">Automate TLS checks across Bash, POSIX sh, PowerShell, Python, Prometheus, Nagios, GitHub Actions, GitLab CI, Docker, and Kubernetes.</span>
+                  <span class="index-row-meta"><span class="index-row-tag">Related</span><span class="index-row-arrow" aria-hidden="true">&rarr;</span></span>
                 </a>
               </div>
             </section>
@@ -757,7 +754,7 @@
       const hubResetBtns = Array.from(document.querySelectorAll("[data-hub-reset]"));
       const finderChips = Array.from(document.querySelectorAll(".finder-chip"));
       const hubSections = Array.from(document.querySelectorAll(".guides-cat-section"));
-      const hubCards = Array.from(document.querySelectorAll(".guides-cat-section .guide-link-card"));
+      const hubCards = Array.from(document.querySelectorAll(".guides-cat-section .index-row, .guides-cat-section .guide-link-card"));
       const matchCountEl = document.querySelector(".tree-match-count");
       const toggleBtns = Array.from(document.querySelectorAll(".tree-toggle-btn"));
 
@@ -855,6 +852,7 @@
         const haystack = `${card.textContent || ""} ${card.dataset.keywords || ""} ${sectionTitle}`.toLowerCase();
         return { card, section, topics, haystack };
       });
+      const catalogSections = new Set(hubCardMeta.map((entry) => entry.section));
 
       const applyHubFilter = (rawQuery) => {
         if (!hubSections.length) return;
@@ -880,7 +878,11 @@
         }
 
         for (const section of hubSections) {
-          section.hidden = (sectionCounts.get(section) || 0) === 0;
+          if (catalogSections.has(section)) {
+            section.hidden = (sectionCounts.get(section) || 0) === 0;
+          } else {
+            section.hidden = hasFilter;
+          }
         }
 
         if (hubStatus) {
@@ -954,6 +956,44 @@
           if (hubSearchInput) hubSearchInput.focus();
         });
       }
+
+      // 2b. Global '/' keyboard shortcut to focus documentation search
+      document.addEventListener("keydown", (event) => {
+        if (event.key !== "/" || event.ctrlKey || event.metaKey || event.altKey) return;
+        const active = document.activeElement;
+        const target = (event.target instanceof Element ? event.target : null) || (active instanceof Element ? active : null);
+        if (target) {
+          const tag = target.tagName;
+          if (
+            tag === "INPUT" ||
+            tag === "TEXTAREA" ||
+            tag === "SELECT" ||
+            target.isContentEditable ||
+            target.closest("[contenteditable='true'], [contenteditable='']")
+          ) {
+            return;
+          }
+        }
+        if (hubSearchInput) {
+          event.preventDefault();
+          hubSearchInput.focus();
+          hubSearchInput.select();
+          return;
+        }
+        if (treeSearchInput) {
+          event.preventDefault();
+          if (drawer && !drawer.open) {
+            drawer.open = true;
+          }
+          if (!isNarrowViewport() && desktopSidebarCollapsed) {
+            desktopSidebarCollapsed = false;
+            writeSidebarPref("open");
+            syncResponsiveSidebar(false);
+          }
+          treeSearchInput.focus();
+          treeSearchInput.select();
+        }
+      });
 
       // 3. Copy-to-clipboard with CommandEvent + click fallback
       const timers = new WeakMap();

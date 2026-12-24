@@ -522,7 +522,7 @@
             <article class="section guide-article">
                   <div class="container guide-container">
                     <header class="guide-header">
-                      <p class="section-kicker">Guide 04 &middot; Getting Started &amp; CLI Essentials</p>
+                      <p class="section-kicker">Getting Started &amp; CLI Essentials</p>
                       <h1>Target Parsing: URLs, IPv6, Offline Files &amp; <code>--connect-to</code> + <code>--sni</code></h1>
                       <p class="hero-lead">
                         Pasting a browser URL into <code>openssl s_client -connect</code> fails instantly unless you strip the scheme, path, query string, and add <code>:443</code>—and inspecting a local PEM file requires switching to <code>openssl x509 -in</code>. <code>peep</code> uses one unified target parser that accepts URLs, bare hosts, IPv4, IPv6, local certificate files, and multi-host batches interchangeably.
@@ -1242,41 +1242,44 @@ CERTIFICATE DRIFT SUMMARY
                       </div>
                     </section>
 
+                    <section class="related-sections related-sections-compact" aria-label="Related documentation sections">
+                      <div class="related-pills-row">
+                        <span class="section-footer-rel-label related-sections-label">Related sections:</span>
+                        <a class="related-pill related-pill-next" href="./categories/getting-started.html">Getting Started Overview</a>
+                        <a class="related-pill" href="./categories/core-tls.html">TLS &amp; Certificates</a>
+                        <a class="related-pill" href="./categories/json-filtering.html">JSON Filtering</a>
+                        <a class="related-pill" href="./categories/reference.html">Reference</a>
+                      </div>
+                    </section>
+
                     <nav class="guide-pager" aria-label="Guide pagination">
                       <a href="./output-modes-details-explain-verbose-and-ascii.html">
-                        <span class="guide-pager-label">&larr; Previous &middot; Guide 03</span>
+                        <span class="guide-pager-label">&larr; Previous</span>
                         <strong>Output Modes (-d, -e, -v, -r, -p ASCII)</strong>
                       </a>
                       <a class="guide-pager-next" href="./categories/core-tls.html">
-                        <span class="guide-pager-label">Next Section &middot; TLS &amp; Certificate Inspection &rarr;</span>
+                        <span class="guide-pager-label">Next Section &rarr;</span>
                         <strong>TLS &amp; Certificate Inspection &mdash; Overview &amp; What&rsquo;s New</strong>
                       </a>
                     </nav>
 
-                    <section class="related-sections related-sections-compact" aria-label="Related documentation sections">
-                      <h2>Related Documentation Sections</h2>
-                      <div class="related-pills-row">
-                        <a class="related-pill related-pill-next" href="./categories/getting-started.html">Getting Started &amp; CLI Essentials &mdash; Overview &amp; What&rsquo;s New</a>
-                        <a class="related-pill" href="./categories/core-tls.html">TLS &amp; Certificate Inspection</a>
-                        <a class="related-pill" href="./categories/json-filtering.html">JSON Filtering</a>
-                        <a class="related-pill" href="./categories/reference.html">Reference &amp; Troubleshooting</a>
-                      </div>
-                    </section>
-
                     <aside class="guide-next">
                       <h2>Continue Exploring Guides</h2>
-                      <div class="guide-links-grid guide-links-grid-3">
-                        <a class="guide-link-card" href="./test-origin-ip-sni-behind-cdn.html">
-                          <strong>Origin IPs Behind CDNs &rarr;</strong>
-                          <span>Deep dive into pre-cutover CDN origin testing with <code>--connect-to</code> and <code>--sni</code>.</span>
+                      <div class="index-list index-list-compact">
+                        <a class="index-row" href="./test-origin-ip-sni-behind-cdn.html">
+                          <span class="index-row-title">Origin IPs Behind CDNs</span>
+                          <span class="index-row-desc">Deep dive into pre-cutover CDN origin testing with <code>--connect-to</code> and <code>--sni</code>.</span>
+                          <span class="index-row-meta"><span class="index-row-arrow" aria-hidden="true">&rarr;</span></span>
                         </a>
-                        <a class="guide-link-card" href="./verify-local-pem-and-private-key.html">
-                          <strong>Offline PEM/DER &amp; Key Match</strong>
-                          <span>Pre-flight local certificate bundles and RSA/ECDSA/Ed25519 keys with zero sockets.</span>
+                        <a class="index-row" href="./verify-local-pem-and-private-key.html">
+                          <span class="index-row-title">Offline PEM/DER &amp; Key Match</span>
+                          <span class="index-row-desc">Pre-flight local certificate bundles and RSA/ECDSA/Ed25519 keys with zero sockets.</span>
+                          <span class="index-row-meta"><span class="index-row-arrow" aria-hidden="true">&rarr;</span></span>
                         </a>
-                        <a class="guide-link-card" href="./check-ipv4-ipv6-and-punycode-tls-certs.html">
-                          <strong>IPv4, IPv6 &amp; Punycode Certs</strong>
-                          <span>Verify IP SANs, RFC 6066 SNI omission, and Punycode <code>xn--</code> A-labels.</span>
+                        <a class="index-row" href="./check-ipv4-ipv6-and-punycode-tls-certs.html">
+                          <span class="index-row-title">IPv4, IPv6 &amp; Punycode Certs</span>
+                          <span class="index-row-desc">Verify IP SANs, RFC 6066 SNI omission, and Punycode <code>xn--</code> A-labels.</span>
+                          <span class="index-row-meta"><span class="index-row-arrow" aria-hidden="true">&rarr;</span></span>
                         </a>
                       </div>
                       <div class="hero-cta-row" style="margin-top: 1.25rem;">
@@ -1410,7 +1413,7 @@ CERTIFICATE DRIFT SUMMARY
       const hubResetBtns = Array.from(document.querySelectorAll("[data-hub-reset]"));
       const finderChips = Array.from(document.querySelectorAll(".finder-chip"));
       const hubSections = Array.from(document.querySelectorAll(".guides-cat-section"));
-      const hubCards = Array.from(document.querySelectorAll(".guides-cat-section .guide-link-card"));
+      const hubCards = Array.from(document.querySelectorAll(".guides-cat-section .index-row, .guides-cat-section .guide-link-card"));
       const matchCountEl = document.querySelector(".tree-match-count");
       const toggleBtns = Array.from(document.querySelectorAll(".tree-toggle-btn"));
 
@@ -1508,6 +1511,7 @@ CERTIFICATE DRIFT SUMMARY
         const haystack = `${card.textContent || ""} ${card.dataset.keywords || ""} ${sectionTitle}`.toLowerCase();
         return { card, section, topics, haystack };
       });
+      const catalogSections = new Set(hubCardMeta.map((entry) => entry.section));
 
       const applyHubFilter = (rawQuery) => {
         if (!hubSections.length) return;
@@ -1533,7 +1537,11 @@ CERTIFICATE DRIFT SUMMARY
         }
 
         for (const section of hubSections) {
-          section.hidden = (sectionCounts.get(section) || 0) === 0;
+          if (catalogSections.has(section)) {
+            section.hidden = (sectionCounts.get(section) || 0) === 0;
+          } else {
+            section.hidden = hasFilter;
+          }
         }
 
         if (hubStatus) {
@@ -1607,6 +1615,44 @@ CERTIFICATE DRIFT SUMMARY
           if (hubSearchInput) hubSearchInput.focus();
         });
       }
+
+      // 2b. Global '/' keyboard shortcut to focus documentation search
+      document.addEventListener("keydown", (event) => {
+        if (event.key !== "/" || event.ctrlKey || event.metaKey || event.altKey) return;
+        const active = document.activeElement;
+        const target = (event.target instanceof Element ? event.target : null) || (active instanceof Element ? active : null);
+        if (target) {
+          const tag = target.tagName;
+          if (
+            tag === "INPUT" ||
+            tag === "TEXTAREA" ||
+            tag === "SELECT" ||
+            target.isContentEditable ||
+            target.closest("[contenteditable='true'], [contenteditable='']")
+          ) {
+            return;
+          }
+        }
+        if (hubSearchInput) {
+          event.preventDefault();
+          hubSearchInput.focus();
+          hubSearchInput.select();
+          return;
+        }
+        if (treeSearchInput) {
+          event.preventDefault();
+          if (drawer && !drawer.open) {
+            drawer.open = true;
+          }
+          if (!isNarrowViewport() && desktopSidebarCollapsed) {
+            desktopSidebarCollapsed = false;
+            writeSidebarPref("open");
+            syncResponsiveSidebar(false);
+          }
+          treeSearchInput.focus();
+          treeSearchInput.select();
+        }
+      });
 
       // 3. Copy-to-clipboard with CommandEvent + click fallback
       const timers = new WeakMap();

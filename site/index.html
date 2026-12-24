@@ -191,8 +191,8 @@
       <div class="container">
         <div class="hero-top">
           <p class="eyebrow">
-            <span class="eyebrow-dot" aria-hidden="true"></span>
-            <span>Pure-Go TLS CLI &middot; Zero OpenSSL / CGO &middot; Zero Telemetry</span>
+            <img class="eyebrow-logo" src="./logo.svg" width="16" height="16" alt="">
+            <span>Pure-Go TLS Diagnostics &middot; v0.10.1</span>
           </p>
           <h1>See the real TLS chain on the wire—<span class="h1-accent">without wrestling <code>openssl s_client</code>.</span></h1>
           <p class="hero-lead">
@@ -270,33 +270,33 @@
           </p>
         </div>
 
-        <div class="grid-2">
-          <article class="feature-card">
-            <span class="feature-cue">CHAIN_LEAF_ONLY &middot; Offline PEM / DER &amp; --key</span>
+        <div class="swiss-grid">
+          <article class="swiss-cell">
+            <span class="feature-cue">WIRE ORDER</span>
             <h3>True Wire &amp; Bundle Order</h3>
             <p>
               Verifies that every non-root intermediate CA was sent in order on the wire or in a local <code>.pem</code>/<code>.der</code> file (<code>-f</code>) and matches your private key (<code>-k</code>)—printing sanitized AIA <code>curl</code>/<code>openssl</code> download commands without hiding missing intermediates via OS AIA caching.
             </p>
           </article>
 
-          <article class="feature-card">
-            <span class="feature-cue">CERT_MISSING_SANS &middot; CERT_CN_ONLY</span>
+          <article class="swiss-cell">
+            <span class="feature-cue">SAN VISIBILITY</span>
             <h3>Complete SAN Visibility</h3>
             <p>
               Enforces deterministic RFC 6125 DNS and IP Subject Alternative Name checks on every OS—flagging CN-only fallback, zero-SAN leaves (even when URI/email/<code>otherName</code> SANs exist), hostname mismatches, and future <code>NotBefore</code> dates.
             </p>
           </article>
 
-          <article class="feature-card">
-            <span class="feature-cue">--sni / --connect-to &middot; ALPN &amp; mTLS &middot; 11 Protocols</span>
+          <article class="swiss-cell">
+            <span class="feature-cue">TRUST BOUNDARIES</span>
             <h3>Explicit Trust Boundaries</h3>
             <p>
               Grades dual Browser vs. Service/API verdicts, routes with <code>--sni</code> and <code>--connect-to</code>, passively detects ALPN (<code>h2</code>/<code>http/1.1</code>) and optional/mandatory mTLS client-cert demands, honors <code>--ca-bundle</code> and <code>SSL_CERT_FILE</code>/<code>SSL_CERT_DIR</code>, and negotiates HTTPS, STARTTLS, RDP X.224, MSSQL, MySQL, and PostgreSQL.
             </p>
           </article>
 
-          <article class="feature-card">
-            <span class="feature-cue">--json &middot; Exit 0 / 1 / 2 &middot; Fleet Drift</span>
+          <article class="swiss-cell">
+            <span class="feature-cue">SCRIPT READY</span>
             <h3>Script-Ready JSON, CI Gates &amp; Drift</h3>
             <p>
               Emits <code>jq</code>-ready JSON and 7-bit ASCII (<code>-p</code>), audits multi-host fleets (<code>--targets</code>) for leaf serial drift across load-balancer nodes, and supports opt-in exit code <code>2</code> CI thresholds via <code>--fail</code> and <code>--min-days &lt;N&gt;</code>.
@@ -350,65 +350,442 @@
           <div class="tab-panels">
             <div class="tab-panel" role="tabpanel" id="panel-openssl" aria-labelledby="tab-openssl">
               <div class="rosetta-panel-inner">
-                <div class="rosetta-grid">
-                  <div class="rosetta-pane">
-                    <div class="rosetta-pane-head">
-                      <span class="rosetta-label">Before &middot; openssl s_client</span>
+                <div class="rosetta-list">
+                  <div class="rosetta-case">
+                    <div class="rosetta-case-head">
+                      <h3 class="rosetta-case-title">Check TLS expiry, issuer, SANs &amp; full wire chain</h3>
+                      <a class="rosetta-case-guide" href="./guides/check-ssl-cert-expiry-and-sans.html">Guide &rarr;</a>
                     </div>
-                    <pre><code>openssl s_client -showcerts -connect example.com:443 &lt;/dev/null 2&gt;/dev/null | openssl x509 -noout -subject -issuer -dates -ext subjectAltName</code></pre>
+                    <div class="rosetta-grid">
+                      <div class="rosetta-pane">
+                        <div class="rosetta-pane-head">
+                          <span class="rosetta-label">Before &middot; openssl s_client</span>
+                        </div>
+                        <pre><code>openssl s_client -showcerts -connect example.com:443 -servername example.com &lt;/dev/null 2&gt;/dev/null | openssl x509 -noout -subject -issuer -dates -ext subjectAltName</code></pre>
+                      </div>
+                      <div class="rosetta-pane rosetta-pane-peep">
+                        <div class="rosetta-pane-head">
+                          <span class="rosetta-label">With peep</span>
+                          <span class="copy-wrap">
+                            <button type="button" class="copy-btn copy-btn-subtle" command="--copy" commandfor="rosetta-peep-openssl">
+                              <svg class="icon-copy" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg>
+                              <svg class="icon-check" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>
+                              <span class="copy-label">Copy</span>
+                              <span class="sr-only"> peep example.com command</span>
+                            </button>
+                            <span class="sr-only" role="status"></span>
+                          </span>
+                        </div>
+                        <pre><code id="rosetta-peep-openssl">peep example.com</code></pre>
+                      </div>
+                    </div>
+                    <p class="rosetta-takeaway">
+                      <strong>Why it&rsquo;s simpler:</strong> No <code>&lt;/dev/null</code> hang protection, no <code>2&gt;/dev/null</code> hiding handshake errors, and full wire-order chain verification instead of leaf-only <code>openssl x509</code> parsing.
+                    </p>
                   </div>
 
-                  <div class="rosetta-pane rosetta-pane-peep">
-                    <div class="rosetta-pane-head">
-                      <span class="rosetta-label">With peep</span>
-                      <span class="copy-wrap">
-                        <button type="button" class="copy-btn copy-btn-subtle" command="--copy" commandfor="rosetta-peep-openssl">
-                          <svg class="icon-copy" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg>
-                          <svg class="icon-check" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>
-                          <span class="copy-label">Copy</span>
-                          <span class="sr-only"> peep example.com command</span>
-                        </button>
-                        <span class="sr-only" role="status"></span>
-                      </span>
+                  <div class="rosetta-case">
+                    <div class="rosetta-case-head">
+                      <h3 class="rosetta-case-title">Test an origin backend IP behind a CDN or load balancer</h3>
+                      <a class="rosetta-case-guide" href="./guides/test-origin-ip-sni-behind-cdn.html">Guide &rarr;</a>
                     </div>
-                    <pre><code id="rosetta-peep-openssl">peep example.com</code></pre>
+                    <div class="rosetta-grid">
+                      <div class="rosetta-pane">
+                        <div class="rosetta-pane-head">
+                          <span class="rosetta-label">Before &middot; openssl s_client</span>
+                        </div>
+                        <pre><code>openssl s_client -connect 192.0.2.10:443 -servername api.example.com -verify_hostname api.example.com &lt;/dev/null 2&gt;/dev/null | openssl x509 -noout -subject -dates -ext subjectAltName</code></pre>
+                      </div>
+                      <div class="rosetta-pane rosetta-pane-peep">
+                        <div class="rosetta-pane-head">
+                          <span class="rosetta-label">With peep</span>
+                          <span class="copy-wrap">
+                            <button type="button" class="copy-btn copy-btn-subtle" command="--copy" commandfor="rosetta-peep-openssl-origin">
+                              <svg class="icon-copy" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg>
+                              <svg class="icon-check" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>
+                              <span class="copy-label">Copy</span>
+                              <span class="sr-only"> peep connect-to origin command</span>
+                            </button>
+                            <span class="sr-only" role="status"></span>
+                          </span>
+                        </div>
+                        <pre><code id="rosetta-peep-openssl-origin">peep api.example.com --connect-to 192.0.2.10</code></pre>
+                      </div>
+                    </div>
+                    <p class="rosetta-takeaway">
+                      <strong>Why it&rsquo;s simpler:</strong> Dials the exact origin socket while keeping <code>api.example.com</code> for TLS SNI and strict X.509 SAN validation—no <code>/etc/hosts</code> edits or dual OpenSSL flags.
+                    </p>
+                  </div>
+
+                  <div class="rosetta-case">
+                    <div class="rosetta-case-head">
+                      <h3 class="rosetta-case-title">Pre-flight a local PEM bundle &amp; private-key match offline</h3>
+                      <a class="rosetta-case-guide" href="./guides/verify-local-pem-and-private-key.html">Guide &rarr;</a>
+                    </div>
+                    <div class="rosetta-grid">
+                      <div class="rosetta-pane">
+                        <div class="rosetta-pane-head">
+                          <span class="rosetta-label">Before &middot; openssl x509 + pkey + verify</span>
+                        </div>
+                        <pre><code>diff &lt;(openssl x509 -in fullchain.pem -pubkey -noout) &lt;(openssl pkey -in privkey.pem -pubout) &amp;&amp; openssl verify -CAfile ca.pem fullchain.pem</code></pre>
+                      </div>
+                      <div class="rosetta-pane rosetta-pane-peep">
+                        <div class="rosetta-pane-head">
+                          <span class="rosetta-label">With peep</span>
+                          <span class="copy-wrap">
+                            <button type="button" class="copy-btn copy-btn-subtle" command="--copy" commandfor="rosetta-peep-openssl-offline">
+                              <svg class="icon-copy" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg>
+                              <svg class="icon-check" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>
+                              <span class="copy-label">Copy</span>
+                              <span class="sr-only"> peep offline PEM and key match command</span>
+                            </button>
+                            <span class="sr-only" role="status"></span>
+                          </span>
+                        </div>
+                        <pre><code id="rosetta-peep-openssl-offline">peep ./fullchain.pem -k ./privkey.pem --sni api.example.com</code></pre>
+                      </div>
+                    </div>
+                    <p class="rosetta-takeaway">
+                      <strong>Why it&rsquo;s simpler:</strong> Verifies RSA/ECDSA/Ed25519 key match, catches reversed <code>[Intermediate, Leaf]</code> bundle order, validates SANs, and checks expiry completely offline without ever printing key material.
+                    </p>
+                  </div>
+
+                  <div class="rosetta-case">
+                    <div class="rosetta-case-head">
+                      <h3 class="rosetta-case-title">Download &amp; save leaf, intermediate, root, or chain PEM files</h3>
+                      <a class="rosetta-case-guide" href="./guides/download-and-save-cert-chain-pem.html">Guide &rarr;</a>
+                    </div>
+                    <div class="rosetta-grid">
+                      <div class="rosetta-pane">
+                        <div class="rosetta-pane-head">
+                          <span class="rosetta-label">Before &middot; openssl + awk</span>
+                        </div>
+                        <pre><code>openssl s_client -showcerts -connect example.com:443 &lt;/dev/null 2&gt;/dev/null | awk '/BEGIN CERTIFICATE/,/END CERTIFICATE/{ if(/BEGIN CERTIFICATE/){a++}; out="cert"a".pem"; print &gt;out }'</code></pre>
+                      </div>
+                      <div class="rosetta-pane rosetta-pane-peep">
+                        <div class="rosetta-pane-head">
+                          <span class="rosetta-label">With peep</span>
+                          <span class="copy-wrap">
+                            <button type="button" class="copy-btn copy-btn-subtle" command="--copy" commandfor="rosetta-peep-openssl-save">
+                              <svg class="icon-copy" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg>
+                              <svg class="icon-check" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>
+                              <span class="copy-label">Copy</span>
+                              <span class="sr-only"> peep save chain PEM command</span>
+                            </button>
+                            <span class="sr-only" role="status"></span>
+                          </span>
+                        </div>
+                        <pre><code id="rosetta-peep-openssl-save">peep -s c example.com</code></pre>
+                      </div>
+                    </div>
+                    <p class="rosetta-takeaway">
+                      <strong>Why it&rsquo;s simpler:</strong> Role-aware selectors save the full chain (<code>-s c</code>), leaf only (<code>-s l</code>), intermediates (<code>-s i</code>), or root (<code>-s r</code>) with zero <code>awk</code> or <code>csplit</code> pipelines.
+                    </p>
+                  </div>
+
+                  <div class="rosetta-case">
+                    <div class="rosetta-case-head">
+                      <h3 class="rosetta-case-title">Inspect STARTTLS mail, LDAP, databases &amp; RDP</h3>
+                      <a class="rosetta-case-guide" href="./guides/check-custom-port-and-starttls.html">Guide &rarr;</a>
+                    </div>
+                    <div class="rosetta-grid">
+                      <div class="rosetta-pane">
+                        <div class="rosetta-pane-head">
+                          <span class="rosetta-label">Before &middot; openssl -starttls</span>
+                        </div>
+                        <pre><code>openssl s_client -starttls smtp -connect mail.example.com:587 -servername mail.example.com &lt;/dev/null 2&gt;/dev/null | openssl x509 -noout -dates</code></pre>
+                      </div>
+                      <div class="rosetta-pane rosetta-pane-peep">
+                        <div class="rosetta-pane-head">
+                          <span class="rosetta-label">With peep</span>
+                          <span class="copy-wrap">
+                            <button type="button" class="copy-btn copy-btn-subtle" command="--copy" commandfor="rosetta-peep-openssl-starttls">
+                              <svg class="icon-copy" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg>
+                              <svg class="icon-check" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>
+                              <span class="copy-label">Copy</span>
+                              <span class="sr-only"> peep SMTP STARTTLS command</span>
+                            </button>
+                            <span class="sr-only" role="status"></span>
+                          </span>
+                        </div>
+                        <pre><code id="rosetta-peep-openssl-starttls">peep mail.example.com:587</code></pre>
+                      </div>
+                    </div>
+                    <p class="rosetta-takeaway">
+                      <strong>Why it&rsquo;s simpler:</strong> Auto-detects all 11 protocols from the port (SMTP, IMAP, POP3, LDAP, FTP, PostgreSQL, MySQL, XMPP, plus RDP <code>3389</code> &amp; MSSQL <code>1433</code> which <code>openssl s_client</code> cannot negotiate), or overrides any port via <code>-P</code>.
+                    </p>
+                  </div>
+
+                  <div class="rosetta-case">
+                    <div class="rosetta-case-head">
+                      <h3 class="rosetta-case-title">Check OCSP stapling, live OCSP, CRLs &amp; CT SCTs</h3>
+                      <a class="rosetta-case-guide" href="./guides/check-ocsp-stapling-and-must-staple.html">Guide &rarr;</a>
+                    </div>
+                    <div class="rosetta-grid">
+                      <div class="rosetta-pane">
+                        <div class="rosetta-pane-head">
+                          <span class="rosetta-label">Before &middot; openssl ocsp + crl + curl</span>
+                        </div>
+                        <pre><code>openssl s_client -status -connect example.com:443 &lt;/dev/null 2&gt;/dev/null &amp;&amp; openssl ocsp -issuer chain.pem -cert leaf.pem -url http://ocsp.example.com -header Host=ocsp.example.com</code></pre>
+                      </div>
+                      <div class="rosetta-pane rosetta-pane-peep">
+                        <div class="rosetta-pane-head">
+                          <span class="rosetta-label">With peep</span>
+                          <span class="copy-wrap">
+                            <button type="button" class="copy-btn copy-btn-subtle" command="--copy" commandfor="rosetta-peep-openssl-ocsp">
+                              <svg class="icon-copy" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg>
+                              <svg class="icon-check" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>
+                              <span class="copy-label">Copy</span>
+                              <span class="sr-only"> peep scan explain command</span>
+                            </button>
+                            <span class="sr-only" role="status"></span>
+                          </span>
+                        </div>
+                        <pre><code id="rosetta-peep-openssl-ocsp">peep scan --explain example.com</code></pre>
+                      </div>
+                    </div>
+                    <p class="rosetta-takeaway">
+                      <strong>Why it&rsquo;s simpler:</strong> Automates stapled &amp; live OCSP (with Must-Staple and CertID binding), HTTP/HTTPS CRL verification, AD CS <code>ldap://</code> CDP hints, offline CT SCT decoding, and mTLS checks in one pass.
+                    </p>
+                  </div>
+
+                  <div class="rosetta-case">
+                    <div class="rosetta-case-head">
+                      <h3 class="rosetta-case-title">Enforce CI/CD expiry &amp; SAN gates with JSON output</h3>
+                      <a class="rosetta-case-guide" href="./guides/github-actions-gitlab-ci-tls-expiry-gates.html">Guide &rarr;</a>
+                    </div>
+                    <div class="rosetta-grid">
+                      <div class="rosetta-pane">
+                        <div class="rosetta-pane-head">
+                          <span class="rosetta-label">Before &middot; openssl -checkend wrapper</span>
+                        </div>
+                        <pre><code>openssl s_client -connect api.example.com:443 -servername api.example.com &lt;/dev/null 2&gt;/dev/null | openssl x509 -noout -checkend 2592000</code></pre>
+                      </div>
+                      <div class="rosetta-pane rosetta-pane-peep">
+                        <div class="rosetta-pane-head">
+                          <span class="rosetta-label">With peep</span>
+                          <span class="copy-wrap">
+                            <button type="button" class="copy-btn copy-btn-subtle" command="--copy" commandfor="rosetta-peep-openssl-ci">
+                              <svg class="icon-copy" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg>
+                              <svg class="icon-check" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>
+                              <span class="copy-label">Copy</span>
+                              <span class="sr-only"> peep CI gate JSON command</span>
+                            </button>
+                            <span class="sr-only" role="status"></span>
+                          </span>
+                        </div>
+                        <pre><code id="rosetta-peep-openssl-ci">peep --fail --min-days 30 --json api.example.com</code></pre>
+                      </div>
+                    </div>
+                    <p class="rosetta-takeaway">
+                      <strong>Why it&rsquo;s simpler:</strong> Checks leaf <em>and</em> intermediates against <code>--min-days</code>, enforces SANs and wire-complete chains, exits <code>2</code> on policy failure vs. <code>1</code> on network error, and emits clean JSON for <code>jq</code>.
+                    </p>
                   </div>
                 </div>
-                <p class="rosetta-takeaway">
-                  <strong>Why switch:</strong> No manual piping—<code>peep</code> inspects the entire peer chain in wire order (instead of leaf-only <code>openssl x509</code> parsing) with instant SAN, expiry, and cryptographic trust verdicts.
-                </p>
               </div>
             </div>
 
             <div class="tab-panel" role="tabpanel" id="panel-nmap" aria-labelledby="tab-nmap" hidden="until-found">
               <div class="rosetta-panel-inner">
-                <div class="rosetta-grid">
-                  <div class="rosetta-pane">
-                    <div class="rosetta-pane-head">
-                      <span class="rosetta-label">Before &middot; nmap ssl-cert</span>
+                <div class="rosetta-list">
+                  <div class="rosetta-case">
+                    <div class="rosetta-case-head">
+                      <h3 class="rosetta-case-title">Inspect a custom-port TLS certificate (<code>8443</code>, <code>6443</code>, <code>8200</code>)</h3>
+                      <a class="rosetta-case-guide" href="./guides/check-custom-port-and-starttls.html">Guide &rarr;</a>
                     </div>
-                    <pre><code>nmap -p 8443 --script ssl-cert example.com</code></pre>
+                    <div class="rosetta-grid">
+                      <div class="rosetta-pane">
+                        <div class="rosetta-pane-head">
+                          <span class="rosetta-label">Before &middot; nmap ssl-cert</span>
+                        </div>
+                        <pre><code>nmap -p 8443 --script ssl-cert example.com</code></pre>
+                      </div>
+                      <div class="rosetta-pane rosetta-pane-peep">
+                        <div class="rosetta-pane-head">
+                          <span class="rosetta-label">With peep</span>
+                          <span class="copy-wrap">
+                            <button type="button" class="copy-btn copy-btn-subtle" command="--copy" commandfor="rosetta-peep-nmap">
+                              <svg class="icon-copy" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg>
+                              <svg class="icon-check" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>
+                              <span class="copy-label">Copy</span>
+                              <span class="sr-only"> peep custom-port command</span>
+                            </button>
+                            <span class="sr-only" role="status"></span>
+                          </span>
+                        </div>
+                        <pre><code id="rosetta-peep-nmap">peep example.com:8443</code></pre>
+                      </div>
+                    </div>
+                    <p class="rosetta-takeaway">
+                      <strong>Why it&rsquo;s simpler:</strong> Sub-second single-binary verification with full wire-chain order, SAN matching, dual Browser vs. Service verdicts, and structured <code>--json</code>—zero Nmap NSE runtime or XML parsing.
+                    </p>
                   </div>
 
-                  <div class="rosetta-pane rosetta-pane-peep">
-                    <div class="rosetta-pane-head">
-                      <span class="rosetta-label">With peep</span>
-                      <span class="copy-wrap">
-                        <button type="button" class="copy-btn copy-btn-subtle" command="--copy" commandfor="rosetta-peep-nmap">
-                          <svg class="icon-copy" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg>
-                          <svg class="icon-check" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>
-                          <span class="copy-label">Copy</span>
-                          <span class="sr-only"> peep custom-port command</span>
-                        </button>
-                        <span class="sr-only" role="status"></span>
-                      </span>
+                  <div class="rosetta-case">
+                    <div class="rosetta-case-head">
+                      <h3 class="rosetta-case-title">Enumerate TLS 1.0&ndash;1.3 versions &amp; weak cipher suites</h3>
+                      <a class="rosetta-case-guide" href="./guides/audit-ciphers-ocsp-crl-and-mtls.html">Guide &rarr;</a>
                     </div>
-                    <pre><code id="rosetta-peep-nmap">peep example.com:8443</code></pre>
+                    <div class="rosetta-grid">
+                      <div class="rosetta-pane">
+                        <div class="rosetta-pane-head">
+                          <span class="rosetta-label">Before &middot; nmap ssl-enum-ciphers</span>
+                        </div>
+                        <pre><code>nmap -p 443 --script ssl-enum-ciphers example.com</code></pre>
+                      </div>
+                      <div class="rosetta-pane rosetta-pane-peep">
+                        <div class="rosetta-pane-head">
+                          <span class="rosetta-label">With peep</span>
+                          <span class="copy-wrap">
+                            <button type="button" class="copy-btn copy-btn-subtle" command="--copy" commandfor="rosetta-peep-nmap-ciphers">
+                              <svg class="icon-copy" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg>
+                              <svg class="icon-check" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>
+                              <span class="copy-label">Copy</span>
+                              <span class="sr-only"> peep scan cipher audit command</span>
+                            </button>
+                            <span class="sr-only" role="status"></span>
+                          </span>
+                        </div>
+                        <pre><code id="rosetta-peep-nmap-ciphers">peep scan example.com</code></pre>
+                      </div>
+                    </div>
+                    <p class="rosetta-takeaway">
+                      <strong>Why it&rsquo;s simpler:</strong> Protocol-aware TLS/cipher probing across all 11 protocols (STARTTLS, RDP, and databases too) combined with OCSP, CRL, CT SCTs, ALPN, and actionable fixes (<code>--explain</code>).
+                    </p>
+                  </div>
+
+                  <div class="rosetta-case">
+                    <div class="rosetta-case-head">
+                      <h3 class="rosetta-case-title">Audit RDP (<code>3389</code>), MSSQL (<code>1433</code>), PostgreSQL &amp; MySQL TLS</h3>
+                      <a class="rosetta-case-guide" href="./guides/rdp-mssql-tls-cert-cli.html">Guide &rarr;</a>
+                    </div>
+                    <div class="rosetta-grid">
+                      <div class="rosetta-pane">
+                        <div class="rosetta-pane-head">
+                          <span class="rosetta-label">Before &middot; nmap NSE scripts</span>
+                        </div>
+                        <pre><code>nmap -p 3389,1433 --script ssl-cert,ssl-enum-ciphers sql.example.com</code></pre>
+                      </div>
+                      <div class="rosetta-pane rosetta-pane-peep">
+                        <div class="rosetta-pane-head">
+                          <span class="rosetta-label">With peep</span>
+                          <span class="copy-wrap">
+                            <button type="button" class="copy-btn copy-btn-subtle" command="--copy" commandfor="rosetta-peep-nmap-db">
+                              <svg class="icon-copy" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg>
+                              <svg class="icon-check" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>
+                              <span class="copy-label">Copy</span>
+                              <span class="sr-only"> peep MSSQL TLS command</span>
+                            </button>
+                            <span class="sr-only" role="status"></span>
+                          </span>
+                        </div>
+                        <pre><code id="rosetta-peep-nmap-db">peep sql.example.com:1433</code></pre>
+                      </div>
+                    </div>
+                    <p class="rosetta-takeaway">
+                      <strong>Why it&rsquo;s simpler:</strong> Native X.224 RDP, MS-TDS 0x12 framing, PostgreSQL SSLRequest, and MySQL SSL probes with enterprise <code>--internal-ca --ca-bundle</code> grading and AD CS CRL hints.
+                    </p>
+                  </div>
+
+                  <div class="rosetta-case">
+                    <div class="rosetta-case-head">
+                      <h3 class="rosetta-case-title">Discover TLS certificates across open ports (zero root)</h3>
+                      <a class="rosetta-case-guide" href="./guides/discover-certs-and-fleet-drift.html">Guide &rarr;</a>
+                    </div>
+                    <div class="rosetta-grid">
+                      <div class="rosetta-pane">
+                        <div class="rosetta-pane-head">
+                          <span class="rosetta-label">Before &middot; nmap --top-ports + ssl-cert</span>
+                        </div>
+                        <pre><code>nmap --top-ports 50 --script ssl-cert example.com</code></pre>
+                      </div>
+                      <div class="rosetta-pane rosetta-pane-peep">
+                        <div class="rosetta-pane-head">
+                          <span class="rosetta-label">With peep</span>
+                          <span class="copy-wrap">
+                            <button type="button" class="copy-btn copy-btn-subtle" command="--copy" commandfor="rosetta-peep-nmap-discover">
+                              <svg class="icon-copy" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg>
+                              <svg class="icon-check" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>
+                              <span class="copy-label">Copy</span>
+                              <span class="sr-only"> peep find-certs command</span>
+                            </button>
+                            <span class="sr-only" role="status"></span>
+                          </span>
+                        </div>
+                        <pre><code id="rosetta-peep-nmap-discover">peep find-certs example.com</code></pre>
+                      </div>
+                    </div>
+                    <p class="rosetta-takeaway">
+                      <strong>Why it&rsquo;s simpler:</strong> Protocol-aware cert discovery across the top 50 TLS/service ports (or all 65,535 with <code>--full</code>), flagging expired, self-signed, missing-SAN, and CN-only certs straight into JSON.
+                    </p>
+                  </div>
+
+                  <div class="rosetta-case">
+                    <div class="rosetta-case-head">
+                      <h3 class="rosetta-case-title">Unprivileged TCP port scan (<code>nmap -sT</code> replacement)</h3>
+                      <a class="rosetta-case-guide" href="./guides/unprivileged-tcp-portscan-vs-nmap.html">Guide &rarr;</a>
+                    </div>
+                    <div class="rosetta-grid">
+                      <div class="rosetta-pane">
+                        <div class="rosetta-pane-head">
+                          <span class="rosetta-label">Before &middot; nmap -sT</span>
+                        </div>
+                        <pre><code>nmap -sT --top-ports 50 example.com</code></pre>
+                      </div>
+                      <div class="rosetta-pane rosetta-pane-peep">
+                        <div class="rosetta-pane-head">
+                          <span class="rosetta-label">With peep</span>
+                          <span class="copy-wrap">
+                            <button type="button" class="copy-btn copy-btn-subtle" command="--copy" commandfor="rosetta-peep-nmap-portscan">
+                              <svg class="icon-copy" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg>
+                              <svg class="icon-check" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>
+                              <span class="copy-label">Copy</span>
+                              <span class="sr-only"> peep portscan command</span>
+                            </button>
+                            <span class="sr-only" role="status"></span>
+                          </span>
+                        </div>
+                        <pre><code id="rosetta-peep-nmap-portscan">peep portscan example.com</code></pre>
+                      </div>
+                    </div>
+                    <p class="rosetta-takeaway">
+                      <strong>Why it&rsquo;s simpler:</strong> Runs from a single static Go binary with zero <code>root</code> or <code>CAP_NET_RAW</code>, automatically tunes Unix <code>RLIMIT_NOFILE</code> for <code>--full</code> scans, and pipes cleanly into <code>peep --targets -</code>.
+                    </p>
+                  </div>
+
+                  <div class="rosetta-case">
+                    <div class="rosetta-case-head">
+                      <h3 class="rosetta-case-title">Multi-host fleet audit &amp; certificate serial drift detection</h3>
+                      <a class="rosetta-case-guide" href="./guides/batch-fleet-audits-cron-monitors-and-csv-reports.html">Guide &rarr;</a>
+                    </div>
+                    <div class="rosetta-grid">
+                      <div class="rosetta-pane">
+                        <div class="rosetta-pane-head">
+                          <span class="rosetta-label">Before &middot; nmap -iL + XML parser</span>
+                        </div>
+                        <pre><code>nmap -iL hosts.txt -p 443 --script ssl-cert -oX out.xml</code></pre>
+                      </div>
+                      <div class="rosetta-pane rosetta-pane-peep">
+                        <div class="rosetta-pane-head">
+                          <span class="rosetta-label">With peep</span>
+                          <span class="copy-wrap">
+                            <button type="button" class="copy-btn copy-btn-subtle" command="--copy" commandfor="rosetta-peep-nmap-fleet">
+                              <svg class="icon-copy" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg>
+                              <svg class="icon-check" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>
+                              <span class="copy-label">Copy</span>
+                              <span class="sr-only"> peep multi-host targets JSON command</span>
+                            </button>
+                            <span class="sr-only" role="status"></span>
+                          </span>
+                        </div>
+                        <pre><code id="rosetta-peep-nmap-fleet">peep --targets hosts.txt --json</code></pre>
+                      </div>
+                    </div>
+                    <p class="rosetta-takeaway">
+                      <strong>Why it&rsquo;s simpler:</strong> Concurrently inspects files or <code>stdin</code> (<code>--targets -</code>) with built-in <code>drift_detected</code> and <code>unique_serials</code> reporting—zero custom XML parsing scripts needed to spot stale load-balancer nodes.
+                    </p>
                   </div>
                 </div>
-                <p class="rosetta-takeaway">
-                  <strong>Why switch:</strong> Purpose-built TLS wire-chain and SAN diagnostics with deterministic exit codes (<code>0</code>/<code>1</code>) and <code>--json</code> when you want deep cert verification rather than a port scanner—and <code>peep find-certs example.com</code> covers multi-port discovery without root.
-                </p>
               </div>
             </div>
           </div>
@@ -779,8 +1156,8 @@
           </p>
         </div>
 
-        <div class="grid-2">
-          <article class="cheat-card">
+        <div class="swiss-cols">
+          <article class="swiss-col">
             <div class="cheat-card-head">
               <h3>Common Commands</h3>
               <span class="cheat-card-tag">everyday workflows</span>
@@ -893,7 +1270,7 @@
             </ul>
           </article>
 
-          <article class="cheat-card">
+          <article class="swiss-col">
             <div class="cheat-card-head">
               <h3>Top Flags</h3>
               <span class="cheat-card-tag">combinable in any order</span>
@@ -1703,54 +2080,36 @@ go test ./...</code></pre>
             </div>
             <a class="btn btn-secondary" href="./guides/">Browse Documentation &rarr;</a>
           </div>
-          <div class="guide-links-grid">
-            <a class="guide-link-card" href="./guides/check-ssl-cert-expiry-and-sans.html">
-              <div class="guide-card-meta">
-                <span class="guide-card-num">05</span>
-                <span class="guide-card-tag">TLS &amp; Cert Inspection</span>
-              </div>
-              <strong>Check TLS Cert Expiry, Issuer &amp; SANs</strong>
-              <span>Inspect leaf expiry, DNS/IP SANs, cipher suite, and trust status in one command without piping <code>openssl x509</code>.</span>
+          <div class="index-list">
+            <a class="index-row" href="./guides/check-ssl-cert-expiry-and-sans.html">
+              <span class="index-row-title">Check TLS Cert Expiry, Issuer &amp; SANs</span>
+              <span class="index-row-desc">Inspect leaf expiry, DNS/IP SANs, cipher suite, and trust status in one command without piping <code>openssl x509</code>.</span>
+              <span class="index-row-meta"><span>TLS &amp; Cert Inspection</span><span class="index-row-arrow" aria-hidden="true">&rarr;</span></span>
             </a>
-            <a class="guide-link-card" href="./guides/missing-intermediate-aia.html">
-              <div class="guide-card-meta">
-                <span class="guide-card-num">11</span>
-                <span class="guide-card-tag">Chain &amp; Trust</span>
-              </div>
-              <strong>Missing Intermediates &amp; AIA Chasing</strong>
-              <span>Catch missing or misordered intermediates hidden by browser AIA chasing and OS caches, with sanitized AIA fetch hints.</span>
+            <a class="index-row" href="./guides/missing-intermediate-aia.html">
+              <span class="index-row-title">Missing Intermediates &amp; AIA Chasing</span>
+              <span class="index-row-desc">Catch missing or misordered intermediates hidden by browser AIA chasing and OS caches, with sanitized AIA fetch hints.</span>
+              <span class="index-row-meta"><span>Chain &amp; Trust</span><span class="index-row-arrow" aria-hidden="true">&rarr;</span></span>
             </a>
-            <a class="guide-link-card" href="./guides/rdp-mssql-tls-cert-cli.html">
-              <div class="guide-card-meta">
-                <span class="guide-card-num">20</span>
-                <span class="guide-card-tag">Protocols &amp; Databases</span>
-              </div>
-              <strong>RDP (<code>3389</code>) &amp; MSSQL (<code>1433</code>) TLS Certs</strong>
-              <span>Negotiate X.224 and MS-TDS framing where <code>openssl s_client</code> fails, plus Active Directory CS CRL checks.</span>
+            <a class="index-row" href="./guides/rdp-mssql-tls-cert-cli.html">
+              <span class="index-row-title">RDP (<code>3389</code>) &amp; MSSQL (<code>1433</code>) TLS Certs</span>
+              <span class="index-row-desc">Negotiate X.224 and MS-TDS framing where <code>openssl s_client</code> fails, plus Active Directory CS CRL checks.</span>
+              <span class="index-row-meta"><span>Protocols &amp; Databases</span><span class="index-row-arrow" aria-hidden="true">&rarr;</span></span>
             </a>
-            <a class="guide-link-card" href="./guides/audit-ciphers-ocsp-crl-and-mtls.html">
-              <div class="guide-card-meta">
-                <span class="guide-card-num">30</span>
-                <span class="guide-card-tag">Revocation &amp; Security</span>
-              </div>
-              <strong>Deep Scan: Ciphers, OCSP, CRL &amp; CT SCTs</strong>
-              <span>Run protocol-aware TLS 1.0&ndash;1.3 cipher enumeration, OCSP/CRL revocation checks, ALPN, and passive mTLS detection.</span>
+            <a class="index-row" href="./guides/audit-ciphers-ocsp-crl-and-mtls.html">
+              <span class="index-row-title">Deep Scan: Ciphers, OCSP, CRL &amp; CT SCTs</span>
+              <span class="index-row-desc">Run protocol-aware TLS 1.0&ndash;1.3 cipher enumeration, OCSP/CRL revocation checks, ALPN, and passive mTLS detection.</span>
+              <span class="index-row-meta"><span>Revocation &amp; Security</span><span class="index-row-arrow" aria-hidden="true">&rarr;</span></span>
             </a>
-            <a class="guide-link-card" href="./guides/jq-recipes-certificates-sans-expiry-and-pems.html">
-              <div class="guide-card-meta">
-                <span class="guide-card-num">37</span>
-                <span class="guide-card-tag">JSON Filtering &middot; jq</span>
-              </div>
-              <strong><code>jq</code>: Certs, SANs, Expiry &amp; PEM Extraction</strong>
-              <span>Copy-paste <code>jq</code> filters over <code>peep --json</code> schemas to extract SANs, countdowns, serials, fingerprints, and raw PEMs.</span>
+            <a class="index-row" href="./guides/jq-recipes-certificates-sans-expiry-and-pems.html">
+              <span class="index-row-title"><code>jq</code>: Certs, SANs, Expiry &amp; PEM Extraction</span>
+              <span class="index-row-desc">Copy-paste <code>jq</code> filters over <code>peep --json</code> schemas to extract SANs, countdowns, serials, fingerprints, and raw PEMs.</span>
+              <span class="index-row-meta"><span>JSON Filtering &middot; jq</span><span class="index-row-arrow" aria-hidden="true">&rarr;</span></span>
             </a>
-            <a class="guide-link-card" href="./guides/bash-posix-shell-scripting-exit-codes-and-stdin.html">
-              <div class="guide-card-meta">
-                <span class="guide-card-num">40</span>
-                <span class="guide-card-tag">Scripting with peep</span>
-              </div>
-              <strong>Bash &amp; POSIX <code>sh</code>: Exit Codes (<code>0</code>/<code>1</code>/<code>2</code>) &amp; Stdin</strong>
-              <span>Write deterministic shell, CI/CD, PowerShell, and Python automations separating operational exit <code>1</code> from policy exit <code>2</code>.</span>
+            <a class="index-row" href="./guides/bash-posix-shell-scripting-exit-codes-and-stdin.html">
+              <span class="index-row-title">Bash &amp; POSIX <code>sh</code>: Exit Codes (<code>0</code>/<code>1</code>/<code>2</code>) &amp; Stdin</span>
+              <span class="index-row-desc">Write deterministic shell, CI/CD, PowerShell, and Python automations separating operational exit <code>1</code> from policy exit <code>2</code>.</span>
+              <span class="index-row-meta"><span>Scripting with peep</span><span class="index-row-arrow" aria-hidden="true">&rarr;</span></span>
             </a>
           </div>
           <div class="guides-strip-cta">

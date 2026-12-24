@@ -522,7 +522,7 @@
             <article class="section guide-article">
                   <div class="container guide-container">
                     <header class="guide-header">
-                      <p class="section-kicker">Guide 35 &middot; JSON Filtering &middot; JSON Schemas &amp; Encoding</p>
+                      <p class="section-kicker">JSON Filtering / JSON Schemas &amp; Encoding</p>
                       <h1>JSON Schema Reference for All 7 <code>peep</code> Commands</h1>
                       <p class="hero-lead">
                         Every operational <code>peep</code> subcommand emits sanitized, indented JSON on stdout when you pass <code>-j</code> (<code>--json</code>)—and automatically disables background update checks, spinners, and banners so stdout stays 100% pure JSON. Use this exact field-by-field reference to build rock-solid <code>jq</code>, Python, Go, or SIEM pipelines without guessing key names.
@@ -637,7 +637,7 @@ nc -zv -w 5 example.com 443 2&gt;&amp;1</code></pre>
                         </table>
                       </div>
                       <p>
-                        Keys marked with <code>?</code> carry Go&rsquo;s <code>omitempty</code> tag and are omitted when empty, false, zero, or not applicable. See <a href="./json-enrichment-sanitization-and-ascii-modes.html">Guide 36</a> for defensive <code>jq</code> patterns and enrichment flags.
+                        Keys marked with <code>?</code> carry Go&rsquo;s <code>omitempty</code> tag and are omitted when empty, false, zero, or not applicable. See <a href="./json-enrichment-sanitization-and-ascii-modes.html">JSON Flags (-d/-e/-v/-p) &amp; Sanitization</a> for defensive <code>jq</code> patterns and enrichment flags.
                       </p>
                     </section>
 
@@ -1166,41 +1166,44 @@ peep evaluates TLS configurations on two scales:
                       </div>
                     </section>
 
+                    <section class="related-sections related-sections-compact" aria-label="Related documentation sections">
+                      <div class="related-pills-row">
+                        <span class="section-footer-rel-label related-sections-label">Related sections:</span>
+                        <a class="related-pill related-pill-next" href="./categories/json-filtering.html">JSON Filtering Overview</a>
+                        <a class="related-pill" href="./categories/scripting.html">Scripting with peep</a>
+                        <a class="related-pill" href="./categories/core-tls.html">TLS &amp; Certificates</a>
+                        <a class="related-pill" href="./categories/reference.html">Reference</a>
+                      </div>
+                    </section>
+
                     <nav class="guide-pager" aria-label="Guide pagination">
                       <a href="./categories/json-filtering.html">
-                        <span class="guide-pager-label">&larr; Category Overview &middot; JSON Filtering</span>
+                        <span class="guide-pager-label">&larr; Category Overview</span>
                         <strong>JSON Filtering &mdash; Overview &amp; What&rsquo;s New</strong>
                       </a>
                       <a class="guide-pager-next" href="./json-enrichment-sanitization-and-ascii-modes.html">
-                        <span class="guide-pager-label">Next &middot; Guide 36 &rarr;</span>
+                        <span class="guide-pager-label">Next &rarr;</span>
                         <strong>JSON Flags (-d/-e/-v/-p) &amp; Sanitization</strong>
                       </a>
                     </nav>
 
-                    <section class="related-sections related-sections-compact" aria-label="Related documentation sections">
-                      <h2>Related Documentation Sections</h2>
-                      <div class="related-pills-row">
-                        <a class="related-pill related-pill-next" href="./categories/json-filtering.html">JSON Filtering &mdash; Overview &amp; What&rsquo;s New</a>
-                        <a class="related-pill" href="./categories/scripting.html">Scripting with peep</a>
-                        <a class="related-pill" href="./categories/core-tls.html">TLS &amp; Certificate Inspection</a>
-                        <a class="related-pill" href="./categories/reference.html">Reference &amp; Troubleshooting</a>
-                      </div>
-                    </section>
-
                     <aside class="guide-next">
                       <h2>Continue Exploring JSON Filtering</h2>
-                      <div class="guide-links-grid guide-links-grid-3">
-                        <a class="guide-link-card" href="./json-enrichment-sanitization-and-ascii-modes.html">
-                          <strong>Enrichment &amp; Encoding &rarr;</strong>
-                          <span>Unlock -d/-e/-v JSON fields, omitempty guards, and -j -p ASCII mode.</span>
+                      <div class="index-list index-list-compact">
+                        <a class="index-row" href="./json-enrichment-sanitization-and-ascii-modes.html">
+                          <span class="index-row-title">Enrichment &amp; Encoding</span>
+                          <span class="index-row-desc">Unlock -d/-e/-v JSON fields, omitempty guards, and -j -p ASCII mode.</span>
+                          <span class="index-row-meta"><span class="index-row-arrow" aria-hidden="true">&rarr;</span></span>
                         </a>
-                        <a class="guide-link-card" href="./jq-recipes-certificates-sans-expiry-and-pems.html">
-                          <strong>jq: Certs, SANs &amp; PEMs</strong>
-                          <span>14 copy-paste jq queries for expiry, SAN types, PEMs, and key match.</span>
+                        <a class="index-row" href="./jq-recipes-certificates-sans-expiry-and-pems.html">
+                          <span class="index-row-title">jq: Certs, SANs &amp; PEMs</span>
+                          <span class="index-row-desc">14 copy-paste jq queries for expiry, SAN types, PEMs, and key match.</span>
+                          <span class="index-row-meta"><span class="index-row-arrow" aria-hidden="true">&rarr;</span></span>
                         </a>
-                        <a class="guide-link-card" href="./jq-recipes-warnings-verdicts-ciphers-and-revocation.html">
-                          <strong>jq: Ciphers &amp; Revocation</strong>
-                          <span>Filter dual verdicts, weak ciphers, OCSP, CRL, CT SCTs, and mTLS.</span>
+                        <a class="index-row" href="./jq-recipes-warnings-verdicts-ciphers-and-revocation.html">
+                          <span class="index-row-title">jq: Ciphers &amp; Revocation</span>
+                          <span class="index-row-desc">Filter dual verdicts, weak ciphers, OCSP, CRL, CT SCTs, and mTLS.</span>
+                          <span class="index-row-meta"><span class="index-row-arrow" aria-hidden="true">&rarr;</span></span>
                         </a>
                       </div>
                       <div class="hero-cta-row" style="margin-top: 1.25rem;">
@@ -1334,7 +1337,7 @@ peep evaluates TLS configurations on two scales:
       const hubResetBtns = Array.from(document.querySelectorAll("[data-hub-reset]"));
       const finderChips = Array.from(document.querySelectorAll(".finder-chip"));
       const hubSections = Array.from(document.querySelectorAll(".guides-cat-section"));
-      const hubCards = Array.from(document.querySelectorAll(".guides-cat-section .guide-link-card"));
+      const hubCards = Array.from(document.querySelectorAll(".guides-cat-section .index-row, .guides-cat-section .guide-link-card"));
       const matchCountEl = document.querySelector(".tree-match-count");
       const toggleBtns = Array.from(document.querySelectorAll(".tree-toggle-btn"));
 
@@ -1432,6 +1435,7 @@ peep evaluates TLS configurations on two scales:
         const haystack = `${card.textContent || ""} ${card.dataset.keywords || ""} ${sectionTitle}`.toLowerCase();
         return { card, section, topics, haystack };
       });
+      const catalogSections = new Set(hubCardMeta.map((entry) => entry.section));
 
       const applyHubFilter = (rawQuery) => {
         if (!hubSections.length) return;
@@ -1457,7 +1461,11 @@ peep evaluates TLS configurations on two scales:
         }
 
         for (const section of hubSections) {
-          section.hidden = (sectionCounts.get(section) || 0) === 0;
+          if (catalogSections.has(section)) {
+            section.hidden = (sectionCounts.get(section) || 0) === 0;
+          } else {
+            section.hidden = hasFilter;
+          }
         }
 
         if (hubStatus) {
@@ -1531,6 +1539,44 @@ peep evaluates TLS configurations on two scales:
           if (hubSearchInput) hubSearchInput.focus();
         });
       }
+
+      // 2b. Global '/' keyboard shortcut to focus documentation search
+      document.addEventListener("keydown", (event) => {
+        if (event.key !== "/" || event.ctrlKey || event.metaKey || event.altKey) return;
+        const active = document.activeElement;
+        const target = (event.target instanceof Element ? event.target : null) || (active instanceof Element ? active : null);
+        if (target) {
+          const tag = target.tagName;
+          if (
+            tag === "INPUT" ||
+            tag === "TEXTAREA" ||
+            tag === "SELECT" ||
+            target.isContentEditable ||
+            target.closest("[contenteditable='true'], [contenteditable='']")
+          ) {
+            return;
+          }
+        }
+        if (hubSearchInput) {
+          event.preventDefault();
+          hubSearchInput.focus();
+          hubSearchInput.select();
+          return;
+        }
+        if (treeSearchInput) {
+          event.preventDefault();
+          if (drawer && !drawer.open) {
+            drawer.open = true;
+          }
+          if (!isNarrowViewport() && desktopSidebarCollapsed) {
+            desktopSidebarCollapsed = false;
+            writeSidebarPref("open");
+            syncResponsiveSidebar(false);
+          }
+          treeSearchInput.focus();
+          treeSearchInput.select();
+        }
+      });
 
       // 3. Copy-to-clipboard with CommandEvent + click fallback
       const timers = new WeakMap();

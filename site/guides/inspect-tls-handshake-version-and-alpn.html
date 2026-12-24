@@ -522,7 +522,7 @@
             <article class="section guide-article">
                   <div class="container guide-container">
                     <header class="guide-header">
-                      <p class="section-kicker">Guide 06 &middot; TLS &amp; Certificate Inspection &middot; Handshake, Expiry &amp; Extensions</p>
+                      <p class="section-kicker">TLS &amp; Certificate Inspection / Handshake, Expiry &amp; Extensions</p>
                       <h1>Inspect TLS 1.2/1.3 Version, Cipher Suite &amp; ALPN (<code>h2</code> / <code>http/1.1</code>)</h1>
                       <p class="hero-lead">
                         Checking whether a load balancer negotiates TLS 1.3, AEAD ciphers, and HTTP/2 should not require grepping <code>openssl s_client -alpn</code> output across OpenSSL 1.1 and 3.x formatting quirks. <code>peep example.com</code> passively negotiates ALPN, grades the negotiated protocol and cipher automatically, and returns clean JSON via <code>-j</code>.
@@ -880,41 +880,44 @@ Scan completed in 341ms
                       </p>
                     </section>
 
-                    <nav class="guide-pager" aria-label="Guide pagination">
-                      <a href="./check-ssl-cert-expiry-and-sans.html">
-                        <span class="guide-pager-label">&larr; Previous &middot; Guide 05</span>
-                        <strong>Check TLS Cert Expiry, Issuer &amp; SANs</strong>
-                      </a>
-                      <a class="guide-pager-next" href="./inspect-x509-extensions-and-san-types.html">
-                        <span class="guide-pager-label">Next &middot; Guide 07 &rarr;</span>
-                        <strong>Raw X.509 Fields, EKUs &amp; Non-Host SANs</strong>
-                      </a>
-                    </nav>
-
                     <section class="related-sections related-sections-compact" aria-label="Related documentation sections">
-                      <h2>Related Documentation Sections</h2>
                       <div class="related-pills-row">
-                        <a class="related-pill related-pill-next" href="./categories/core-tls.html">TLS &amp; Certificate Inspection &mdash; Overview &amp; What&rsquo;s New</a>
-                        <a class="related-pill" href="./categories/chain-trust.html">Chain &amp; Trust Diagnostics</a>
-                        <a class="related-pill" href="./categories/security.html">Revocation, Ciphers &amp; Security</a>
+                        <span class="section-footer-rel-label related-sections-label">Related sections:</span>
+                        <a class="related-pill related-pill-next" href="./categories/core-tls.html">TLS &amp; Certificates Overview</a>
+                        <a class="related-pill" href="./categories/chain-trust.html">Chain &amp; Trust</a>
+                        <a class="related-pill" href="./categories/security.html">Security &amp; Revocation</a>
                         <a class="related-pill" href="./categories/json-filtering.html">JSON Filtering</a>
                       </div>
                     </section>
 
+                    <nav class="guide-pager" aria-label="Guide pagination">
+                      <a href="./check-ssl-cert-expiry-and-sans.html">
+                        <span class="guide-pager-label">&larr; Previous</span>
+                        <strong>Check TLS Cert Expiry, Issuer &amp; SANs</strong>
+                      </a>
+                      <a class="guide-pager-next" href="./inspect-x509-extensions-and-san-types.html">
+                        <span class="guide-pager-label">Next &rarr;</span>
+                        <strong>Raw X.509 Fields, EKUs &amp; Non-Host SANs</strong>
+                      </a>
+                    </nav>
+
                     <aside class="guide-next">
                       <h2>Continue Exploring Guides</h2>
-                      <div class="guide-links-grid guide-links-grid-3">
-                        <a class="guide-link-card" href="./">
-                          <strong>All TLS Guides</strong>
-                          <span>Browse the full openssl &amp; nmap to peep command library.</span>
+                      <div class="index-list index-list-compact">
+                        <a class="index-row" href="./">
+                          <span class="index-row-title">All TLS Guides</span>
+                          <span class="index-row-desc">Browse the full openssl &amp; nmap to peep command library.</span>
+                          <span class="index-row-meta"><span class="index-row-arrow" aria-hidden="true">&rarr;</span></span>
                         </a>
-                        <a class="guide-link-card" href="./audit-ciphers-ocsp-crl-and-mtls.html">
-                          <strong>Deep Security Audit &rarr;</strong>
-                          <span>Audit ciphers, OCSP stapling, CRLs, CT SCTs, and mTLS with peep scan.</span>
+                        <a class="index-row" href="./audit-ciphers-ocsp-crl-and-mtls.html">
+                          <span class="index-row-title">Deep Security Audit</span>
+                          <span class="index-row-desc">Audit ciphers, OCSP stapling, CRLs, CT SCTs, and mTLS with peep scan.</span>
+                          <span class="index-row-meta"><span class="index-row-arrow" aria-hidden="true">&rarr;</span></span>
                         </a>
-                        <a class="guide-link-card" href="./inspect-x509-extensions-and-san-types.html">
-                          <strong>Raw X.509 &amp; Non-Host SANs</strong>
-                          <span>Inspect Key Usage, EKUs, AKI/SKI, and URI/SPIFFE SANs.</span>
+                        <a class="index-row" href="./inspect-x509-extensions-and-san-types.html">
+                          <span class="index-row-title">Raw X.509 &amp; Non-Host SANs</span>
+                          <span class="index-row-desc">Inspect Key Usage, EKUs, AKI/SKI, and URI/SPIFFE SANs.</span>
+                          <span class="index-row-meta"><span class="index-row-arrow" aria-hidden="true">&rarr;</span></span>
                         </a>
                       </div>
                       <div class="hero-cta-row" style="margin-top: 1.25rem;">
@@ -1048,7 +1051,7 @@ Scan completed in 341ms
       const hubResetBtns = Array.from(document.querySelectorAll("[data-hub-reset]"));
       const finderChips = Array.from(document.querySelectorAll(".finder-chip"));
       const hubSections = Array.from(document.querySelectorAll(".guides-cat-section"));
-      const hubCards = Array.from(document.querySelectorAll(".guides-cat-section .guide-link-card"));
+      const hubCards = Array.from(document.querySelectorAll(".guides-cat-section .index-row, .guides-cat-section .guide-link-card"));
       const matchCountEl = document.querySelector(".tree-match-count");
       const toggleBtns = Array.from(document.querySelectorAll(".tree-toggle-btn"));
 
@@ -1146,6 +1149,7 @@ Scan completed in 341ms
         const haystack = `${card.textContent || ""} ${card.dataset.keywords || ""} ${sectionTitle}`.toLowerCase();
         return { card, section, topics, haystack };
       });
+      const catalogSections = new Set(hubCardMeta.map((entry) => entry.section));
 
       const applyHubFilter = (rawQuery) => {
         if (!hubSections.length) return;
@@ -1171,7 +1175,11 @@ Scan completed in 341ms
         }
 
         for (const section of hubSections) {
-          section.hidden = (sectionCounts.get(section) || 0) === 0;
+          if (catalogSections.has(section)) {
+            section.hidden = (sectionCounts.get(section) || 0) === 0;
+          } else {
+            section.hidden = hasFilter;
+          }
         }
 
         if (hubStatus) {
@@ -1245,6 +1253,44 @@ Scan completed in 341ms
           if (hubSearchInput) hubSearchInput.focus();
         });
       }
+
+      // 2b. Global '/' keyboard shortcut to focus documentation search
+      document.addEventListener("keydown", (event) => {
+        if (event.key !== "/" || event.ctrlKey || event.metaKey || event.altKey) return;
+        const active = document.activeElement;
+        const target = (event.target instanceof Element ? event.target : null) || (active instanceof Element ? active : null);
+        if (target) {
+          const tag = target.tagName;
+          if (
+            tag === "INPUT" ||
+            tag === "TEXTAREA" ||
+            tag === "SELECT" ||
+            target.isContentEditable ||
+            target.closest("[contenteditable='true'], [contenteditable='']")
+          ) {
+            return;
+          }
+        }
+        if (hubSearchInput) {
+          event.preventDefault();
+          hubSearchInput.focus();
+          hubSearchInput.select();
+          return;
+        }
+        if (treeSearchInput) {
+          event.preventDefault();
+          if (drawer && !drawer.open) {
+            drawer.open = true;
+          }
+          if (!isNarrowViewport() && desktopSidebarCollapsed) {
+            desktopSidebarCollapsed = false;
+            writeSidebarPref("open");
+            syncResponsiveSidebar(false);
+          }
+          treeSearchInput.focus();
+          treeSearchInput.select();
+        }
+      });
 
       // 3. Copy-to-clipboard with CommandEvent + click fallback
       const timers = new WeakMap();

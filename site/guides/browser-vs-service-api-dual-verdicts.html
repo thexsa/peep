@@ -522,7 +522,7 @@
             <article class="section guide-article">
                   <div class="container guide-container">
                     <header class="guide-header">
-                      <p class="section-kicker">Guide 15 &middot; Chain &amp; Trust Diagnostics &middot; Trust Stores &amp; Verdicts</p>
+                      <p class="section-kicker">Chain &amp; Trust Diagnostics / Trust Stores &amp; Verdicts</p>
                       <h1>Browser vs. Service/API Dual Verdicts Explained</h1>
                       <p class="hero-lead">
                         One of the most frustrating production bugs in TLS is opening a URL in Chrome, seeing a healthy lock icon, and still watching Go microservices, Java clients, Python scripts, and <code>curl</code> fail handshakes. <code>peep</code> grades every target on two explicit scales—<strong>Browser</strong> and <strong>Service/API</strong>—so you see immediately when forgiving browser heuristics are hiding a backend outage.
@@ -887,41 +887,44 @@ VERDICTS
                       </div>
                     </section>
 
+                    <section class="related-sections related-sections-compact" aria-label="Related documentation sections">
+                      <div class="related-pills-row">
+                        <span class="section-footer-rel-label related-sections-label">Related sections:</span>
+                        <a class="related-pill related-pill-next" href="./categories/chain-trust.html">Chain &amp; Trust Overview</a>
+                        <a class="related-pill" href="./categories/core-tls.html">TLS &amp; Certificates</a>
+                        <a class="related-pill" href="./categories/networking.html">Networking &amp; Offline</a>
+                        <a class="related-pill" href="./categories/reference.html">Reference</a>
+                      </div>
+                    </section>
+
                     <nav class="guide-pager" aria-label="Guide pagination">
                       <a href="./debug-self-signed-and-untrusted-root-certs.html">
-                        <span class="guide-pager-label">&larr; Previous &middot; Guide 14</span>
+                        <span class="guide-pager-label">&larr; Previous</span>
                         <strong>Self-Signed, Expired &amp; Not-Yet-Valid Certs</strong>
                       </a>
                       <a class="guide-pager-next" href="./test-private-internal-ca-and-custom-trust-stores.html">
-                        <span class="guide-pager-label">Next &middot; Guide 16 &rarr;</span>
+                        <span class="guide-pager-label">Next &rarr;</span>
                         <strong>Internal PKI (--ca-bundle, SSL_CERT_FILE)</strong>
                       </a>
                     </nav>
 
-                    <section class="related-sections related-sections-compact" aria-label="Related documentation sections">
-                      <h2>Related Documentation Sections</h2>
-                      <div class="related-pills-row">
-                        <a class="related-pill related-pill-next" href="./categories/chain-trust.html">Chain &amp; Trust Diagnostics &mdash; Overview &amp; What&rsquo;s New</a>
-                        <a class="related-pill" href="./categories/core-tls.html">TLS &amp; Certificate Inspection</a>
-                        <a class="related-pill" href="./categories/networking.html">Networking &amp; Offline Pre-Flight</a>
-                        <a class="related-pill" href="./categories/reference.html">Reference &amp; Troubleshooting</a>
-                      </div>
-                    </section>
-
                     <aside class="guide-next">
                       <h2>Continue Exploring Guides</h2>
-                      <div class="guide-links-grid guide-links-grid-3">
-                        <a class="guide-link-card" href="./missing-intermediate-aia.html">
-                          <strong>&larr; Missing Intermediates &amp; AIA</strong>
-                          <span>See why Chrome self-heals missing intermediates while curl and Go fail.</span>
+                      <div class="index-list index-list-compact">
+                        <a class="index-row" href="./missing-intermediate-aia.html">
+                          <span class="index-row-title">&larr; Missing Intermediates &amp; AIA</span>
+                          <span class="index-row-desc">See why Chrome self-heals missing intermediates while curl and Go fail.</span>
+                          <span class="index-row-meta"><span class="index-row-arrow" aria-hidden="true">&rarr;</span></span>
                         </a>
-                        <a class="guide-link-card" href="./">
-                          <strong>All Guides</strong>
-                          <span>Browse the full openssl &amp; nmap to peep command library.</span>
+                        <a class="index-row" href="./">
+                          <span class="index-row-title">All Guides</span>
+                          <span class="index-row-desc">Browse the full openssl &amp; nmap to peep command library.</span>
+                          <span class="index-row-meta"><span class="index-row-arrow" aria-hidden="true">&rarr;</span></span>
                         </a>
-                        <a class="guide-link-card" href="./audit-ciphers-ocsp-crl-and-mtls.html">
-                          <strong>Audit Ciphers, OCSP, CRL &amp; mTLS &rarr;</strong>
-                          <span>Run peep scan to surface OCSP/CRL soft-fail vs hard-fail findings.</span>
+                        <a class="index-row" href="./audit-ciphers-ocsp-crl-and-mtls.html">
+                          <span class="index-row-title">Audit Ciphers, OCSP, CRL &amp; mTLS</span>
+                          <span class="index-row-desc">Run peep scan to surface OCSP/CRL soft-fail vs hard-fail findings.</span>
+                          <span class="index-row-meta"><span class="index-row-arrow" aria-hidden="true">&rarr;</span></span>
                         </a>
                       </div>
                       <div class="hero-cta-row" style="margin-top: 1.25rem;">
@@ -1055,7 +1058,7 @@ VERDICTS
       const hubResetBtns = Array.from(document.querySelectorAll("[data-hub-reset]"));
       const finderChips = Array.from(document.querySelectorAll(".finder-chip"));
       const hubSections = Array.from(document.querySelectorAll(".guides-cat-section"));
-      const hubCards = Array.from(document.querySelectorAll(".guides-cat-section .guide-link-card"));
+      const hubCards = Array.from(document.querySelectorAll(".guides-cat-section .index-row, .guides-cat-section .guide-link-card"));
       const matchCountEl = document.querySelector(".tree-match-count");
       const toggleBtns = Array.from(document.querySelectorAll(".tree-toggle-btn"));
 
@@ -1153,6 +1156,7 @@ VERDICTS
         const haystack = `${card.textContent || ""} ${card.dataset.keywords || ""} ${sectionTitle}`.toLowerCase();
         return { card, section, topics, haystack };
       });
+      const catalogSections = new Set(hubCardMeta.map((entry) => entry.section));
 
       const applyHubFilter = (rawQuery) => {
         if (!hubSections.length) return;
@@ -1178,7 +1182,11 @@ VERDICTS
         }
 
         for (const section of hubSections) {
-          section.hidden = (sectionCounts.get(section) || 0) === 0;
+          if (catalogSections.has(section)) {
+            section.hidden = (sectionCounts.get(section) || 0) === 0;
+          } else {
+            section.hidden = hasFilter;
+          }
         }
 
         if (hubStatus) {
@@ -1252,6 +1260,44 @@ VERDICTS
           if (hubSearchInput) hubSearchInput.focus();
         });
       }
+
+      // 2b. Global '/' keyboard shortcut to focus documentation search
+      document.addEventListener("keydown", (event) => {
+        if (event.key !== "/" || event.ctrlKey || event.metaKey || event.altKey) return;
+        const active = document.activeElement;
+        const target = (event.target instanceof Element ? event.target : null) || (active instanceof Element ? active : null);
+        if (target) {
+          const tag = target.tagName;
+          if (
+            tag === "INPUT" ||
+            tag === "TEXTAREA" ||
+            tag === "SELECT" ||
+            target.isContentEditable ||
+            target.closest("[contenteditable='true'], [contenteditable='']")
+          ) {
+            return;
+          }
+        }
+        if (hubSearchInput) {
+          event.preventDefault();
+          hubSearchInput.focus();
+          hubSearchInput.select();
+          return;
+        }
+        if (treeSearchInput) {
+          event.preventDefault();
+          if (drawer && !drawer.open) {
+            drawer.open = true;
+          }
+          if (!isNarrowViewport() && desktopSidebarCollapsed) {
+            desktopSidebarCollapsed = false;
+            writeSidebarPref("open");
+            syncResponsiveSidebar(false);
+          }
+          treeSearchInput.focus();
+          treeSearchInput.select();
+        }
+      });
 
       // 3. Copy-to-clipboard with CommandEvent + click fallback
       const timers = new WeakMap();

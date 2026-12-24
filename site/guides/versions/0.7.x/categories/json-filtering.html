@@ -500,50 +500,41 @@
               <p class="hero-lead">Complete JSON schemas for every peep command, flag enrichment and ASCII sanitization rules, plus production jq filter recipes and CSV/TSV exports.</p>
             </header>
 
-            <section class="guide-section" aria-label="What is new in 0.7.x">
-              <h2>What&rsquo;s New in 0.7.x (since 0.6.x)</h2>
-              <div class="whats-new-card">
-                <div class="whats-new-head">
-                  <span class="whats-new-badge">What&rsquo;s New in 0.7.x (since 0.6.x)</span>
-                  <span class="whats-new-date">2025-08-21</span>
+            <section class="editorial-wn" aria-label="What is new in 0.7.x">
+              <div class="editorial-wn-rail">
+                <span class="editorial-wn-ver editorial-wn-version">What&rsquo;s New &middot; 0.7.x</span>
+                <span class="editorial-wn-meta editorial-wn-since">Latest v0.7.0 &middot; since 0.6.x</span>
+                <span class="editorial-wn-date">Released 2025-08-21</span>
+                <div class="editorial-wn-links">
+                  <a href="../../../releases/0.7.x.html#json-filtering">Full release notes &rarr;</a>
                 </div>
-                <p class="whats-new-headline">Structured --json schemas now cover -c TCP connect, peep portscan, and peep find-certs.</p>
-                <ul class="whats-new-list">
-                <li>New JSON report payloads support piping -c reachability, portscan open-port lists, and find-certs discovery tables directly into jq.</li>
+              </div>
+              <div class="editorial-wn-body">
+                <p class="editorial-wn-lead">Structured --json schemas now cover -c TCP connect, peep portscan, and peep find-certs.</p>
+                <ul class="whats-new-list editorial-wn-list">
+                  <li>New JSON report payloads support piping -c reachability, portscan open-port lists, and find-certs discovery tables directly into jq.</li>
                 </ul>
-              <p class="version-note-inline"><strong>Version note (0.7.x):</strong> Strict 7-bit ASCII -j -p mode arrived in 0.8.x; MultiTargetReport drift JSON, ALPN, mTLS, and key_match arrived in 0.9.x.</p>
-                <div class="whats-new-actions">
-                  <a class="whats-new-link" href="../../../releases/0.7.x.html#json-filtering">Full 0.7.x technical release notes &rarr;</a>
-                </div>
+                <p class="version-note-inline"><strong>Version note (0.7.x):</strong> Strict 7-bit ASCII -j -p mode arrived in 0.8.x; MultiTargetReport drift JSON, ALPN, mTLS, and key_match arrived in 0.9.x.</p>
               </div>
             </section>
 
             <section class="guide-section">
               <h2>Guides Available in 0.7.x</h2>
-              <div class="guide-links-grid">
-                <a class="guide-link-card" href="../../../json-schema-reference-all-commands.html">
-                  <div class="guide-card-meta">
-                    <span class="guide-card-num">26</span>
-                    <span class="guide-card-tag">JSON Schemas</span>
-                  </div>
-                  <strong>Complete JSON Schema Reference (All 7 Commands)</strong>
-                  <span>Full field-by-field JSON contract for default inspection, <code>scan</code>, <code>-c</code> connect, <code>--targets</code>, <code>find-certs</code>, <code>portscan</code>, and <code>version</code>.</span>
+              <div class="index-list">
+                <a class="index-row" href="../../../json-schema-reference-all-commands.html">
+                  <span class="index-row-title">Complete JSON Schema Reference (All 7 Commands)</span>
+                  <span class="index-row-desc">Full field-by-field JSON contract for default inspection, <code>scan</code>, <code>-c</code> connect, <code>--targets</code>, <code>find-certs</code>, <code>portscan</code>, and <code>version</code>.</span>
+                  <span class="index-row-meta"><span>JSON Schemas</span><span class="index-row-arrow" aria-hidden="true">&rarr;</span></span>
                 </a>
-                <a class="guide-link-card" href="../../../jq-recipes-certificates-sans-expiry-and-pems.html">
-                  <div class="guide-card-meta">
-                    <span class="guide-card-num">27</span>
-                    <span class="guide-card-tag">jq &middot; Single Host</span>
-                  </div>
-                  <strong><code>jq</code>: Certs, SANs, Expiry &amp; PEM Extraction</strong>
-                  <span>Extract leaf/chain metadata, DNS and IP SAN arrays, shortest expiry countdown, fingerprints, and raw PEM blocks in one-line <code>jq</code> filters.</span>
+                <a class="index-row" href="../../../jq-recipes-certificates-sans-expiry-and-pems.html">
+                  <span class="index-row-title"><code>jq</code>: Certs, SANs, Expiry &amp; PEM Extraction</span>
+                  <span class="index-row-desc">Extract leaf/chain metadata, DNS and IP SAN arrays, shortest expiry countdown, fingerprints, and raw PEM blocks in one-line <code>jq</code> filters.</span>
+                  <span class="index-row-meta"><span>jq &middot; Single Host</span><span class="index-row-arrow" aria-hidden="true">&rarr;</span></span>
                 </a>
-                <a class="guide-link-card" href="../../../jq-recipes-warnings-verdicts-ciphers-and-revocation.html">
-                  <div class="guide-card-meta">
-                    <span class="guide-card-num">28</span>
-                    <span class="guide-card-tag">jq &middot; Deep Scan</span>
-                  </div>
-                  <strong><code>jq</code>: Warnings, Verdicts, Ciphers &amp; OCSP/CRL</strong>
-                  <span>Query finding codes by severity, compare Browser vs. Service verdicts, list deprecated ciphers, and assert OCSP/CRL/mTLS scan checks.</span>
+                <a class="index-row" href="../../../jq-recipes-warnings-verdicts-ciphers-and-revocation.html">
+                  <span class="index-row-title"><code>jq</code>: Warnings, Verdicts, Ciphers &amp; OCSP/CRL</span>
+                  <span class="index-row-desc">Query finding codes by severity, compare Browser vs. Service verdicts, list deprecated ciphers, and assert OCSP/CRL/mTLS scan checks.</span>
+                  <span class="index-row-meta"><span>jq &middot; Deep Scan</span><span class="index-row-arrow" aria-hidden="true">&rarr;</span></span>
                 </a>
               </div>
             </section>
@@ -601,26 +592,26 @@
 
             <section class="related-sections" aria-label="Next and related sections">
               <h2>Continue &amp; Related Sections</h2>
-              <div class="related-sections-grid">
-                <a class="related-section-card related-section-card-next" href="../../../versions/0.7.x/categories/scripting.html">
-                  <span class="related-section-kicker">Next Section &rarr;</span>
-                  <strong>Scripting with peep</strong>
-                  <span>Automate TLS checks across Bash, POSIX sh, PowerShell, Python, Prometheus, Nagios, GitHub Actions, GitLab CI, Docker, and Kubernetes.</span>
+              <div class="index-list index-list-compact">
+                <a class="index-row index-row-next" href="../../../versions/0.7.x/categories/scripting.html">
+                  <span class="index-row-title">Next section: Scripting with peep</span>
+                  <span class="index-row-desc">Automate TLS checks across Bash, POSIX sh, PowerShell, Python, Prometheus, Nagios, GitHub Actions, GitLab CI, Docker, and Kubernetes.</span>
+                  <span class="index-row-meta"><span class="index-row-kicker">Next</span><span class="index-row-arrow" aria-hidden="true">&rarr;</span></span>
                 </a>
-                <a class="related-section-card" href="../../../versions/0.7.x/categories/scripting.html">
-                  <span class="related-section-kicker">Related Section</span>
-                  <strong>Scripting with peep</strong>
-                  <span>Automate TLS checks across Bash, POSIX sh, PowerShell, Python, Prometheus, Nagios, GitHub Actions, GitLab CI, Docker, and Kubernetes.</span>
+                <a class="index-row" href="../../../versions/0.7.x/categories/scripting.html">
+                  <span class="index-row-title">Scripting with peep</span>
+                  <span class="index-row-desc">Automate TLS checks across Bash, POSIX sh, PowerShell, Python, Prometheus, Nagios, GitHub Actions, GitLab CI, Docker, and Kubernetes.</span>
+                  <span class="index-row-meta"><span class="index-row-tag">Related</span><span class="index-row-arrow" aria-hidden="true">&rarr;</span></span>
                 </a>
-                <a class="related-section-card" href="../../../versions/0.7.x/categories/core-tls.html">
-                  <span class="related-section-kicker">Related Section</span>
-                  <strong>TLS &amp; Certificate Inspection</strong>
-                  <span>Inspect handshakes, ALPN, expiry countdowns, raw X.509 extensions, wildcard and IP/IDN SANs, and cryptographic strength without fragile openssl pipes.</span>
+                <a class="index-row" href="../../../versions/0.7.x/categories/core-tls.html">
+                  <span class="index-row-title">TLS &amp; Certificate Inspection</span>
+                  <span class="index-row-desc">Inspect handshakes, ALPN, expiry countdowns, raw X.509 extensions, wildcard and IP/IDN SANs, and cryptographic strength without fragile openssl pipes.</span>
+                  <span class="index-row-meta"><span class="index-row-tag">Related</span><span class="index-row-arrow" aria-hidden="true">&rarr;</span></span>
                 </a>
-                <a class="related-section-card" href="../../../versions/0.7.x/categories/reference.html">
-                  <span class="related-section-kicker">Related Section</span>
-                  <strong>Reference &amp; Troubleshooting</strong>
-                  <span>Encyclopedic lookup tables for all 45 diagnostic finding codes, every CLI flag, environment variable, exit code, and hidden Easter-egg alias.</span>
+                <a class="index-row" href="../../../versions/0.7.x/categories/reference.html">
+                  <span class="index-row-title">Reference &amp; Troubleshooting</span>
+                  <span class="index-row-desc">Encyclopedic lookup tables for all 45 diagnostic finding codes, every CLI flag, environment variable, exit code, and hidden Easter-egg alias.</span>
+                  <span class="index-row-meta"><span class="index-row-tag">Related</span><span class="index-row-arrow" aria-hidden="true">&rarr;</span></span>
                 </a>
               </div>
             </section>
@@ -747,7 +738,7 @@
       const hubResetBtns = Array.from(document.querySelectorAll("[data-hub-reset]"));
       const finderChips = Array.from(document.querySelectorAll(".finder-chip"));
       const hubSections = Array.from(document.querySelectorAll(".guides-cat-section"));
-      const hubCards = Array.from(document.querySelectorAll(".guides-cat-section .guide-link-card"));
+      const hubCards = Array.from(document.querySelectorAll(".guides-cat-section .index-row, .guides-cat-section .guide-link-card"));
       const matchCountEl = document.querySelector(".tree-match-count");
       const toggleBtns = Array.from(document.querySelectorAll(".tree-toggle-btn"));
 
@@ -845,6 +836,7 @@
         const haystack = `${card.textContent || ""} ${card.dataset.keywords || ""} ${sectionTitle}`.toLowerCase();
         return { card, section, topics, haystack };
       });
+      const catalogSections = new Set(hubCardMeta.map((entry) => entry.section));
 
       const applyHubFilter = (rawQuery) => {
         if (!hubSections.length) return;
@@ -870,7 +862,11 @@
         }
 
         for (const section of hubSections) {
-          section.hidden = (sectionCounts.get(section) || 0) === 0;
+          if (catalogSections.has(section)) {
+            section.hidden = (sectionCounts.get(section) || 0) === 0;
+          } else {
+            section.hidden = hasFilter;
+          }
         }
 
         if (hubStatus) {
@@ -944,6 +940,44 @@
           if (hubSearchInput) hubSearchInput.focus();
         });
       }
+
+      // 2b. Global '/' keyboard shortcut to focus documentation search
+      document.addEventListener("keydown", (event) => {
+        if (event.key !== "/" || event.ctrlKey || event.metaKey || event.altKey) return;
+        const active = document.activeElement;
+        const target = (event.target instanceof Element ? event.target : null) || (active instanceof Element ? active : null);
+        if (target) {
+          const tag = target.tagName;
+          if (
+            tag === "INPUT" ||
+            tag === "TEXTAREA" ||
+            tag === "SELECT" ||
+            target.isContentEditable ||
+            target.closest("[contenteditable='true'], [contenteditable='']")
+          ) {
+            return;
+          }
+        }
+        if (hubSearchInput) {
+          event.preventDefault();
+          hubSearchInput.focus();
+          hubSearchInput.select();
+          return;
+        }
+        if (treeSearchInput) {
+          event.preventDefault();
+          if (drawer && !drawer.open) {
+            drawer.open = true;
+          }
+          if (!isNarrowViewport() && desktopSidebarCollapsed) {
+            desktopSidebarCollapsed = false;
+            writeSidebarPref("open");
+            syncResponsiveSidebar(false);
+          }
+          treeSearchInput.focus();
+          treeSearchInput.select();
+        }
+      });
 
       // 3. Copy-to-clipboard with CommandEvent + click fallback
       const timers = new WeakMap();

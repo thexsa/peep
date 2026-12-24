@@ -522,7 +522,7 @@
             <article class="section guide-article">
                   <div class="container guide-container">
                     <header class="guide-header">
-                      <p class="section-kicker">Guide 39 &middot; JSON Filtering &middot; jq Filter Recipes</p>
+                      <p class="section-kicker">JSON Filtering / jq Filter Recipes</p>
                       <h1><code>jq</code> Recipes: Multi-Host Drift, Port/Cert Discovery &amp; CSV/Markdown Exports</h1>
                       <p class="hero-lead">
                         Fourteen copy-paste <code>jq</code> recipes for fleet-scale TLS operations. Group load-balanced nodes by certificate serial to spot stale servers during rolling rotations, filter <code>peep find-certs -j</code> and <code>peep portscan -j</code> output, pipe open ports straight into <code>peep --targets -</code>, and export clean RFC 4180 CSV, TSV, and GitHub-Flavored Markdown tables.
@@ -1191,41 +1191,44 @@ done | jq -s '[.[] | select(.reachable == false) | {host, port, ip, error}]'</co
                       </div>
                     </section>
 
+                    <section class="related-sections related-sections-compact" aria-label="Related documentation sections">
+                      <div class="related-pills-row">
+                        <span class="section-footer-rel-label related-sections-label">Related sections:</span>
+                        <a class="related-pill related-pill-next" href="./categories/json-filtering.html">JSON Filtering Overview</a>
+                        <a class="related-pill" href="./categories/scripting.html">Scripting with peep</a>
+                        <a class="related-pill" href="./categories/core-tls.html">TLS &amp; Certificates</a>
+                        <a class="related-pill" href="./categories/reference.html">Reference</a>
+                      </div>
+                    </section>
+
                     <nav class="guide-pager" aria-label="Guide pagination">
                       <a href="./jq-recipes-warnings-verdicts-ciphers-and-revocation.html">
-                        <span class="guide-pager-label">&larr; Previous &middot; Guide 38</span>
+                        <span class="guide-pager-label">&larr; Previous</span>
                         <strong>jq: Warnings, Verdicts, Ciphers &amp; OCSP/CRL</strong>
                       </a>
                       <a class="guide-pager-next" href="./categories/scripting.html">
-                        <span class="guide-pager-label">Next Section &middot; Scripting with peep &rarr;</span>
+                        <span class="guide-pager-label">Next Section &rarr;</span>
                         <strong>Scripting with peep &mdash; Overview &amp; What&rsquo;s New</strong>
                       </a>
                     </nav>
 
-                    <section class="related-sections related-sections-compact" aria-label="Related documentation sections">
-                      <h2>Related Documentation Sections</h2>
-                      <div class="related-pills-row">
-                        <a class="related-pill related-pill-next" href="./categories/json-filtering.html">JSON Filtering &mdash; Overview &amp; What&rsquo;s New</a>
-                        <a class="related-pill" href="./categories/scripting.html">Scripting with peep</a>
-                        <a class="related-pill" href="./categories/core-tls.html">TLS &amp; Certificate Inspection</a>
-                        <a class="related-pill" href="./categories/reference.html">Reference &amp; Troubleshooting</a>
-                      </div>
-                    </section>
-
                     <aside class="guide-next">
                       <h2>Continue Exploring Guides</h2>
-                      <div class="guide-links-grid guide-links-grid-3">
-                        <a class="guide-link-card" href="./json-schema-reference-all-commands.html">
-                          <strong>JSON Schema Reference</strong>
-                          <span>Exact top-level and nested JSON keys for all 7 peep commands.</span>
+                      <div class="index-list index-list-compact">
+                        <a class="index-row" href="./json-schema-reference-all-commands.html">
+                          <span class="index-row-title">JSON Schema Reference</span>
+                          <span class="index-row-desc">Exact top-level and nested JSON keys for all 7 peep commands.</span>
+                          <span class="index-row-meta"><span class="index-row-arrow" aria-hidden="true">&rarr;</span></span>
                         </a>
-                        <a class="guide-link-card" href="./discover-certs-and-fleet-drift.html">
-                          <strong>Discovery &amp; Fleet Drift</strong>
-                          <span>Run portscan, find-certs, and multi-host drift audits in the CLI.</span>
+                        <a class="index-row" href="./discover-certs-and-fleet-drift.html">
+                          <span class="index-row-title">Discovery &amp; Fleet Drift</span>
+                          <span class="index-row-desc">Run portscan, find-certs, and multi-host drift audits in the CLI.</span>
+                          <span class="index-row-meta"><span class="index-row-arrow" aria-hidden="true">&rarr;</span></span>
                         </a>
-                        <a class="guide-link-card" href="./github-actions-gitlab-ci-tls-expiry-gates.html">
-                          <strong>CI/CD Exit-2 Gates</strong>
-                          <span>Combine --fail, --min-days, and Markdown summaries in pipelines.</span>
+                        <a class="index-row" href="./github-actions-gitlab-ci-tls-expiry-gates.html">
+                          <span class="index-row-title">CI/CD Exit-2 Gates</span>
+                          <span class="index-row-desc">Combine --fail, --min-days, and Markdown summaries in pipelines.</span>
+                          <span class="index-row-meta"><span class="index-row-arrow" aria-hidden="true">&rarr;</span></span>
                         </a>
                       </div>
                       <div class="hero-cta-row" style="margin-top: 1.25rem;">
@@ -1359,7 +1362,7 @@ done | jq -s '[.[] | select(.reachable == false) | {host, port, ip, error}]'</co
       const hubResetBtns = Array.from(document.querySelectorAll("[data-hub-reset]"));
       const finderChips = Array.from(document.querySelectorAll(".finder-chip"));
       const hubSections = Array.from(document.querySelectorAll(".guides-cat-section"));
-      const hubCards = Array.from(document.querySelectorAll(".guides-cat-section .guide-link-card"));
+      const hubCards = Array.from(document.querySelectorAll(".guides-cat-section .index-row, .guides-cat-section .guide-link-card"));
       const matchCountEl = document.querySelector(".tree-match-count");
       const toggleBtns = Array.from(document.querySelectorAll(".tree-toggle-btn"));
 
@@ -1457,6 +1460,7 @@ done | jq -s '[.[] | select(.reachable == false) | {host, port, ip, error}]'</co
         const haystack = `${card.textContent || ""} ${card.dataset.keywords || ""} ${sectionTitle}`.toLowerCase();
         return { card, section, topics, haystack };
       });
+      const catalogSections = new Set(hubCardMeta.map((entry) => entry.section));
 
       const applyHubFilter = (rawQuery) => {
         if (!hubSections.length) return;
@@ -1482,7 +1486,11 @@ done | jq -s '[.[] | select(.reachable == false) | {host, port, ip, error}]'</co
         }
 
         for (const section of hubSections) {
-          section.hidden = (sectionCounts.get(section) || 0) === 0;
+          if (catalogSections.has(section)) {
+            section.hidden = (sectionCounts.get(section) || 0) === 0;
+          } else {
+            section.hidden = hasFilter;
+          }
         }
 
         if (hubStatus) {
@@ -1556,6 +1564,44 @@ done | jq -s '[.[] | select(.reachable == false) | {host, port, ip, error}]'</co
           if (hubSearchInput) hubSearchInput.focus();
         });
       }
+
+      // 2b. Global '/' keyboard shortcut to focus documentation search
+      document.addEventListener("keydown", (event) => {
+        if (event.key !== "/" || event.ctrlKey || event.metaKey || event.altKey) return;
+        const active = document.activeElement;
+        const target = (event.target instanceof Element ? event.target : null) || (active instanceof Element ? active : null);
+        if (target) {
+          const tag = target.tagName;
+          if (
+            tag === "INPUT" ||
+            tag === "TEXTAREA" ||
+            tag === "SELECT" ||
+            target.isContentEditable ||
+            target.closest("[contenteditable='true'], [contenteditable='']")
+          ) {
+            return;
+          }
+        }
+        if (hubSearchInput) {
+          event.preventDefault();
+          hubSearchInput.focus();
+          hubSearchInput.select();
+          return;
+        }
+        if (treeSearchInput) {
+          event.preventDefault();
+          if (drawer && !drawer.open) {
+            drawer.open = true;
+          }
+          if (!isNarrowViewport() && desktopSidebarCollapsed) {
+            desktopSidebarCollapsed = false;
+            writeSidebarPref("open");
+            syncResponsiveSidebar(false);
+          }
+          treeSearchInput.focus();
+          treeSearchInput.select();
+        }
+      });
 
       // 3. Copy-to-clipboard with CommandEvent + click fallback
       const timers = new WeakMap();

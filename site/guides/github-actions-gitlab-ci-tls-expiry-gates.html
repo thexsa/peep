@@ -522,7 +522,7 @@
             <article class="section guide-article">
                   <div class="container guide-container">
                     <header class="guide-header">
-                      <p class="section-kicker">Guide 45 &middot; Scripting with peep &middot; CI/CD, Containers &amp; Kubernetes</p>
+                      <p class="section-kicker">Scripting with peep / CI/CD, Containers &amp; Kubernetes</p>
                       <h1>GitHub Actions &amp; GitLab CI TLS Expiry &amp; Chain Gates (<code>--fail</code>, <code>--min-days</code>)</h1>
                       <p class="hero-lead">
                         Homegrown CI bash scripts piping <code>openssl s_client</code> into <code>openssl x509 -checkend 2592000</code> only inspect the leaf certificate, mask TCP/DNS blips as expiry alerts, and completely miss missing intermediates or broken SANs. Gate single endpoints and entire fleets deterministically with <code>peep -p --fail --min-days 30</code>.
@@ -893,41 +893,44 @@ Exit code: 0</code></pre>
                       </div>
                     </section>
 
+                    <section class="related-sections related-sections-compact" aria-label="Related documentation sections">
+                      <div class="related-pills-row">
+                        <span class="section-footer-rel-label related-sections-label">Related sections:</span>
+                        <a class="related-pill related-pill-next" href="./categories/scripting.html">Scripting with peep Overview</a>
+                        <a class="related-pill" href="./categories/json-filtering.html">JSON Filtering</a>
+                        <a class="related-pill" href="./categories/networking.html">Networking &amp; Offline</a>
+                        <a class="related-pill" href="./categories/reference.html">Reference</a>
+                      </div>
+                    </section>
+
                     <nav class="guide-pager" aria-label="Guide pagination">
                       <a href="./python-go-and-monitoring-plugin-integration.html">
-                        <span class="guide-pager-label">&larr; Previous &middot; Guide 44</span>
+                        <span class="guide-pager-label">&larr; Previous</span>
                         <strong>Python, Prometheus, Nagios &amp; Monitoring Plugins</strong>
                       </a>
                       <a class="guide-pager-next" href="./cn-only-missing-sans-ci.html">
-                        <span class="guide-pager-label">Next &middot; Guide 46 &rarr;</span>
+                        <span class="guide-pager-label">Next &rarr;</span>
                         <strong>Catch CN-Only &amp; Missing-SAN Certs in CI</strong>
                       </a>
                     </nav>
 
-                    <section class="related-sections related-sections-compact" aria-label="Related documentation sections">
-                      <h2>Related Documentation Sections</h2>
-                      <div class="related-pills-row">
-                        <a class="related-pill related-pill-next" href="./categories/scripting.html">Scripting with peep &mdash; Overview &amp; What&rsquo;s New</a>
-                        <a class="related-pill" href="./categories/json-filtering.html">JSON Filtering</a>
-                        <a class="related-pill" href="./categories/networking.html">Networking &amp; Offline Pre-Flight</a>
-                        <a class="related-pill" href="./categories/reference.html">Reference &amp; Troubleshooting</a>
-                      </div>
-                    </section>
-
                     <aside class="guide-next">
                       <h2>Continue Exploring Guides</h2>
-                      <div class="guide-links-grid guide-links-grid-3">
-                        <a class="guide-link-card" href="./cn-only-missing-sans-ci.html">
-                          <strong>&larr; CN-Only &amp; Missing SANs</strong>
-                          <span>Defeat legacy Common Name fallback in CI/CD pipelines.</span>
+                      <div class="index-list index-list-compact">
+                        <a class="index-row" href="./cn-only-missing-sans-ci.html">
+                          <span class="index-row-title">&larr; CN-Only &amp; Missing SANs</span>
+                          <span class="index-row-desc">Defeat legacy Common Name fallback in CI/CD pipelines.</span>
+                          <span class="index-row-meta"><span class="index-row-arrow" aria-hidden="true">&rarr;</span></span>
                         </a>
-                        <a class="guide-link-card" href="./">
-                          <strong>All Guides</strong>
-                          <span>Browse the full openssl &amp; nmap to peep command library.</span>
+                        <a class="index-row" href="./">
+                          <span class="index-row-title">All Guides</span>
+                          <span class="index-row-desc">Browse the full openssl &amp; nmap to peep command library.</span>
+                          <span class="index-row-meta"><span class="index-row-arrow" aria-hidden="true">&rarr;</span></span>
                         </a>
-                        <a class="guide-link-card" href="./script-tls-checks-with-json-jq-and-plain-text.html">
-                          <strong>Next: --json, jq &amp; Plain Text &rarr;</strong>
-                          <span>Ready-to-use jq recipes and strict 7-bit ASCII (-p) output.</span>
+                        <a class="index-row" href="./script-tls-checks-with-json-jq-and-plain-text.html">
+                          <span class="index-row-title">Next: --json, jq &amp; Plain Text</span>
+                          <span class="index-row-desc">Ready-to-use jq recipes and strict 7-bit ASCII (-p) output.</span>
+                          <span class="index-row-meta"><span class="index-row-arrow" aria-hidden="true">&rarr;</span></span>
                         </a>
                       </div>
                       <div class="hero-cta-row" style="margin-top: 1.25rem;">
@@ -1061,7 +1064,7 @@ Exit code: 0</code></pre>
       const hubResetBtns = Array.from(document.querySelectorAll("[data-hub-reset]"));
       const finderChips = Array.from(document.querySelectorAll(".finder-chip"));
       const hubSections = Array.from(document.querySelectorAll(".guides-cat-section"));
-      const hubCards = Array.from(document.querySelectorAll(".guides-cat-section .guide-link-card"));
+      const hubCards = Array.from(document.querySelectorAll(".guides-cat-section .index-row, .guides-cat-section .guide-link-card"));
       const matchCountEl = document.querySelector(".tree-match-count");
       const toggleBtns = Array.from(document.querySelectorAll(".tree-toggle-btn"));
 
@@ -1159,6 +1162,7 @@ Exit code: 0</code></pre>
         const haystack = `${card.textContent || ""} ${card.dataset.keywords || ""} ${sectionTitle}`.toLowerCase();
         return { card, section, topics, haystack };
       });
+      const catalogSections = new Set(hubCardMeta.map((entry) => entry.section));
 
       const applyHubFilter = (rawQuery) => {
         if (!hubSections.length) return;
@@ -1184,7 +1188,11 @@ Exit code: 0</code></pre>
         }
 
         for (const section of hubSections) {
-          section.hidden = (sectionCounts.get(section) || 0) === 0;
+          if (catalogSections.has(section)) {
+            section.hidden = (sectionCounts.get(section) || 0) === 0;
+          } else {
+            section.hidden = hasFilter;
+          }
         }
 
         if (hubStatus) {
@@ -1258,6 +1266,44 @@ Exit code: 0</code></pre>
           if (hubSearchInput) hubSearchInput.focus();
         });
       }
+
+      // 2b. Global '/' keyboard shortcut to focus documentation search
+      document.addEventListener("keydown", (event) => {
+        if (event.key !== "/" || event.ctrlKey || event.metaKey || event.altKey) return;
+        const active = document.activeElement;
+        const target = (event.target instanceof Element ? event.target : null) || (active instanceof Element ? active : null);
+        if (target) {
+          const tag = target.tagName;
+          if (
+            tag === "INPUT" ||
+            tag === "TEXTAREA" ||
+            tag === "SELECT" ||
+            target.isContentEditable ||
+            target.closest("[contenteditable='true'], [contenteditable='']")
+          ) {
+            return;
+          }
+        }
+        if (hubSearchInput) {
+          event.preventDefault();
+          hubSearchInput.focus();
+          hubSearchInput.select();
+          return;
+        }
+        if (treeSearchInput) {
+          event.preventDefault();
+          if (drawer && !drawer.open) {
+            drawer.open = true;
+          }
+          if (!isNarrowViewport() && desktopSidebarCollapsed) {
+            desktopSidebarCollapsed = false;
+            writeSidebarPref("open");
+            syncResponsiveSidebar(false);
+          }
+          treeSearchInput.focus();
+          treeSearchInput.select();
+        }
+      });
 
       // 3. Copy-to-clipboard with CommandEvent + click fallback
       const timers = new WeakMap();

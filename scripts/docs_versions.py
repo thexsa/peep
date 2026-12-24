@@ -162,7 +162,7 @@ UNIFIED_SCRIPT = """  <script>
       const hubResetBtns = Array.from(document.querySelectorAll("[data-hub-reset]"));
       const finderChips = Array.from(document.querySelectorAll(".finder-chip"));
       const hubSections = Array.from(document.querySelectorAll(".guides-cat-section"));
-      const hubCards = Array.from(document.querySelectorAll(".guides-cat-section .guide-link-card"));
+      const hubCards = Array.from(document.querySelectorAll(".guides-cat-section .index-row, .guides-cat-section .guide-link-card"));
       const matchCountEl = document.querySelector(".tree-match-count");
       const toggleBtns = Array.from(document.querySelectorAll(".tree-toggle-btn"));
 
@@ -260,6 +260,7 @@ UNIFIED_SCRIPT = """  <script>
         const haystack = `${card.textContent || ""} ${card.dataset.keywords || ""} ${sectionTitle}`.toLowerCase();
         return { card, section, topics, haystack };
       });
+      const catalogSections = new Set(hubCardMeta.map((entry) => entry.section));
 
       const applyHubFilter = (rawQuery) => {
         if (!hubSections.length) return;
@@ -285,7 +286,11 @@ UNIFIED_SCRIPT = """  <script>
         }
 
         for (const section of hubSections) {
-          section.hidden = (sectionCounts.get(section) || 0) === 0;
+          if (catalogSections.has(section)) {
+            section.hidden = (sectionCounts.get(section) || 0) === 0;
+          } else {
+            section.hidden = hasFilter;
+          }
         }
 
         if (hubStatus) {
@@ -359,6 +364,44 @@ UNIFIED_SCRIPT = """  <script>
           if (hubSearchInput) hubSearchInput.focus();
         });
       }
+
+      // 2b. Global '/' keyboard shortcut to focus documentation search
+      document.addEventListener("keydown", (event) => {
+        if (event.key !== "/" || event.ctrlKey || event.metaKey || event.altKey) return;
+        const active = document.activeElement;
+        const target = (event.target instanceof Element ? event.target : null) || (active instanceof Element ? active : null);
+        if (target) {
+          const tag = target.tagName;
+          if (
+            tag === "INPUT" ||
+            tag === "TEXTAREA" ||
+            tag === "SELECT" ||
+            target.isContentEditable ||
+            target.closest("[contenteditable='true'], [contenteditable='']")
+          ) {
+            return;
+          }
+        }
+        if (hubSearchInput) {
+          event.preventDefault();
+          hubSearchInput.focus();
+          hubSearchInput.select();
+          return;
+        }
+        if (treeSearchInput) {
+          event.preventDefault();
+          if (drawer && !drawer.open) {
+            drawer.open = true;
+          }
+          if (!isNarrowViewport() && desktopSidebarCollapsed) {
+            desktopSidebarCollapsed = false;
+            writeSidebarPref("open");
+            syncResponsiveSidebar(false);
+          }
+          treeSearchInput.focus();
+          treeSearchInput.select();
+        }
+      });
 
       // 3. Copy-to-clipboard with CommandEvent + click fallback
       const timers = new WeakMap();
@@ -1208,44 +1251,82 @@ def build_archive_banner(manifest: dict, current_ver: str, latest_dest: str) -> 
     )
 
 
-def build_whats_new_box(
-    ver_obj: dict,
-    cat: dict,
-    release_notes_href: str,
-    category_overview_href: str | None = None,
-    compact: bool = False,
+def build_editorial_wn(
+    ver_label_html: str,
+    meta_html: str,
+    release_date: str,
+    links: list[tuple[str, str]],
+    lead_text: str,
+    bullets: list[str],
+    version_notes: str = "",
+    version_tag: str = "",
+    tag: str = "section",
+    aria_label: str | None = None,
+    indent: int = 14,
 ) -> str:
+    """Render an asymmetric 2-column Swiss editorial What's New band (.editorial-wn)."""
+    sp = " " * indent
+    aria_attr = f' aria-label="{esc(aria_label)}"' if aria_label else ""
+    links_html = "\n".join(f'{sp}      <a href="{href}">{label_html}</a>' for href, label_html in links)
+    bullets_html = "\n".join(f"{sp}      <li>{esc(b)}</li>" for b in bullets)
+    vnote_html = ""
+    if version_notes:
+        vnote_html = (
+            f'\n{sp}    <p class="version-note-inline">'
+            f"<strong>Version note ({esc(version_tag)}):</strong> {esc(version_notes)}</p>"
+        )
+    return (
+        f'{sp}<{tag} class="editorial-wn"{aria_attr}>\n'
+        f'{sp}  <div class="editorial-wn-rail">\n'
+        f'{sp}    <span class="editorial-wn-ver editorial-wn-version">{ver_label_html}</span>\n'
+        f'{sp}    <span class="editorial-wn-meta editorial-wn-since">{meta_html}</span>\n'
+        f'{sp}    <span class="editorial-wn-date">Released {esc(release_date)}</span>\n'
+        f'{sp}    <div class="editorial-wn-links">\n'
+        f"{links_html}\n"
+        f"{sp}    </div>\n"
+        f"{sp}  </div>\n"
+        f'{sp}  <div class="editorial-wn-body">\n'
+        f'{sp}    <p class="editorial-wn-lead">{esc(lead_text)}</p>\n'
+        f'{sp}    <ul class="whats-new-list editorial-wn-list">\n'
+        f"{bullets_html}\n"
+        f"{sp}    </ul>"
+        f"{vnote_html}\n"
+        f"{sp}  </div>\n"
+        f"{sp}</{tag}>"
+    )
+
+
+def build_wn_strip(ver_obj: dict, cat: dict, release_notes_href: str) -> str:
+    """Render a whisper-quiet inline What's New strip (.wn-strip) for hub category sections."""
     ver = ver_obj["version"]
     prev = ver_obj["previous_version"]
     wn = ver_obj["category_whats_new"][cat["id"]]
-    badge_cls = "whats-new-badge" if wn["changed"] else "whats-new-badge whats-new-badge-stable"
-    badge_txt = f"What&rsquo;s New in {esc(ver)} (since {esc(prev)})" if wn["changed"] else f"Stable in {esc(ver)} (since {esc(prev)})"
-
-    bullets_html = "\n".join(f"                <li>{esc(b)}</li>" for b in wn["bullets"])
+    tag_prefix = "+" if wn["changed"] else "&middot;"
+    tag_cls = "wn-tag" if wn["changed"] else "wn-tag wn-tag-stable"
+    stable_cls = "" if wn["changed"] else " wn-strip-stable"
+    bullets_html = "\n".join(f"                    <li>{esc(b)}</li>" for b in wn["bullets"])
     vnote_html = ""
     if wn.get("version_notes"):
-        vnote_html = f'\n              <p class="version-note-inline"><strong>Version note ({esc(ver)}):</strong> {esc(wn["version_notes"])}</p>'
-
-    actions = []
-    if category_overview_href:
-        actions.append(f'<a class="whats-new-link" href="{category_overview_href}">Category overview &amp; history &rarr;</a>')
-    actions.append(f'<a class="whats-new-link" href="{release_notes_href}#{cat["id"]}">Full {esc(ver)} technical release notes &rarr;</a>')
-
-    cls = "whats-new-card whats-new-card-compact" if compact else "whats-new-card"
+        vnote_html = (
+            f'\n                  <p class="version-note-inline">'
+            f'<strong>Version note ({esc(ver)}):</strong> {esc(wn["version_notes"])}</p>'
+        )
     return (
-        f'              <div class="{cls}">\n'
-        '                <div class="whats-new-head">\n'
-        f'                  <span class="{badge_cls}">{badge_txt}</span>\n'
-        f'                  <span class="whats-new-date">{esc(ver_obj["release_date"])}</span>\n'
+        f'              <div class="wn-strip{stable_cls}">\n'
+        '                <div class="wn-strip-summary">\n'
+        f'                  <span class="{tag_cls}">{tag_prefix} {esc(ver)}</span>\n'
+        f'                  <span class="wn-headline-inline">{esc(wn["headline"])}</span>\n'
+        '                  <span class="wn-strip-links">\n'
+        f'                    <a class="wn-inline-link wn-strip-toggle" href="{release_notes_href}#{cat["id"]}">Release notes &rarr;</a>\n'
+        "                  </span>\n"
         "                </div>\n"
-        f'                <p class="whats-new-headline">{esc(wn["headline"])}</p>\n'
-        '                <ul class="whats-new-list">\n'
+        '                <details class="wn-strip-details">\n'
+        f'                  <summary>Details (since {esc(prev)})</summary>\n'
+        '                  <ul class="wn-strip-body">\n'
         f"{bullets_html}\n"
-        "                </ul>"
+        "                  </ul>"
         f"{vnote_html}\n"
-        '                <div class="whats-new-actions">\n'
-        "                  " + "\n                  ".join(actions) + "\n"
-        "                </div>\n"
+        "                </details>\n"
         "              </div>"
     )
 
@@ -1253,7 +1334,6 @@ def build_whats_new_box(
 def render_hub_page(manifest: dict, ver_obj: dict) -> str:
     ver = ver_obj["version"]
     ver_rev = get_ver_revision(ver_obj)
-    revs = get_ver_revisions(ver_obj)
     prev = ver_obj["previous_version"]
     latest = manifest["latest"]
     latest_rev = get_latest_revision(manifest)
@@ -1281,7 +1361,6 @@ def render_hub_page(manifest: dict, ver_obj: dict) -> str:
     )
 
     avail_guides = all_guides_ordered(manifest, ver)
-    num_by_slug = {gd["slug"]: gd["_num"] for gd in avail_guides}
     cats_avail = [c for c in manifest["categories"] if guides_for_version(c, ver)]
     cats_avail_by_id = {c["id"]: c for c in cats_avail}
 
@@ -1337,36 +1416,30 @@ def render_hub_page(manifest: dict, ver_obj: dict) -> str:
         for cat in cats_avail
     )
 
-    # Category sections with top-level What's New box + guide cards + section footer walkthrough strip
+    # Category sections with whisper-quiet inline What's New strip + hairline index rows + section footer nav
     cat_sections = []
     for c_pos, cat in enumerate(cats_avail):
         c_guides = guides_for_version(cat, ver)
         next_cat = cats_avail[c_pos + 1] if c_pos + 1 < len(cats_avail) else None
-        wn_box = build_whats_new_box(
+        wn_strip = build_wn_strip(
             ver_obj,
             cat,
             release_notes_href=f"{guides_rel}releases/{ver}.html",
-            category_overview_href=f"{v_root}categories/{cat['id']}.html",
-            compact=True,
         )
-        cards_html = []
+        rows_html = []
         for gd in c_guides:
-            num = num_by_slug[gd["slug"]]
-            cards_html.append(
-                f'                <a class="guide-link-card" href="{guides_rel}{gd["slug"]}" data-topics="{esc(gd["topics"])}" data-keywords="{esc(gd["keywords"])}">\n'
-                '                  <div class="guide-card-meta">\n'
-                f'                    <span class="guide-card-num">{num:02d}</span>\n'
-                f'                    <span class="guide-card-tag">{gd["tag_html"]}</span>\n'
-                "                  </div>\n"
-                f'                  <strong>{gd["title_html"]}</strong>\n'
-                f'                  <span>{gd["desc_html"]}</span>\n'
+            rows_html.append(
+                f'                <a class="index-row" href="{guides_rel}{gd["slug"]}" data-topics="{esc(gd["topics"])}" data-keywords="{esc(gd["keywords"])}">\n'
+                f'                  <span class="index-row-title">{gd["title_html"]}</span>\n'
+                f'                  <span class="index-row-desc">{gd["desc_html"]}</span>\n'
+                f'                  <span class="index-row-meta"><span class="index-row-tag">{gd["tag_html"]}</span><span class="index-row-arrow" aria-hidden="true">&rarr;</span></span>\n'
                 "                </a>"
             )
 
         next_jump_link = (
-            f'<a class="section-footer-link section-footer-next" href="#{next_cat["section_anchor"]}">Next section: {esc(next_cat["short_title"])} &darr;</a>'
+            f'<a class="section-footer-link section-footer-next" href="#{next_cat["section_anchor"]}">Next: {esc(next_cat["short_title"])} &darr;</a>'
             if next_cat
-            else f'<a class="section-footer-link section-footer-next" href="{guides_rel}releases/{ver}.html">Release Notes ({esc(ver)}) &rarr;</a>'
+            else f'<a class="section-footer-link section-footer-next" href="{guides_rel}releases/{ver}.html">Release Notes &rarr;</a>'
         )
         rel_pills = "\n".join(
             f'                  <a class="related-pill" href="{v_root}categories/{rel_id}.html">{esc(cats_avail_by_id[rel_id]["short_title"])}</a>'
@@ -1376,7 +1449,7 @@ def render_hub_page(manifest: dict, ver_obj: dict) -> str:
         section_footer_nav = (
             f'              <div class="section-footer-nav" aria-label="{esc(cat["short_title"])} section navigation">\n'
             '                <div class="section-footer-primary">\n'
-            f'                  <a class="section-footer-link" href="{v_root}categories/{cat["id"]}.html">Overview &amp; What&rsquo;s New &rarr;</a>\n'
+            f'                  <a class="section-footer-link" href="{v_root}categories/{cat["id"]}.html">Category overview &rarr;</a>\n'
             f"                  {next_jump_link}\n"
             "                </div>\n"
             '                <div class="section-footer-related">\n'
@@ -1390,12 +1463,12 @@ def render_hub_page(manifest: dict, ver_obj: dict) -> str:
             f'            <section id="{cat["section_anchor"]}" class="guides-cat-section">\n'
             '              <div class="guides-cat-heading">\n'
             f'                <h2><a class="cat-heading-link" href="{v_root}categories/{cat["id"]}.html">{esc(cat["title"])}</a></h2>\n'
-            f'                <span class="guides-cat-count">{len(c_guides)} guides</span>\n'
+            f'                <span class="guides-cat-count">{len(c_guides)}</span>\n'
             "              </div>\n"
             f'              <p class="guides-cat-desc">{esc(cat["description"])}</p>\n'
-            f"{wn_box}\n"
-            '              <div class="guide-links-grid">\n'
-            + "\n".join(cards_html)
+            f"{wn_strip}\n"
+            '              <div class="index-list">\n'
+            + "\n".join(rows_html)
             + "\n              </div>\n"
             f"{section_footer_nav}\n"
             "            </section>"
@@ -1415,7 +1488,20 @@ def render_hub_page(manifest: dict, ver_obj: dict) -> str:
         "            </nav>"
     )
 
-    highlights_lis = "\n".join(f"                <li>{esc(h)}</li>" for h in ver_obj["highlights"])
+    hub_editorial_wn = build_editorial_wn(
+        ver_label_html=f"What&rsquo;s New &middot; {esc(ver)}",
+        meta_html=f"Latest {esc(ver_rev)} &middot; since {esc(prev)}",
+        release_date=ver_obj["release_date"],
+        links=[
+            (f"{guides_rel}releases/{ver}.html", "Full release notes &rarr;"),
+            (f"{guides_rel}releases/", "All releases &rarr;"),
+        ],
+        lead_text=ver_obj["summary"],
+        bullets=ver_obj["highlights"],
+        tag="section",
+        aria_label=f"What is new in {ver}",
+        indent=14,
+    )
 
     sidebar_html = build_sidebar(
         manifest,
@@ -1533,12 +1619,6 @@ def render_hub_page(manifest: dict, ver_obj: dict) -> str:
             ),
         ]
     )
-    rev_meta_label = (
-        f"Latest revision: {ver_rev} ({', '.join(revs)}) · Released {ver_obj['release_date']}"
-        if len(revs) > 1
-        else f"Latest revision: {ver_rev} · Released {ver_obj['release_date']}"
-    )
-
     return f"""<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -1587,27 +1667,14 @@ def render_hub_page(manifest: dict, ver_obj: dict) -> str:
 {archive_banner}            <header class="docs-hero">
               <p class="eyebrow">
                 <img class="eyebrow-logo" src="{site_rel}logo.svg" width="16" height="16" alt="">
-                <span>peep {esc(ver)} ({esc(ver_rev)}) &middot; Complete Documentation &middot; Pure-Go TLS CLI</span>
+                <span>peep {esc(ver)} &middot; {esc(ver_rev)} &middot; Pure-Go TLS CLI</span>
               </p>
               <h1>{hero_h1}</h1>
               <p class="hero-lead">
                 Search any flag, X.509 finding code, <code>jq</code> path, protocol, or <code>openssl</code>/<code>nmap</code> workflow below. Every category includes a plain-English <strong>What&rsquo;s New in {esc(ver)}</strong> summary linking directly to full technical release notes.
               </p>
 
-              <div class="whats-new-card whats-new-hero-card">
-                <div class="whats-new-head">
-                  <span class="whats-new-badge">What&rsquo;s New in {esc(ver)} (since {esc(prev)})</span>
-                  <span class="whats-new-date">{esc(rev_meta_label)}</span>
-                </div>
-                <p class="whats-new-headline">{esc(ver_obj["summary"])}</p>
-                <ul class="whats-new-list">
-{highlights_lis}
-                </ul>
-                <div class="whats-new-actions">
-                  <a class="whats-new-link" href="{guides_rel}releases/{ver}.html">Read full {esc(ver)} technical release notes &rarr;</a>
-                  <a class="whats-new-link" href="{guides_rel}releases/">Browse all release notes &rarr;</a>
-                </div>
-              </div>
+{hub_editorial_wn}
 
               <div class="docs-hub-finder" aria-label="Find a guide">
                 <div class="hub-finder-top">
@@ -1622,9 +1689,10 @@ def render_hub_page(manifest: dict, ver_obj: dict) -> str:
                     autocomplete="off"
                     spellcheck="false"
                   >
+                  <kbd class="kbd-hint" aria-hidden="true">/</kbd>
                   <button type="button" id="hub-finder-clear" class="hub-finder-clear" hidden>Clear</button>
                 </div>
-                <div class="finder-chips" role="group" aria-label="Filter by topic">
+                <div class="finder-chips finder-tabs" role="group" aria-label="Filter by topic">
                   <button type="button" class="finder-chip" data-topic="all" aria-pressed="true">All</button>
                   <button type="button" class="finder-chip" data-topic="json" aria-pressed="false">JSON &amp; jq</button>
                   <button type="button" class="finder-chip" data-topic="scripting" aria-pressed="false">Scripting</button>
@@ -1737,6 +1805,7 @@ def render_hub_page(manifest: dict, ver_obj: dict) -> str:
 
 def render_category_page(manifest: dict, ver_obj: dict, cat: dict, cat_index: int) -> str:
     ver = ver_obj["version"]
+    ver_rev = get_ver_revision(ver_obj)
     prev = ver_obj["previous_version"]
     latest = manifest["latest"]
     latest_rev = get_latest_revision(manifest)
@@ -1756,18 +1825,30 @@ def render_category_page(manifest: dict, ver_obj: dict, cat: dict, cat_index: in
     desc = f"{cat['title']} for peep {ver}: What's New since {prev}, version compatibility notes, available guides, and full technical release notes."
     image_alt = f"peep {ver} {cat['title']} documentation overview and What's New"
 
-    avail_all = all_guides_ordered(manifest, ver)
-    num_by_slug = {gd["slug"]: gd["_num"] for gd in avail_all}
     c_guides = guides_for_version(cat, ver)
     all_cat_guides = iter_category_guides(cat)
     newer_guides = [gd for gd in all_cat_guides if not version_lte(gd.get("since", "0.8.x"), ver)]
 
-    wn_box = build_whats_new_box(
-        ver_obj,
-        cat,
-        release_notes_href=f"{guides_rel}releases/{ver}.html",
-        category_overview_href=None,
-        compact=False,
+    wn = ver_obj["category_whats_new"][cat["id"]]
+    wn_ver_label = (
+        f"What&rsquo;s New &middot; {esc(ver)}"
+        if wn["changed"]
+        else f"Stable &middot; {esc(ver)}"
+    )
+    wn_editorial = build_editorial_wn(
+        ver_label_html=wn_ver_label,
+        meta_html=f"Latest {esc(ver_rev)} &middot; since {esc(prev)}",
+        release_date=ver_obj["release_date"],
+        links=[
+            (f"{guides_rel}releases/{ver}.html#{cat['id']}", "Full release notes &rarr;"),
+        ],
+        lead_text=wn["headline"],
+        bullets=wn["bullets"],
+        version_notes=wn.get("version_notes", ""),
+        version_tag=ver,
+        tag="section",
+        aria_label=f"What is new in {ver}",
+        indent=12,
     )
 
     # Version history timeline across the rolling window for this category
@@ -1789,18 +1870,14 @@ def render_category_page(manifest: dict, ver_obj: dict, cat: dict, cat_index: in
             "                    </tr>"
         )
 
-    # Guide cards available in this version
-    cards_html = []
+    # Hairline index rows available in this version
+    rows_html = []
     for gd in c_guides:
-        num = num_by_slug[gd["slug"]]
-        cards_html.append(
-            f'                <a class="guide-link-card" href="{guides_rel}{gd["slug"]}">\n'
-            '                  <div class="guide-card-meta">\n'
-            f'                    <span class="guide-card-num">{num:02d}</span>\n'
-            f'                    <span class="guide-card-tag">{gd["tag_html"]}</span>\n'
-            "                  </div>\n"
-            f'                  <strong>{gd["title_html"]}</strong>\n'
-            f'                  <span>{gd["desc_html"]}</span>\n'
+        rows_html.append(
+            f'                <a class="index-row" href="{guides_rel}{gd["slug"]}">\n'
+            f'                  <span class="index-row-title">{gd["title_html"]}</span>\n'
+            f'                  <span class="index-row-desc">{gd["desc_html"]}</span>\n'
+            f'                  <span class="index-row-meta"><span>{gd["tag_html"]}</span><span class="index-row-arrow" aria-hidden="true">&rarr;</span></span>\n'
             "                </a>"
         )
 
@@ -1820,31 +1897,31 @@ def render_category_page(manifest: dict, ver_obj: dict, cat: dict, cat_index: in
             "            </section>"
         )
 
-    # Next & Related Sections block (for jumping category-to-category without sidebar)
+    # Next & Related Sections block (clean compact hairline index rows)
     cats_avail = [c for c in manifest["categories"] if guides_for_version(c, ver)]
     cats_avail_by_id = {c["id"]: c for c in cats_avail}
     pos = next(i for i, c in enumerate(cats_avail) if c["id"] == cat["id"])
     prev_cat = cats_avail[pos - 1] if pos > 0 else None
     next_cat = cats_avail[pos + 1] if pos + 1 < len(cats_avail) else None
 
-    next_section_card = (
-        f'                <a class="related-section-card related-section-card-next" href="{v_root}categories/{next_cat["id"]}.html">\n'
-        '                  <span class="related-section-kicker">Next Section &rarr;</span>\n'
-        f'                  <strong>{esc(next_cat["title"])}</strong>\n'
-        f'                  <span>{esc(next_cat["description"])}</span>\n'
+    next_section_row = (
+        f'                <a class="index-row index-row-next" href="{v_root}categories/{next_cat["id"]}.html">\n'
+        f'                  <span class="index-row-title">Next section: {esc(next_cat["title"])}</span>\n'
+        f'                  <span class="index-row-desc">{esc(next_cat["description"])}</span>\n'
+        '                  <span class="index-row-meta"><span class="index-row-kicker">Next</span><span class="index-row-arrow" aria-hidden="true">&rarr;</span></span>\n'
         "                </a>"
         if next_cat
-        else f'                <a class="related-section-card related-section-card-next" href="{guides_rel}releases/{ver}.html">\n'
-        '                  <span class="related-section-kicker">Next Section &rarr;</span>\n'
-        f'                  <strong>peep {esc(ver)} Release Notes</strong>\n'
-        f'                  <span>Full technical changelog, upgrade guidance, and category-by-category changes since {esc(prev)}.</span>\n'
+        else f'                <a class="index-row index-row-next" href="{guides_rel}releases/{ver}.html">\n'
+        f'                  <span class="index-row-title">Next section: peep {esc(ver)} Release Notes</span>\n'
+        f'                  <span class="index-row-desc">Full technical changelog, upgrade guidance, and category-by-category changes since {esc(prev)}.</span>\n'
+        '                  <span class="index-row-meta"><span class="index-row-kicker">Next</span><span class="index-row-arrow" aria-hidden="true">&rarr;</span></span>\n'
         "                </a>"
     )
-    related_cat_cards = "\n".join(
-        f'                <a class="related-section-card" href="{v_root}categories/{rel_id}.html">\n'
-        '                  <span class="related-section-kicker">Related Section</span>\n'
-        f'                  <strong>{esc(cats_avail_by_id[rel_id]["title"])}</strong>\n'
-        f'                  <span>{esc(cats_avail_by_id[rel_id]["description"])}</span>\n'
+    related_cat_rows = "\n".join(
+        f'                <a class="index-row" href="{v_root}categories/{rel_id}.html">\n'
+        f'                  <span class="index-row-title">{esc(cats_avail_by_id[rel_id]["title"])}</span>\n'
+        f'                  <span class="index-row-desc">{esc(cats_avail_by_id[rel_id]["description"])}</span>\n'
+        '                  <span class="index-row-meta"><span class="index-row-tag">Related</span><span class="index-row-arrow" aria-hidden="true">&rarr;</span></span>\n'
         "                </a>"
         for rel_id in cat.get("related_categories", [])
         if rel_id in cats_avail_by_id
@@ -1852,9 +1929,9 @@ def render_category_page(manifest: dict, ver_obj: dict, cat: dict, cat_index: in
     related_sections_html = (
         '            <section class="related-sections" aria-label="Next and related sections">\n'
         '              <h2>Continue &amp; Related Sections</h2>\n'
-        '              <div class="related-sections-grid">\n'
-        f"{next_section_card}\n"
-        f"{related_cat_cards}\n"
+        '              <div class="index-list index-list-compact">\n'
+        f"{next_section_row}\n"
+        f"{related_cat_rows}\n"
         "              </div>\n"
         "            </section>"
     )
@@ -1875,24 +1952,16 @@ def render_category_page(manifest: dict, ver_obj: dict, cat: dict, cat_index: in
         else:
             left_pager = (
                 f'              <a href="{guides_rel}{prev_node["rel_path"]}">\n'
-                f'                <span class="guide-pager-label">&larr; Previous &middot; Guide {prev_node["num"]:02d}</span>\n'
+                '                <span class="guide-pager-label">&larr; Previous</span>\n'
                 f'                <strong>{prev_node["label"]}</strong>\n'
                 "              </a>"
             )
-        if next_node["kind"] == "guide":
-            right_pager = (
-                f'              <a class="guide-pager-next" href="{guides_rel}{next_node["rel_path"]}">\n'
-                f'                <span class="guide-pager-label">Next &middot; Guide {next_node["num"]:02d} &rarr;</span>\n'
-                f'                <strong>{next_node["label"]}</strong>\n'
-                "              </a>"
-            )
-        else:
-            right_pager = (
-                f'              <a class="guide-pager-next" href="{guides_rel}{next_node["rel_path"]}">\n'
-                '                <span class="guide-pager-label">Next &rarr;</span>\n'
-                f'                <strong>{next_node["label"]}</strong>\n'
-                "              </a>"
-            )
+        right_pager = (
+            f'              <a class="guide-pager-next" href="{guides_rel}{next_node["rel_path"]}">\n'
+            '                <span class="guide-pager-label">Next &rarr;</span>\n'
+            f'                <strong>{next_node["label"]}</strong>\n'
+            "              </a>"
+        )
     else:
         left_pager = (
             f'              <a href="{v_root}categories/{prev_cat["id"]}.html">\n'
@@ -2006,15 +2075,12 @@ def render_category_page(manifest: dict, ver_obj: dict, cat: dict, cat_index: in
               <p class="hero-lead">{esc(cat["description"])}</p>
             </header>
 
-            <section class="guide-section" aria-label="What is new in {esc(ver)}">
-              <h2>What&rsquo;s New in {esc(ver)} (since {esc(prev)})</h2>
-{wn_box}
-            </section>
+{wn_editorial}
 
             <section class="guide-section">
               <h2>Guides Available in {esc(ver)}</h2>
-              <div class="guide-links-grid">
-{chr(10).join(cards_html)}
+              <div class="index-list">
+{chr(10).join(rows_html)}
               </div>
             </section>{newer_section}
 
@@ -2084,31 +2150,39 @@ def render_release_notes_page(manifest: dict, ver_obj: dict) -> str:
             cid = entry.get("category", "reference")
             cobj = cat_by_id.get(cid)
             cat_link = (
-                f'<a class="release-cat-pill" href="{v_root}categories/{cid}.html">{esc(cobj["short_title"])}</a>'
+                f'<a class="release-cat-pill release-row-cat" href="{v_root}categories/{cid}.html">{esc(cobj["short_title"])}</a>'
                 if cobj
                 else ""
             )
             rev_pill = (
-                f'<span class="release-rev-pill">{esc(entry["revision"])}</span>'
+                f'<span class="release-rev-pill release-row-rev">{esc(entry["revision"])}</span>'
                 if entry.get("revision")
                 else ""
             )
-            head_pills = "\n".join(
-                f"                    {pill}" for pill in (f'<span class="release-badge {badge_cls}">{badge_label}</span>', rev_pill, cat_link) if pill
+            meta_parts = "\n".join(
+                f"                    {part}"
+                for part in (
+                    f'<span class="release-badge {badge_cls}">{badge_label}</span>',
+                    rev_pill,
+                    cat_link,
+                )
+                if part
             )
             items.append(
-                f'                <article class="release-item">\n'
-                '                  <div class="release-item-head">\n'
-                f"{head_pills}\n"
+                '                <article class="release-row">\n'
+                '                  <div class="release-row-meta">\n'
+                f"{meta_parts}\n"
                 "                  </div>\n"
-                f'                  <h3>{esc(entry["title"])}</h3>\n'
-                f'                  <p>{esc(entry["detail"])}</p>\n'
+                '                  <div class="release-row-body">\n'
+                f'                    <h3>{esc(entry["title"])}</h3>\n'
+                f'                    <p>{esc(entry["detail"])}</p>\n'
+                "                  </div>\n"
                 "                </article>"
             )
         return (
             '            <section class="guide-section">\n'
             f'              <h2>{heading}</h2>\n'
-            '              <div class="release-items">\n'
+            '              <div class="release-timeline">\n'
             + "\n".join(items)
             + "\n              </div>\n"
             "            </section>"
@@ -2189,7 +2263,7 @@ def render_release_notes_page(manifest: dict, ver_obj: dict) -> str:
         last_guide_node = chain[-2]
         left_pager = (
             f'              <a href="{guides_rel}{last_guide_node["rel_path"]}">\n'
-            f'                <span class="guide-pager-label">&larr; Previous &middot; Guide {last_guide_node["num"]:02d}</span>\n'
+            '                <span class="guide-pager-label">&larr; Previous</span>\n'
             f'                <strong>{last_guide_node["label"]}</strong>\n'
             "              </a>"
         )
@@ -2258,9 +2332,10 @@ def render_release_notes_page(manifest: dict, ver_obj: dict) -> str:
         open_all=False,
     )
 
-    added_sec = render_rn_group("added", "Added", "release-badge-added", "Added")
-    changed_sec = render_rn_group("changed", "Changed", "release-badge-changed", "Changed")
-    removed_sec = render_rn_group("removed", "Removed", "release-badge-removed", "Removed")
+    added_sec = render_rn_group("added", "Added", "release-badge-added", "ADDED")
+    changed_sec = render_rn_group("changed", "Changed", "release-badge-changed", "CHANGED")
+    removed_sec = render_rn_group("removed", "Removed", "release-badge-removed", "REMOVED")
+    rn_sections_html = "\n\n".join(sec for sec in (added_sec, changed_sec, removed_sec) if sec)
     ver_slug = re.sub(r"[^a-z0-9]", "", ver.lower())
     upgrade_cmd_blocks = "\n".join(
         [
@@ -2351,9 +2426,7 @@ def render_release_notes_page(manifest: dict, ver_obj: dict) -> str:
               </div>
             </header>
 
-{added_sec}
-{changed_sec}
-{removed_sec}
+{rn_sections_html}
 
             <section class="guide-section">
               <h2>Upgrade Notes</h2>
@@ -2397,33 +2470,32 @@ def render_releases_index(manifest: dict) -> str:
     desc = f"Full technical release notes, per-category What's New overviews, upgrade guidance, and rolling n..n-{window - 1} versioned CLI documentation for peep."
     image_alt = "peep CLI release notes, technical changelogs, and versioned documentation"
 
-    cards = []
+    sections = []
     for v_obj in manifest["versions"]:
         v = v_obj["version"]
         v_rev = get_ver_revision(v_obj)
         v_revs = get_ver_revisions(v_obj)
         prev = v_obj["previous_version"]
         is_latest = v == latest
-        badge = "Latest" if is_latest else "Previous"
-        rev_note = f"{', '.join(v_revs)}" if len(v_revs) > 1 else v_rev
+        ver_label = f"{esc(v)} &middot; Latest" if is_latest else esc(v)
+        rev_note = ", ".join(v_revs) if len(v_revs) > 1 else v_rev
         v_root = version_base_prefix(guides_rel, v, latest)
-        hl_lis = "\n".join(f"                  <li>{esc(h)}</li>" for h in v_obj["highlights"])
-        cards.append(
-            '              <article class="whats-new-card">\n'
-            '                <div class="whats-new-head">\n'
-            f'                  <span class="whats-new-badge">{esc(v)} &middot; {badge} ({esc(rev_note)} &middot; since {esc(prev)})</span>\n'
-            f'                  <span class="whats-new-date">{esc(v_obj["release_date"])}</span>\n'
-            "                </div>\n"
-            f'                <p class="whats-new-headline">{esc(v_obj["summary"])}</p>\n'
-            '                <ul class="whats-new-list">\n'
-            f"{hl_lis}\n"
-            "                </ul>\n"
-            '                <div class="whats-new-actions">\n'
-            f'                  <a class="whats-new-link" href="./{v}.html">Full {esc(v)} technical release notes &rarr;</a>\n'
-            f'                  <a class="whats-new-link" href="{v_root}">Browse {esc(v)} docs &rarr;</a>\n'
-            f'                  <a class="whats-new-link" href="{manifest["repo_url"]}/releases/tag/{v_rev}">GitHub tag {esc(v_rev)} &rarr;</a>\n'
-            "                </div>\n"
-            "              </article>"
+        sections.append(
+            build_editorial_wn(
+                ver_label_html=ver_label,
+                meta_html=f"{esc(rev_note)} &middot; since {esc(prev)}",
+                release_date=v_obj["release_date"],
+                links=[
+                    (f"./{v}.html", "Full release notes &rarr;"),
+                    (v_root, f"Browse {esc(v)} docs &rarr;"),
+                    (f"{manifest['repo_url']}/releases/tag/{v_rev}", f"GitHub {esc(v_rev)} &rarr;"),
+                ],
+                lead_text=v_obj["summary"],
+                bullets=v_obj["highlights"],
+                tag="article",
+                aria_label=None,
+                indent=14,
+            )
         )
 
     rel_idx_keywords = [
@@ -2523,7 +2595,7 @@ def render_releases_index(manifest: dict) -> str:
             </header>
 
             <section class="guide-section release-index-list">
-{chr(10).join(cards)}
+{chr(10).join(sections)}
             </section>
 
             <nav class="guide-pager" aria-label="Release index pagination">
@@ -2601,14 +2673,14 @@ def sync_individual_guides(manifest: dict) -> int:
         )
 
         cat = entry["_cat"]
-        kicker_parts = [f"Guide {entry['_num']:02d}", esc(cat["title"])]
+        kicker_parts = [esc(cat["title"])]
         if entry["_l2"]:
             kicker_parts.append(esc(entry["_l2"]))
-        kicker_new = '<p class="section-kicker">' + " &middot; ".join(kicker_parts) + "</p>"
+        kicker_new = '<p class="section-kicker">' + " / ".join(kicker_parts) + "</p>"
         article, n_kick = re.subn(r'<p class="section-kicker">.*?</p>', lambda _: kicker_new, article, count=1, flags=re.DOTALL)
         assert n_kick == 1, f"Missing section-kicker in {path}"
 
-        # Clean any bragging guide counts in related links / headings inside individual guides
+        # Clean bragging guide counts and any inline sequential guide numbers
         article = (
             article.replace("All 50 Guides", "All Guides")
             .replace("All 30 Guides", "All Guides")
@@ -2617,6 +2689,50 @@ def sync_individual_guides(manifest: dict) -> int:
             .replace("Browse All 50 Guides", "Browse All Guides")
             .replace("Browse 50 Guides", "Browse Documentation")
             .replace("Documentation Overview (50 Guides)", "Documentation Overview")
+            .replace("Start at Guide 01: Expiry &amp; SANs", "Check TLS Cert Expiry &amp; SANs")
+            .replace(
+                '<a href="./json-enrichment-sanitization-and-ascii-modes.html">Guide 36</a>',
+                '<a href="./json-enrichment-sanitization-and-ascii-modes.html">JSON Flags (-d/-e/-v/-p) &amp; Sanitization</a>',
+            )
+        )
+
+        # Convert legacy <aside class="guide-next"> card grids into crisp compact hairline index rows (idempotent)
+        def _convert_guide_next_grid(match: re.Match) -> str:
+            aside_html = match.group(0)
+            grid_m = re.search(
+                r'[ \t]*<div class="guide-links-grid[^"]*">(.*?)</div>',
+                aside_html,
+                flags=re.DOTALL,
+            )
+            if not grid_m:
+                return aside_html
+            cards = re.findall(
+                r'<a class="guide-link-card" href="([^"]+)">\s*<strong>(.*?)</strong>\s*<span>(.*?)</span>\s*</a>',
+                grid_m.group(1),
+                flags=re.DOTALL,
+            )
+            if not cards:
+                return aside_html
+            row_lines = ['          <div class="index-list index-list-compact">']
+            for href, raw_title, raw_desc in cards:
+                clean_title = re.sub(r"\s*(?:&rarr;|→)\s*$", "", raw_title.strip())
+                clean_desc = raw_desc.strip()
+                row_lines.append(
+                    f'            <a class="index-row" href="{href}">\n'
+                    f'              <span class="index-row-title">{clean_title}</span>\n'
+                    f'              <span class="index-row-desc">{clean_desc}</span>\n'
+                    '              <span class="index-row-meta"><span class="index-row-arrow" aria-hidden="true">&rarr;</span></span>\n'
+                    "            </a>"
+                )
+            row_lines.append("          </div>")
+            return aside_html[: grid_m.start()] + "\n".join(row_lines) + aside_html[grid_m.end() :]
+
+        article = re.sub(
+            r'<aside class="guide-next">.*?</aside>',
+            _convert_guide_next_grid,
+            article,
+            count=1,
+            flags=re.DOTALL,
         )
 
         # Remove prior guide-pager and related-sections cleanly for full idempotency
@@ -2635,14 +2751,14 @@ def sync_individual_guides(manifest: dict) -> int:
         if prev_node["kind"] == "category":
             left_p = (
                 f'          <a href="./{prev_node["rel_path"]}">\n'
-                f'            <span class="guide-pager-label">&larr; Category Overview &middot; {esc(cat["title"])}</span>\n'
+                '            <span class="guide-pager-label">&larr; Category Overview</span>\n'
                 f'            <strong>{prev_node["label"]}</strong>\n'
                 "          </a>"
             )
         else:
             left_p = (
                 f'          <a href="./{prev_node["rel_path"]}">\n'
-                f'            <span class="guide-pager-label">&larr; Previous &middot; Guide {prev_node["num"]:02d}</span>\n'
+                '            <span class="guide-pager-label">&larr; Previous</span>\n'
                 f'            <strong>{prev_node["label"]}</strong>\n'
                 "          </a>"
             )
@@ -2650,15 +2766,14 @@ def sync_individual_guides(manifest: dict) -> int:
         if next_node["kind"] == "guide":
             right_p = (
                 f'          <a class="guide-pager-next" href="./{next_node["rel_path"]}">\n'
-                f'            <span class="guide-pager-label">Next &middot; Guide {next_node["num"]:02d} &rarr;</span>\n'
+                '            <span class="guide-pager-label">Next &rarr;</span>\n'
                 f'            <strong>{next_node["label"]}</strong>\n'
                 "          </a>"
             )
         elif next_node["kind"] == "category":
-            next_cat = cat_by_id[next_node["cat_id"]]
             right_p = (
                 f'          <a class="guide-pager-next" href="./{next_node["rel_path"]}">\n'
-                f'            <span class="guide-pager-label">Next Section &middot; {esc(next_cat["title"])} &rarr;</span>\n'
+                '            <span class="guide-pager-label">Next Section &rarr;</span>\n'
                 f'            <strong>{next_node["label"]}</strong>\n'
                 "          </a>"
             )
@@ -2679,18 +2794,18 @@ def sync_individual_guides(manifest: dict) -> int:
 
         rel_pills = [
             f'            <a class="related-pill related-pill-next" href="./categories/{cat["id"]}.html">'
-            f'{esc(cat["title"])} &mdash; Overview &amp; What&rsquo;s New</a>'
+            f'{esc(cat["short_title"])} Overview</a>'
         ]
         for rel_id in cat.get("related_categories", []):
             if rel_id in cat_by_id:
                 rc = cat_by_id[rel_id]
                 rel_pills.append(
-                    f'            <a class="related-pill" href="./categories/{rel_id}.html">{esc(rc["title"])}</a>'
+                    f'            <a class="related-pill" href="./categories/{rel_id}.html">{esc(rc["short_title"])}</a>'
                 )
         related_html = (
             '        <section class="related-sections related-sections-compact" aria-label="Related documentation sections">\n'
-            '          <h2>Related Documentation Sections</h2>\n'
             '          <div class="related-pills-row">\n'
+            '            <span class="section-footer-rel-label related-sections-label">Related sections:</span>\n'
             + "\n".join(rel_pills)
             + "\n          </div>\n"
             "        </section>"
@@ -2698,7 +2813,7 @@ def sync_individual_guides(manifest: dict) -> int:
 
         article, n_ins = re.subn(
             r'[ \t]*<aside class="guide-next">',
-            lambda _: f'{pager_html}\n\n{related_html}\n\n        <aside class="guide-next">',
+            lambda _: f'{related_html}\n\n{pager_html}\n\n        <aside class="guide-next">',
             article,
             count=1,
         )
@@ -3442,6 +3557,10 @@ def do_check(manifest: dict) -> None:
         r"|\bAll\s*\(50\))",
         flags=re.IGNORECASE,
     )
+    seq_guide_num_re = re.compile(
+        r'(<span\s+class="guide-card-num"\b|\bGuide\s+(?:0[1-9]|[1-5][0-9])\b)',
+        flags=re.IGNORECASE,
+    )
     forbidden_re = re.compile(r"\b(TODO|FIXME|PLACE" + r"HOLDER|YOUR_DOMAIN|TBD)\b", flags=re.IGNORECASE)
     workstation_re = re.compile(rb"(/Users/|/home/|C:\\Users\\)", flags=re.IGNORECASE)
     guide_cmd_code_re = re.compile(
@@ -3468,6 +3587,9 @@ def do_check(manifest: dict) -> None:
             errors.append(f"{p}: external <script src=...> detected")
         if brag_re.search(txt):
             errors.append(f"{p}: bragging guide-count copy found: {brag_re.search(txt).group(0)!r}")
+        seq_match = seq_guide_num_re.search(txt)
+        if seq_match:
+            errors.append(f"{p}: forbidden sequential guide number found: {seq_match.group(0)!r}")
 
         # Assert every <pre><code> inside .guide-cmd has NO corrupted >=8-space line-2 indentation artifacts
         for cmd_code in guide_cmd_code_re.findall(txt):
@@ -3711,7 +3833,7 @@ def do_check(manifest: dict) -> None:
         f"{len(versions)}/{window} rolling versions ({[v['version'] for v in versions]}), "
         f"walkthrough verified ({len(traversed_targets)} hops: {len(expected_latest_cats)} cats + {len(expected_latest_guides)} guides + release notes), "
         f"{total_jsonld} JSON-LD blocks, {total_js} JS scripts, {len(locs)} sitemap URLs, "
-        f"all dropdown targets & links resolved, zero leaks & zero bragging counts."
+        f"all dropdown targets & links resolved, zero leaks, zero sequential guide numbers & zero bragging counts."
     )
 
 

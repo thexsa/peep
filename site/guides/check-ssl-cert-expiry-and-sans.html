@@ -522,7 +522,7 @@
             <article class="section guide-article">
                   <div class="container guide-container">
                     <header class="guide-header">
-                      <p class="section-kicker">Guide 05 &middot; TLS &amp; Certificate Inspection &middot; Handshake, Expiry &amp; Extensions</p>
+                      <p class="section-kicker">TLS &amp; Certificate Inspection / Handshake, Expiry &amp; Extensions</p>
                       <h1>Check TLS Cert Expiry, Issuer &amp; X.509 SANs from the Terminal</h1>
                       <p class="hero-lead">
                         Stop memorizing 120-character <code>openssl s_client | openssl x509</code> pipelines that swallow errors and inspect only the leaf certificate. <code>peep example.com</code> prints the negotiated TLS version, cipher, ALPN, every DNS and IP SAN, exact days remaining, and full wire-order chain trust in one pure-Go command.
@@ -948,41 +948,44 @@ Scan completed in 41ms
                       </p>
                     </section>
 
-                    <nav class="guide-pager" aria-label="Guide pagination">
-                      <a href="./categories/core-tls.html">
-                        <span class="guide-pager-label">&larr; Category Overview &middot; TLS &amp; Certificate Inspection</span>
-                        <strong>TLS &amp; Certificate Inspection &mdash; Overview &amp; What&rsquo;s New</strong>
-                      </a>
-                      <a class="guide-pager-next" href="./inspect-tls-handshake-version-and-alpn.html">
-                        <span class="guide-pager-label">Next &middot; Guide 06 &rarr;</span>
-                        <strong>Inspect TLS Version, Cipher &amp; ALPN (h2)</strong>
-                      </a>
-                    </nav>
-
                     <section class="related-sections related-sections-compact" aria-label="Related documentation sections">
-                      <h2>Related Documentation Sections</h2>
                       <div class="related-pills-row">
-                        <a class="related-pill related-pill-next" href="./categories/core-tls.html">TLS &amp; Certificate Inspection &mdash; Overview &amp; What&rsquo;s New</a>
-                        <a class="related-pill" href="./categories/chain-trust.html">Chain &amp; Trust Diagnostics</a>
-                        <a class="related-pill" href="./categories/security.html">Revocation, Ciphers &amp; Security</a>
+                        <span class="section-footer-rel-label related-sections-label">Related sections:</span>
+                        <a class="related-pill related-pill-next" href="./categories/core-tls.html">TLS &amp; Certificates Overview</a>
+                        <a class="related-pill" href="./categories/chain-trust.html">Chain &amp; Trust</a>
+                        <a class="related-pill" href="./categories/security.html">Security &amp; Revocation</a>
                         <a class="related-pill" href="./categories/json-filtering.html">JSON Filtering</a>
                       </div>
                     </section>
 
+                    <nav class="guide-pager" aria-label="Guide pagination">
+                      <a href="./categories/core-tls.html">
+                        <span class="guide-pager-label">&larr; Category Overview</span>
+                        <strong>TLS &amp; Certificate Inspection &mdash; Overview &amp; What&rsquo;s New</strong>
+                      </a>
+                      <a class="guide-pager-next" href="./inspect-tls-handshake-version-and-alpn.html">
+                        <span class="guide-pager-label">Next &rarr;</span>
+                        <strong>Inspect TLS Version, Cipher &amp; ALPN (h2)</strong>
+                      </a>
+                    </nav>
+
                     <aside class="guide-next">
                       <h2>Continue Exploring Guides</h2>
-                      <div class="guide-links-grid guide-links-grid-3">
-                        <a class="guide-link-card" href="./">
-                          <strong>All Guides</strong>
-                          <span>Browse the full openssl &amp; nmap to peep command library.</span>
+                      <div class="index-list index-list-compact">
+                        <a class="index-row" href="./">
+                          <span class="index-row-title">All Guides</span>
+                          <span class="index-row-desc">Browse the full openssl &amp; nmap to peep command library.</span>
+                          <span class="index-row-meta"><span class="index-row-arrow" aria-hidden="true">&rarr;</span></span>
                         </a>
-                        <a class="guide-link-card" href="./missing-intermediate-aia.html">
-                          <strong>Next: Missing Intermediates &amp; AIA &rarr;</strong>
-                          <span>Fix chains that work in Chrome but fail in curl, Go, and Python.</span>
+                        <a class="index-row" href="./missing-intermediate-aia.html">
+                          <span class="index-row-title">Next: Missing Intermediates &amp; AIA</span>
+                          <span class="index-row-desc">Fix chains that work in Chrome but fail in curl, Go, and Python.</span>
+                          <span class="index-row-meta"><span class="index-row-arrow" aria-hidden="true">&rarr;</span></span>
                         </a>
-                        <a class="guide-link-card" href="./cn-only-missing-sans-ci.html">
-                          <strong>CI/CD SAN &amp; Expiry Gates</strong>
-                          <span>Automate exit code 2 checks and catch CN-only certs in pipelines.</span>
+                        <a class="index-row" href="./cn-only-missing-sans-ci.html">
+                          <span class="index-row-title">CI/CD SAN &amp; Expiry Gates</span>
+                          <span class="index-row-desc">Automate exit code 2 checks and catch CN-only certs in pipelines.</span>
+                          <span class="index-row-meta"><span class="index-row-arrow" aria-hidden="true">&rarr;</span></span>
                         </a>
                       </div>
                       <div class="hero-cta-row" style="margin-top: 1.25rem;">
@@ -1116,7 +1119,7 @@ Scan completed in 41ms
       const hubResetBtns = Array.from(document.querySelectorAll("[data-hub-reset]"));
       const finderChips = Array.from(document.querySelectorAll(".finder-chip"));
       const hubSections = Array.from(document.querySelectorAll(".guides-cat-section"));
-      const hubCards = Array.from(document.querySelectorAll(".guides-cat-section .guide-link-card"));
+      const hubCards = Array.from(document.querySelectorAll(".guides-cat-section .index-row, .guides-cat-section .guide-link-card"));
       const matchCountEl = document.querySelector(".tree-match-count");
       const toggleBtns = Array.from(document.querySelectorAll(".tree-toggle-btn"));
 
@@ -1214,6 +1217,7 @@ Scan completed in 41ms
         const haystack = `${card.textContent || ""} ${card.dataset.keywords || ""} ${sectionTitle}`.toLowerCase();
         return { card, section, topics, haystack };
       });
+      const catalogSections = new Set(hubCardMeta.map((entry) => entry.section));
 
       const applyHubFilter = (rawQuery) => {
         if (!hubSections.length) return;
@@ -1239,7 +1243,11 @@ Scan completed in 41ms
         }
 
         for (const section of hubSections) {
-          section.hidden = (sectionCounts.get(section) || 0) === 0;
+          if (catalogSections.has(section)) {
+            section.hidden = (sectionCounts.get(section) || 0) === 0;
+          } else {
+            section.hidden = hasFilter;
+          }
         }
 
         if (hubStatus) {
@@ -1313,6 +1321,44 @@ Scan completed in 41ms
           if (hubSearchInput) hubSearchInput.focus();
         });
       }
+
+      // 2b. Global '/' keyboard shortcut to focus documentation search
+      document.addEventListener("keydown", (event) => {
+        if (event.key !== "/" || event.ctrlKey || event.metaKey || event.altKey) return;
+        const active = document.activeElement;
+        const target = (event.target instanceof Element ? event.target : null) || (active instanceof Element ? active : null);
+        if (target) {
+          const tag = target.tagName;
+          if (
+            tag === "INPUT" ||
+            tag === "TEXTAREA" ||
+            tag === "SELECT" ||
+            target.isContentEditable ||
+            target.closest("[contenteditable='true'], [contenteditable='']")
+          ) {
+            return;
+          }
+        }
+        if (hubSearchInput) {
+          event.preventDefault();
+          hubSearchInput.focus();
+          hubSearchInput.select();
+          return;
+        }
+        if (treeSearchInput) {
+          event.preventDefault();
+          if (drawer && !drawer.open) {
+            drawer.open = true;
+          }
+          if (!isNarrowViewport() && desktopSidebarCollapsed) {
+            desktopSidebarCollapsed = false;
+            writeSidebarPref("open");
+            syncResponsiveSidebar(false);
+          }
+          treeSearchInput.focus();
+          treeSearchInput.select();
+        }
+      });
 
       // 3. Copy-to-clipboard with CommandEvent + click fallback
       const timers = new WeakMap();

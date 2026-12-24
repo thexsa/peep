@@ -536,65 +536,50 @@
               <p class="hero-lead">Deep-scan cipher suites and legacy TLS downgrades, verify OCSP stapling and CRLs including AD CS LDAP CDPs, check CT SCTs, and debug mTLS.</p>
             </header>
 
-            <section class="guide-section" aria-label="What is new in 0.10.x">
-              <h2>What&rsquo;s New in 0.10.x (since 0.9.x)</h2>
-              <div class="whats-new-card">
-                <div class="whats-new-head">
-                  <span class="whats-new-badge">What&rsquo;s New in 0.10.x (since 0.9.x)</span>
-                  <span class="whats-new-date">2026-12-23</span>
+            <section class="editorial-wn" aria-label="What is new in 0.10.x">
+              <div class="editorial-wn-rail">
+                <span class="editorial-wn-ver editorial-wn-version">What&rsquo;s New &middot; 0.10.x</span>
+                <span class="editorial-wn-meta editorial-wn-since">Latest v0.10.1 &middot; since 0.9.x</span>
+                <span class="editorial-wn-date">Released 2026-12-23</span>
+                <div class="editorial-wn-links">
+                  <a href="../releases/0.10.x.html#security">Full release notes &rarr;</a>
                 </div>
-                <p class="whats-new-headline">Removed Left-Side Vertical Pipe Borders for Clean Copy-Paste Output (updated in v0.10.1).</p>
-                <ul class="whats-new-list">
-                <li>[v0.10.1] Removed Left-Side Vertical Pipe Borders for Clean Copy-Paste Output: removed the vertical pipe prefix (`┃`, `│`, and plain-text `|`) from `HeaderBorder`, `SectionBorder`, `CardBorder`, and lipgloss section styles so users can select and copy terminal output directly into tickets, PRs, and runbooks without stripping leading border characters.</li>
+              </div>
+              <div class="editorial-wn-body">
+                <p class="editorial-wn-lead">Removed Left-Side Vertical Pipe Borders for Clean Copy-Paste Output (updated in v0.10.1).</p>
+                <ul class="whats-new-list editorial-wn-list">
+                  <li>[v0.10.1] Removed Left-Side Vertical Pipe Borders for Clean Copy-Paste Output: removed the vertical pipe prefix (`┃`, `│`, and plain-text `|`) from `HeaderBorder`, `SectionBorder`, `CardBorder`, and lipgloss section styles so users can select and copy terminal output directly into tickets, PRs, and runbooks without stripping leading border characters.</li>
                 </ul>
-                <div class="whats-new-actions">
-                  <a class="whats-new-link" href="../releases/0.10.x.html#security">Full 0.10.x technical release notes &rarr;</a>
-                </div>
               </div>
             </section>
 
             <section class="guide-section">
               <h2>Guides Available in 0.10.x</h2>
-              <div class="guide-links-grid">
-                <a class="guide-link-card" href="../audit-ciphers-ocsp-crl-and-mtls.html">
-                  <div class="guide-card-meta">
-                    <span class="guide-card-num">30</span>
-                    <span class="guide-card-tag">peep scan</span>
-                  </div>
-                  <strong>Deep Scan: Ciphers, OCSP, CRL &amp; CT SCTs</strong>
-                  <span>Replace <code>nmap --script ssl-enum-ciphers</code> and manual revocation commands with one protocol-aware <code>peep scan</code> audit.</span>
+              <div class="index-list">
+                <a class="index-row" href="../audit-ciphers-ocsp-crl-and-mtls.html">
+                  <span class="index-row-title">Deep Scan: Ciphers, OCSP, CRL &amp; CT SCTs</span>
+                  <span class="index-row-desc">Replace <code>nmap --script ssl-enum-ciphers</code> and manual revocation commands with one protocol-aware <code>peep scan</code> audit.</span>
+                  <span class="index-row-meta"><span>peep scan</span><span class="index-row-arrow" aria-hidden="true">&rarr;</span></span>
                 </a>
-                <a class="guide-link-card" href="../debug-mutual-tls-mtls-client-cert-auth.html">
-                  <div class="guide-card-meta">
-                    <span class="guide-card-num">31</span>
-                    <span class="guide-card-tag">Mutual TLS</span>
-                  </div>
-                  <strong>Mutual TLS (mTLS) &amp; Acceptable Client CAs</strong>
-                  <span>Passively distinguish optional vs. mandatory mTLS demands and decode server-advertised <code>AcceptableCAs</code> Subject DNs.</span>
+                <a class="index-row" href="../debug-mutual-tls-mtls-client-cert-auth.html">
+                  <span class="index-row-title">Mutual TLS (mTLS) &amp; Acceptable Client CAs</span>
+                  <span class="index-row-desc">Passively distinguish optional vs. mandatory mTLS demands and decode server-advertised <code>AcceptableCAs</code> Subject DNs.</span>
+                  <span class="index-row-meta"><span>Mutual TLS</span><span class="index-row-arrow" aria-hidden="true">&rarr;</span></span>
                 </a>
-                <a class="guide-link-card" href="../check-ocsp-stapling-and-must-staple.html">
-                  <div class="guide-card-meta">
-                    <span class="guide-card-num">32</span>
-                    <span class="guide-card-tag">OCSP &amp; Must-Staple</span>
-                  </div>
-                  <strong>OCSP Stapling, Live OCSP &amp; Must-Staple</strong>
-                  <span>Verify stapled and live OCSP responses against the leaf <code>CertID</code> serial, check response freshness, and enforce RFC 7633 Must-Staple.</span>
+                <a class="index-row" href="../check-ocsp-stapling-and-must-staple.html">
+                  <span class="index-row-title">OCSP Stapling, Live OCSP &amp; Must-Staple</span>
+                  <span class="index-row-desc">Verify stapled and live OCSP responses against the leaf <code>CertID</code> serial, check response freshness, and enforce RFC 7633 Must-Staple.</span>
+                  <span class="index-row-meta"><span>OCSP &amp; Must-Staple</span><span class="index-row-arrow" aria-hidden="true">&rarr;</span></span>
                 </a>
-                <a class="guide-link-card" href="../verify-crl-and-adcs-ldap-revocation.html">
-                  <div class="guide-card-meta">
-                    <span class="guide-card-num">33</span>
-                    <span class="guide-card-tag">CRLs &amp; AD LDAP</span>
-                  </div>
-                  <strong>HTTP/HTTPS CRLs &amp; AD CS <code>ldap://</code> CDPs</strong>
-                  <span>Verify CA-signed HTTP/HTTPS CRLs directly and get ready-to-run <code>ldapsearch</code> and <code>certutil -URL</code> commands for AD CS CDPs.</span>
+                <a class="index-row" href="../verify-crl-and-adcs-ldap-revocation.html">
+                  <span class="index-row-title">HTTP/HTTPS CRLs &amp; AD CS <code>ldap://</code> CDPs</span>
+                  <span class="index-row-desc">Verify CA-signed HTTP/HTTPS CRLs directly and get ready-to-run <code>ldapsearch</code> and <code>certutil -URL</code> commands for AD CS CDPs.</span>
+                  <span class="index-row-meta"><span>CRLs &amp; AD LDAP</span><span class="index-row-arrow" aria-hidden="true">&rarr;</span></span>
                 </a>
-                <a class="guide-link-card" href="../check-certificate-transparency-scts-offline.html">
-                  <div class="guide-card-meta">
-                    <span class="guide-card-num">34</span>
-                    <span class="guide-card-tag">CT SCTs</span>
-                  </div>
-                  <strong>Certificate Transparency (CT) SCTs Offline</strong>
-                  <span>Inspect embedded X.509 CT Signed Certificate Timestamps locally with zero external log API calls or telemetry.</span>
+                <a class="index-row" href="../check-certificate-transparency-scts-offline.html">
+                  <span class="index-row-title">Certificate Transparency (CT) SCTs Offline</span>
+                  <span class="index-row-desc">Inspect embedded X.509 CT Signed Certificate Timestamps locally with zero external log API calls or telemetry.</span>
+                  <span class="index-row-meta"><span>CT SCTs</span><span class="index-row-arrow" aria-hidden="true">&rarr;</span></span>
                 </a>
               </div>
             </section>
@@ -644,37 +629,37 @@
 
             <section class="related-sections" aria-label="Next and related sections">
               <h2>Continue &amp; Related Sections</h2>
-              <div class="related-sections-grid">
-                <a class="related-section-card related-section-card-next" href="../categories/json-filtering.html">
-                  <span class="related-section-kicker">Next Section &rarr;</span>
-                  <strong>JSON Filtering</strong>
-                  <span>Complete JSON schemas for every peep command, flag enrichment and ASCII sanitization rules, plus production jq filter recipes and CSV/TSV exports.</span>
+              <div class="index-list index-list-compact">
+                <a class="index-row index-row-next" href="../categories/json-filtering.html">
+                  <span class="index-row-title">Next section: JSON Filtering</span>
+                  <span class="index-row-desc">Complete JSON schemas for every peep command, flag enrichment and ASCII sanitization rules, plus production jq filter recipes and CSV/TSV exports.</span>
+                  <span class="index-row-meta"><span class="index-row-kicker">Next</span><span class="index-row-arrow" aria-hidden="true">&rarr;</span></span>
                 </a>
-                <a class="related-section-card" href="../categories/core-tls.html">
-                  <span class="related-section-kicker">Related Section</span>
-                  <strong>TLS &amp; Certificate Inspection</strong>
-                  <span>Inspect handshakes, ALPN, expiry countdowns, raw X.509 extensions, wildcard and IP/IDN SANs, and cryptographic strength without fragile openssl pipes.</span>
+                <a class="index-row" href="../categories/core-tls.html">
+                  <span class="index-row-title">TLS &amp; Certificate Inspection</span>
+                  <span class="index-row-desc">Inspect handshakes, ALPN, expiry countdowns, raw X.509 extensions, wildcard and IP/IDN SANs, and cryptographic strength without fragile openssl pipes.</span>
+                  <span class="index-row-meta"><span class="index-row-tag">Related</span><span class="index-row-arrow" aria-hidden="true">&rarr;</span></span>
                 </a>
-                <a class="related-section-card" href="../categories/protocols.html">
-                  <span class="related-section-kicker">Related Section</span>
-                  <strong>Protocols, Ports &amp; Services</strong>
-                  <span>Auto-detect 11 TLS and STARTTLS protocols across mail, LDAP, RDP, and databases, verify TCP reachability, and run unprivileged port scans.</span>
+                <a class="index-row" href="../categories/protocols.html">
+                  <span class="index-row-title">Protocols, Ports &amp; Services</span>
+                  <span class="index-row-desc">Auto-detect 11 TLS and STARTTLS protocols across mail, LDAP, RDP, and databases, verify TCP reachability, and run unprivileged port scans.</span>
+                  <span class="index-row-meta"><span class="index-row-tag">Related</span><span class="index-row-arrow" aria-hidden="true">&rarr;</span></span>
                 </a>
-                <a class="related-section-card" href="../categories/json-filtering.html">
-                  <span class="related-section-kicker">Related Section</span>
-                  <strong>JSON Filtering</strong>
-                  <span>Complete JSON schemas for every peep command, flag enrichment and ASCII sanitization rules, plus production jq filter recipes and CSV/TSV exports.</span>
+                <a class="index-row" href="../categories/json-filtering.html">
+                  <span class="index-row-title">JSON Filtering</span>
+                  <span class="index-row-desc">Complete JSON schemas for every peep command, flag enrichment and ASCII sanitization rules, plus production jq filter recipes and CSV/TSV exports.</span>
+                  <span class="index-row-meta"><span class="index-row-tag">Related</span><span class="index-row-arrow" aria-hidden="true">&rarr;</span></span>
                 </a>
               </div>
             </section>
 
             <nav class="guide-pager" aria-label="Category pagination">
               <a href="../certificate-rotation-and-renewal-runbook.html">
-                <span class="guide-pager-label">&larr; Previous &middot; Guide 29</span>
+                <span class="guide-pager-label">&larr; Previous</span>
                 <strong>Zero-Downtime Cert Rotation Runbook</strong>
               </a>
               <a class="guide-pager-next" href="../audit-ciphers-ocsp-crl-and-mtls.html">
-                <span class="guide-pager-label">Next &middot; Guide 30 &rarr;</span>
+                <span class="guide-pager-label">Next &rarr;</span>
                 <strong>Deep Scan: Ciphers, OCSP, CRL &amp; CT SCTs</strong>
               </a>
             </nav>
@@ -790,7 +775,7 @@
       const hubResetBtns = Array.from(document.querySelectorAll("[data-hub-reset]"));
       const finderChips = Array.from(document.querySelectorAll(".finder-chip"));
       const hubSections = Array.from(document.querySelectorAll(".guides-cat-section"));
-      const hubCards = Array.from(document.querySelectorAll(".guides-cat-section .guide-link-card"));
+      const hubCards = Array.from(document.querySelectorAll(".guides-cat-section .index-row, .guides-cat-section .guide-link-card"));
       const matchCountEl = document.querySelector(".tree-match-count");
       const toggleBtns = Array.from(document.querySelectorAll(".tree-toggle-btn"));
 
@@ -888,6 +873,7 @@
         const haystack = `${card.textContent || ""} ${card.dataset.keywords || ""} ${sectionTitle}`.toLowerCase();
         return { card, section, topics, haystack };
       });
+      const catalogSections = new Set(hubCardMeta.map((entry) => entry.section));
 
       const applyHubFilter = (rawQuery) => {
         if (!hubSections.length) return;
@@ -913,7 +899,11 @@
         }
 
         for (const section of hubSections) {
-          section.hidden = (sectionCounts.get(section) || 0) === 0;
+          if (catalogSections.has(section)) {
+            section.hidden = (sectionCounts.get(section) || 0) === 0;
+          } else {
+            section.hidden = hasFilter;
+          }
         }
 
         if (hubStatus) {
@@ -987,6 +977,44 @@
           if (hubSearchInput) hubSearchInput.focus();
         });
       }
+
+      // 2b. Global '/' keyboard shortcut to focus documentation search
+      document.addEventListener("keydown", (event) => {
+        if (event.key !== "/" || event.ctrlKey || event.metaKey || event.altKey) return;
+        const active = document.activeElement;
+        const target = (event.target instanceof Element ? event.target : null) || (active instanceof Element ? active : null);
+        if (target) {
+          const tag = target.tagName;
+          if (
+            tag === "INPUT" ||
+            tag === "TEXTAREA" ||
+            tag === "SELECT" ||
+            target.isContentEditable ||
+            target.closest("[contenteditable='true'], [contenteditable='']")
+          ) {
+            return;
+          }
+        }
+        if (hubSearchInput) {
+          event.preventDefault();
+          hubSearchInput.focus();
+          hubSearchInput.select();
+          return;
+        }
+        if (treeSearchInput) {
+          event.preventDefault();
+          if (drawer && !drawer.open) {
+            drawer.open = true;
+          }
+          if (!isNarrowViewport() && desktopSidebarCollapsed) {
+            desktopSidebarCollapsed = false;
+            writeSidebarPref("open");
+            syncResponsiveSidebar(false);
+          }
+          treeSearchInput.focus();
+          treeSearchInput.select();
+        }
+      });
 
       // 3. Copy-to-clipboard with CommandEvent + click fallback
       const timers = new WeakMap();

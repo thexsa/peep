@@ -522,7 +522,7 @@
             <article class="section guide-article">
                   <div class="container guide-container">
                     <header class="guide-header">
-                      <p class="section-kicker">Guide 46 &middot; Scripting with peep &middot; CI/CD, Containers &amp; Kubernetes</p>
+                      <p class="section-kicker">Scripting with peep / CI/CD, Containers &amp; Kubernetes</p>
                       <h1>Catch CN-Only Certs, Missing SANs &amp; Expiring Certs in CI/CD</h1>
                       <p class="hero-lead">
                         RFC 2818 deprecated matching hostnames against Subject Common Name (CN) in 2000, yet legacy Windows CryptoAPI still silently falls back to CN while Chrome, Go, and Linux hard-fail—and fragile <code>openssl x509 -checkend</code> wrappers check only the leaf. Enforce SANs, wire chains, and renewal windows deterministically with exit code <code>2</code>.
@@ -857,41 +857,44 @@ Exit code: 2</code></pre>
                       </div>
                     </section>
 
+                    <section class="related-sections related-sections-compact" aria-label="Related documentation sections">
+                      <div class="related-pills-row">
+                        <span class="section-footer-rel-label related-sections-label">Related sections:</span>
+                        <a class="related-pill related-pill-next" href="./categories/scripting.html">Scripting with peep Overview</a>
+                        <a class="related-pill" href="./categories/json-filtering.html">JSON Filtering</a>
+                        <a class="related-pill" href="./categories/networking.html">Networking &amp; Offline</a>
+                        <a class="related-pill" href="./categories/reference.html">Reference</a>
+                      </div>
+                    </section>
+
                     <nav class="guide-pager" aria-label="Guide pagination">
                       <a href="./github-actions-gitlab-ci-tls-expiry-gates.html">
-                        <span class="guide-pager-label">&larr; Previous &middot; Guide 45</span>
+                        <span class="guide-pager-label">&larr; Previous</span>
                         <strong>GitHub Actions &amp; GitLab CI Exit-2 Gates</strong>
                       </a>
                       <a class="guide-pager-next" href="./docker-kubernetes-ingress-and-cert-manager-checks.html">
-                        <span class="guide-pager-label">Next &middot; Guide 47 &rarr;</span>
+                        <span class="guide-pager-label">Next &rarr;</span>
                         <strong>Docker, Kubernetes Secrets, Ingress &amp; Pre-Deploy</strong>
                       </a>
                     </nav>
 
-                    <section class="related-sections related-sections-compact" aria-label="Related documentation sections">
-                      <h2>Related Documentation Sections</h2>
-                      <div class="related-pills-row">
-                        <a class="related-pill related-pill-next" href="./categories/scripting.html">Scripting with peep &mdash; Overview &amp; What&rsquo;s New</a>
-                        <a class="related-pill" href="./categories/json-filtering.html">JSON Filtering</a>
-                        <a class="related-pill" href="./categories/networking.html">Networking &amp; Offline Pre-Flight</a>
-                        <a class="related-pill" href="./categories/reference.html">Reference &amp; Troubleshooting</a>
-                      </div>
-                    </section>
-
                     <aside class="guide-next">
                       <h2>Continue Exploring Guides</h2>
-                      <div class="guide-links-grid guide-links-grid-3">
-                        <a class="guide-link-card" href="./download-and-save-cert-chain-pem.html">
-                          <strong>&larr; Previous: Save PEM Files</strong>
-                          <span>Export leaf, intermediate, root, or full-chain PEMs with -s.</span>
+                      <div class="index-list index-list-compact">
+                        <a class="index-row" href="./download-and-save-cert-chain-pem.html">
+                          <span class="index-row-title">&larr; Previous: Save PEM Files</span>
+                          <span class="index-row-desc">Export leaf, intermediate, root, or full-chain PEMs with -s.</span>
+                          <span class="index-row-meta"><span class="index-row-arrow" aria-hidden="true">&rarr;</span></span>
                         </a>
-                        <a class="guide-link-card" href="./">
-                          <strong>All Guides</strong>
-                          <span>Browse the full openssl &amp; nmap to peep command library.</span>
+                        <a class="index-row" href="./">
+                          <span class="index-row-title">All Guides</span>
+                          <span class="index-row-desc">Browse the full openssl &amp; nmap to peep command library.</span>
+                          <span class="index-row-meta"><span class="index-row-arrow" aria-hidden="true">&rarr;</span></span>
                         </a>
-                        <a class="guide-link-card" href="./audit-ciphers-ocsp-crl-and-mtls.html">
-                          <strong>Next: Ciphers, OCSP, CRL &amp; mTLS &rarr;</strong>
-                          <span>Deep-audit TLS versions, weak suites, revocation, CT &amp; mTLS.</span>
+                        <a class="index-row" href="./audit-ciphers-ocsp-crl-and-mtls.html">
+                          <span class="index-row-title">Next: Ciphers, OCSP, CRL &amp; mTLS</span>
+                          <span class="index-row-desc">Deep-audit TLS versions, weak suites, revocation, CT &amp; mTLS.</span>
+                          <span class="index-row-meta"><span class="index-row-arrow" aria-hidden="true">&rarr;</span></span>
                         </a>
                       </div>
                       <div class="hero-cta-row" style="margin-top: 1.25rem;">
@@ -1025,7 +1028,7 @@ Exit code: 2</code></pre>
       const hubResetBtns = Array.from(document.querySelectorAll("[data-hub-reset]"));
       const finderChips = Array.from(document.querySelectorAll(".finder-chip"));
       const hubSections = Array.from(document.querySelectorAll(".guides-cat-section"));
-      const hubCards = Array.from(document.querySelectorAll(".guides-cat-section .guide-link-card"));
+      const hubCards = Array.from(document.querySelectorAll(".guides-cat-section .index-row, .guides-cat-section .guide-link-card"));
       const matchCountEl = document.querySelector(".tree-match-count");
       const toggleBtns = Array.from(document.querySelectorAll(".tree-toggle-btn"));
 
@@ -1123,6 +1126,7 @@ Exit code: 2</code></pre>
         const haystack = `${card.textContent || ""} ${card.dataset.keywords || ""} ${sectionTitle}`.toLowerCase();
         return { card, section, topics, haystack };
       });
+      const catalogSections = new Set(hubCardMeta.map((entry) => entry.section));
 
       const applyHubFilter = (rawQuery) => {
         if (!hubSections.length) return;
@@ -1148,7 +1152,11 @@ Exit code: 2</code></pre>
         }
 
         for (const section of hubSections) {
-          section.hidden = (sectionCounts.get(section) || 0) === 0;
+          if (catalogSections.has(section)) {
+            section.hidden = (sectionCounts.get(section) || 0) === 0;
+          } else {
+            section.hidden = hasFilter;
+          }
         }
 
         if (hubStatus) {
@@ -1222,6 +1230,44 @@ Exit code: 2</code></pre>
           if (hubSearchInput) hubSearchInput.focus();
         });
       }
+
+      // 2b. Global '/' keyboard shortcut to focus documentation search
+      document.addEventListener("keydown", (event) => {
+        if (event.key !== "/" || event.ctrlKey || event.metaKey || event.altKey) return;
+        const active = document.activeElement;
+        const target = (event.target instanceof Element ? event.target : null) || (active instanceof Element ? active : null);
+        if (target) {
+          const tag = target.tagName;
+          if (
+            tag === "INPUT" ||
+            tag === "TEXTAREA" ||
+            tag === "SELECT" ||
+            target.isContentEditable ||
+            target.closest("[contenteditable='true'], [contenteditable='']")
+          ) {
+            return;
+          }
+        }
+        if (hubSearchInput) {
+          event.preventDefault();
+          hubSearchInput.focus();
+          hubSearchInput.select();
+          return;
+        }
+        if (treeSearchInput) {
+          event.preventDefault();
+          if (drawer && !drawer.open) {
+            drawer.open = true;
+          }
+          if (!isNarrowViewport() && desktopSidebarCollapsed) {
+            desktopSidebarCollapsed = false;
+            writeSidebarPref("open");
+            syncResponsiveSidebar(false);
+          }
+          treeSearchInput.focus();
+          treeSearchInput.select();
+        }
+      });
 
       // 3. Copy-to-clipboard with CommandEvent + click fallback
       const timers = new WeakMap();
