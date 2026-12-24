@@ -1,0 +1,1429 @@
+{
+  "schema_version": 1,
+  "site_url": "https://peepcli.com",
+  "repo_url": "https://github.com/thexsa/peep",
+  "window_size": 10,
+  "latest": "0.10.x",
+  "latest_revision": "v0.10.0",
+  "categories": [
+    {
+      "id": "getting-started",
+      "section_anchor": "cat-getting-started",
+      "title": "Getting Started & CLI Essentials",
+      "short_title": "Getting Started",
+      "description": "Install peep across operating systems, access built-in offline documentation and man pages, pick the right output mode, and master target parsing.",
+      "guides": [
+        {
+          "slug": "install-update-and-cross-platform-setup.html",
+          "tree_label": "Install, Update &amp; OS Setup (macOS/Linux/Win/AIX)",
+          "tag_html": "Setup &amp; Updates",
+          "title_html": "Install, Update &amp; OS Setup (macOS/Linux/Win/AIX)",
+          "desc_html": "Install via Homebrew, Scoop, shell/PowerShell scripts, or <code>go install</code>, verify SHA-256 checksums, and upgrade with <code>peep update</code>.",
+          "topics": "reference",
+          "keywords": "install update upgrade homebrew brew scoop winget curl powershell go install binary checksum sha256 macos linux windows aix freebsd cgo_enabled peep update",
+          "since": "0.7.x"
+        },
+        {
+          "slug": "manual-offline-docs-and-shell-completion.html",
+          "tree_label": "Built-In Manual (peep man), peep docs &amp; Completions",
+          "tag_html": "Offline Docs",
+          "title_html": "Built-In Manual (<code>peep man</code>), <code>peep docs</code> &amp; Completions",
+          "desc_html": "Read the embedded <code>peep(1)</code> man page, search air-gapped TLS topics with <code>peep docs --search</code>, and configure shell completions.",
+          "topics": "reference",
+          "keywords": "man manual peep man --install manpath docs peep docs --search examples --examples completion bash zsh fish powershell offline help",
+          "since": "0.8.x"
+        },
+        {
+          "slug": "output-modes-details-explain-verbose-and-ascii.html",
+          "tree_label": "Output Modes (-d, -e, -v, -r, -p ASCII)",
+          "tag_html": "Output Modes",
+          "title_html": "Output Modes (<code>-d</code>, <code>-e</code>, <code>-v</code>, <code>-r</code>, <code>-p</code> ASCII)",
+          "desc_html": "Switch between concise terminal summaries, per-certificate cards, plain-English remediation hints, raw X.509 dumps, and strict 7-bit ASCII logs.",
+          "topics": "reference",
+          "keywords": "output modes -d --details -e --explain -v --verbose -r --raw -p --plain-text ascii cmd.exe aix color remediation cards x509",
+          "since": "0.7.x"
+        },
+        {
+          "slug": "target-parsing-urls-ipv6-and-offline-files.html",
+          "tree_label": "Target Syntax: URLs, IPv6, Files &amp; Flag Combos",
+          "tag_html": "Target Syntax",
+          "title_html": "Target Syntax: URLs, IPv6, Files &amp; Flag Combos",
+          "desc_html": "Pass bare hostnames, scheme URLs, bracketed IPv6 sockets, local PEM/DER files, or stdin target lists—and combine flags cleanly.",
+          "topics": "reference",
+          "keywords": "target parsing url https ldaps smtps ipv6 brackets port pem der local file -f --file stdin flag combinations --targets",
+          "since": "0.8.x"
+        }
+      ],
+      "related_categories": [
+        "core-tls",
+        "json-filtering",
+        "reference"
+      ],
+      "seo_keywords": [
+        "install peep cli",
+        "peep man page",
+        "peep docs offline",
+        "tls cli macos linux windows aix",
+        "plain text ascii tls tool"
+      ]
+    },
+    {
+      "id": "core-tls",
+      "section_anchor": "cat-core-tls",
+      "title": "TLS & Certificate Inspection",
+      "short_title": "TLS & Certificates",
+      "description": "Inspect handshakes, ALPN, expiry countdowns, raw X.509 extensions, wildcard and IP/IDN SANs, and cryptographic strength without fragile openssl pipes.",
+      "subgroups": [
+        {
+          "title": "Handshake, Expiry & Extensions",
+          "guides": [
+            {
+              "slug": "check-ssl-cert-expiry-and-sans.html",
+              "tree_label": "Check TLS Cert Expiry, Issuer &amp; SANs",
+              "tag_html": "Handshake &amp; Expiry",
+              "title_html": "Check TLS Cert Expiry, Issuer &amp; SANs",
+              "desc_html": "Replace <code>openssl s_client | openssl x509 -dates -ext subjectAltName</code> with one wire-order inspection and JSON extraction.",
+              "topics": "tls",
+              "keywords": "expiry expiration days_remaining not_after not_before issuer subject sans dns_names ip_addresses openssl s_client x509 -dates",
+              "since": "0.7.x"
+            },
+            {
+              "slug": "inspect-tls-handshake-version-and-alpn.html",
+              "tree_label": "Inspect TLS Version, Cipher &amp; ALPN (h2)",
+              "tag_html": "Handshake &amp; ALPN",
+              "title_html": "Inspect TLS Version, Cipher &amp; ALPN (<code>h2</code>)",
+              "desc_html": "Verify negotiated TLS 1.3 vs. TLS 1.2 parameters, AEAD ciphers, and HTTP/2 ALPN selection without curl verbosity noise.",
+              "topics": "tls",
+              "keywords": "tls 1.3 tls 1.2 handshake version cipher suite aead alpn h2 http2 http/1.1 curl openssl s_client negotiated_protocol",
+              "since": "0.7.x"
+            },
+            {
+              "slug": "inspect-x509-extensions-and-san-types.html",
+              "tree_label": "Raw X.509 Fields, EKUs &amp; Non-Host SANs",
+              "tag_html": "Raw X.509 (-r)",
+              "title_html": "Raw X.509 Fields, EKUs &amp; Non-Host SANs",
+              "desc_html": "Render <code>openssl x509 -text</code> fields across the full chain, inspect Extended Key Usages, and surface URI, email, and ASN.1 <code>otherName</code> SANs.",
+              "topics": "tls",
+              "keywords": "raw x509 -r extensions key_usage extended_key_usage eku uri email othername asn1 oid spiffe upn openssl x509 -text",
+              "since": "0.7.x"
+            }
+          ]
+        },
+        {
+          "title": "Hostnames, Wildcards & Crypto",
+          "guides": [
+            {
+              "slug": "check-wildcard-and-multi-domain-certs.html",
+              "tree_label": "Wildcard (*.example.com) &amp; Multi-Domain SANs",
+              "tag_html": "Hostnames &amp; Crypto",
+              "title_html": "Wildcard (<code>*.example.com</code>) &amp; Multi-Domain SANs",
+              "desc_html": "Verify single-label RFC 6125 wildcard boundaries, apex domain coverage, and multi-tenant SAN lists across staging and production hosts.",
+              "topics": "tls",
+              "keywords": "wildcard multi-domain san apex subdomain rfc 6125 hostname_mismatch cert_hostname_mismatch multi-tenant",
+              "since": "0.7.x"
+            },
+            {
+              "slug": "check-ipv4-ipv6-and-punycode-tls-certs.html",
+              "tree_label": "IPv4, IPv6 &amp; Punycode (xn--) TLS Certs",
+              "tag_html": "IP &amp; IDN Targets",
+              "title_html": "IPv4, IPv6 &amp; Punycode (<code>xn--</code>) TLS Certs",
+              "desc_html": "Inspect literal IPv4/IPv6 SAN certificates (with RFC 6066 SNI omission) and internationalized domain names using Punycode A-labels.",
+              "topics": "tls",
+              "keywords": "ipv4 ipv6 ip san idn punycode xn-- a-label u-label sni literal rfc 6066 ip_addresses",
+              "since": "0.8.x"
+            },
+            {
+              "slug": "audit-weak-keys-sha1-and-398-day-validity.html",
+              "tree_label": "Weak Keys, SHA-1 Signatures &amp; 398-Day Validity",
+              "tag_html": "Crypto Hygiene",
+              "title_html": "Weak Keys, SHA-1 Signatures &amp; 398-Day Validity",
+              "desc_html": "Flag undersized RSA keys, deprecated SHA-1/MD5 signatures, and over-long validity windows before browsers reject leaf renewals.",
+              "topics": "tls security",
+              "keywords": "weak key rsa 1024 sha1 md5 signature algorithm 398-day validity lifetime cert_weak_key cert_sha1 cert_long_validity ecdsa ed25519",
+              "since": "0.7.x"
+            }
+          ]
+        }
+      ],
+      "related_categories": [
+        "chain-trust",
+        "security",
+        "json-filtering"
+      ],
+      "seo_keywords": [
+        "check ssl certificate expiry terminal",
+        "inspect x509 sans cli",
+        "tls 1.3 alpn h2 check",
+        "wildcard ipv6 punycode tls",
+        "weak rsa sha1 certificate check"
+      ]
+    },
+    {
+      "id": "chain-trust",
+      "section_anchor": "cat-chain-trust",
+      "title": "Chain & Trust Diagnostics",
+      "short_title": "Chain & Trust",
+      "description": "Audit exact wire-order certificate chains, defeat silent browser AIA chasing, understand dual verdicts, and configure private enterprise trust stores.",
+      "subgroups": [
+        {
+          "title": "Wire-Order Chain Issues",
+          "guides": [
+            {
+              "slug": "missing-intermediate-aia.html",
+              "tree_label": "Missing Intermediates &amp; AIA Chasing",
+              "tag_html": "Wire-Order Chains",
+              "title_html": "Missing Intermediates &amp; AIA Chasing",
+              "desc_html": "Catch omitted intermediates hidden by Chrome AIA chasing and OS caches, with sanitized <code>--explain</code> download hints.",
+              "topics": "chains",
+              "keywords": "missing intermediate aia authority information access chasing chrome keychain curl go chain_leaf_only chain_missing_intermediate chain_no_issuing_ca --explain",
+              "since": "0.7.x"
+            },
+            {
+              "slug": "fix-out-of-order-and-unnecessary-root-chains.html",
+              "tree_label": "Out-of-Order Chains &amp; Extra Root Certs",
+              "tag_html": "Wire-Order Chains",
+              "title_html": "Out-of-Order Chains &amp; Extra Root Certs",
+              "desc_html": "Detect <code>CHAIN_WRONG_ORDER</code> and bloated <code>CHAIN_UNNECESSARY_ROOT</code> wire payloads and rebuild RFC-compliant leaf-to-issuer bundles.",
+              "topics": "chains",
+              "keywords": "chain_wrong_order chain_unnecessary_root reversed bundle wire order fullchain bloat rfc 8446",
+              "since": "0.7.x"
+            },
+            {
+              "slug": "diagnose-wrong-intermediate-after-ca-rekey.html",
+              "tree_label": "Wrong / Re-Keyed Intermediate CAs",
+              "tag_html": "CA Re-Key &amp; AKI/SKI",
+              "title_html": "Wrong / Re-Keyed Intermediate CAs",
+              "desc_html": "Isolate <code>CHAIN_WRONG_INTERMEDIATE</code> failures after CA cross-signing or re-keying by inspecting AKI/SKI linkage on the wire.",
+              "topics": "chains",
+              "keywords": "chain_wrong_intermediate rekey cross-signed ski aki subject key identifier authority key identifier",
+              "since": "0.7.x"
+            }
+          ]
+        },
+        {
+          "title": "Trust Stores & Verdicts",
+          "guides": [
+            {
+              "slug": "debug-self-signed-and-untrusted-root-certs.html",
+              "tree_label": "Self-Signed, Expired &amp; Not-Yet-Valid Certs",
+              "tag_html": "Trust Stores",
+              "title_html": "Self-Signed, Expired &amp; Not-Yet-Valid Certs",
+              "desc_html": "Inspect broken, expired (<code>CERT_EXPIRED</code>), future-dated (<code>CERT_NOT_YET_VALID</code>), or self-signed TLS endpoints without aborting the handshake.",
+              "topics": "chains",
+              "keywords": "self-signed expired not-yet-valid untrusted root cert_expired cert_not_yet_valid cert_self_signed chain_verification_failed -i --insecure",
+              "since": "0.7.x"
+            },
+            {
+              "slug": "browser-vs-service-api-dual-verdicts.html",
+              "tree_label": "Browser vs. Service/API Dual Verdicts",
+              "tag_html": "Dual Verdicts",
+              "title_html": "Browser vs. Service/API Dual Verdicts",
+              "desc_html": "Understand why <code>browser_verdict</code> and <code>service_verdict</code> diverge between Chrome, Go, OpenSSL, Java, and Python clients.",
+              "topics": "chains",
+              "keywords": "browser_verdict service_verdict verdicts dual grading chrome firefox go openssl java python curl api",
+              "since": "0.7.x"
+            },
+            {
+              "slug": "test-private-internal-ca-and-custom-trust-stores.html",
+              "tree_label": "Internal PKI (--ca-bundle, SSL_CERT_FILE)",
+              "tag_html": "Enterprise PKI",
+              "title_html": "Internal PKI (<code>--ca-bundle</code>, <code>SSL_CERT_FILE</code>)",
+              "desc_html": "Validate private corporate CAs consistently across macOS, Linux, and Windows with <code>--ca-bundle</code>, <code>SSL_CERT_FILE</code>, and <code>--internal-ca</code>.",
+              "topics": "chains",
+              "keywords": "internal-ca --internal-ca --ca-bundle ssl_cert_file ssl_cert_dir private pki corporate root ca enterprise trust store",
+              "since": "0.7.x"
+            }
+          ]
+        }
+      ],
+      "related_categories": [
+        "core-tls",
+        "networking",
+        "reference"
+      ],
+      "seo_keywords": [
+        "missing intermediate certificate aia",
+        "out of order certificate chain",
+        "wrong intermediate ca rekey",
+        "browser vs service api tls verdict",
+        "custom ca bundle ssl_cert_file"
+      ]
+    },
+    {
+      "id": "protocols",
+      "section_anchor": "cat-protocols",
+      "title": "Protocols, Ports & Services",
+      "short_title": "Protocols & Ports",
+      "description": "Auto-detect 11 TLS and STARTTLS protocols across mail, LDAP, RDP, and databases, verify TCP reachability, and run unprivileged port scans.",
+      "subgroups": [
+        {
+          "title": "STARTTLS & Directory",
+          "guides": [
+            {
+              "slug": "check-custom-port-and-starttls.html",
+              "tree_label": "Custom Ports (8443) &amp; STARTTLS Basics",
+              "tag_html": "STARTTLS &amp; Ports",
+              "title_html": "Custom Ports (<code>8443</code>) &amp; STARTTLS Basics",
+              "desc_html": "Inspect non-443 endpoints and auto-negotiate STARTTLS—or override any protocol on custom ports with <code>-P</code> / <code>--proto</code>.",
+              "topics": "protocols",
+              "keywords": "custom port 8443 starttls -P --proto auto-detect protocol override openssl s_client -starttls",
+              "since": "0.7.x"
+            },
+            {
+              "slug": "check-smtp-imap-pop3-mail-tls.html",
+              "tree_label": "SMTP, IMAP &amp; POP3 Mail Server TLS",
+              "tag_html": "Mail TLS",
+              "title_html": "SMTP, IMAP &amp; POP3 Mail Server TLS",
+              "desc_html": "Audit implicit TLS (<code>465</code>, <code>993</code>, <code>995</code>) and STARTTLS/STLS (<code>25</code>, <code>587</code>, <code>143</code>, <code>110</code>) mail relays in one syntax.",
+              "topics": "protocols",
+              "keywords": "smtp 25 587 465 imap 143 993 pop3 110 995 mail starttls stls postfix dovecot exchange",
+              "since": "0.7.x"
+            },
+            {
+              "slug": "check-ldap-ldaps-and-adcs-certs.html",
+              "tree_label": "LDAP STARTTLS, LDAPS (636) &amp; AD CS",
+              "tag_html": "Directory &amp; AD CS",
+              "title_html": "LDAP STARTTLS, LDAPS (<code>636</code>) &amp; AD CS",
+              "desc_html": "Verify Domain Controller certificates over ASN.1 BER LDAP StartTLS (<code>389</code>) and LDAPS (<code>636</code>) with enterprise PKI grading.",
+              "topics": "protocols",
+              "keywords": "ldap 389 ldaps 636 active directory adcs domain controller asn1 ber starttls enterprise ca",
+              "since": "0.7.x"
+            }
+          ]
+        },
+        {
+          "title": "Databases & Remote Desktop",
+          "guides": [
+            {
+              "slug": "rdp-mssql-tls-cert-cli.html",
+              "tree_label": "RDP (3389) &amp; MSSQL (1433) TLS Certs",
+              "tag_html": "RDP &amp; SQL Server",
+              "title_html": "RDP (<code>3389</code>) &amp; MSSQL (<code>1433</code>) TLS Certs",
+              "desc_html": "Negotiate RDP X.224 and SQL Server MS-TDS framing from macOS or Linux where <code>openssl s_client</code> fails outright.",
+              "topics": "protocols",
+              "keywords": "rdp 3389 x224 mssql 1433 tds ms-tds sql server windows terminal services nmap ssl-cert",
+              "since": "0.7.x"
+            },
+            {
+              "slug": "check-postgresql-mysql-ftp-xmpp-tls.html",
+              "tree_label": "PostgreSQL, MySQL, FTP &amp; XMPP TLS",
+              "tag_html": "DB, FTP &amp; XMPP",
+              "title_html": "PostgreSQL, MySQL, FTP &amp; XMPP TLS",
+              "desc_html": "Inspect PostgreSQL <code>SSLRequest</code> (<code>5432</code>), MySQL SSL (<code>3306</code>), FTP <code>AUTH TLS</code> (<code>21</code>), and XMPP (<code>5222</code>) certificates natively.",
+              "topics": "protocols",
+              "keywords": "postgres postgresql 5432 sslrequest mysql mariadb 3306 ftp 21 ftps auth tls xmpp 5222 jabber",
+              "since": "0.7.x"
+            }
+          ]
+        },
+        {
+          "title": "TCP Reachability & Port Scans",
+          "guides": [
+            {
+              "slug": "test-tcp-reachability-without-telnet-or-nc.html",
+              "tree_label": "TCP Reachability Without telnet/nc (-c)",
+              "tag_html": "TCP Probe (-c)",
+              "title_html": "TCP Reachability Without <code>telnet</code>/<code>nc</code> (<code>-c</code>)",
+              "desc_html": "Measure raw TCP socket reachability and connect latency with <code>peep -c</code>, honoring <code>--connect-to</code> and <code>--json</code> inside minimal containers.",
+              "topics": "protocols",
+              "keywords": "tcp connect reachability latency -c --connect telnet nc netcat socket container distroless --connect-to",
+              "since": "0.7.x"
+            },
+            {
+              "slug": "unprivileged-tcp-portscan-vs-nmap.html",
+              "tree_label": "Unprivileged TCP Port Scanning (peep portscan)",
+              "tag_html": "Port Scanning",
+              "title_html": "Unprivileged TCP Port Scanning (<code>peep portscan</code>)",
+              "desc_html": "Run fast, unprivileged TCP connect scans with service hints and JSON output when <code>nmap</code> or root/CAP_NET_RAW is unavailable.",
+              "topics": "protocols",
+              "keywords": "portscan peep portscan nmap -sT tcp connect unprivileged --full top 50 65535 rlimit_nofile emfile latency",
+              "since": "0.7.x"
+            }
+          ]
+        }
+      ],
+      "related_categories": [
+        "networking",
+        "security",
+        "scripting"
+      ],
+      "seo_keywords": [
+        "starttls smtp imap pop3 cli",
+        "rdp 3389 tls certificate check",
+        "mssql 1433 postgresql mysql tls",
+        "ldaps 636 active directory adcs",
+        "unprivileged tcp portscan cli"
+      ]
+    },
+    {
+      "id": "networking",
+      "section_anchor": "cat-networking",
+      "title": "Networking & Offline Pre-Flight",
+      "short_title": "Networking & Offline",
+      "description": "Pin origin IPs behind CDNs and load balancers, verify local PEM bundles and private keys offline, save chains, and execute zero-downtime rotations.",
+      "subgroups": [
+        {
+          "title": "CDNs, Proxies & SNI Routing",
+          "guides": [
+            {
+              "slug": "test-origin-ip-sni-behind-cdn.html",
+              "tree_label": "Origin IPs Behind CDNs (--connect-to vs --sni)",
+              "tag_html": "CDN &amp; Origin Routing",
+              "title_html": "Origin IPs Behind CDNs (<code>--connect-to</code> vs <code>--sni</code>)",
+              "desc_html": "Probe backend IPs before DNS cutover without editing <code>/etc/hosts</code>—replacing <code>openssl -servername</code> and <code>curl --resolve</code>.",
+              "topics": "networking",
+              "keywords": "origin ip cdn cloudflare fastly akamai alb --connect-to --sni curl --resolve openssl -servername /etc/hosts",
+              "since": "0.9.x"
+            },
+            {
+              "slug": "debug-reverse-proxy-load-balancer-sni-routing.html",
+              "tree_label": "Reverse Proxy, Load Balancer &amp; SNI Routing",
+              "tag_html": "SNI &amp; Proxies",
+              "title_html": "Reverse Proxy, Load Balancer &amp; SNI Routing",
+              "desc_html": "Diagnose fallback default certificates, mismatched virtual hosts, and stale edge SNI maps across Envoy, Traefik, nginx, and ALBs.",
+              "topics": "networking",
+              "keywords": "reverse proxy load balancer sni default cert fallback vhost envoy traefik nginx haproxy ingress --sni --connect-to",
+              "since": "0.9.x"
+            }
+          ]
+        },
+        {
+          "title": "Offline Bundles, Keys & Rollouts",
+          "guides": [
+            {
+              "slug": "verify-local-pem-and-private-key.html",
+              "tree_label": "Local PEM/DER &amp; Private-Key Match Offline (-k)",
+              "tag_html": "Offline -f &amp; -k",
+              "title_html": "Local PEM/DER &amp; Private-Key Match Offline (<code>-k</code>)",
+              "desc_html": "Catch RSA, ECDSA, and Ed25519 key mismatches and broken local bundles on disk with zero network sockets.",
+              "topics": "networking chains",
+              "keywords": "offline local pem der private key match -f -k --key rsa ecdsa ed25519 cert_key_mismatch openssl pkey",
+              "since": "0.9.x"
+            },
+            {
+              "slug": "download-and-save-cert-chain-pem.html",
+              "tree_label": "Download &amp; Save PEMs (-s l|i|r|c)",
+              "tag_html": "PEM Export",
+              "title_html": "Download &amp; Save PEMs (<code>-s l|i|r|c</code>)",
+              "desc_html": "Replace brittle <code>openssl s_client -showcerts | awk</code> pipelines with role-based leaf, intermediate, root, or full-chain PEM exports.",
+              "topics": "networking",
+              "keywords": "download export save pem leaf intermediate root chain -s --save l i r c -showcerts awk",
+              "since": "0.7.x"
+            },
+            {
+              "slug": "verify-pem-bundle-order-before-nginx-haproxy-reload.html",
+              "tree_label": "Pre-Flight nginx, Apache &amp; HAProxy Bundles",
+              "tag_html": "Proxy Pre-Flight",
+              "title_html": "Pre-Flight nginx, Apache &amp; HAProxy Bundles",
+              "desc_html": "Verify leaf-first bundle order, intermediate completeness, SAN coverage, and private-key pairing before running <code>nginx -s reload</code>.",
+              "topics": "networking chains cicd",
+              "keywords": "nginx apache haproxy fullchain reload pre-flight bundle leaf-first ssl_certificate pem order",
+              "since": "0.9.x"
+            },
+            {
+              "slug": "certificate-rotation-and-renewal-runbook.html",
+              "tree_label": "Zero-Downtime Cert Rotation Runbook",
+              "tag_html": "Rollout Runbook",
+              "title_html": "Zero-Downtime Cert Rotation Runbook",
+              "desc_html": "Execute an end-to-end renewal checklist: offline key check, origin pre-cutover verification, live serial validation, and fleet drift sign-off.",
+              "topics": "networking chains cicd",
+              "keywords": "rotation renewal runbook cutover pre-flight post-deploy rollback serial fingerprint --connect-to --targets",
+              "since": "0.9.x"
+            }
+          ]
+        }
+      ],
+      "related_categories": [
+        "chain-trust",
+        "protocols",
+        "scripting"
+      ],
+      "seo_keywords": [
+        "test origin ip behind cdn sni",
+        "connect-to vs sni tls cli",
+        "verify local pem private key match",
+        "save certificate chain pem",
+        "zero downtime certificate rotation"
+      ]
+    },
+    {
+      "id": "security",
+      "section_anchor": "cat-security",
+      "title": "Revocation, Ciphers & Security",
+      "short_title": "Security & Revocation",
+      "description": "Deep-scan cipher suites and legacy TLS downgrades, verify OCSP stapling and CRLs including AD CS LDAP CDPs, check CT SCTs, and debug mTLS.",
+      "subgroups": [
+        {
+          "title": "Ciphers, Protocols & mTLS",
+          "guides": [
+            {
+              "slug": "audit-ciphers-ocsp-crl-and-mtls.html",
+              "tree_label": "Deep Scan: Ciphers, OCSP, CRL &amp; CT SCTs",
+              "tag_html": "peep scan",
+              "title_html": "Deep Scan: Ciphers, OCSP, CRL &amp; CT SCTs",
+              "desc_html": "Replace <code>nmap --script ssl-enum-ciphers</code> and manual revocation commands with one protocol-aware <code>peep scan</code> audit.",
+              "topics": "security",
+              "keywords": "peep scan deep scan nmap ssl-enum-ciphers weak tls 1.0 1.1 rc4 3des cbc ocsp crl ct sct mtls",
+              "since": "0.7.x"
+            },
+            {
+              "slug": "debug-mutual-tls-mtls-client-cert-auth.html",
+              "tree_label": "Mutual TLS (mTLS) &amp; Acceptable Client CAs",
+              "tag_html": "Mutual TLS",
+              "title_html": "Mutual TLS (mTLS) &amp; Acceptable Client CAs",
+              "desc_html": "Passively distinguish optional vs. mandatory mTLS demands and decode server-advertised <code>AcceptableCAs</code> Subject DNs.",
+              "topics": "security",
+              "keywords": "mtls mutual tls client cert certificate_request acceptable_cas optional required zero trust istio",
+              "since": "0.9.x"
+            }
+          ]
+        },
+        {
+          "title": "OCSP, CRL & Transparency",
+          "guides": [
+            {
+              "slug": "check-ocsp-stapling-and-must-staple.html",
+              "tree_label": "OCSP Stapling, Live OCSP &amp; Must-Staple",
+              "tag_html": "OCSP &amp; Must-Staple",
+              "title_html": "OCSP Stapling, Live OCSP &amp; Must-Staple",
+              "desc_html": "Verify stapled and live OCSP responses against the leaf <code>CertID</code> serial, check response freshness, and enforce RFC 7633 Must-Staple.",
+              "topics": "security",
+              "keywords": "ocsp stapling live responder must-staple rfc 7633 revoked certid nextupdate ocsp_revoked openssl ocsp",
+              "since": "0.7.x"
+            },
+            {
+              "slug": "verify-crl-and-adcs-ldap-revocation.html",
+              "tree_label": "HTTP/HTTPS CRLs &amp; AD CS ldap:// CDPs",
+              "tag_html": "CRLs &amp; AD LDAP",
+              "title_html": "HTTP/HTTPS CRLs &amp; AD CS <code>ldap://</code> CDPs",
+              "desc_html": "Verify CA-signed HTTP/HTTPS CRLs directly and get ready-to-run <code>ldapsearch</code> and <code>certutil -URL</code> commands for AD CS CDPs.",
+              "topics": "security",
+              "keywords": "crl cdp distribution point http https ldap:// adcs certutil ldapsearch revocation crl_revoked",
+              "since": "0.7.x"
+            },
+            {
+              "slug": "check-certificate-transparency-scts-offline.html",
+              "tree_label": "Certificate Transparency (CT) SCTs Offline",
+              "tag_html": "CT SCTs",
+              "title_html": "Certificate Transparency (CT) SCTs Offline",
+              "desc_html": "Inspect embedded X.509 CT Signed Certificate Timestamps locally with zero external log API calls or telemetry.",
+              "topics": "security",
+              "keywords": "ct certificate transparency sct signed certificate timestamp embedded x509 offline ct_no_scts ct_parse_error chrome",
+              "since": "0.7.x"
+            }
+          ]
+        }
+      ],
+      "related_categories": [
+        "core-tls",
+        "protocols",
+        "json-filtering"
+      ],
+      "seo_keywords": [
+        "tls cipher suite enumeration cli",
+        "ocsp stapling must-staple check",
+        "crl adcs ldap revocation check",
+        "certificate transparency sct offline",
+        "mutual tls mtls acceptable cas"
+      ]
+    },
+    {
+      "id": "json-filtering",
+      "section_anchor": "cat-json-filtering",
+      "title": "JSON Filtering",
+      "short_title": "JSON Filtering",
+      "description": "Complete JSON schemas for every peep command, flag enrichment and ASCII sanitization rules, plus production jq filter recipes and CSV/TSV exports.",
+      "subgroups": [
+        {
+          "title": "JSON Schemas & Encoding",
+          "guides": [
+            {
+              "slug": "json-schema-reference-all-commands.html",
+              "tree_label": "Complete JSON Schema Reference (All 7 Commands)",
+              "tag_html": "JSON Schemas",
+              "title_html": "Complete JSON Schema Reference (All 7 Commands)",
+              "desc_html": "Full field-by-field JSON contract for default inspection, <code>scan</code>, <code>-c</code> connect, <code>--targets</code>, <code>find-certs</code>, <code>portscan</code>, and <code>version</code>.",
+              "topics": "json reference",
+              "keywords": "json schema -j --json inspect scan connect targets find-certs portscan docs --json field paths overall_status verdicts chain warnings",
+              "since": "0.7.x"
+            },
+            {
+              "slug": "json-enrichment-sanitization-and-ascii-modes.html",
+              "tree_label": "JSON Flags (-d/-e/-v/-p) &amp; Sanitization",
+              "tag_html": "JSON Encoding",
+              "title_html": "JSON Flags (<code>-d</code>/<code>-e</code>/<code>-v</code>/<code>-p</code>) &amp; Sanitization",
+              "desc_html": "Control which rich diagnostic blocks populate <code>--json</code>, how hostile certificate strings are sanitized, and when to add <code>-p</code> ASCII mode.",
+              "topics": "json",
+              "keywords": "json enrichment -d --details -e --explain -v --verbose -p --plain-text ascii sanitization ansi control characters role_explanation pem omitempty",
+              "since": "0.8.x"
+            }
+          ]
+        },
+        {
+          "title": "jq Filter Recipes",
+          "subsubgroups": [
+            {
+              "title": "Single-Host & Deep Scan",
+              "guides": [
+                {
+                  "slug": "jq-recipes-certificates-sans-expiry-and-pems.html",
+                  "tree_label": "jq: Certs, SANs, Expiry &amp; PEM Extraction",
+                  "tag_html": "jq &middot; Single Host",
+                  "title_html": "<code>jq</code>: Certs, SANs, Expiry &amp; PEM Extraction",
+                  "desc_html": "Extract leaf/chain metadata, DNS and IP SAN arrays, shortest expiry countdown, fingerprints, and raw PEM blocks in one-line <code>jq</code> filters.",
+                  "topics": "json",
+                  "keywords": "jq filter recipes .chain.certificates dns_names ip_addresses days_remaining not_after pem serial fingerprint subject issuer",
+                  "since": "0.7.x"
+                },
+                {
+                  "slug": "jq-recipes-warnings-verdicts-ciphers-and-revocation.html",
+                  "tree_label": "jq: Warnings, Verdicts, Ciphers &amp; OCSP/CRL",
+                  "tag_html": "jq &middot; Deep Scan",
+                  "title_html": "<code>jq</code>: Warnings, Verdicts, Ciphers &amp; OCSP/CRL",
+                  "desc_html": "Query finding codes by severity, compare Browser vs. Service verdicts, list deprecated ciphers, and assert OCSP/CRL/mTLS scan checks.",
+                  "topics": "json security",
+                  "keywords": "jq .warnings .verdicts browser_verdict service_verdict .ciphers.tls_versions .ciphers.supported_suites .ocsp_staple .ocsp .crl .handshake.client_cert_requested .ct .ca_origin",
+                  "since": "0.7.x"
+                }
+              ]
+            },
+            {
+              "title": "Fleet, Discovery & Exports",
+              "guides": [
+                {
+                  "slug": "jq-recipes-multi-host-drift-discovery-and-csv.html",
+                  "tree_label": "jq: Fleet Drift, find-certs, portscan &amp; CSV/TSV",
+                  "tag_html": "jq &middot; Fleet &amp; CSV",
+                  "title_html": "<code>jq</code>: Fleet Drift, <code>find-certs</code>, <code>portscan</code> &amp; CSV/TSV",
+                  "desc_html": "Aggregate <code>--targets</code>, <code>find-certs</code>, and <code>portscan</code> payloads, detect serial drift across backends, and export clean <code>@csv</code>/<code>@tsv</code> tables.",
+                  "topics": "json scripting",
+                  "keywords": "jq @csv @tsv markdown multi-host targets drift find-certs portscan .targets .unique_serials .drift_detected .certificates .open_ports group_by export",
+                  "since": "0.8.x"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "related_categories": [
+        "scripting",
+        "core-tls",
+        "reference"
+      ],
+      "seo_keywords": [
+        "peep json output schema",
+        "jq tls certificate filter recipes",
+        "extract x509 sans expiry jq",
+        "multi-host certificate drift json",
+        "export tls inventory csv tsv jq"
+      ]
+    },
+    {
+      "id": "scripting",
+      "section_anchor": "cat-scripting",
+      "title": "Scripting with peep",
+      "short_title": "Scripting with peep",
+      "description": "Automate TLS checks across Bash, POSIX sh, PowerShell, Python, Prometheus, Nagios, GitHub Actions, GitLab CI, Docker, and Kubernetes.",
+      "subgroups": [
+        {
+          "title": "Shell, PowerShell & Python",
+          "subsubgroups": [
+            {
+              "title": "Bash & POSIX sh",
+              "guides": [
+                {
+                  "slug": "bash-posix-shell-scripting-exit-codes-and-stdin.html",
+                  "tree_label": "Bash &amp; POSIX sh: Exit Codes (0/1/2) &amp; Stdin",
+                  "tag_html": "Bash &amp; POSIX sh",
+                  "title_html": "Bash &amp; POSIX <code>sh</code>: Exit Codes (<code>0</code>/<code>1</code>/<code>2</code>) &amp; Stdin",
+                  "desc_html": "Handle operational exit <code>1</code> vs. policy exit <code>2</code> safely under <code>set -euo pipefail</code> and stream targets over stdin.",
+                  "topics": "scripting",
+                  "keywords": "bash posix sh shell scripting exit codes 0 1 2 --fail --min-days stdin pipe set -euo pipefail xargs",
+                  "since": "0.9.x"
+                },
+                {
+                  "slug": "script-tls-checks-with-json-jq-and-plain-text.html",
+                  "tree_label": "Scripting Audits with --json, jq &amp; -p ASCII",
+                  "tag_html": "Bash &amp; JSON/ASCII",
+                  "title_html": "Scripting Audits with <code>--json</code>, <code>jq</code> &amp; <code>-p</code> ASCII",
+                  "desc_html": "Build clean monitoring, ticketing, and SIEM pipelines with sanitized <code>--json</code> schemas, <code>jq</code> queries, and 7-bit ASCII <code>-p</code> logs.",
+                  "topics": "scripting json",
+                  "keywords": "scripting audits --json -j jq -p --plain-text ascii cron logs alerting webhook slack pagerduty peep_no_update_check",
+                  "since": "0.7.x"
+                },
+                {
+                  "slug": "batch-fleet-audits-cron-monitors-and-csv-reports.html",
+                  "tree_label": "Batch Fleet Audits, Cron Monitors &amp; CSV Reports",
+                  "tag_html": "Cron &amp; Batch",
+                  "title_html": "Batch Fleet Audits, Cron Monitors &amp; CSV Reports",
+                  "desc_html": "Schedule unattended <code>--targets</code> fleet sweeps with cron or systemd timers and produce expiry-sorted CSV and alert summaries.",
+                  "topics": "scripting",
+                  "keywords": "batch fleet --targets hosts.txt cron systemd timer csv report html email summary concurrency",
+                  "since": "0.9.x"
+                }
+              ]
+            },
+            {
+              "title": "PowerShell & Python",
+              "guides": [
+                {
+                  "slug": "windows-powershell-automation-and-adcs-scripts.html",
+                  "tree_label": "Windows PowerShell (ConvertFrom-Json &amp; AD CS)",
+                  "tag_html": "PowerShell",
+                  "title_html": "Windows PowerShell (<code>ConvertFrom-Json</code> &amp; AD CS)",
+                  "desc_html": "Pipe <code>peep --json</code> into <code>ConvertFrom-Json</code> and <code>Export-Csv</code> to audit IIS, RDP, SQL Server, and Active Directory certificates natively.",
+                  "topics": "scripting json",
+                  "keywords": "windows powershell pwsh convertfrom-json export-csv lastexitcode adcs iis schannel rdp ldaps",
+                  "since": "0.8.x"
+                },
+                {
+                  "slug": "python-go-and-monitoring-plugin-integration.html",
+                  "tree_label": "Python, Prometheus, Nagios &amp; Monitoring Plugins",
+                  "tag_html": "Python &amp; Monitoring",
+                  "title_html": "Python, Prometheus, Nagios &amp; Monitoring Plugins",
+                  "desc_html": "Wrap <code>peep --json</code> from Python <code>subprocess</code> or Go to feed Prometheus textfile collectors, Nagios/Icinga checks, and custom dashboards.",
+                  "topics": "scripting json",
+                  "keywords": "python subprocess json golang prometheus textfile exporter node_exporter nagios icinga zabbix datadog",
+                  "since": "0.7.x"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "title": "CI/CD, Containers & Kubernetes",
+          "guides": [
+            {
+              "slug": "github-actions-gitlab-ci-tls-expiry-gates.html",
+              "tree_label": "GitHub Actions &amp; GitLab CI Exit-2 Gates",
+              "tag_html": "CI/CD Gates",
+              "title_html": "GitHub Actions &amp; GitLab CI Exit-2 Gates",
+              "desc_html": "Wire scheduled certificate renewal gates using <code>--fail --min-days 30</code> with clean separation of operational exit <code>1</code> vs. policy exit <code>2</code>.",
+              "topics": "scripting cicd",
+              "keywords": "github actions gitlab ci workflow pipeline exit 2 --fail --min-days 30 schedule renewal gate",
+              "since": "0.9.x"
+            },
+            {
+              "slug": "cn-only-missing-sans-ci.html",
+              "tree_label": "Catch CN-Only &amp; Missing-SAN Certs in CI",
+              "tag_html": "SAN Enforcement",
+              "title_html": "Catch CN-Only &amp; Missing-SAN Certs in CI",
+              "desc_html": "Defeat silent Windows Common Name fallback across every OS and catch <code>CERT_CN_ONLY</code> / <code>CERT_MISSING_SANS</code> before release.",
+              "topics": "scripting cicd",
+              "keywords": "cn-only common name missing_sans cert_cn_only cert_missing_sans windows cryptoapi ci gate regression",
+              "since": "0.8.x"
+            },
+            {
+              "slug": "docker-kubernetes-ingress-and-cert-manager-checks.html",
+              "tree_label": "Docker, Kubernetes Secrets, Ingress &amp; Pre-Deploy",
+              "tag_html": "Docker &amp; K8s",
+              "title_html": "Docker, Kubernetes Secrets, Ingress &amp; Pre-Deploy",
+              "desc_html": "Validate Kubernetes <code>tls.crt</code>/<code>tls.key</code> secrets offline, test Ingress controllers, and embed <code>peep</code> in minimal scratch/distroless containers.",
+              "topics": "scripting cicd",
+              "keywords": "docker container distroless kubernetes k8s kubectl secret tls.crt ingress cert-manager helm initcontainer pre-deploy",
+              "since": "0.9.x"
+            }
+          ]
+        },
+        {
+          "title": "Discovery & Fleet Drift",
+          "guides": [
+            {
+              "slug": "discover-certs-and-fleet-drift.html",
+              "tree_label": "Discover TLS Ports (find-certs) &amp; Fleet Drift",
+              "tag_html": "Discovery &amp; Drift",
+              "title_html": "Discover TLS Ports (<code>find-certs</code>) &amp; Fleet Drift",
+              "desc_html": "Replace unprivileged <code>nmap --script ssl-cert</code> sweeps and bash loops with <code>peep find-certs</code>, <code>portscan</code>, and <code>--targets</code>.",
+              "topics": "scripting cicd",
+              "keywords": "find-certs portscan nmap ssl-cert targets fleet drift serial mismatch load balancer multi-node",
+              "since": "0.7.x"
+            }
+          ]
+        }
+      ],
+      "related_categories": [
+        "json-filtering",
+        "networking",
+        "reference"
+      ],
+      "seo_keywords": [
+        "bash tls expiry check exit code 2",
+        "powershell convertfrom-json tls audit",
+        "python prometheus nagios tls monitor",
+        "github actions gitlab ci tls gate",
+        "kubernetes secret ingress tls check"
+      ]
+    },
+    {
+      "id": "reference",
+      "section_anchor": "cat-reference",
+      "title": "Reference & Troubleshooting",
+      "short_title": "Reference",
+      "description": "Encyclopedic lookup tables for all 45 diagnostic finding codes, every CLI flag, environment variable, exit code, and hidden Easter-egg alias.",
+      "guides": [
+        {
+          "slug": "diagnostic-finding-codes-and-troubleshooting-index.html",
+          "tree_label": "Complete Finding Codes Index (All 45 Codes)",
+          "tag_html": "45 Finding Codes",
+          "title_html": "Complete Finding Codes Index (All 45 Codes)",
+          "desc_html": "Look up every <code>CERT_*</code>, <code>CHAIN_*</code>, <code>TRUST_*</code>, <code>TLS_*</code>, <code>OCSP_*</code>, <code>CRL_*</code>, and <code>CT_*</code> code with severity, impact, and remediation.",
+          "topics": "reference chains security",
+          "keywords": "finding codes index troubleshooting all 45 codes cert_expired chain_leaf_only chain_wrong_order cert_cn_only ocsp_revoked crl_revoked severity remediation",
+          "since": "0.7.x"
+        },
+        {
+          "slug": "complete-cli-flags-env-vars-and-easter-eggs.html",
+          "tree_label": "All CLI Flags, Env Vars, Exit Codes &amp; Easter Eggs",
+          "tag_html": "CLI Reference",
+          "title_html": "All CLI Flags, Env Vars, Exit Codes &amp; Easter Eggs",
+          "desc_html": "Master reference for every subcommand, short/long flag, environment variable, exit code contract, and built-in CLI shortcut.",
+          "topics": "reference",
+          "keywords": "cli flags options reference env vars ssl_cert_file ssl_cert_dir peep_no_update_check peep_no_install_prompt peep_man_dir peep_install_dir peep_no_path exit codes 0 1 2 subcommands easter eggs whytho shades blindfold stare polaroid blink show-me",
+          "since": "0.7.x"
+        }
+      ],
+      "related_categories": [
+        "getting-started",
+        "json-filtering",
+        "scripting"
+      ],
+      "seo_keywords": [
+        "peep diagnostic finding codes",
+        "peep cli flags reference",
+        "peep exit codes 0 1 2",
+        "ssl_cert_file peep environment variables",
+        "tls troubleshooting reference"
+      ]
+    }
+  ],
+  "versions": [
+    {
+      "version": "0.10.x",
+      "latest_revision": "v0.10.0",
+      "revisions": [
+        "v0.10.0"
+      ],
+      "previous_version": "0.9.x",
+      "previous_revision": "v0.9.0",
+      "release_date": "2026-12-23",
+      "summary": "Introduces an authoritative cross-OS manual page (man peep and embedded peep man), semantic certificate export selectors (-s l|i|r|c), aligned Chain-of-Trust expiry colors, a cleaner minimal --help output with zero emojis across the CLI, and expanded peepcli.com documentation.",
+      "highlights": [
+        "Read the full peep(1) manual offline on every OS via peep man, or install it into your Unix manpath with peep man --install (plus Homebrew and install.sh integration).",
+        "Export leaf, intermediate, root, or full-chain PEM files by role using -s l|i|r|c instead of memorizing numeric chain indices.",
+        "Fresh 90-day ACME certificates now display green in Chain of Trust output, aligned with grading thresholds (>30d green, 15-30d yellow, <=14d red).",
+        "Streamlined default --help output with explicit argument type hints, zero emojis across CLI/UI/docs, and tucked-away Easter-egg flag aliases."
+      ],
+      "release_notes": {
+        "added": [
+          {
+            "category": "getting-started",
+            "revision": "v0.10.0",
+            "title": "Cross-OS Manual Page (man peep & peep man)",
+            "detail": "Added authoritative Unix man(1) page (docs/peep.1) packaged via Homebrew (man1.install), install.sh, Makefile make install, and GitHub Releases checksums. Embedded both troff and pre-formatted plain text inside the Go binary via peep man (--install, --roff) so offline documentation works on macOS, Linux, FreeBSD, IBM AIX, Windows, and go install."
+          },
+          {
+            "category": "networking",
+            "revision": "v0.10.0",
+            "title": "Semantic Certificate Save Selectors (-s / --save l|i|r|c)",
+            "detail": "Added ergonomic role selectors for PEM export: l/leaf, i/intermediate, r/root, and c/chain (default when -s is passed without a value). Legacy numeric indices (0, 1, 2) and all remain supported for backward compatibility."
+          },
+          {
+            "category": "reference",
+            "revision": "v0.10.0",
+            "title": "Versioned peepcli.com Documentation & Troubleshooting Library",
+            "detail": "Migrated documentation to https://peepcli.com/ with the Obsidian & Muted Lavender theme, Swiss terminal p_ monogram mark, multi-level searchable documentation tree, dedicated JSON Filtering and Scripting sections, and rolling minor-line versioned documentation."
+          }
+        ],
+        "changed": [
+          {
+            "category": "core-tls",
+            "revision": "v0.10.0",
+            "title": "Aligned Chain-of-Trust Expiry Color Thresholds",
+            "detail": "Aligned formatChainExpiry with gradeExpiry (>30 days green, 15-30 days yellow, <=14 days / expired / not-yet-valid red) so healthy 90-day Let's Encrypt and ACME leaf certificates display green instead of warning yellow."
+          },
+          {
+            "category": "getting-started",
+            "revision": "v0.10.0",
+            "title": "Minimal --help, Typed Flag Hints & Zero-Emoji Output",
+            "detail": "Slimmed default peep --help with typed argument cues (--key path, --sni host, --connect-to addr, --min-days N), hid -f/--file, -r/--raw, and themed Easter-egg aliases (--whytho, --shades, --blindfold, --stare, --polaroid, --blink, --show-me) from default help while keeping them fully functional, and stripped all remaining emojis across CLI, UI, probes, and docs."
+          },
+          {
+            "category": "json-filtering",
+            "revision": "v0.10.0",
+            "title": "Synced docs.json & Clean Zero-Emoji Prose",
+            "detail": "Regenerated embedded documentation outputs to match the zero-emoji CLI standard so peep docs --json and diagnostic explanations remain cleanly structured."
+          }
+        ],
+        "removed": [],
+        "upgrade_notes": "Fully backward compatible with 0.9.x (v0.9.0). Existing scripts using -s 0, -s all, -f, -r, or Easter-egg aliases continue working without modification. Run peep man --install once after upgrading via go install to enable native man peep."
+      },
+      "category_whats_new": {
+        "getting-started": {
+          "changed": true,
+          "headline": "Embedded cross-OS manual page (peep man), cleaner --help, and zero emojis across the CLI.",
+          "bullets": [
+            "Read the full manual offline on any OS—including Windows and AIX—with peep man, or install it for native man peep using peep man --install.",
+            "Default peep --help is shorter and easier to scan, showing explicit argument hints like --key path and --min-days N while keeping full references in the manual.",
+            "All decorative emojis were removed across terminal output, help text, and built-in docs for cleaner tickets and logs."
+          ],
+          "version_notes": ""
+        },
+        "core-tls": {
+          "changed": true,
+          "headline": "Fresh 90-day ACME certificates now show green in Chain of Trust expiry countdowns.",
+          "bullets": [
+            "Chain expiry colors now match the grading thresholds everywhere: >30 days green, 15–30 days yellow, and <=14 days (or expired/not-yet-valid) red.",
+            "All handshake, ALPN, SAN, wildcard, IPv6/Punycode, and cryptographic grading checks remain consistent with 0.9.x."
+          ],
+          "version_notes": ""
+        },
+        "chain-trust": {
+          "changed": true,
+          "headline": "Chain-of-Trust display colors now align cleanly with diagnostic severity grades.",
+          "bullets": [
+            "Updated Chain-of-Trust expiry color thresholds eliminate confusing yellow countdowns on healthy 90-day certificates.",
+            "Wire-order intermediate verification, AIA download hints, dual verdicts, and custom --ca-bundle / SSL_CERT_FILE handling remain stable from 0.9.x."
+          ],
+          "version_notes": ""
+        },
+        "protocols": {
+          "changed": false,
+          "headline": "Stable in 0.10.x — all 11 protocol probes, TCP reachability, and port scanning carry forward unchanged from 0.9.x.",
+          "bullets": [
+            "No protocol behavior changes since 0.9.x; Direct TLS, STARTTLS (SMTP, IMAP, POP3, LDAP, FTP, XMPP), RDP X.224, MSSQL TDS, MySQL, PostgreSQL, -c, and peep portscan work identically."
+          ],
+          "version_notes": ""
+        },
+        "networking": {
+          "changed": true,
+          "headline": "New semantic PEM export flags (-s l|i|r|c) replace memorizing chain indices.",
+          "bullets": [
+            "Save specific certificate roles intuitively with -s l (leaf), -s i (intermediates), -s r (roots), or -s c (full chain bundle).",
+            "Legacy numeric selectors (-s 0, -s 1) and -s all remain supported so existing scripts will not break."
+          ],
+          "version_notes": ""
+        },
+        "security": {
+          "changed": false,
+          "headline": "Stable in 0.10.x — deep scans, OCSP, CRL, CT SCTs, and mTLS detection carry forward unchanged from 0.9.x.",
+          "bullets": [
+            "No changes to peep scan cipher enumeration, OCSP stapling/live checks, HTTP/LDAP CRL handling, CT SCT parsing, or passive mTLS detection since 0.9.x."
+          ],
+          "version_notes": ""
+        },
+        "json-filtering": {
+          "changed": true,
+          "headline": "Zero-emoji documentation prose and stable JSON schemas across all 7 JSON commands.",
+          "bullets": [
+            "peep docs --json and warning text are now completely emoji-free by default with zero breaking schema changes.",
+            "All 0.9.x JSON structures (single-host, scan, multi-host drift, connect, portscan, find-certs, and docs) remain 100% compatible with existing jq filters."
+          ],
+          "version_notes": ""
+        },
+        "scripting": {
+          "changed": true,
+          "headline": "Cleaner plain-text/help ergonomics and non-breaking compatibility for all automation scripts.",
+          "bullets": [
+            "Scripts using -s l|i|r|c can now export PEM roles without fragile chain-index assumptions, while legacy -s 0 / -s all, -f, -r, and exit codes 0/1/2 remain unchanged.",
+            "Zero-emoji output keeps logs clean across Bash, PowerShell, Python, CI pipelines, and Kubernetes CronJobs."
+          ],
+          "version_notes": ""
+        },
+        "reference": {
+          "changed": true,
+          "headline": "Hidden compatibility/Easter-egg aliases documented cleanly alongside the new peep(1) manual.",
+          "bullets": [
+            "Themed aliases (--whytho, --shades, --blindfold, --stare, --polaroid, --blink, --show-me) plus -f and -r are now hidden from minimal --help while remaining fully supported and documented here.",
+            "All 45 diagnostic finding codes, environment variables (including new PEEP_MAN_DIR), and exit codes are synced to 0.10.x (v0.10.0)."
+          ],
+          "version_notes": ""
+        }
+      }
+    },
+    {
+      "version": "0.9.x",
+      "latest_revision": "v0.9.0",
+      "revisions": [
+        "v0.9.0"
+      ],
+      "previous_version": "0.8.x",
+      "previous_revision": "v0.8.1",
+      "release_date": "2026-12-23",
+      "summary": "A major SRE and CI/CD release adding --sni and --connect-to routing overrides, offline PEM/DER bundle and private-key match verification, passive ALPN and mTLS detection, exact AIA download hints, opt-in exit code 2 gates (--fail / --min-days), and concurrent multi-host drift auditing.",
+      "highlights": [
+        "Pin backend IPs behind CDNs or load balancers with --connect-to, or override SNI/SAN verification against raw IPs and offline files with --sni.",
+        "Audit local PEM/DER bundles and verify RSA, ECDSA, or Ed25519 private-key matches completely offline with -k / --key.",
+        "Passively detect HTTP/2 ALPN negotiation and optional/mandatory mTLS client-certificate requirements (including AcceptableCAs).",
+        "Enforce CI/CD policies with exit code 2 gates (--fail and --min-days N) and detect certificate serial drift across fleets via --targets."
+      ],
+      "release_notes": {
+        "added": [
+          {
+            "category": "networking",
+            "revision": "v0.9.0",
+            "title": "SNI & Backend Dial Overrides (--sni and --connect-to)",
+            "detail": "Added --sni <hostname> to override TLS ClientHello ServerName and X.509 SAN validation, and --connect-to <host[:port]> to dial a specific backend IP or socket while preserving the target hostname for SNI and SAN checks across peep, peep scan, peep -c, multi-target batches, cipher enumeration, and all 11 protocol probes."
+          },
+          {
+            "category": "networking",
+            "revision": "v0.9.0",
+            "title": "Offline PEM/DER Bundle & Private-Key Match Verification (-f / --file and -k / --key)",
+            "detail": "Added zero-network inspection of local PEM chains (preserving exact file order to catch reversed [Intermediate, Leaf] bundles) and DER certificates, plus offline cryptographic public-key matching for RSA, ECDSA, and Ed25519 keys (PKCS#8, PKCS#1, SEC1; emits CERT_KEY_MISMATCH on mismatch without printing key bytes)."
+          },
+          {
+            "category": "chain-trust",
+            "revision": "v0.9.0",
+            "title": "Exact AIA (CA Issuers) Download Command Hints",
+            "detail": "When an intermediate CA is omitted on the wire or in a local bundle and an HTTP(S) Authority Information Access URL exists, --explain prints a sanitized POSIX single-quoted curl | openssl x509 command without silently chasing or trusting the missing cert."
+          },
+          {
+            "category": "core-tls",
+            "revision": "v0.9.0",
+            "title": "Passive ALPN (h2 / http/1.1) Negotiation with Non-ALPN Fallback",
+            "detail": "Direct TLS probes passively advertise h2 and http/1.1 ALPN and automatically retry without ALPN if a non-HTTP TLS appliance rejects the extension."
+          },
+          {
+            "category": "security",
+            "revision": "v0.9.0",
+            "title": "Passive Mutual-TLS (mTLS) Detection & AcceptableCAs Decoding",
+            "detail": "Added GetClientCertificate and VerifyPeerCertificate hooks detecting optional (MTLS_CLIENT_CERT_REQUESTED) and mandatory (MTLS_CLIENT_CERT_REQUIRED) client-certificate auth, decoding up to 16 AcceptableCAs DNs, and recovering the server chain even when mandatory mTLS aborts the handshake."
+          },
+          {
+            "category": "scripting",
+            "revision": "v0.9.0",
+            "title": "Opt-In CI/CD Exit Code 2 Gates (--fail and --min-days N)",
+            "detail": "Added --fail (exit 2 when overall_status is fail) and --min-days N (exit 2 and CERT_EXPIRING_THRESHOLD when any chain cert has fewer than N days remaining), keeping operational errors at exit 1 and default runs at exit 0."
+          },
+          {
+            "category": "scripting",
+            "revision": "v0.9.0",
+            "title": "Concurrent Multi-Host Inspection & Fleet Drift Detection (--targets)",
+            "detail": "Added positional multi-host targets (peep host1 host2 ...) and --targets <file|-> (newline-delimited file or stdin) with deterministic output ordering, fleet status summary, and certificate serial/verdict drift detection (drift_detected, unique_serials)."
+          }
+        ],
+        "changed": [
+          {
+            "category": "json-filtering",
+            "revision": "v0.9.0",
+            "title": "Expanded JSON Schemas for Multi-Host Drift, ALPN, mTLS, Key Match & SNI",
+            "detail": "Added MultiTargetReport JSON output for multi-host runs plus key_match, handshake.alpn, client_cert_requested, client_cert_required, acceptable_cas, target.sni, target.connect_to, and target.file fields."
+          }
+        ],
+        "removed": [],
+        "upgrade_notes": "Drop-in upgrade from 0.8.x (v0.8.1). Opt-in exit code 2 gates activate only when --fail or --min-days is supplied, preserving existing exit-code behavior for scripts."
+      },
+      "category_whats_new": {
+        "getting-started": {
+          "changed": true,
+          "headline": "Target parser now auto-detects local PEM/DER files, multi-host lists, and --targets stdin.",
+          "bullets": [
+            "Pass local certificate files directly (peep ./fullchain.pem) without needing -f, or feed host inventories via --targets hosts.txt or --targets -.",
+            "Note: Embedded peep man was added later in 0.10.x; in 0.9.x use peep --help, peep --examples, and peep docs."
+          ],
+          "version_notes": "In 0.9.x, peep man is not yet available (added in 0.10.x); use peep docs and peep --examples for offline reference."
+        },
+        "core-tls": {
+          "changed": true,
+          "headline": "Passive HTTP/2 ALPN negotiation with automatic non-ALPN fallback for non-HTTP TLS listeners.",
+          "bullets": [
+            "Direct TLS inspections now display negotiated ALPN (h2 or http/1.1) with zero extra round trips.",
+            "If a non-HTTP TLS service rejects HTTP ALPN offers, peep retries cleanly without ALPN automatically."
+          ],
+          "version_notes": "In 0.9.x, Chain of Trust expiry display uses older color thresholds before 0.10.x aligned >30d green."
+        },
+        "chain-trust": {
+          "changed": true,
+          "headline": "Sanitized AIA curl/openssl download hints when servers omit intermediate CAs.",
+          "bullets": [
+            "When --explain detects a missing intermediate and the leaf carries an HTTP(S) AIA CA Issuers URL, peep gives you a ready-to-run download command while still refusing to silently chase or mask the broken wire chain."
+          ],
+          "version_notes": ""
+        },
+        "protocols": {
+          "changed": true,
+          "headline": "--connect-to and --sni now thread across all 11 protocol probes and -c TCP checks.",
+          "bullets": [
+            "You can test a specific backend IP over SMTP STARTTLS, RDP, LDAP, MSSQL, PostgreSQL, MySQL, IMAP, POP3, FTP, XMPP, or -c TCP reachability while preserving SNI and SAN verification."
+          ],
+          "version_notes": ""
+        },
+        "networking": {
+          "changed": true,
+          "headline": "Major release: --connect-to, --sni, offline PEM/DER pre-flight, and private-key match (-k).",
+          "bullets": [
+            "Pin origin IPs behind CDNs and load balancers without editing /etc/hosts using --connect-to and --sni.",
+            "Audit local PEM bundles (catching reversed leaf/intermediate order) and verify RSA/ECDSA/Ed25519 private keys offline with -k before reloading nginx, Apache, or HAProxy."
+          ],
+          "version_notes": "In 0.9.x, save PEM files with -s all or numeric indices (-s 0, -s 1); semantic -s l|i|r|c selectors were added in 0.10.x."
+        },
+        "security": {
+          "changed": true,
+          "headline": "Passive mutual-TLS (mTLS) detection and AcceptableCAs decoding.",
+          "bullets": [
+            "peep now identifies optional and mandatory client-certificate requests during normal handshakes, prints up to 16 AcceptableCAs Distinguished Names, and still inspects the server's certificate chain even when mandatory mTLS rejects the handshake."
+          ],
+          "version_notes": ""
+        },
+        "json-filtering": {
+          "changed": true,
+          "headline": "New MultiTargetReport JSON schema plus ALPN, mTLS, key_match, and routing fields.",
+          "bullets": [
+            "Multi-host and --targets runs now emit structured JSON with drift_detected, unique_serials, and per-host status summaries.",
+            "Single-host and scan JSON gained handshake.alpn, client_cert_requested/required, acceptable_cas, key_match, and target routing metadata."
+          ],
+          "version_notes": ""
+        },
+        "scripting": {
+          "changed": true,
+          "headline": "Opt-in CI exit code 2 gates (--fail, --min-days) and concurrent multi-host --targets auditing.",
+          "bullets": [
+            "Gate GitHub Actions, GitLab CI, cron jobs, and Kubernetes checks with deterministic exit code 2 on policy failures without breaking exit code 1 operational error handling.",
+            "Audit entire host inventories concurrently from files or stdin (--targets -) with built-in certificate serial drift detection."
+          ],
+          "version_notes": ""
+        },
+        "reference": {
+          "changed": true,
+          "headline": "Added CERT_KEY_MISMATCH, CERT_EXPIRING_THRESHOLD, and mTLS finding codes plus exit code 2.",
+          "bullets": [
+            "Expanded diagnostic codes for private-key mismatches, --min-days threshold breaches, and optional/mandatory mTLS detection.",
+            "Note: Default --help in 0.9.x still displays themed alias flags (hidden in 0.10.x)."
+          ],
+          "version_notes": "In 0.9.x, peep man and PEEP_MAN_DIR do not exist yet (added in 0.10.x), and -s uses all / numeric indices."
+        }
+      }
+    },
+    {
+      "version": "0.8.x",
+      "latest_revision": "v0.8.1",
+      "revisions": [
+        "v0.8.1",
+        "v0.8.0"
+      ],
+      "previous_version": "0.7.x",
+      "previous_revision": "v0.7.0",
+      "release_date": "2026-11-10",
+      "summary": "A landmark cross-OS parity line (v0.8.0 & v0.8.1) bringing deterministic missing-SAN and CN-only detection, wire-complete intermediate verification across macOS/Windows/Linux/AIX, protocol-aware cipher enumeration across all 11 protocols, full IPv6 support, strict 7-bit ASCII plain-text output, non-admin Windows/AIX installers, and guided zero-admin Windows PATH setup.",
+      "highlights": [
+        "Guided non-admin Windows setup (v0.8.1) installs peep.exe into %LOCALAPPDATA%\\Programs\\peep and configures user PATH automatically, with peep update --install, -SourceBinary local SHA-256 reuse, and PEEP_NO_INSTALL_PROMPT=1.",
+        "Deterministically flags missing-SAN and CN-only fallback certificates (CERT_MISSING_SANS, CERT_CN_ONLY) and catches omitted intermediates hidden by macOS SecTrust or Windows CryptoAPI AIA caches.",
+        "Honors SSL_CERT_FILE and SSL_CERT_DIR consistently across all operating systems, adds AIX ca-bundle fallback, native windows/arm64 builds, install.ps1, and AIX install.sh.",
+        "Extends peep scan cipher and TLS version probing across all 11 protocols, adds full IPv6 target parsing, strict 7-bit ASCII -p output, AD CS certutil hints, and RLIMIT_NOFILE portscan resilience."
+      ],
+      "release_notes": {
+        "added": [
+          {
+            "category": "getting-started",
+            "revision": "v0.8.1",
+            "title": "Guided Windows Non-Admin peep.exe & User PATH Setup",
+            "detail": "When running a standalone Windows binary not yet on PATH, peep explains what install.ps1 does and offers to install into %LOCALAPPDATA%\\Programs\\peep\\peep.exe and update user PATH without Administrator privileges. Offered once on first interactive run (persisted in ~/.peep/windows_install.json), during peep update, or anytime via peep update --install (suppressible with PEEP_NO_INSTALL_PROMPT=1)."
+          },
+          {
+            "category": "getting-started",
+            "revision": "v0.8.1",
+            "title": "Local Binary SHA-256 Reuse & Offline/GPO Pure-Go Fallback",
+            "detail": "Added -SourceBinary / $env:PEEP_SOURCE_BINARY to install.ps1 to SHA-256 verify and reuse an already-downloaded local binary without re-downloading, backed by a pure-Go user-scope copy and HKCU\\Environment\\Path fallback when offline or restricted by Group Policy."
+          },
+          {
+            "category": "core-tls",
+            "revision": "v0.8.0",
+            "title": "Deterministic Missing-SAN & CN-Only Fallback Detection (CERT_MISSING_SANS, CERT_CN_ONLY)",
+            "detail": "Leaf certificates lacking DNS/IP Subject Alternative Names or relying on deprecated Common Name fallback are flagged deterministically across macOS, Linux, Windows, and AIX across peep, peep scan, peep find-certs, -i, --internal-ca, --ca-bundle, and -j."
+          },
+          {
+            "category": "chain-trust",
+            "revision": "v0.8.0",
+            "title": "Cross-OS Wire-Complete Chain Parity & SSL_CERT_FILE / SSL_CERT_DIR",
+            "detail": "Defeats silent macOS SecTrust and Windows CryptoAPI intermediate chasing/caching on both leaf-only and multi-cert chains, honors SSL_CERT_FILE and SSL_CERT_DIR consistently across all OSes, and adds AIX /opt/freeware/etc/ssl/certs/ca-bundle.crt fallback."
+          },
+          {
+            "category": "getting-started",
+            "revision": "v0.8.0",
+            "title": "Windows Non-Admin Installer (install.ps1), windows/arm64 & IBM AIX install.sh",
+            "detail": "Published native windows/arm64 binaries alongside windows/amd64, added SHA-256-verified user-scope install.ps1 requiring zero UAC/admin privileges, and extended install.sh to support IBM AIX (ppc64)."
+          },
+          {
+            "category": "security",
+            "revision": "v0.8.0",
+            "title": "Protocol-Aware Cipher Enumeration Across All 11 Protocols & AD CS CRL Hint",
+            "detail": "peep scan now probes TLS versions and cipher suites over STARTTLS, RDP X.224, PostgreSQL, MySQL, MSSQL, LDAP, FTP, IMAP, POP3, XMPP, and Direct TLS, honors -v PEM output in scan mode, and shows both Unix ldapsearch and Windows certutil -URL hints for AD CS ldap:// CRLs."
+          },
+          {
+            "category": "core-tls",
+            "revision": "v0.8.0",
+            "title": "Full IPv6 Target Parsing Across All Commands",
+            "detail": "Added bracketed ([2001:db8::1]:8443) and bare IPv6 target support consistently across peep, scan, portscan, find-certs, and -c."
+          }
+        ],
+        "changed": [
+          {
+            "category": "scripting",
+            "revision": "v0.8.1",
+            "title": "Non-Interactive Windows Automation Opt-Out (PEEP_NO_INSTALL_PROMPT)",
+            "detail": "Added PEEP_NO_INSTALL_PROMPT=1 so Windows Task Scheduler jobs and PowerShell automation scripts never block on interactive PATH setup prompts."
+          },
+          {
+            "category": "getting-started",
+            "revision": "v0.8.0",
+            "title": "Strict 7-Bit ASCII & Zero-Emoji Guarantee for -p / --plain-text",
+            "detail": "Mapped all status verdicts and symbols to pure 7-bit ASCII ([Browser], [Service], ->, [OK], [FAIL]), stripped ANSI CSI codes, and suppressed carriage-return spinners on non-TTY and plain-text streams."
+          },
+          {
+            "category": "getting-started",
+            "revision": "v0.8.0",
+            "title": "Cross-OS Shell Completion & Self-Update Hardening",
+            "detail": "Extended peep completion --install to detect Git Bash/MSYS2/Cygwin on Windows, pwsh on macOS/Linux, macOS .bash_profile, and AIX ksh; hardened Windows .old binary cleanup during peep update."
+          },
+          {
+            "category": "protocols",
+            "revision": "v0.8.0",
+            "title": "Port Scanner & Discovery RLIMIT_NOFILE Socket Resilience",
+            "detail": "peep portscan and peep find-certs now raise Unix RLIMIT_NOFILE soft limits toward 4096, clamp worker concurrency safely below the OS limit, and retry transient ephemeral socket exhaustion errors."
+          }
+        ],
+        "removed": [
+          {
+            "category": "reference",
+            "revision": "v0.8.0",
+            "title": "Removed Deprecated Hidden Flag Aliases (--lens, --gaze, --knock)",
+            "detail": "Removed deprecated aliases --lens, --gaze, and --knock; standard flags -P/--proto, -d/--details, and -c/--connect remain unchanged."
+          }
+        ],
+        "upgrade_notes": "Recommended upgrade from 0.7.x (v0.7.0). Windows users upgrading from v0.7.0 or running a standalone .exe are guided through zero-admin PATH setup in v0.8.1. If any older scripts referenced --lens, --gaze, or --knock, switch them to -P/--proto, -d/--details, or -c/--connect."
+      },
+      "category_whats_new": {
+        "getting-started": {
+          "changed": true,
+          "headline": "Non-admin Windows install.ps1 & guided PATH setup (v0.8.1), windows/arm64 + AIX install.sh, strict ASCII -p, and broader completions.",
+          "bullets": [
+            "Install on Windows amd64/arm64 without admin privileges via install.ps1 or guided first-run / peep update --install setup (v0.8.1), with -SourceBinary local SHA-256 reuse and offline/GPO fallback.",
+            "install.sh now supports IBM AIX (ppc64), and plain-text mode (-p) guarantees strict 7-bit ASCII with zero ANSI codes or spinner artifacts.",
+            "peep completion --install now auto-detects Git Bash/MSYS2, cross-platform pwsh, macOS .bash_profile, and AIX ksh."
+          ],
+          "version_notes": "0.8.x predates 0.9.x (--sni, --connect-to, offline -f/-k, --targets) and 0.10.x (peep man)."
+        },
+        "core-tls": {
+          "changed": true,
+          "headline": "Deterministic missing-SAN / CN-only detection across all OSes plus full IPv6 target parsing.",
+          "bullets": [
+            "Certificates missing DNS/IP SANs or relying on Common Name fallback now trigger CERT_MISSING_SANS and CERT_CN_ONLY identically on Windows, macOS, Linux, and AIX.",
+            "Inspect bracketed and bare IPv6 endpoints natively across every command."
+          ],
+          "version_notes": "Passive HTTP/2 ALPN negotiation was introduced later in 0.9.x."
+        },
+        "chain-trust": {
+          "changed": true,
+          "headline": "Wire-complete intermediate verification defeats macOS/Windows AIA caches, plus cross-OS SSL_CERT_FILE.",
+          "bullets": [
+            "peep now catches omitted intermediates even on multi-certificate chains where macOS SecTrust or Windows CryptoAPI silently repairs the chain behind the scenes.",
+            "SSL_CERT_FILE and SSL_CERT_DIR are honored consistently on every OS, with AIX ca-bundle fallback included."
+          ],
+          "version_notes": "Sanitized AIA curl/openssl download command hints were added later in 0.9.x."
+        },
+        "protocols": {
+          "changed": true,
+          "headline": "RLIMIT_NOFILE socket resilience for portscan/find-certs and 11-protocol deep scan parity.",
+          "bullets": [
+            "Full 65,535-port scans automatically raise Unix file-descriptor soft limits and retry transient socket exhaustion instead of dropping ports silently on macOS 256-FD defaults.",
+            "All 11 protocols now work cleanly with IPv6 addresses and protocol-aware cipher scanning."
+          ],
+          "version_notes": "--connect-to and --sni routing overrides were introduced later in 0.9.x."
+        },
+        "networking": {
+          "changed": false,
+          "headline": "Stable in 0.8.x — live PEM export (-s) carries forward with IPv6 support.",
+          "bullets": [
+            "Export certificates from live IPv4 and IPv6 hosts using -s all or numeric chain indices (-s 0, -s 1)."
+          ],
+          "version_notes": "--connect-to, --sni, offline PEM/DER (-f), and private-key match (-k) were introduced in 0.9.x; semantic -s l|i|r|c arrived in 0.10.x."
+        },
+        "security": {
+          "changed": true,
+          "headline": "Protocol-aware cipher/TLS version enumeration across all 11 protocols plus Windows AD CS certutil CRL hints.",
+          "bullets": [
+            "peep scan now enumerates ciphers and TLS 1.0–1.3 versions over STARTTLS, RDP, LDAP, MSSQL, MySQL, PostgreSQL, FTP, IMAP, POP3, and XMPP—not just HTTPS.",
+            "AD CS ldap:// CRL endpoints now display both Unix ldapsearch and Windows certutil -URL verification commands."
+          ],
+          "version_notes": "Passive mTLS client-cert detection and AcceptableCAs decoding were introduced later in 0.9.x."
+        },
+        "json-filtering": {
+          "changed": true,
+          "headline": "Strict 7-bit ASCII JSON mode (-j -p), scan -v PEM fields, and missing_sans / cn_only_match flags.",
+          "bullets": [
+            "Combine -j -p for strict 7-bit ASCII JSON output across all commands, and pass -v to peep scan -j to include PEM blocks.",
+            "Certificate JSON objects across peep, scan, and find-certs consistently report missing_sans and cn_only_match."
+          ],
+          "version_notes": "Multi-host MultiTargetReport JSON, key_match, handshake.alpn, and mTLS fields were introduced in 0.9.x."
+        },
+        "scripting": {
+          "changed": true,
+          "headline": "Deterministic CI SAN detection, strict ASCII logs (-p), cross-OS SSL_CERT_FILE parity, and PEEP_NO_INSTALL_PROMPT=1 (v0.8.1).",
+          "bullets": [
+            "Scripts on Windows, macOS, Linux, and AIX get identical missing-SAN verdicts, clean 7-bit ASCII logs without spinner escape codes, and unified SSL_CERT_FILE/SSL_CERT_DIR behavior.",
+            "Set PEEP_NO_INSTALL_PROMPT=1 (v0.8.1) in PowerShell, CI runners, or Windows Task Scheduler jobs so unattended runs never prompt for PATH setup."
+          ],
+          "version_notes": "Opt-in exit code 2 gates (--fail / --min-days) and --targets batching were introduced in 0.9.x."
+        },
+        "reference": {
+          "changed": true,
+          "headline": "Added CERT_MISSING_SANS, CERT_CN_ONLY, PEEP_NO_INSTALL_PROMPT, and peep update --install; removed --lens/--gaze/--knock.",
+          "bullets": [
+            "Deprecated aliases --lens, --gaze, and --knock were removed in v0.8.0 in favor of -P/--proto, -d/--details, and -c/--connect.",
+            "Documented deterministic SAN finding codes, cross-OS SSL_CERT_FILE/SSL_CERT_DIR behavior, and v0.8.1 Windows installer controls (PEEP_NO_INSTALL_PROMPT, PEEP_SOURCE_BINARY, peep update --install)."
+          ],
+          "version_notes": "In 0.8.x, exit code 2 (--fail/--min-days), --sni, --connect-to, -f/-k, --targets (0.9.x), and peep man (0.10.x) are not yet present."
+        }
+      }
+    },
+    {
+      "version": "0.7.x",
+      "latest_revision": "v0.7.0",
+      "revisions": [
+        "v0.7.0"
+      ],
+      "previous_version": "0.6.x",
+      "previous_revision": "v0.6.0",
+      "release_date": "2025-08-21",
+      "summary": "Expands peep from a TLS inspector into a complete unprivileged port, protocol, and certificate discovery utility—adding TCP connectivity checks (-c), TCP connect port scanning (peep portscan), protocol-aware certificate discovery (peep find-certs), 6 new STARTTLS/database protocol probes (11 total), visible system CA store paths, and post-update What's New summaries.",
+      "highlights": [
+        "Verify raw TCP socket reachability and latency without telnet or netcat using -c / --connect (with --json support).",
+        "Run unprivileged TCP connect scans with peep portscan (top 50 service ports by default, or all 65,535 with --full).",
+        "Discover certificates across open ports automatically with peep find-certs using protocol-appropriate handshakes.",
+        "Expanded Smart Protocol Detection to 11 protocols by adding POP3 (STLS), IMAP (STARTTLS), MSSQL (TDS PreLogin), MySQL (SSL), PostgreSQL (SSLRequest), and XMPP (STARTTLS), plus visible system CA store paths."
+      ],
+      "release_notes": {
+        "added": [
+          {
+            "category": "protocols",
+            "revision": "v0.7.0",
+            "title": "TCP Connectivity Check (-c / --connect)",
+            "detail": "Added TCP-only reachability testing as a built-in replacement for telnet or netcat with peep's structured diagnostics and --json output."
+          },
+          {
+            "category": "protocols",
+            "revision": "v0.7.0",
+            "title": "Unprivileged TCP Port Scanning (peep portscan)",
+            "detail": "Added concurrent TCP connect scanning to discover open ports without root privileges: scans the top 50 service ports by default and all 65,535 ports with --full."
+          },
+          {
+            "category": "scripting",
+            "revision": "v0.7.0",
+            "title": "Protocol-Aware Certificate Discovery (peep find-certs / find-cert)",
+            "detail": "Added automated multi-port certificate discovery that selects the right pre-TLS negotiation per port (STARTTLS, RDP X.224, MSSQL TDS, PostgreSQL SSLRequest, MySQL SSL, and Direct TLS)."
+          },
+          {
+            "category": "protocols",
+            "revision": "v0.7.0",
+            "title": "6 New Protocol Probes (POP3, IMAP, MSSQL, MySQL, PostgreSQL, XMPP)",
+            "detail": "Added native pre-TLS handshakes for POP3 (STLS), IMAP (STARTTLS), MSSQL (TDS PreLogin TLS), MySQL (SSL negotiation), PostgreSQL (SSLRequest), and XMPP (STARTTLS), expanding auto-detection from 5 to 11 protocols."
+          },
+          {
+            "category": "chain-trust",
+            "revision": "v0.7.0",
+            "title": "System CA Store Path Reporting",
+            "detail": "Displayed the active system CA trust store path after chain verification in both passing and failing inspections so engineers can see exactly which trust store evaluated the chain."
+          },
+          {
+            "category": "getting-started",
+            "revision": "v0.7.0",
+            "title": "Post-Update What's New Summary",
+            "detail": "After self-updating via peep update, peep displays a concise summary of what changed in the newly installed release."
+          }
+        ],
+        "changed": [
+          {
+            "category": "protocols",
+            "revision": "v0.7.0",
+            "title": "Smart Protocol Detection Expanded to 11 Protocols",
+            "detail": "Upgraded automatic port-to-protocol selection from 5 protocols to 11 across web, mail, directory, remote desktop, messaging, and SQL database services."
+          },
+          {
+            "category": "chain-trust",
+            "revision": "v0.7.0",
+            "title": "CA-Store-Aware Trust Failure Remarks",
+            "detail": "Updated trust store verification failure messages to reference the specific system CA store path used during chain validation."
+          }
+        ],
+        "removed": [],
+        "upgrade_notes": "Drop-in upgrade from 0.6.x (v0.6.0) via peep update, Homebrew, go install, or GitHub Releases binaries. After updating, peep automatically prints a concise post-update What's New summary."
+      },
+      "category_whats_new": {
+        "getting-started": {
+          "changed": true,
+          "headline": "Post-update What's New summaries keep upgrades transparent right in the terminal.",
+          "bullets": [
+            "Running peep update now prints a brief What's New summary of changes right after installing a new release.",
+            "Output modes (-d, -e, -v, -r, -p) and core installation workflows carry forward smoothly from 0.6.x."
+          ],
+          "version_notes": "Windows install.ps1, AIX install.sh, IPv6 targets, and strict 7-bit ASCII -p hardening arrived in 0.8.x; embedded peep man arrived in 0.10.x."
+        },
+        "core-tls": {
+          "changed": false,
+          "headline": "Stable in 0.7.x — certificate expiry, SANs, wildcards, raw X.509, and key-strength checks carry forward from 0.6.x.",
+          "bullets": [
+            "All core leaf/chain inspection, expiry countdowns, SAN listing, raw X.509 dumps (-r), and weak-key/SHA-1/398-day audits work consistently with 0.6.x."
+          ],
+          "version_notes": "Deterministic cross-OS missing-SAN/CN-only detection and full IPv6 parsing arrived in 0.8.x; passive ALPN arrived in 0.9.x."
+        },
+        "chain-trust": {
+          "changed": true,
+          "headline": "System CA store paths now print on both passing and failing chain verifications.",
+          "bullets": [
+            "Chain verification output now reports the exact system CA store file/path evaluated, making trust-store mismatches immediate to spot.",
+            "Dual Browser vs. Service/API verdicts, --internal-ca, and --ca-bundle (introduced in 0.6.x) carry forward."
+          ],
+          "version_notes": "Cross-OS SSL_CERT_FILE/SSL_CERT_DIR parity and macOS/Windows AIA bypass checks arrived in 0.8.x; exact AIA download hints arrived in 0.9.x."
+        },
+        "protocols": {
+          "changed": true,
+          "headline": "Major release: 6 new protocols (11 total), -c TCP reachability, and unprivileged peep portscan.",
+          "bullets": [
+            "Added native POP3 (STLS), IMAP (STARTTLS), MSSQL (TDS PreLogin), MySQL (SSL), PostgreSQL (SSLRequest), and XMPP (STARTTLS) handshakes—bringing Smart Protocol Detection to 11 protocols.",
+            "Added -c / --connect for telnet/netcat-free TCP socket checks (with --json) and peep portscan (top 50 ports or --full 65,535)."
+          ],
+          "version_notes": "RLIMIT_NOFILE socket resilience and IPv6 targets arrived in 0.8.x; --connect-to and --sni routing overrides arrived in 0.9.x."
+        },
+        "networking": {
+          "changed": false,
+          "headline": "Stable in 0.7.x — live PEM certificate export (-s) carries forward unchanged from 0.6.x.",
+          "bullets": [
+            "Save live leaf, intermediate, or full-chain PEM files using -s all or numeric chain indices (-s 0, -s 1)."
+          ],
+          "version_notes": "--connect-to, --sni, offline PEM/DER (-f), and private-key matching (-k) arrived in 0.9.x; semantic -s l|i|r|c selectors arrived in 0.10.x."
+        },
+        "security": {
+          "changed": false,
+          "headline": "Stable in 0.7.x — deep scans, OCSP Must-Staple, CRLs, and offline CT SCT checks carry forward from 0.6.x.",
+          "bullets": [
+            "peep scan continues to evaluate OCSP stapling/live responders, OCSP Must-Staple, HTTP/HTTPS and AD CS LDAP CRLs, embedded CT SCTs, and TLS cipher suites."
+          ],
+          "version_notes": "Protocol-aware cipher enumeration across all 11 protocols and Windows AD CS certutil hints arrived in 0.8.x; passive mTLS arrived in 0.9.x."
+        },
+        "json-filtering": {
+          "changed": true,
+          "headline": "Structured --json schemas now cover -c TCP connect, peep portscan, and peep find-certs.",
+          "bullets": [
+            "New JSON report payloads support piping -c reachability, portscan open-port lists, and find-certs discovery tables directly into jq."
+          ],
+          "version_notes": "Strict 7-bit ASCII -j -p mode arrived in 0.8.x; MultiTargetReport drift JSON, ALPN, mTLS, and key_match arrived in 0.9.x."
+        },
+        "scripting": {
+          "changed": true,
+          "headline": "Added peep find-certs, peep portscan, and -c connect for scriptable TLS discovery and reachability checks.",
+          "bullets": [
+            "Automate multi-port TLS certificate discovery with peep find-certs --json and TCP reachability checks with peep -c --json without installing nmap, telnet, or nc."
+          ],
+          "version_notes": "Deterministic CN-only CI checks arrived in 0.8.x; --fail / --min-days exit code 2 gates and --targets fleet batching arrived in 0.9.x."
+        },
+        "reference": {
+          "changed": true,
+          "headline": "Added -c/--connect, portscan, find-certs, and 6 new --proto protocol values to the CLI surface.",
+          "bullets": [
+            "Documented the new subcommands (portscan, find-certs), TCP reachability flag (-c), and expanded 11-protocol --proto list."
+          ],
+          "version_notes": "In 0.7.x, CERT_MISSING_SANS/CERT_CN_ONLY parity (0.8.x), exit code 2 / --sni / --connect-to / -f / -k / --targets (0.9.x), and peep man (0.10.x) are not yet present."
+        }
+      }
+    }
+  ]
+}

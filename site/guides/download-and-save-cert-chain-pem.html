@@ -4,19 +4,22 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Download &amp; Save Leaf, Intermediate &amp; Full-Chain PEM Files | peep</title>
-  <meta name="description" content="Download and save leaf, intermediate, root, or full-chain PEM files from any TLS endpoint with peep -s l|i|r|c—replacing openssl s_client -showcerts awk and sed extraction scripts.">
+  <meta name="description" content="Download and save leaf, intermediate, root, or full-chain PEM files with peep -s l|i|r|c—replacing brittle openssl s_client -showcerts awk scripts.">
   <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
   <meta name="color-scheme" content="dark">
   <meta name="theme-color" content="#0B0B0F">
   <link rel="canonical" href="https://peepcli.com/guides/download-and-save-cert-chain-pem.html">
   <link rel="icon" type="image/svg+xml" href="../favicon.svg">
+  <link rel="icon" type="image/png" sizes="512x512" href="../icon-512.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="../apple-touch-icon.png">
+  <link rel="manifest" href="../manifest.webmanifest">
   <link rel="stylesheet" href="../styles.css">
 
   <!-- Open Graph -->
   <meta property="og:type" content="article">
   <meta property="og:site_name" content="peep">
   <meta property="og:title" content="Download &amp; Save Leaf, Intermediate &amp; Full-Chain PEM Files | peep">
-  <meta property="og:description" content="Download and save leaf, intermediate, root, or full-chain PEM files from any TLS endpoint with peep -s l|i|r|c—replacing openssl s_client -showcerts awk and sed extraction scripts.">
+  <meta property="og:description" content="Download and save leaf, intermediate, root, or full-chain PEM files with peep -s l|i|r|c—replacing brittle openssl s_client -showcerts awk scripts.">
   <meta property="og:url" content="https://peepcli.com/guides/download-and-save-cert-chain-pem.html">
   <meta property="og:locale" content="en_US">
   <meta property="og:image" content="https://peepcli.com/og-card.png">
@@ -28,7 +31,7 @@
   <!-- X / Twitter Card -->
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Download &amp; Save Leaf, Intermediate &amp; Full-Chain PEM Files | peep">
-  <meta name="twitter:description" content="Download and save leaf, intermediate, root, or full-chain PEM files from any TLS endpoint with peep -s l|i|r|c—replacing openssl s_client -showcerts awk and sed extraction scripts.">
+  <meta name="twitter:description" content="Download and save leaf, intermediate, root, or full-chain PEM files with peep -s l|i|r|c—replacing brittle openssl s_client -showcerts awk scripts.">
   <meta name="twitter:image" content="https://peepcli.com/og-card.png">
   <meta name="twitter:image:alt" content="peep CLI downloading and saving leaf, intermediate, root, and full-chain PEM certificate files">
 
@@ -87,8 +90,21 @@
     ]
   }
   </script>
+
+  <noscript>
+    <style>
+      .tree-search-wrap,
+      .tree-toolbar,
+      .docs-hub-finder,
+      .copy-wrap,
+      .sidebar-collapse-btn,
+      .sidebar-reopen-btn {
+        display: none !important;
+      }
+    </style>
+  </noscript>
 </head>
-<body>
+<body class="docs-page">
   <a class="skip-link" href="#main-content">Skip to main content</a>
 
   <header class="site-header">
@@ -100,7 +116,7 @@
       </a>
       <nav class="site-nav" aria-label="Primary">
         <a href="../">Overview</a>
-        <a href="./">All Guides</a>
+        <a href="./" aria-current="page">Guides</a>
         <a href="../#compare">Compare</a>
         <a href="../#reference">CLI Reference</a>
         <a class="nav-cta" href="https://github.com/thexsa/peep">GitHub</a>
@@ -109,229 +125,1055 @@
   </header>
 
   <main id="main-content">
-    <article class="section guide-article">
-      <div class="container guide-container">
-        <nav class="breadcrumb" aria-label="Breadcrumb">
-          <a href="../">peep</a>
-          <span aria-hidden="true">/</span>
-          <a href="./">Guides</a>
-          <span aria-hidden="true">/</span>
-          <span aria-current="page">Download &amp; Save Cert Chain PEM Files</span>
-        </nav>
+    <div class="docs-shell">
+      <div class="container">
+        <div id="docs-layout" class="docs-layout">
+          <aside id="docs-sidebar-panel" class="docs-sidebar" aria-label="peep documentation navigation">
+            <details class="docs-mobile-drawer" open>
+              <summary>
+                <span>Browse Documentation</span>
+                <span class="docs-mobile-meta">0.10.x</span>
+              </summary>
 
-        <header class="guide-header">
-          <p class="section-kicker">Guide 07 &middot; PEM Export</p>
-          <h1>Download &amp; Save Leaf, Intermediate, Root, or Full-Chain PEM Files</h1>
-          <p class="hero-lead">
-            Ditch brittle <code>openssl s_client -showcerts | awk</code> scripts that break on banner text or miss STARTTLS and RDP servers. Use <code>peep -s l|i|r|c</code> (<code>--save=l|i|r|c</code>) to export leaf, intermediate, root, or full-chain PEM files directly—or stream PEM blocks to stdout with <code>-j -v</code>.
-          </p>
-        </header>
-
-        <section class="guide-section" aria-label="Before and after comparison">
-          <div class="rosetta-card">
-            <div class="rosetta-panel-inner">
-              <div class="rosetta-grid">
-                <div class="rosetta-pane">
-                  <div class="rosetta-pane-head">
-                    <span class="rosetta-label">Before &middot; openssl -showcerts + awk</span>
-                    <span class="copy-wrap">
-                      <button type="button" class="copy-btn copy-btn-subtle" command="--copy" commandfor="g7-before">
-                        <svg class="icon-copy" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg>
-                        <svg class="icon-check" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>
-                        <span class="copy-label">Copy</span>
-                        <span class="sr-only"> openssl showcerts awk command</span>
-                      </button>
-                      <span class="sr-only" role="status"></span>
-                    </span>
-                  </div>
-                  <pre><code id="g7-before">openssl s_client -showcerts -connect example.com:443 -servername example.com &lt;/dev/null 2&gt;/dev/null | awk '/BEGIN CERTIFICATE/,/END CERTIFICATE/{ if(/BEGIN CERTIFICATE/){a++}; out="cert_"a".pem"; print &gt;out }'</code></pre>
-                </div>
-
-                <div class="rosetta-pane rosetta-pane-peep">
-                  <div class="rosetta-pane-head">
-                    <span class="rosetta-label">With peep</span>
-                    <span class="copy-wrap">
-                      <button type="button" class="copy-btn copy-btn-subtle" command="--copy" commandfor="g7-after">
-                        <svg class="icon-copy" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg>
-                        <svg class="icon-check" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>
-                        <span class="copy-label">Copy</span>
-                        <span class="sr-only"> peep save commands</span>
-                      </button>
-                      <span class="sr-only" role="status"></span>
-                    </span>
-                  </div>
-                  <pre><code id="g7-after">peep -s l example.com   # Leaf -&gt; example.com_leaf.pem
-peep -s i example.com   # Intermediate(s) -&gt; example.com_intermediate.pem
-peep -s c example.com   # Full chain -&gt; example.com_fullchain.pem</code></pre>
+              <div class="docs-sidebar-head">
+                <span class="sidebar-title-lockup">
+                  <img class="sidebar-brand-logo" src="../logo.svg" width="18" height="18" alt="">
+                  <span class="docs-sidebar-title">Docs &amp; Guides (50)</span>
+                </span>
+                <div class="docs-sidebar-head-actions">
+                  <a class="docs-sidebar-home" href="./">Overview</a>
+                  <button type="button" id="docs-sidebar-hide" class="sidebar-collapse-btn" aria-expanded="true" aria-controls="docs-sidebar-panel" title="Hide navigation sidebar">&laquo; Hide</button>
                 </div>
               </div>
-              <p class="rosetta-takeaway">
-                <strong>Why switch:</strong> Semantic selectors (<code>l</code>, <code>i</code>, <code>r</code>, <code>c</code>) write clean, predictably named PEM files (<code>example.com_leaf.pem</code>, <code>example.com_intermediate.pem</code>, <code>example.com_root.pem</code>, <code>example.com_fullchain.pem</code>)—with zero <code>sed</code>/<code>awk</code> parsing, working across HTTPS, STARTTLS, RDP, and databases.
-              </p>
+
+              <div class="version-switcher">
+                <label class="version-switcher-label" for="docs-version-select">Version</label>
+                <select id="docs-version-select" name="docs-version" class="version-select">
+                  <option value="./categories/networking.html" selected>0.10.x (latest)</option>
+                  <option value="./versions/0.9.x/categories/networking.html">0.9.x</option>
+                  <option value="./versions/0.8.x/categories/networking.html">0.8.x</option>
+                  <option value="./versions/0.7.x/categories/networking.html">0.7.x</option>
+                </select>
+              </div>
+
+              <div class="tree-search-wrap">
+                <label class="tree-search-label" for="tree-search-input">Search flags, codes, jq, protocols</label>
+                <input
+                  id="tree-search-input"
+                  class="tree-search"
+                  type="search"
+                  autocomplete="off"
+                  spellcheck="false"
+                >
+              </div>
+
+              <div class="tree-toolbar">
+                <div class="tree-toolbar-actions">
+                  <button type="button" class="tree-toggle-btn" data-tree-action="expand">Expand all</button>
+                  <button type="button" class="tree-toggle-btn" data-tree-action="collapse">Collapse all</button>
+                </div>
+                <span class="tree-match-count" aria-live="polite"></span>
+              </div>
+
+              <nav class="tree-nav" aria-label="Documentation navigation">
+                <a class="tree-overview-link" href="./">Documentation Overview</a>
+                <a class="tree-release-link" href="./releases/0.10.x.html">What&rsquo;s New &amp; Release Notes (0.10.x)</a>
+
+                <!-- 1. Getting Started & CLI Essentials (4) -->
+                <details class="tree-group">
+                  <summary>
+                    <span>Getting Started &amp; CLI Essentials</span>
+                    <span class="tree-group-count">4</span>
+                  </summary>
+                  <ul class="tree-list">
+                    <li class="tree-overview-item"><a class="tree-cat-overview" href="./categories/getting-started.html" data-keywords="whats new overview changes release notes 0.10.x getting started &amp; cli essentials">Overview &amp; What&rsquo;s New (0.10.x)</a></li>
+                    <li><a href="./install-update-and-cross-platform-setup.html" data-keywords="install update upgrade homebrew brew scoop winget curl powershell go install binary checksum sha256 macos linux windows aix freebsd cgo_enabled peep update">Install, Update &amp; OS Setup (macOS/Linux/Win/AIX)</a></li>
+                    <li><a href="./manual-offline-docs-and-shell-completion.html" data-keywords="man manual peep man --install manpath docs peep docs --search examples --examples completion bash zsh fish powershell offline help">Built-In Manual (peep man), peep docs &amp; Completions</a></li>
+                    <li><a href="./output-modes-details-explain-verbose-and-ascii.html" data-keywords="output modes -d --details -e --explain -v --verbose -r --raw -p --plain-text ascii cmd.exe aix color remediation cards x509">Output Modes (-d, -e, -v, -r, -p ASCII)</a></li>
+                    <li><a href="./target-parsing-urls-ipv6-and-offline-files.html" data-keywords="target parsing url https ldaps smtps ipv6 brackets port pem der local file -f --file stdin flag combinations --targets">Target Syntax: URLs, IPv6, Files &amp; Flag Combos</a></li>
+                  </ul>
+                </details>
+
+                <!-- 2. TLS & Certificate Inspection (6) -->
+                <details class="tree-group">
+                  <summary>
+                    <span>TLS &amp; Certificate Inspection</span>
+                    <span class="tree-group-count">6</span>
+                  </summary>
+                  <div class="tree-group-body">
+                  <ul class="tree-list tree-list-cathead">
+                    <li class="tree-overview-item"><a class="tree-cat-overview" href="./categories/core-tls.html" data-keywords="whats new overview changes release notes 0.10.x tls &amp; certificate inspection">Overview &amp; What&rsquo;s New (0.10.x)</a></li>
+                  </ul>
+                    <details class="tree-subgroup">
+                      <summary>
+                        <span>Handshake, Expiry &amp; Extensions</span>
+                        <span class="tree-subgroup-count">3</span>
+                      </summary>
+                      <ul class="tree-list">
+                        <li><a href="./check-ssl-cert-expiry-and-sans.html" data-keywords="expiry expiration days_remaining not_after not_before issuer subject sans dns_names ip_addresses openssl s_client x509 -dates">Check TLS Cert Expiry, Issuer &amp; SANs</a></li>
+                        <li><a href="./inspect-tls-handshake-version-and-alpn.html" data-keywords="tls 1.3 tls 1.2 handshake version cipher suite aead alpn h2 http2 http/1.1 curl openssl s_client negotiated_protocol">Inspect TLS Version, Cipher &amp; ALPN (h2)</a></li>
+                        <li><a href="./inspect-x509-extensions-and-san-types.html" data-keywords="raw x509 -r extensions key_usage extended_key_usage eku uri email othername asn1 oid spiffe upn openssl x509 -text">Raw X.509 Fields, EKUs &amp; Non-Host SANs</a></li>
+                      </ul>
+                    </details>
+                    <details class="tree-subgroup">
+                      <summary>
+                        <span>Hostnames, Wildcards &amp; Crypto</span>
+                        <span class="tree-subgroup-count">3</span>
+                      </summary>
+                      <ul class="tree-list">
+                        <li><a href="./check-wildcard-and-multi-domain-certs.html" data-keywords="wildcard multi-domain san apex subdomain rfc 6125 hostname_mismatch cert_hostname_mismatch multi-tenant">Wildcard (*.example.com) &amp; Multi-Domain SANs</a></li>
+                        <li><a href="./check-ipv4-ipv6-and-punycode-tls-certs.html" data-keywords="ipv4 ipv6 ip san idn punycode xn-- a-label u-label sni literal rfc 6066 ip_addresses">IPv4, IPv6 &amp; Punycode (xn--) TLS Certs</a></li>
+                        <li><a href="./audit-weak-keys-sha1-and-398-day-validity.html" data-keywords="weak key rsa 1024 sha1 md5 signature algorithm 398-day validity lifetime cert_weak_key cert_sha1 cert_long_validity ecdsa ed25519">Weak Keys, SHA-1 Signatures &amp; 398-Day Validity</a></li>
+                      </ul>
+                    </details>
+                  </div>
+                </details>
+
+                <!-- 3. Chain & Trust Diagnostics (6) -->
+                <details class="tree-group">
+                  <summary>
+                    <span>Chain &amp; Trust Diagnostics</span>
+                    <span class="tree-group-count">6</span>
+                  </summary>
+                  <div class="tree-group-body">
+                  <ul class="tree-list tree-list-cathead">
+                    <li class="tree-overview-item"><a class="tree-cat-overview" href="./categories/chain-trust.html" data-keywords="whats new overview changes release notes 0.10.x chain &amp; trust diagnostics">Overview &amp; What&rsquo;s New (0.10.x)</a></li>
+                  </ul>
+                    <details class="tree-subgroup">
+                      <summary>
+                        <span>Wire-Order Chain Issues</span>
+                        <span class="tree-subgroup-count">3</span>
+                      </summary>
+                      <ul class="tree-list">
+                        <li><a href="./missing-intermediate-aia.html" data-keywords="missing intermediate aia authority information access chasing chrome keychain curl go chain_leaf_only chain_missing_intermediate chain_no_issuing_ca --explain">Missing Intermediates &amp; AIA Chasing</a></li>
+                        <li><a href="./fix-out-of-order-and-unnecessary-root-chains.html" data-keywords="chain_wrong_order chain_unnecessary_root reversed bundle wire order fullchain bloat rfc 8446">Out-of-Order Chains &amp; Extra Root Certs</a></li>
+                        <li><a href="./diagnose-wrong-intermediate-after-ca-rekey.html" data-keywords="chain_wrong_intermediate rekey cross-signed ski aki subject key identifier authority key identifier">Wrong / Re-Keyed Intermediate CAs</a></li>
+                      </ul>
+                    </details>
+                    <details class="tree-subgroup">
+                      <summary>
+                        <span>Trust Stores &amp; Verdicts</span>
+                        <span class="tree-subgroup-count">3</span>
+                      </summary>
+                      <ul class="tree-list">
+                        <li><a href="./debug-self-signed-and-untrusted-root-certs.html" data-keywords="self-signed expired not-yet-valid untrusted root cert_expired cert_not_yet_valid cert_self_signed chain_verification_failed -i --insecure">Self-Signed, Expired &amp; Not-Yet-Valid Certs</a></li>
+                        <li><a href="./browser-vs-service-api-dual-verdicts.html" data-keywords="browser_verdict service_verdict verdicts dual grading chrome firefox go openssl java python curl api">Browser vs. Service/API Dual Verdicts</a></li>
+                        <li><a href="./test-private-internal-ca-and-custom-trust-stores.html" data-keywords="internal-ca --internal-ca --ca-bundle ssl_cert_file ssl_cert_dir private pki corporate root ca enterprise trust store">Internal PKI (--ca-bundle, SSL_CERT_FILE)</a></li>
+                      </ul>
+                    </details>
+                  </div>
+                </details>
+
+                <!-- 4. Protocols, Ports & Services (7) -->
+                <details class="tree-group">
+                  <summary>
+                    <span>Protocols, Ports &amp; Services</span>
+                    <span class="tree-group-count">7</span>
+                  </summary>
+                  <div class="tree-group-body">
+                  <ul class="tree-list tree-list-cathead">
+                    <li class="tree-overview-item"><a class="tree-cat-overview" href="./categories/protocols.html" data-keywords="whats new overview changes release notes 0.10.x protocols, ports &amp; services">Overview &amp; What&rsquo;s New (0.10.x)</a></li>
+                  </ul>
+                    <details class="tree-subgroup">
+                      <summary>
+                        <span>STARTTLS &amp; Directory</span>
+                        <span class="tree-subgroup-count">3</span>
+                      </summary>
+                      <ul class="tree-list">
+                        <li><a href="./check-custom-port-and-starttls.html" data-keywords="custom port 8443 starttls -P --proto auto-detect protocol override openssl s_client -starttls">Custom Ports (8443) &amp; STARTTLS Basics</a></li>
+                        <li><a href="./check-smtp-imap-pop3-mail-tls.html" data-keywords="smtp 25 587 465 imap 143 993 pop3 110 995 mail starttls stls postfix dovecot exchange">SMTP, IMAP &amp; POP3 Mail Server TLS</a></li>
+                        <li><a href="./check-ldap-ldaps-and-adcs-certs.html" data-keywords="ldap 389 ldaps 636 active directory adcs domain controller asn1 ber starttls enterprise ca">LDAP STARTTLS, LDAPS (636) &amp; AD CS</a></li>
+                      </ul>
+                    </details>
+                    <details class="tree-subgroup">
+                      <summary>
+                        <span>Databases &amp; Remote Desktop</span>
+                        <span class="tree-subgroup-count">2</span>
+                      </summary>
+                      <ul class="tree-list">
+                        <li><a href="./rdp-mssql-tls-cert-cli.html" data-keywords="rdp 3389 x224 mssql 1433 tds ms-tds sql server windows terminal services nmap ssl-cert">RDP (3389) &amp; MSSQL (1433) TLS Certs</a></li>
+                        <li><a href="./check-postgresql-mysql-ftp-xmpp-tls.html" data-keywords="postgres postgresql 5432 sslrequest mysql mariadb 3306 ftp 21 ftps auth tls xmpp 5222 jabber">PostgreSQL, MySQL, FTP &amp; XMPP TLS</a></li>
+                      </ul>
+                    </details>
+                    <details class="tree-subgroup">
+                      <summary>
+                        <span>TCP Reachability &amp; Port Scans</span>
+                        <span class="tree-subgroup-count">2</span>
+                      </summary>
+                      <ul class="tree-list">
+                        <li><a href="./test-tcp-reachability-without-telnet-or-nc.html" data-keywords="tcp connect reachability latency -c --connect telnet nc netcat socket container distroless --connect-to">TCP Reachability Without telnet/nc (-c)</a></li>
+                        <li><a href="./unprivileged-tcp-portscan-vs-nmap.html" data-keywords="portscan peep portscan nmap -sT tcp connect unprivileged --full top 50 65535 rlimit_nofile emfile latency">Unprivileged TCP Port Scanning (peep portscan)</a></li>
+                      </ul>
+                    </details>
+                  </div>
+                </details>
+
+                <!-- 5. Networking & Offline Pre-Flight (6) -->
+                <details class="tree-group" open>
+                  <summary>
+                    <span>Networking &amp; Offline Pre-Flight</span>
+                    <span class="tree-group-count">6</span>
+                  </summary>
+                  <div class="tree-group-body">
+                  <ul class="tree-list tree-list-cathead">
+                    <li class="tree-overview-item"><a class="tree-cat-overview" href="./categories/networking.html" data-keywords="whats new overview changes release notes 0.10.x networking &amp; offline pre-flight">Overview &amp; What&rsquo;s New (0.10.x)</a></li>
+                  </ul>
+                    <details class="tree-subgroup">
+                      <summary>
+                        <span>CDNs, Proxies &amp; SNI Routing</span>
+                        <span class="tree-subgroup-count">2</span>
+                      </summary>
+                      <ul class="tree-list">
+                        <li><a href="./test-origin-ip-sni-behind-cdn.html" data-keywords="origin ip cdn cloudflare fastly akamai alb --connect-to --sni curl --resolve openssl -servername /etc/hosts">Origin IPs Behind CDNs (--connect-to vs --sni)</a></li>
+                        <li><a href="./debug-reverse-proxy-load-balancer-sni-routing.html" data-keywords="reverse proxy load balancer sni default cert fallback vhost envoy traefik nginx haproxy ingress --sni --connect-to">Reverse Proxy, Load Balancer &amp; SNI Routing</a></li>
+                      </ul>
+                    </details>
+                    <details class="tree-subgroup" open>
+                      <summary>
+                        <span>Offline Bundles, Keys &amp; Rollouts</span>
+                        <span class="tree-subgroup-count">4</span>
+                      </summary>
+                      <ul class="tree-list">
+                        <li><a href="./verify-local-pem-and-private-key.html" data-keywords="offline local pem der private key match -f -k --key rsa ecdsa ed25519 cert_key_mismatch openssl pkey">Local PEM/DER &amp; Private-Key Match Offline (-k)</a></li>
+                        <li><a href="./download-and-save-cert-chain-pem.html" aria-current="page" data-keywords="download export save pem leaf intermediate root chain -s --save l i r c -showcerts awk">Download &amp; Save PEMs (-s l|i|r|c)</a></li>
+                        <li><a href="./verify-pem-bundle-order-before-nginx-haproxy-reload.html" data-keywords="nginx apache haproxy fullchain reload pre-flight bundle leaf-first ssl_certificate pem order">Pre-Flight nginx, Apache &amp; HAProxy Bundles</a></li>
+                        <li><a href="./certificate-rotation-and-renewal-runbook.html" data-keywords="rotation renewal runbook cutover pre-flight post-deploy rollback serial fingerprint --connect-to --targets">Zero-Downtime Cert Rotation Runbook</a></li>
+                      </ul>
+                    </details>
+                  </div>
+                </details>
+
+                <!-- 6. Revocation, Ciphers & Security (5) -->
+                <details class="tree-group">
+                  <summary>
+                    <span>Revocation, Ciphers &amp; Security</span>
+                    <span class="tree-group-count">5</span>
+                  </summary>
+                  <div class="tree-group-body">
+                  <ul class="tree-list tree-list-cathead">
+                    <li class="tree-overview-item"><a class="tree-cat-overview" href="./categories/security.html" data-keywords="whats new overview changes release notes 0.10.x revocation, ciphers &amp; security">Overview &amp; What&rsquo;s New (0.10.x)</a></li>
+                  </ul>
+                    <details class="tree-subgroup">
+                      <summary>
+                        <span>Ciphers, Protocols &amp; mTLS</span>
+                        <span class="tree-subgroup-count">2</span>
+                      </summary>
+                      <ul class="tree-list">
+                        <li><a href="./audit-ciphers-ocsp-crl-and-mtls.html" data-keywords="peep scan deep scan nmap ssl-enum-ciphers weak tls 1.0 1.1 rc4 3des cbc ocsp crl ct sct mtls">Deep Scan: Ciphers, OCSP, CRL &amp; CT SCTs</a></li>
+                        <li><a href="./debug-mutual-tls-mtls-client-cert-auth.html" data-keywords="mtls mutual tls client cert certificate_request acceptable_cas optional required zero trust istio">Mutual TLS (mTLS) &amp; Acceptable Client CAs</a></li>
+                      </ul>
+                    </details>
+                    <details class="tree-subgroup">
+                      <summary>
+                        <span>OCSP, CRL &amp; Transparency</span>
+                        <span class="tree-subgroup-count">3</span>
+                      </summary>
+                      <ul class="tree-list">
+                        <li><a href="./check-ocsp-stapling-and-must-staple.html" data-keywords="ocsp stapling live responder must-staple rfc 7633 revoked certid nextupdate ocsp_revoked openssl ocsp">OCSP Stapling, Live OCSP &amp; Must-Staple</a></li>
+                        <li><a href="./verify-crl-and-adcs-ldap-revocation.html" data-keywords="crl cdp distribution point http https ldap:// adcs certutil ldapsearch revocation crl_revoked">HTTP/HTTPS CRLs &amp; AD CS ldap:// CDPs</a></li>
+                        <li><a href="./check-certificate-transparency-scts-offline.html" data-keywords="ct certificate transparency sct signed certificate timestamp embedded x509 offline ct_no_scts ct_parse_error chrome">Certificate Transparency (CT) SCTs Offline</a></li>
+                      </ul>
+                    </details>
+                  </div>
+                </details>
+
+                <!-- 7. JSON Filtering (5) -->
+                <details class="tree-group">
+                  <summary>
+                    <span>JSON Filtering</span>
+                    <span class="tree-group-count">5</span>
+                  </summary>
+                  <div class="tree-group-body">
+                  <ul class="tree-list tree-list-cathead">
+                    <li class="tree-overview-item"><a class="tree-cat-overview" href="./categories/json-filtering.html" data-keywords="whats new overview changes release notes 0.10.x json filtering">Overview &amp; What&rsquo;s New (0.10.x)</a></li>
+                  </ul>
+                    <details class="tree-subgroup">
+                      <summary>
+                        <span>JSON Schemas &amp; Encoding</span>
+                        <span class="tree-subgroup-count">2</span>
+                      </summary>
+                      <ul class="tree-list">
+                        <li><a href="./json-schema-reference-all-commands.html" data-keywords="json schema -j --json inspect scan connect targets find-certs portscan docs --json field paths overall_status verdicts chain warnings">Complete JSON Schema Reference (All 7 Commands)</a></li>
+                        <li><a href="./json-enrichment-sanitization-and-ascii-modes.html" data-keywords="json enrichment -d --details -e --explain -v --verbose -p --plain-text ascii sanitization ansi control characters role_explanation pem omitempty">JSON Flags (-d/-e/-v/-p) &amp; Sanitization</a></li>
+                      </ul>
+                    </details>
+                    <details class="tree-subgroup">
+                      <summary>
+                        <span>jq Filter Recipes</span>
+                        <span class="tree-subgroup-count">3</span>
+                      </summary>
+                      <div class="tree-subgroup-body">
+                        <details class="tree-subsubgroup">
+                          <summary>
+                            <span>Single-Host &amp; Deep Scan</span>
+                            <span class="tree-subsubgroup-count">2</span>
+                          </summary>
+                          <ul class="tree-list">
+                            <li><a href="./jq-recipes-certificates-sans-expiry-and-pems.html" data-keywords="jq filter recipes .chain.certificates dns_names ip_addresses days_remaining not_after pem serial fingerprint subject issuer">jq: Certs, SANs, Expiry &amp; PEM Extraction</a></li>
+                            <li><a href="./jq-recipes-warnings-verdicts-ciphers-and-revocation.html" data-keywords="jq .warnings .verdicts browser_verdict service_verdict .ciphers.tls_versions .ciphers.supported_suites .ocsp_staple .ocsp .crl .handshake.client_cert_requested .ct .ca_origin">jq: Warnings, Verdicts, Ciphers &amp; OCSP/CRL</a></li>
+                          </ul>
+                        </details>
+                        <details class="tree-subsubgroup">
+                          <summary>
+                            <span>Fleet, Discovery &amp; Exports</span>
+                            <span class="tree-subsubgroup-count">1</span>
+                          </summary>
+                          <ul class="tree-list">
+                            <li><a href="./jq-recipes-multi-host-drift-discovery-and-csv.html" data-keywords="jq @csv @tsv markdown multi-host targets drift find-certs portscan .targets .unique_serials .drift_detected .certificates .open_ports group_by export">jq: Fleet Drift, find-certs, portscan &amp; CSV/TSV</a></li>
+                          </ul>
+                        </details>
+                      </div>
+                    </details>
+                  </div>
+                </details>
+
+                <!-- 8. Scripting with peep (9) -->
+                <details class="tree-group">
+                  <summary>
+                    <span>Scripting with peep</span>
+                    <span class="tree-group-count">9</span>
+                  </summary>
+                  <div class="tree-group-body">
+                  <ul class="tree-list tree-list-cathead">
+                    <li class="tree-overview-item"><a class="tree-cat-overview" href="./categories/scripting.html" data-keywords="whats new overview changes release notes 0.10.x scripting with peep">Overview &amp; What&rsquo;s New (0.10.x)</a></li>
+                  </ul>
+                    <details class="tree-subgroup">
+                      <summary>
+                        <span>Shell, PowerShell &amp; Python</span>
+                        <span class="tree-subgroup-count">5</span>
+                      </summary>
+                      <div class="tree-subgroup-body">
+                        <details class="tree-subsubgroup">
+                          <summary>
+                            <span>Bash &amp; POSIX sh</span>
+                            <span class="tree-subsubgroup-count">3</span>
+                          </summary>
+                          <ul class="tree-list">
+                            <li><a href="./bash-posix-shell-scripting-exit-codes-and-stdin.html" data-keywords="bash posix sh shell scripting exit codes 0 1 2 --fail --min-days stdin pipe set -euo pipefail xargs">Bash &amp; POSIX sh: Exit Codes (0/1/2) &amp; Stdin</a></li>
+                            <li><a href="./script-tls-checks-with-json-jq-and-plain-text.html" data-keywords="scripting audits --json -j jq -p --plain-text ascii cron logs alerting webhook slack pagerduty peep_no_update_check">Scripting Audits with --json, jq &amp; -p ASCII</a></li>
+                            <li><a href="./batch-fleet-audits-cron-monitors-and-csv-reports.html" data-keywords="batch fleet --targets hosts.txt cron systemd timer csv report html email summary concurrency">Batch Fleet Audits, Cron Monitors &amp; CSV Reports</a></li>
+                          </ul>
+                        </details>
+                        <details class="tree-subsubgroup">
+                          <summary>
+                            <span>PowerShell &amp; Python</span>
+                            <span class="tree-subsubgroup-count">2</span>
+                          </summary>
+                          <ul class="tree-list">
+                            <li><a href="./windows-powershell-automation-and-adcs-scripts.html" data-keywords="windows powershell pwsh convertfrom-json export-csv lastexitcode adcs iis schannel rdp ldaps">Windows PowerShell (ConvertFrom-Json &amp; AD CS)</a></li>
+                            <li><a href="./python-go-and-monitoring-plugin-integration.html" data-keywords="python subprocess json golang prometheus textfile exporter node_exporter nagios icinga zabbix datadog">Python, Prometheus, Nagios &amp; Monitoring Plugins</a></li>
+                          </ul>
+                        </details>
+                      </div>
+                    </details>
+                    <details class="tree-subgroup">
+                      <summary>
+                        <span>CI/CD, Containers &amp; Kubernetes</span>
+                        <span class="tree-subgroup-count">3</span>
+                      </summary>
+                      <ul class="tree-list">
+                        <li><a href="./github-actions-gitlab-ci-tls-expiry-gates.html" data-keywords="github actions gitlab ci workflow pipeline exit 2 --fail --min-days 30 schedule renewal gate">GitHub Actions &amp; GitLab CI Exit-2 Gates</a></li>
+                        <li><a href="./cn-only-missing-sans-ci.html" data-keywords="cn-only common name missing_sans cert_cn_only cert_missing_sans windows cryptoapi ci gate regression">Catch CN-Only &amp; Missing-SAN Certs in CI</a></li>
+                        <li><a href="./docker-kubernetes-ingress-and-cert-manager-checks.html" data-keywords="docker container distroless kubernetes k8s kubectl secret tls.crt ingress cert-manager helm initcontainer pre-deploy">Docker, Kubernetes Secrets, Ingress &amp; Pre-Deploy</a></li>
+                      </ul>
+                    </details>
+                    <details class="tree-subgroup">
+                      <summary>
+                        <span>Discovery &amp; Fleet Drift</span>
+                        <span class="tree-subgroup-count">1</span>
+                      </summary>
+                      <ul class="tree-list">
+                        <li><a href="./discover-certs-and-fleet-drift.html" data-keywords="find-certs portscan nmap ssl-cert targets fleet drift serial mismatch load balancer multi-node">Discover TLS Ports (find-certs) &amp; Fleet Drift</a></li>
+                      </ul>
+                    </details>
+                  </div>
+                </details>
+
+                <!-- 9. Reference & Troubleshooting (2) -->
+                <details class="tree-group">
+                  <summary>
+                    <span>Reference &amp; Troubleshooting</span>
+                    <span class="tree-group-count">2</span>
+                  </summary>
+                  <ul class="tree-list">
+                    <li class="tree-overview-item"><a class="tree-cat-overview" href="./categories/reference.html" data-keywords="whats new overview changes release notes 0.10.x reference &amp; troubleshooting">Overview &amp; What&rsquo;s New (0.10.x)</a></li>
+                    <li><a href="./diagnostic-finding-codes-and-troubleshooting-index.html" data-keywords="finding codes index troubleshooting all 45 codes cert_expired chain_leaf_only chain_wrong_order cert_cn_only ocsp_revoked crl_revoked severity remediation">Complete Finding Codes Index (All 45 Codes)</a></li>
+                    <li><a href="./complete-cli-flags-env-vars-and-easter-eggs.html" data-keywords="cli flags options reference env vars ssl_cert_file ssl_cert_dir peep_no_update_check peep_no_install_prompt peep_man_dir peep_install_dir peep_no_path exit codes 0 1 2 subcommands easter eggs whytho shades blindfold stare polaroid blink show-me">All CLI Flags, Env Vars, Exit Codes &amp; Easter Eggs</a></li>
+                  </ul>
+                </details>
+
+                <p class="tree-empty" role="status" aria-live="polite" hidden>No matching guides found.</p>
+              </nav>
+            </details>
+          </aside>
+
+          <div class="docs-main">
+            <div class="docs-topbar">
+              <button type="button" id="docs-sidebar-show" class="sidebar-reopen-btn" aria-expanded="false" aria-controls="docs-sidebar-panel" hidden>&raquo; Show Navigation</button>
+              <nav class="breadcrumb" aria-label="Breadcrumb">
+                <a href="../">peep</a>
+                <span aria-hidden="true">/</span>
+                <a href="./">Guides</a>
+                <span aria-hidden="true">/</span>
+                <span aria-current="page">Download &amp; Save Cert Chain PEM Files</span>
+              </nav>
             </div>
-          </div>
-        </section>
 
-        <section class="guide-section">
-          <h2>1. Save Leaf, Intermediate, Root, or Full-Chain PEMs with <code>-s</code> / <code>--save</code></h2>
-          <p>
-            <code>-s</code> (long form <code>--save</code>, alias <code>--polaroid</code>) accepts semantic selectors—<code>l</code> (<code>leaf</code>), <code>i</code> (<code>intermediate</code>), <code>r</code> (<code>root</code>), or <code>c</code> (<code>chain</code> / <code>all</code> / bare <code>-s</code>)—as well as 0-based numeric chain indices (<code>0</code>, <code>1</code>, <code>2</code>):
-          </p>
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Command</th>
-                  <th>Selector</th>
-                  <th>Output File</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <td><code>peep -s l example.com</code></td>
-                  <td><code>l</code> / <code>leaf</code></td>
-                  <td><code>example.com_leaf.pem</code> (end-entity leaf certificate)</td>
-                </tr>
-                <tr>
-                  <td><code>peep -s i example.com</code></td>
-                  <td><code>i</code> / <code>intermediate</code></td>
-                  <td><code>example.com_intermediate.pem</code> (all intermediates in wire order)</td>
-                </tr>
-                <tr>
-                  <td><code>peep -s r example.com</code></td>
-                  <td><code>r</code> / <code>root</code></td>
-                  <td><code>example.com_root.pem</code> (root CA if sent on the wire)</td>
-                </tr>
-                <tr>
-                  <td><code>peep -s c example.com</code></td>
-                  <td><code>c</code> / <code>chain</code> / <code>all</code> / bare <code>-s</code></td>
-                  <td><code>example.com_fullchain.pem</code> (complete server chain in wire order)</td>
-                </tr>
-                <tr>
-                  <td><code>peep -s 0 example.com</code></td>
-                  <td>Numeric index (<code>0</code>, <code>1</code>, &hellip;)</td>
-                  <td><code>example.com_0_leaf.pem</code> (backwards-compatible index export)</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-          <div class="guide-cmd">
-            <pre><code id="g7-cmd-1">peep -s l example.com            # Save leaf -&gt; example.com_leaf.pem
-peep -s i example.com            # Save intermediate(s) -&gt; example.com_intermediate.pem
-peep -s r example.com            # Save root (if sent on wire) -&gt; example.com_root.pem
-peep -s c example.com            # Save full chain -&gt; example.com_fullchain.pem
-peep --save=i example.com        # Explicit --save= syntax works identically</code></pre>
-            <span class="copy-wrap">
-              <button type="button" class="copy-btn copy-btn-subtle" command="--copy" commandfor="g7-cmd-1">
-                <svg class="icon-copy" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg>
-                <svg class="icon-check" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>
-                <span class="copy-label">Copy</span>
-                <span class="sr-only"> peep save selector commands</span>
-              </button>
-              <span class="sr-only" role="status"></span>
-            </span>
-          </div>
-          <p>
-            Well-configured servers normally omit the Root CA from the TLS handshake because clients anchor trust in their local OS trust store. If a server does not send a root certificate on the wire, <code>peep -s r</code> tells you clearly and recommends <code>-s l</code>, <code>-s i</code>, or <code>-s c</code> instead.
-          </p>
-        </section>
+            <article class="section guide-article">
+                  <div class="container guide-container">
+                    <header class="guide-header">
+                      <p class="section-kicker">Guide 27 &middot; Networking &amp; Offline Pre-Flight &middot; Offline Bundles, Keys &amp; Rollouts</p>
+                      <h1>Download &amp; Save Leaf, Intermediate, Root, or Full-Chain PEM Files</h1>
+                      <p class="hero-lead">
+                        Ditch brittle <code>openssl s_client -showcerts | awk</code> scripts that break on banner text or miss STARTTLS and RDP servers. Use <code>peep -s l|i|r|c</code> (<code>--save=l|i|r|c</code>) to export leaf, intermediate, root, or full-chain PEM files directly—or stream PEM blocks to stdout with <code>-j -v</code>.
+                      </p>
+                    </header>
 
-        <section class="guide-section">
-          <h2>2. Extract Leaf, Intermediate, or Root PEM to Stdout by Role</h2>
-          <p>
-            When piping directly into <code>update-ca-trust</code>, Java <code>keytool</code>, or custom filenames without creating temporary files, pair <code>-j -v</code> (<code>--json --verbose</code>) with <code>jq</code> to select certificates by role (<code>"leaf"</code>, <code>"intermediate"</code>, or <code>"root"</code>):
-          </p>
-          <div class="guide-cmd">
-            <pre><code id="g7-cmd-2"># Leaf certificate PEM to stdout
-peep -j -v example.com | jq -r '.chain.certificates[] | select(.role == "leaf") | .pem' &gt; leaf.pem
+                    <section class="guide-section" aria-label="Before and after comparison">
+                      <div class="rosetta-card">
+                        <div class="rosetta-panel-inner">
+                          <div class="rosetta-grid">
+                            <div class="rosetta-pane">
+                              <div class="rosetta-pane-head">
+                                <span class="rosetta-label">Before &middot; openssl -showcerts + awk</span>
+                                <span class="copy-wrap">
+                                  <button type="button" class="copy-btn copy-btn-subtle" command="--copy" commandfor="g7-before">
+                                    <svg class="icon-copy" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg>
+                                    <svg class="icon-check" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>
+                                    <span class="copy-label">Copy</span>
+                                    <span class="sr-only"> openssl showcerts awk command</span>
+                                  </button>
+                                  <span class="sr-only" role="status"></span>
+                                </span>
+                              </div>
+                              <pre><code id="g7-before">openssl s_client -showcerts -connect example.com:443 -servername example.com &lt;/dev/null 2&gt;/dev/null | awk '/BEGIN CERTIFICATE/,/END CERTIFICATE/{ if(/BEGIN CERTIFICATE/){a++}; out="cert_"a".pem"; print &gt;out }'</code></pre>
+                            </div>
 
-# All intermediate CA PEMs to stdout
-peep -j -v example.com | jq -r '.chain.certificates[] | select(.role == "intermediate") | .pem' &gt; intermediates.pem
+                            <div class="rosetta-pane rosetta-pane-peep">
+                              <div class="rosetta-pane-head">
+                                <span class="rosetta-label">With peep</span>
+                                <span class="copy-wrap">
+                                  <button type="button" class="copy-btn copy-btn-subtle" command="--copy" commandfor="g7-after">
+                                    <svg class="icon-copy" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg>
+                                    <svg class="icon-check" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>
+                                    <span class="copy-label">Copy</span>
+                                    <span class="sr-only"> peep save full chain command</span>
+                                  </button>
+                                  <span class="sr-only" role="status"></span>
+                                </span>
+                              </div>
+                              <pre><code id="g7-after">peep -s c example.com</code></pre>
+                            </div>
+                          </div>
+                          <p class="rosetta-takeaway">
+                            <strong>Why switch:</strong> Semantic selectors (<code>l</code>, <code>i</code>, <code>r</code>, <code>c</code>) write clean, predictably named PEM files (<code>example.com_leaf.pem</code>, <code>example.com_intermediate.pem</code>, <code>example.com_root.pem</code>, <code>example.com_fullchain.pem</code>)—with zero <code>sed</code>/<code>awk</code> parsing, working across HTTPS, STARTTLS, RDP, and databases.
+                          </p>
+                        </div>
+                      </div>
+                    </section>
 
-# Bundled root CA PEM (if sent by server) or full chain PEM
-peep -j -v example.com | jq -r '.chain.certificates[] | select(.role == "root") | .pem' &gt; root.pem
-peep -j -v example.com | jq -r '.chain.certificates[].pem' &gt; fullchain.pem</code></pre>
-            <span class="copy-wrap">
-              <button type="button" class="copy-btn copy-btn-subtle" command="--copy" commandfor="g7-cmd-2">
-                <svg class="icon-copy" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg>
-                <svg class="icon-check" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>
-                <span class="copy-label">Copy</span>
-                <span class="sr-only"> role-based JSON PEM extraction commands</span>
-              </button>
-              <span class="sr-only" role="status"></span>
-            </span>
-          </div>
-        </section>
+                    <section class="guide-section">
+                      <h2>1. Save Leaf, Intermediate, Root, or Full-Chain PEMs with <code>-s</code> / <code>--save</code></h2>
+                      <p>
+                        <code>-s</code> (long form <code>--save</code>, alias <code>--polaroid</code>) accepts semantic selectors—<code>l</code> (<code>leaf</code>), <code>i</code> (<code>intermediate</code>), <code>r</code> (<code>root</code>), or <code>c</code> (<code>chain</code> / <code>all</code> / bare <code>-s</code>)—as well as 0-based numeric chain indices (<code>0</code>, <code>1</code>, <code>2</code>):
+                      </p>
+                      <div class="table-wrap">
+                        <table>
+                          <thead>
+                            <tr>
+                              <th>Command</th>
+                              <th>Selector</th>
+                              <th>Output File</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            <tr>
+                              <td><code>peep -s l example.com</code></td>
+                              <td><code>l</code> / <code>leaf</code></td>
+                              <td><code>example.com_leaf.pem</code> (end-entity leaf certificate)</td>
+                            </tr>
+                            <tr>
+                              <td><code>peep -s i example.com</code></td>
+                              <td><code>i</code> / <code>intermediate</code></td>
+                              <td><code>example.com_intermediate.pem</code> (all intermediates in wire order)</td>
+                            </tr>
+                            <tr>
+                              <td><code>peep -s r example.com</code></td>
+                              <td><code>r</code> / <code>root</code></td>
+                              <td><code>example.com_root.pem</code> (root CA if sent on the wire)</td>
+                            </tr>
+                            <tr>
+                              <td><code>peep -s c example.com</code></td>
+                              <td><code>c</code> / <code>chain</code> / <code>all</code> / bare <code>-s</code></td>
+                              <td><code>example.com_fullchain.pem</code> (complete server chain in wire order)</td>
+                            </tr>
+                            <tr>
+                              <td><code>peep -s 0 example.com</code></td>
+                              <td>Numeric index (<code>0</code>, <code>1</code>, &hellip;)</td>
+                              <td><code>example.com_0_leaf.pem</code> (backwards-compatible index export)</td>
+                            </tr>
+                          </tbody>
+                        </table>
+                      </div>
+                      <div class="cmd-example">
+                        <p class="cmd-caption">Save only the end-entity leaf certificate to <code>example.com_leaf.pem</code></p>
+                        <div class="guide-cmd">
+                          <pre><code id="g27-cmd-1a">peep -s l example.com</code></pre>
+                          <span class="copy-wrap">
+                            <button type="button" class="copy-btn copy-btn-subtle" command="--copy" commandfor="g27-cmd-1a">
+                              <svg class="icon-copy" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg>
+                              <svg class="icon-check" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>
+                              <span class="copy-label">Copy</span>
+                              <span class="sr-only"> peep save leaf certificate command</span>
+                            </button>
+                            <span class="sr-only" role="status"></span>
+                          </span>
+                        </div>
+                        <details class="cmd-output" open>
+                          <summary>Example output</summary>
+                          <pre><code>Peeping at example.com:443
+IP: 192.0.2.10
+Protocol: Direct TLS
+Direct TLS handshake completed successfully
 
-        <section class="guide-section">
-          <h2>3. Save Certs from STARTTLS, RDP, Origin IPs &amp; Inspect Raw X.509</h2>
-          <p>
-            <code>--save</code> works across every protocol and routing flag—including SMTP STARTTLS, RDP, MSSQL, <code>--connect-to</code>, <code>--sni</code>, and even <code>peep scan</code>. Want human-readable OpenSSL-style X.509 dumps without installing OpenSSL? Use <code>-r</code> (<code>--raw</code>):
-          </p>
-          <div class="guide-cmd">
-            <pre><code id="g7-cmd-3">peep -s c mail.example.com:587                     # Save SMTP STARTTLS full chain
-peep -s l rdp.example.com:3389                     # Save Windows RDP leaf certificate
-peep -s c api.example.com --connect-to 192.0.2.10  # Save origin server chain behind a CDN
-peep -r example.com                                # Print raw X.509 text for every cert in chain
-peep -r ./example.com_fullchain.pem                # Inspect saved PEM offline (no OpenSSL needed)</code></pre>
-            <span class="copy-wrap">
-              <button type="button" class="copy-btn copy-btn-subtle" command="--copy" commandfor="g7-cmd-3">
-                <svg class="icon-copy" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg>
-                <svg class="icon-check" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>
-                <span class="copy-label">Copy</span>
-                <span class="sr-only"> multi-protocol save and raw x509 commands</span>
-              </button>
-              <span class="sr-only" role="status"></span>
-            </span>
-          </div>
-          <p>
-            Need to grab a missing intermediate that the server forgot to send? Run <code>peep --explain example.com</code> to get the exact sanitized AIA <code>curl | openssl x509</code> download command, append it to your saved leaf PEM, and verify the repaired bundle offline with <code>peep ./fullchain.pem --sni example.com</code>.
-          </p>
-        </section>
+Verdict: Main Character Energy
+No issues found.
 
-        <aside class="guide-next">
-          <h2>Continue Exploring Guides</h2>
-          <div class="guide-links-grid guide-links-grid-3">
-            <a class="guide-link-card" href="./verify-local-pem-and-private-key.html">
-              <strong>&larr; Previous: Offline PEM &amp; Key Match</strong>
-              <span>Verify fullchain.pem order and privkey.pem match on disk.</span>
-            </a>
-            <a class="guide-link-card" href="./">
-              <strong>All 10 Guides</strong>
-              <span>Browse the full openssl &amp; nmap to peep command library.</span>
-            </a>
-            <a class="guide-link-card" href="./cn-only-missing-sans-ci.html">
-              <strong>Next: CN-Only &amp; CI/CD Gates &rarr;</strong>
-              <span>Catch missing SANs &amp; expiring certs with exit code 2.</span>
-            </a>
+[PASS] TLS: TLSv1.3
+[PASS] Cipher: TLS_AES_256_GCM_SHA384
+[PASS] ALPN: h2
+
+CHAIN OF TRUST
+
+[PASS] Leaf example.com
+  Expires: 84 days (Mar 18, 2027)
+  Covers: example.com, www.example.com
+  `- [PASS] Issuing CA Example Trust Services E1
+     Expires: 1095 days (Dec 23, 2029)
+
+[PASS] Chain verified against system trust store (Trusted Root: Example Root CA R1)
+
+Scan completed in 34ms
+
+CERTIFICATES SAVED
+
+  [OK] [0] example.com -&gt; example.com_leaf.pem (Leaf)</code></pre>
+                        </details>
+                      </div>
+
+                      <div class="cmd-example">
+                        <p class="cmd-caption">Save all intermediate CA certificates in wire order to <code>example.com_intermediate.pem</code></p>
+                        <div class="guide-cmd">
+                          <pre><code id="g27-cmd-1b">peep -s i example.com</code></pre>
+                          <span class="copy-wrap">
+                            <button type="button" class="copy-btn copy-btn-subtle" command="--copy" commandfor="g27-cmd-1b">
+                              <svg class="icon-copy" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg>
+                              <svg class="icon-check" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>
+                              <span class="copy-label">Copy</span>
+                              <span class="sr-only"> peep save intermediate certificate command</span>
+                            </button>
+                            <span class="sr-only" role="status"></span>
+                          </span>
+                        </div>
+                        <details class="cmd-output">
+                          <summary>Example output</summary>
+                          <pre><code>Peeping at example.com:443
+IP: 192.0.2.10
+Protocol: Direct TLS
+Direct TLS handshake completed successfully
+
+Verdict: Main Character Energy
+No issues found.
+
+Scan completed in 33ms
+
+CERTIFICATES SAVED
+
+  [OK] [1] Example Trust Services E1 -&gt; example.com_intermediate.pem (Issuing CA)</code></pre>
+                        </details>
+                      </div>
+
+                      <div class="cmd-example">
+                        <p class="cmd-caption">Save any root CA certificate sent on the wire to <code>example.com_root.pem</code> (or get a clear notice if omitted)</p>
+                        <div class="guide-cmd">
+                          <pre><code id="g27-cmd-1c">peep -s r example.com</code></pre>
+                          <span class="copy-wrap">
+                            <button type="button" class="copy-btn copy-btn-subtle" command="--copy" commandfor="g27-cmd-1c">
+                              <svg class="icon-copy" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg>
+                              <svg class="icon-check" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>
+                              <span class="copy-label">Copy</span>
+                              <span class="sr-only"> peep save root certificate command</span>
+                            </button>
+                            <span class="sr-only" role="status"></span>
+                          </span>
+                        </div>
+                        <details class="cmd-output">
+                          <summary>Example output</summary>
+                          <pre><code>Peeping at example.com:443
+IP: 192.0.2.10
+Protocol: Direct TLS
+Direct TLS handshake completed successfully
+
+Verdict: Main Character Energy
+No issues found.
+
+Scan completed in 32ms
+
+[FAIL] Save error: no root CA certificate was sent on the wire (this is normal -- clients anchor trust in their local trust store); use '-s l', '-s i', or '-s c' instead</code></pre>
+                        </details>
+                      </div>
+
+                      <div class="cmd-example">
+                        <p class="cmd-caption">Save the complete wire certificate chain to <code>example.com_fullchain.pem</code></p>
+                        <div class="guide-cmd">
+                          <pre><code id="g27-cmd-1d">peep -s c example.com</code></pre>
+                          <span class="copy-wrap">
+                            <button type="button" class="copy-btn copy-btn-subtle" command="--copy" commandfor="g27-cmd-1d">
+                              <svg class="icon-copy" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg>
+                              <svg class="icon-check" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>
+                              <span class="copy-label">Copy</span>
+                              <span class="sr-only"> peep save full chain command</span>
+                            </button>
+                            <span class="sr-only" role="status"></span>
+                          </span>
+                        </div>
+                        <details class="cmd-output">
+                          <summary>Example output</summary>
+                          <pre><code>Peeping at example.com:443
+IP: 192.0.2.10
+Protocol: Direct TLS
+Direct TLS handshake completed successfully
+
+Verdict: Main Character Energy
+No issues found.
+
+Scan completed in 35ms
+
+CERTIFICATES SAVED
+
+  [OK] [0] example.com (Leaf)
+  [OK] [1] Example Trust Services E1 (Issuing CA)
+
+  [OK] Full chain -&gt; example.com_fullchain.pem (2 certs)</code></pre>
+                        </details>
+                      </div>
+
+                      <div class="cmd-example">
+                        <p class="cmd-caption">Use explicit <code>--save=i</code> long-flag syntax to save intermediate CA certificates</p>
+                        <div class="guide-cmd">
+                          <pre><code id="g27-cmd-1e">peep --save=i example.com</code></pre>
+                          <span class="copy-wrap">
+                            <button type="button" class="copy-btn copy-btn-subtle" command="--copy" commandfor="g27-cmd-1e">
+                              <svg class="icon-copy" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg>
+                              <svg class="icon-check" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>
+                              <span class="copy-label">Copy</span>
+                              <span class="sr-only"> peep explicit --save=i command</span>
+                            </button>
+                            <span class="sr-only" role="status"></span>
+                          </span>
+                        </div>
+                        <details class="cmd-output">
+                          <summary>Example output</summary>
+                          <pre><code>Peeping at example.com:443
+IP: 192.0.2.10
+Protocol: Direct TLS
+Direct TLS handshake completed successfully
+
+Verdict: Main Character Energy
+No issues found.
+
+Scan completed in 31ms
+
+CERTIFICATES SAVED
+
+  [OK] [1] Example Trust Services E1 -&gt; example.com_intermediate.pem (Issuing CA)</code></pre>
+                        </details>
+                      </div>
+                      <p>
+                        Well-configured servers normally omit the Root CA from the TLS handshake because clients anchor trust in their local OS trust store. If a server does not send a root certificate on the wire, <code>peep -s r</code> tells you clearly and recommends <code>-s l</code>, <code>-s i</code>, or <code>-s c</code> instead.
+                      </p>
+                    </section>
+
+                    <section class="guide-section">
+                      <h2>2. Extract Leaf, Intermediate, or Root PEM to Stdout by Role</h2>
+                      <p>
+                        When piping directly into <code>update-ca-trust</code>, Java <code>keytool</code>, or custom filenames without creating temporary files, pair <code>-j -v</code> (<code>--json --verbose</code>) with <code>jq</code> to select certificates by role (<code>"leaf"</code>, <code>"intermediate"</code>, or <code>"root"</code>):
+                      </p>
+                      <div class="cmd-example">
+                        <p class="cmd-caption">Extract the leaf certificate PEM via <code>-j -v</code> and write it to <code>leaf.pem</code></p>
+                        <div class="guide-cmd">
+                          <pre><code id="g27-cmd-2a">peep -j -v example.com | jq -r '.chain.certificates[] | select(.role == "leaf") | .pem' &gt; leaf.pem</code></pre>
+                          <span class="copy-wrap">
+                            <button type="button" class="copy-btn copy-btn-subtle" command="--copy" commandfor="g27-cmd-2a">
+                              <svg class="icon-copy" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg>
+                              <svg class="icon-check" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>
+                              <span class="copy-label">Copy</span>
+                              <span class="sr-only"> extract leaf PEM via jq command</span>
+                            </button>
+                            <span class="sr-only" role="status"></span>
+                          </span>
+                        </div>
+                        <details class="cmd-output" open>
+                          <summary>Example output</summary>
+                          <pre><code>-----BEGIN CERTIFICATE-----
+MIIBxjCCAWygAwIBAgIQBKGyw9Tl9gcICQoLDA0ODzAKBggqhkjOPQQDAjAlMSMw
+... (base64-encoded leaf certificate written to leaf.pem) ...
+7a9F2c3D4e5F6g7H8i9J0k1L2m3N4o5P6q7R8s9T0u==
+-----END CERTIFICATE-----</code></pre>
+                        </details>
+                      </div>
+
+                      <div class="cmd-example">
+                        <p class="cmd-caption">Extract all intermediate CA PEM blocks via <code>-j -v</code> and write them to <code>intermediates.pem</code></p>
+                        <div class="guide-cmd">
+                          <pre><code id="g27-cmd-2b">peep -j -v example.com | jq -r '.chain.certificates[] | select(.role == "intermediate") | .pem' &gt; intermediates.pem</code></pre>
+                          <span class="copy-wrap">
+                            <button type="button" class="copy-btn copy-btn-subtle" command="--copy" commandfor="g27-cmd-2b">
+                              <svg class="icon-copy" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg>
+                              <svg class="icon-check" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>
+                              <span class="copy-label">Copy</span>
+                              <span class="sr-only"> extract intermediate PEM via jq command</span>
+                            </button>
+                            <span class="sr-only" role="status"></span>
+                          </span>
+                        </div>
+                        <details class="cmd-output">
+                          <summary>Example output</summary>
+                          <pre><code>-----BEGIN CERTIFICATE-----
+MIICDzCCAbWgAwIBAgIQAgMEBQYHCAkKCwwNDg8QMAoGCCqGSM49BAMDMCIxIDAe
+... (base64-encoded issuing CA certificate written to intermediates.pem) ...
+9k8L7m6N5o4P3q2R1s0T9u8V7w6X5y4Z3a2B1c0D==
+-----END CERTIFICATE-----</code></pre>
+                        </details>
+                      </div>
+
+                      <div class="cmd-example">
+                        <p class="cmd-caption">Extract any bundled root CA PEM sent on the wire to <code>root.pem</code></p>
+                        <div class="guide-cmd">
+                          <pre><code id="g27-cmd-2c">peep -j -v example.com | jq -r '.chain.certificates[] | select(.role == "root") | .pem' &gt; root.pem</code></pre>
+                          <span class="copy-wrap">
+                            <button type="button" class="copy-btn copy-btn-subtle" command="--copy" commandfor="g27-cmd-2c">
+                              <svg class="icon-copy" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg>
+                              <svg class="icon-check" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>
+                              <span class="copy-label">Copy</span>
+                              <span class="sr-only"> extract root PEM via jq command</span>
+                            </button>
+                            <span class="sr-only" role="status"></span>
+                          </span>
+                        </div>
+                        <details class="cmd-output">
+                          <summary>Example output</summary>
+                          <pre><code>-----BEGIN CERTIFICATE-----
+MIICGjCCAcGgAwIBAgIQAQIDBAUGBwgJCgsMDQ4PMAoGCCqGSM49BAMDMCAxHjAc
+... (written to root.pem when the server sends a root CA; empty when omitted) ...
+1a2B3c4D5e6F7g8H9i0J1k2L3m4N5o6P7q8R9s0T==
+-----END CERTIFICATE-----</code></pre>
+                        </details>
+                      </div>
+
+                      <div class="cmd-example">
+                        <p class="cmd-caption">Stream the complete certificate chain PEM in wire order to <code>fullchain.pem</code></p>
+                        <div class="guide-cmd">
+                          <pre><code id="g27-cmd-2d">peep -j -v example.com | jq -r '.chain.certificates[].pem' &gt; fullchain.pem</code></pre>
+                          <span class="copy-wrap">
+                            <button type="button" class="copy-btn copy-btn-subtle" command="--copy" commandfor="g27-cmd-2d">
+                              <svg class="icon-copy" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg>
+                              <svg class="icon-check" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>
+                              <span class="copy-label">Copy</span>
+                              <span class="sr-only"> extract fullchain PEM via jq command</span>
+                            </button>
+                            <span class="sr-only" role="status"></span>
+                          </span>
+                        </div>
+                        <details class="cmd-output">
+                          <summary>Example output</summary>
+                          <pre><code>-----BEGIN CERTIFICATE-----
+MIIBxjCCAWygAwIBAgIQBKGyw9Tl9gcICQoLDA0ODzAKBggqhkjOPQQDAjAlMSMw
+... (leaf certificate block) ...
+-----END CERTIFICATE-----
+-----BEGIN CERTIFICATE-----
+MIICDzCCAbWgAwIBAgIQAgMEBQYHCAkKCwwNDg8QMAoGCCqGSM49BAMDMCIxIDAe
+... (intermediate CA certificate block written to fullchain.pem) ...
+-----END CERTIFICATE-----</code></pre>
+                        </details>
+                      </div>
+                    </section>
+
+                    <section class="guide-section">
+                      <h2>3. Save Certs from STARTTLS, RDP, Origin IPs &amp; Inspect Raw X.509</h2>
+                      <p>
+                        <code>--save</code> works across every protocol and routing flag—including SMTP STARTTLS, RDP, MSSQL, <code>--connect-to</code>, <code>--sni</code>, and even <code>peep scan</code>. Want human-readable OpenSSL-style X.509 dumps without installing OpenSSL? Use <code>-r</code> (<code>--raw</code>):
+                      </p>
+                      <div class="cmd-example">
+                        <p class="cmd-caption">Save the full certificate chain from an SMTP STARTTLS submission server on port 587</p>
+                        <div class="guide-cmd">
+                          <pre><code id="g27-cmd-3a">peep -s c mail.example.com:587</code></pre>
+                          <span class="copy-wrap">
+                            <button type="button" class="copy-btn copy-btn-subtle" command="--copy" commandfor="g27-cmd-3a">
+                              <svg class="icon-copy" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg>
+                              <svg class="icon-check" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>
+                              <span class="copy-label">Copy</span>
+                              <span class="sr-only"> peep save SMTP STARTTLS full chain command</span>
+                            </button>
+                            <span class="sr-only" role="status"></span>
+                          </span>
+                        </div>
+                        <details class="cmd-output" open>
+                          <summary>Example output</summary>
+                          <pre><code>Peeping at mail.example.com:587
+IP: 192.0.2.25
+Protocol: SMTP/STARTTLS
+SMTP/STARTTLS handshake completed successfully
+
+Verdict: Main Character Energy
+No issues found.
+
+[PASS] TLS: TLSv1.3
+[PASS] Cipher: TLS_AES_256_GCM_SHA384
+
+Scan completed in 54ms
+
+CERTIFICATES SAVED
+
+  [OK] [0] mail.example.com (Leaf)
+  [OK] [1] Example Trust Services E1 (Issuing CA)
+
+  [OK] Full chain -&gt; mail.example.com_fullchain.pem (2 certs)</code></pre>
+                        </details>
+                      </div>
+
+                      <div class="cmd-example">
+                        <p class="cmd-caption">Save the leaf certificate from a Windows RDP listener on port 3389</p>
+                        <div class="guide-cmd">
+                          <pre><code id="g27-cmd-3b">peep -s l rdp.example.com:3389</code></pre>
+                          <span class="copy-wrap">
+                            <button type="button" class="copy-btn copy-btn-subtle" command="--copy" commandfor="g27-cmd-3b">
+                              <svg class="icon-copy" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg>
+                              <svg class="icon-check" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>
+                              <span class="copy-label">Copy</span>
+                              <span class="sr-only"> peep save RDP leaf certificate command</span>
+                            </button>
+                            <span class="sr-only" role="status"></span>
+                          </span>
+                        </div>
+                        <details class="cmd-output">
+                          <summary>Example output</summary>
+                          <pre><code>Peeping at rdp.example.com:3389
+IP: 192.0.2.30
+Protocol: RDP (X.224 → TLS)
+RDP (X.224 → TLS) handshake completed successfully
+
+Verdict: Main Character Energy
+No issues found.
+
+Scan completed in 42ms
+
+CERTIFICATES SAVED
+
+  [OK] [0] rdp.example.com -&gt; rdp.example.com_leaf.pem (Leaf)</code></pre>
+                        </details>
+                      </div>
+
+                      <div class="cmd-example">
+                        <p class="cmd-caption">Save the full certificate chain directly from an origin server IP behind a CDN</p>
+                        <div class="guide-cmd">
+                          <pre><code id="g27-cmd-3c">peep -s c api.example.com --connect-to 192.0.2.10</code></pre>
+                          <span class="copy-wrap">
+                            <button type="button" class="copy-btn copy-btn-subtle" command="--copy" commandfor="g27-cmd-3c">
+                              <svg class="icon-copy" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg>
+                              <svg class="icon-check" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>
+                              <span class="copy-label">Copy</span>
+                              <span class="sr-only"> peep save origin chain command</span>
+                            </button>
+                            <span class="sr-only" role="status"></span>
+                          </span>
+                        </div>
+                        <details class="cmd-output">
+                          <summary>Example output</summary>
+                          <pre><code>Peeping at api.example.com:443
+Connect-To: 192.0.2.10:443
+IP: 192.0.2.10
+Protocol: Direct TLS
+Direct TLS handshake completed successfully
+
+Verdict: Main Character Energy
+No issues found.
+
+Scan completed in 31ms
+
+CERTIFICATES SAVED
+
+  [OK] [0] api.example.com (Leaf)
+  [OK] [1] Example Trust Services E1 (Issuing CA)
+
+  [OK] Full chain -&gt; api.example.com_fullchain.pem (2 certs)</code></pre>
+                        </details>
+                      </div>
+
+                      <div class="cmd-example">
+                        <p class="cmd-caption">Print raw X.509 fields and extensions for every certificate in a live chain without OpenSSL</p>
+                        <div class="guide-cmd">
+                          <pre><code id="g27-cmd-3d">peep -r example.com</code></pre>
+                          <span class="copy-wrap">
+                            <button type="button" class="copy-btn copy-btn-subtle" command="--copy" commandfor="g27-cmd-3d">
+                              <svg class="icon-copy" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg>
+                              <svg class="icon-check" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>
+                              <span class="copy-label">Copy</span>
+                              <span class="sr-only"> peep raw X.509 live command</span>
+                            </button>
+                            <span class="sr-only" role="status"></span>
+                          </span>
+                        </div>
+                        <details class="cmd-output">
+                          <summary>Example output</summary>
+                          <pre><code>RAW X.509  [0] example.com  (Leaf)
+
+  Version:               3 (0x2)
+  Serial Number:         04:a1:b2:c3:d4:e5:f6:07:08:09:0a:0b:0c:0d:0e:0f
+  Signature Algorithm:   ECDSA-SHA384
+  Issuer:                CN=Example Trust Services E1,O=Example Trust
+  Not Before:            Dec 18 14:12:04 2026 UTC
+  Not After:             Mar 18 14:12:03 2027 UTC
+  Subject:               CN=example.com
+
+  Subject Public Key Info:
+    Algorithm: ECDSA
+    Curve: P-256 (256 bits)
+
+  X509v3 Extensions:
+    X509v3 Basic Constraints:
+      CA:false
+    X509v3 Key Usage:
+      Digital Signature
+    X509v3 Extended Key Usage:
+      TLS Web Server Authentication
+    X509v3 Subject Alternative Name:
+      DNS:example.com, DNS:www.example.com
+    Authority Information Access:
+      OCSP - URI:http://ocsp.example.com
+      CA Issuers - URI:http://ca.example.com/e1.crt
+
+Scan completed in 36ms</code></pre>
+                        </details>
+                      </div>
+
+                      <div class="cmd-example">
+                        <p class="cmd-caption">Inspect a saved PEM file offline in raw X.509 format without OpenSSL</p>
+                        <div class="guide-cmd">
+                          <pre><code id="g27-cmd-3e">peep -r ./example.com_fullchain.pem</code></pre>
+                          <span class="copy-wrap">
+                            <button type="button" class="copy-btn copy-btn-subtle" command="--copy" commandfor="g27-cmd-3e">
+                              <svg class="icon-copy" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg>
+                              <svg class="icon-check" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>
+                              <span class="copy-label">Copy</span>
+                              <span class="sr-only"> peep raw X.509 offline PEM command</span>
+                            </button>
+                            <span class="sr-only" role="status"></span>
+                          </span>
+                        </div>
+                        <details class="cmd-output">
+                          <summary>Example output</summary>
+                          <pre><code>Peeping at local file ./example.com_fullchain.pem
+Format: Local PEM File
+Straight from disk to verdict. Faster than memorizing openssl x509 flags.
+
+Verdict: Main Character Energy
+No issues found.
+
+RAW X.509  [0] example.com  (Leaf)
+
+  Version:               3 (0x2)
+  Serial Number:         04:a1:b2:c3:d4:e5:f6:07:08:09:0a:0b:0c:0d:0e:0f
+  Signature Algorithm:   ECDSA-SHA384
+  Issuer:                CN=Example Trust Services E1,O=Example Trust
+  Not Before:            Dec 18 14:12:04 2026 UTC
+  Not After:             Mar 18 14:12:03 2027 UTC
+  Subject:               CN=example.com
+
+  X509v3 Extensions:
+    X509v3 Subject Alternative Name:
+      DNS:example.com, DNS:www.example.com
+
+Scan completed in 3ms</code></pre>
+                        </details>
+                      </div>
+                      <p>
+                        Need to grab a missing intermediate that the server forgot to send? Run <code>peep --explain example.com</code> to get the exact sanitized AIA <code>curl | openssl x509</code> download command, append it to your saved leaf PEM, and verify the repaired bundle offline with <code>peep ./fullchain.pem --sni example.com</code>.
+                      </p>
+                    </section>
+
+                    <nav class="guide-pager" aria-label="Guide pagination">
+                      <a href="./verify-local-pem-and-private-key.html">
+                        <span class="guide-pager-label">&larr; Previous &middot; Guide 26</span>
+                        <strong>Local PEM/DER &amp; Private-Key Match Offline (-k)</strong>
+                      </a>
+                      <a class="guide-pager-next" href="./verify-pem-bundle-order-before-nginx-haproxy-reload.html">
+                        <span class="guide-pager-label">Next &middot; Guide 28 &rarr;</span>
+                        <strong>Pre-Flight nginx, Apache &amp; HAProxy Bundles</strong>
+                      </a>
+                    </nav>
+
+                    <section class="related-sections related-sections-compact" aria-label="Related documentation sections">
+                      <h2>Related Documentation Sections</h2>
+                      <div class="related-pills-row">
+                        <a class="related-pill related-pill-next" href="./categories/networking.html">Networking &amp; Offline Pre-Flight &mdash; Overview &amp; What&rsquo;s New</a>
+                        <a class="related-pill" href="./categories/chain-trust.html">Chain &amp; Trust Diagnostics</a>
+                        <a class="related-pill" href="./categories/protocols.html">Protocols, Ports &amp; Services</a>
+                        <a class="related-pill" href="./categories/scripting.html">Scripting with peep</a>
+                      </div>
+                    </section>
+
+                    <aside class="guide-next">
+                      <h2>Continue Exploring Guides</h2>
+                      <div class="guide-links-grid guide-links-grid-3">
+                        <a class="guide-link-card" href="./verify-local-pem-and-private-key.html">
+                          <strong>&larr; Previous: Offline PEM &amp; Key Match</strong>
+                          <span>Verify fullchain.pem order and privkey.pem match on disk.</span>
+                        </a>
+                        <a class="guide-link-card" href="./">
+                          <strong>All Guides</strong>
+                          <span>Browse the full openssl &amp; nmap to peep command library.</span>
+                        </a>
+                        <a class="guide-link-card" href="./cn-only-missing-sans-ci.html">
+                          <strong>Next: CN-Only &amp; CI/CD Gates &rarr;</strong>
+                          <span>Catch missing SANs &amp; expiring certs with exit code 2.</span>
+                        </a>
+                      </div>
+                      <div class="hero-cta-row" style="margin-top: 1.25rem;">
+                        <div class="install-pill">
+                          <span class="install-pill-prompt" aria-hidden="true">$</span>
+                          <code id="g7-install">go install github.com/thexsa/peep/cmd/peep@latest</code>
+                          <span class="copy-wrap">
+                            <button type="button" class="copy-btn" command="--copy" commandfor="g7-install">
+                              <svg class="icon-copy" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg>
+                              <svg class="icon-check" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>
+                              <span class="copy-label">Copy</span>
+                              <span class="sr-only"> go install command</span>
+                            </button>
+                            <span class="sr-only" role="status"></span>
+                          </span>
+                        </div>
+                        <a class="btn btn-primary" href="./">All Guides</a>
+                      </div>
+                    </aside>
+                  </div>
+                </article>
           </div>
-          <div class="hero-cta-row" style="margin-top: 1.25rem;">
-            <div class="install-pill">
-              <span class="install-pill-prompt" aria-hidden="true">$</span>
-              <code id="g7-install">go install github.com/thexsa/peep/cmd/peep@latest</code>
-              <span class="copy-wrap">
-                <button type="button" class="copy-btn" command="--copy" commandfor="g7-install">
-                  <svg class="icon-copy" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg>
-                  <svg class="icon-check" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>
-                  <span class="copy-label">Copy</span>
-                  <span class="sr-only"> go install command</span>
-                </button>
-                <span class="sr-only" role="status"></span>
-              </span>
-            </div>
-            <a class="btn btn-primary" href="./">All Guides</a>
-          </div>
-        </aside>
+        </div>
       </div>
-    </article>
+    </div>
   </main>
 
   <footer class="site-footer">
     <div class="container footer-inner">
-      <p><strong>peep</strong> v0.10.0 &mdash; Pure-Go TLS diagnostics in plain English. Built by <a href="https://github.com/thexsa">thexsa</a>.</p>
+      <p class="footer-brand-lockup">
+        <img class="footer-brand-logo" src="../logo.svg" width="20" height="20" alt="">
+        <span><strong>peep</strong> v0.10.0 &mdash; Pure-Go TLS diagnostics in plain English. Built by <a href="https://github.com/thexsa">thexsa</a>.</span>
+      </p>
       <ul class="footer-links">
         <li><a href="../">Home</a></li>
-        <li><a href="./">All Guides</a></li>
+        <li><a href="./">Guides</a></li>
+        <li><a href="./releases/">Release Notes</a></li>
         <li><a href="https://github.com/thexsa/peep">GitHub</a></li>
         <li><a href="https://chromewebstore.google.com/detail/headerquarters/bjdldfnaippodjmmkgjhpbjghhjodeik">HeaderQuarters &mdash; HTTP Security Header Inspector</a></li>
         <li><a href="../sitemap.xml">Sitemap</a></li>
@@ -341,22 +1183,313 @@ peep -r ./example.com_fullchain.pem                # Inspect saved PEM offline (
 
   <script>
     (() => {
+      // 0. Version selector dropdown navigation
+      const versionSelect = document.getElementById("docs-version-select");
+      if (versionSelect) {
+        versionSelect.addEventListener("change", () => {
+          const dest = versionSelect.value;
+          if (dest) window.location.href = dest;
+        });
+      }
+
+      // 1. Mobile drawer auto-collapse & desktop collapsible sidebar toggle (default open, remembered)
+      const drawer = document.querySelector(".docs-mobile-drawer");
+      const docsLayout = document.getElementById("docs-layout");
+      const sidebarHideBtn = document.getElementById("docs-sidebar-hide");
+      const sidebarShowBtn = document.getElementById("docs-sidebar-show");
+      const SIDEBAR_STORAGE_KEY = "peep-docs-sidebar";
+      const mqNarrow = window.matchMedia ? window.matchMedia("(max-width: 980px)") : null;
+      const isNarrowViewport = () => Boolean(mqNarrow && mqNarrow.matches);
+
+      const readSidebarPref = () => {
+        try {
+          return window.localStorage.getItem(SIDEBAR_STORAGE_KEY) || "open";
+        } catch {
+          return "open";
+        }
+      };
+
+      const writeSidebarPref = (state) => {
+        try {
+          window.localStorage.setItem(SIDEBAR_STORAGE_KEY, state);
+        } catch {
+          // Ignore storage restrictions in private or sandboxed browsing contexts
+        }
+      };
+
+      let desktopSidebarCollapsed = readSidebarPref() === "collapsed";
+
+      const syncResponsiveSidebar = (isNarrow) => {
+        if (drawer) {
+          drawer.open = !isNarrow;
+        }
+        if (!docsLayout) return;
+        const collapsed = !isNarrow && desktopSidebarCollapsed;
+        docsLayout.classList.toggle("is-sidebar-collapsed", collapsed);
+        if (sidebarHideBtn) {
+          sidebarHideBtn.setAttribute("aria-expanded", collapsed ? "false" : "true");
+        }
+        if (sidebarShowBtn) {
+          sidebarShowBtn.hidden = !collapsed;
+          sidebarShowBtn.setAttribute("aria-expanded", collapsed ? "false" : "true");
+        }
+      };
+
+      syncResponsiveSidebar(isNarrowViewport());
+
+      if (mqNarrow && typeof mqNarrow.addEventListener === "function") {
+        mqNarrow.addEventListener("change", (event) => syncResponsiveSidebar(event.matches));
+      }
+
+      if (sidebarHideBtn && docsLayout) {
+        sidebarHideBtn.addEventListener("click", () => {
+          if (isNarrowViewport()) return;
+          desktopSidebarCollapsed = true;
+          writeSidebarPref("collapsed");
+          syncResponsiveSidebar(false);
+          if (sidebarShowBtn) sidebarShowBtn.focus();
+        });
+      }
+
+      if (sidebarShowBtn && docsLayout) {
+        sidebarShowBtn.addEventListener("click", () => {
+          desktopSidebarCollapsed = false;
+          writeSidebarPref("open");
+          syncResponsiveSidebar(isNarrowViewport());
+          if (sidebarHideBtn) sidebarHideBtn.focus();
+        });
+      }
+
+      // 2. Multi-level tree navigation (Expand/Collapse all + recursive live filter + optional hub finder sync)
+      const treeNav = document.querySelector(".tree-nav");
+      const treeSearchInput = document.getElementById("tree-search-input");
+      const hubSearchInput = document.getElementById("hub-search-input");
+      const hubClearBtn = document.getElementById("hub-finder-clear");
+      const hubStatus = document.getElementById("hub-finder-status");
+      const hubEmpty = document.getElementById("hub-finder-empty");
+      const hubResetBtns = Array.from(document.querySelectorAll("[data-hub-reset]"));
+      const finderChips = Array.from(document.querySelectorAll(".finder-chip"));
+      const hubSections = Array.from(document.querySelectorAll(".guides-cat-section"));
+      const hubCards = Array.from(document.querySelectorAll(".guides-cat-section .guide-link-card"));
+      const matchCountEl = document.querySelector(".tree-match-count");
+      const toggleBtns = Array.from(document.querySelectorAll(".tree-toggle-btn"));
+
+      let activeTopic = "all";
+      let applyTreeFilter = () => {};
+
+      if (treeNav) {
+        const allDetails = Array.from(treeNav.querySelectorAll("details"));
+        const detailsBottomUp = allDetails.slice().reverse();
+        const leafItems = Array.from(treeNav.querySelectorAll(".tree-list > li"));
+        const emptyMsg = treeNav.querySelector(".tree-empty");
+        const savedStates = new WeakMap();
+        let filtering = false;
+
+        const leafRecords = leafItems.map((item) => {
+          const link = item.querySelector("a");
+          const ancestors = [];
+          let cur = item.parentElement;
+          while (cur && cur !== treeNav) {
+            if (cur.tagName === "DETAILS") {
+              const sum = cur.querySelector(":scope > summary");
+              if (sum) ancestors.push(sum.textContent || "");
+            }
+            cur = cur.parentElement;
+          }
+          const haystack = `${link?.textContent || ""} ${link?.dataset.keywords || ""} ${ancestors.join(" ")}`.toLowerCase();
+          return { item, haystack };
+        });
+
+        const totalLeaves = leafRecords.length;
+
+        for (const btn of toggleBtns) {
+          btn.addEventListener("click", () => {
+            const shouldOpen = btn.dataset.treeAction === "expand";
+            for (const details of allDetails) {
+              if (!details.hidden) details.open = shouldOpen;
+            }
+          });
+        }
+
+        applyTreeFilter = (rawQuery) => {
+          const raw = (rawQuery || "").trim();
+          const tokens = raw.toLowerCase().split(/\s+/).filter(Boolean);
+
+          if (!tokens.length) {
+            if (filtering) {
+              for (const rec of leafRecords) rec.item.hidden = false;
+              for (const details of allDetails) {
+                details.hidden = false;
+                if (savedStates.has(details)) details.open = savedStates.get(details);
+              }
+              filtering = false;
+            }
+            if (matchCountEl) matchCountEl.textContent = "";
+            if (emptyMsg) {
+              emptyMsg.hidden = true;
+              emptyMsg.textContent = "No matching guides found.";
+            }
+            return;
+          }
+
+          if (!filtering) {
+            for (const details of allDetails) savedStates.set(details, details.open);
+            filtering = true;
+          }
+
+          let totalMatches = 0;
+          for (const rec of leafRecords) {
+            const matched = tokens.every((tok) => rec.haystack.includes(tok));
+            rec.item.hidden = !matched;
+            if (matched) totalMatches += 1;
+          }
+
+          for (const details of detailsBottomUp) {
+            const hasVisibleLeaf = Boolean(details.querySelector(".tree-list > li:not([hidden])"));
+            details.hidden = !hasVisibleLeaf;
+            if (hasVisibleLeaf) details.open = true;
+          }
+
+          if (matchCountEl) {
+            matchCountEl.textContent = `${totalMatches} of ${totalLeaves} matches`;
+          }
+          if (emptyMsg) {
+            emptyMsg.hidden = totalMatches > 0;
+            emptyMsg.textContent = totalMatches === 0 ? `No guides match "${raw}".` : "";
+          }
+        };
+      }
+
+      // Prepare hub catalog filter (only active on /guides/ hub pages)
+      const hubCardMeta = hubCards.map((card) => {
+        const section = card.closest(".guides-cat-section");
+        const sectionTitle = section?.querySelector("h2")?.textContent || "";
+        const topics = (card.dataset.topics || "").split(/\s+/).filter(Boolean);
+        const haystack = `${card.textContent || ""} ${card.dataset.keywords || ""} ${sectionTitle}`.toLowerCase();
+        return { card, section, topics, haystack };
+      });
+
+      const applyHubFilter = (rawQuery) => {
+        if (!hubSections.length) return;
+        const raw = (rawQuery || "").trim();
+        const tokens = raw.toLowerCase().split(/\s+/).filter(Boolean);
+        const hasFilter = tokens.length > 0 || activeTopic !== "all";
+
+        if (hubClearBtn) hubClearBtn.hidden = !hasFilter;
+
+        let visibleCards = 0;
+        const sectionCounts = new Map();
+        for (const section of hubSections) sectionCounts.set(section, 0);
+
+        for (const entry of hubCardMeta) {
+          const topicOk = activeTopic === "all" || entry.topics.includes(activeTopic);
+          const queryOk = !tokens.length || tokens.every((tok) => entry.haystack.includes(tok));
+          const show = topicOk && queryOk;
+          entry.card.hidden = !show;
+          if (show) {
+            visibleCards += 1;
+            sectionCounts.set(entry.section, (sectionCounts.get(entry.section) || 0) + 1);
+          }
+        }
+
+        for (const section of hubSections) {
+          section.hidden = (sectionCounts.get(section) || 0) === 0;
+        }
+
+        if (hubStatus) {
+          hubStatus.textContent = hasFilter
+            ? `Showing ${visibleCards} matching ${visibleCards === 1 ? "guide" : "guides"}`
+            : "Showing all guides";
+        }
+        if (hubEmpty) {
+          hubEmpty.hidden = visibleCards > 0;
+        }
+      };
+
+      const syncSearch = (value, source) => {
+        if (treeSearchInput && source !== treeSearchInput && treeSearchInput.value !== value) {
+          treeSearchInput.value = value;
+        }
+        if (hubSearchInput && source !== hubSearchInput && hubSearchInput.value !== value) {
+          hubSearchInput.value = value;
+        }
+        applyTreeFilter(value);
+        applyHubFilter(value);
+      };
+
+      const resetAllFilters = () => {
+        activeTopic = "all";
+        for (const chip of finderChips) {
+          chip.setAttribute("aria-pressed", chip.dataset.topic === "all" ? "true" : "false");
+        }
+        syncSearch("", null);
+      };
+
+      if (treeSearchInput) {
+        treeSearchInput.addEventListener("input", () => syncSearch(treeSearchInput.value, treeSearchInput));
+        treeSearchInput.addEventListener("keydown", (event) => {
+          if (event.key === "Escape" && treeSearchInput.value) {
+            syncSearch("", null);
+          }
+        });
+      }
+
+      if (hubSearchInput) {
+        hubSearchInput.addEventListener("input", () => syncSearch(hubSearchInput.value, hubSearchInput));
+        hubSearchInput.addEventListener("keydown", (event) => {
+          if (event.key === "Escape" && (hubSearchInput.value || activeTopic !== "all")) {
+            resetAllFilters();
+          }
+        });
+      }
+
+      for (const chip of finderChips) {
+        chip.addEventListener("click", () => {
+          activeTopic = chip.dataset.topic || "all";
+          for (const other of finderChips) {
+            other.setAttribute("aria-pressed", other === chip ? "true" : "false");
+          }
+          const currentQuery = hubSearchInput ? hubSearchInput.value : (treeSearchInput ? treeSearchInput.value : "");
+          applyHubFilter(currentQuery);
+        });
+      }
+
+      if (hubClearBtn) {
+        hubClearBtn.addEventListener("click", () => {
+          resetAllFilters();
+          if (hubSearchInput) hubSearchInput.focus();
+        });
+      }
+
+      for (const resetBtn of hubResetBtns) {
+        resetBtn.addEventListener("click", () => {
+          resetAllFilters();
+          if (hubSearchInput) hubSearchInput.focus();
+        });
+      }
+
+      // 3. Copy-to-clipboard with CommandEvent + click fallback
       const timers = new WeakMap();
       function legacyCopy(text) {
         const previousFocus = document.activeElement;
-        const f = document.createElement("textarea");
-        f.value = text;
-        f.setAttribute("readonly", "");
-        f.style.cssText = "position:fixed;inset-block-start:0;opacity:0";
-        document.body.append(f);
-        f.select();
-        try { return document.execCommand("copy"); } catch { return false; } finally {
-          f.remove();
+        const field = document.createElement("textarea");
+        field.value = text;
+        field.setAttribute("readonly", "");
+        field.style.cssText = "position:fixed;inset-block-start:0;opacity:0";
+        document.body.append(field);
+        field.select();
+        try {
+          return document.execCommand("copy");
+        } catch {
+          return false;
+        } finally {
+          field.remove();
           if (previousFocus && typeof previousFocus.focus === "function") {
             previousFocus.focus({ preventScroll: true });
           }
         }
       }
+
       function report(btn, ok) {
         const status = btn.nextElementSibling;
         const label = btn.querySelector(".copy-label");
@@ -373,21 +1506,32 @@ peep -r ./example.com_fullchain.pem                # Inspect saved PEM offline (
           if (status) status.textContent = "";
         }, 2000));
       }
+
       async function runCopy(btn, target) {
         if (!btn || !target) return;
         const text = (target.innerText || target.textContent || "").trim();
         if (!text) return;
         let ok = false;
         if (navigator.clipboard && navigator.clipboard.writeText) {
-          try { await navigator.clipboard.writeText(text); ok = true; } catch { ok = legacyCopy(text); }
-        } else { ok = legacyCopy(text); }
+          try {
+            await navigator.clipboard.writeText(text);
+            ok = true;
+          } catch {
+            ok = legacyCopy(text);
+          }
+        } else {
+          ok = legacyCopy(text);
+        }
         report(btn, ok);
       }
+
       if ("CommandEvent" in window) {
-        document.addEventListener("command", (e) => { if (e.command === "--copy") runCopy(e.source, e.target); }, true);
+        document.addEventListener("command", (event) => {
+          if (event.command === "--copy") runCopy(event.source, event.target);
+        }, true);
       } else {
-        document.addEventListener("click", (e) => {
-          const btn = e.target.closest('button[command="--copy"]');
+        document.addEventListener("click", (event) => {
+          const btn = event.target.closest('button[command="--copy"]');
           if (!btn) return;
           runCopy(btn, document.getElementById(btn.getAttribute("commandfor")));
         });

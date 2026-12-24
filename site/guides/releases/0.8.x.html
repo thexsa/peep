@@ -1,0 +1,1265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>peep 0.8.x Release Notes: Guided Windows Non-Admin peep.exe</title>
+  <meta name="description" content="peep 0.8.x release notes (since 0.7.x): Guided Windows Non-Admin peep.exe &amp; User PATH Setup, Local Binary SHA-256 Reuse &amp; Offline/GPO Pure-Go Fallback.">
+  <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#0B0B0F">
+  <link rel="canonical" href="https://peepcli.com/guides/releases/0.8.x.html">
+  <link rel="icon" type="image/svg+xml" href="../../favicon.svg">
+  <link rel="icon" type="image/png" sizes="512x512" href="../../icon-512.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="../../apple-touch-icon.png">
+  <link rel="manifest" href="../../manifest.webmanifest">
+  <link rel="stylesheet" href="../../styles.css">
+
+  <!-- Open Graph -->
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="peep">
+  <meta property="og:title" content="peep 0.8.x Release Notes: Guided Windows Non-Admin peep.exe">
+  <meta property="og:description" content="peep 0.8.x release notes (since 0.7.x): Guided Windows Non-Admin peep.exe &amp; User PATH Setup, Local Binary SHA-256 Reuse &amp; Offline/GPO Pure-Go Fallback.">
+  <meta property="og:url" content="https://peepcli.com/guides/releases/0.8.x.html">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:image" content="https://peepcli.com/og-card.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1280">
+  <meta property="og:image:height" content="640">
+  <meta property="og:image:alt" content="peep 0.8.x technical release notes and changelog: Guided Windows Non-Admin peep.exe">
+
+  <!-- X / Twitter Card -->
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="peep 0.8.x Release Notes: Guided Windows Non-Admin peep.exe">
+  <meta name="twitter:description" content="peep 0.8.x release notes (since 0.7.x): Guided Windows Non-Admin peep.exe &amp; User PATH Setup, Local Binary SHA-256 Reuse &amp; Offline/GPO Pure-Go Fallback.">
+  <meta name="twitter:image" content="https://peepcli.com/og-card.png">
+  <meta name="twitter:image:alt" content="peep 0.8.x technical release notes and changelog: Guided Windows Non-Admin peep.exe">
+
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "TechArticle",
+  "headline": "peep 0.8.x Release Notes & Technical Changelog",
+  "description": "peep 0.8.x release notes (since 0.7.x): Guided Windows Non-Admin peep.exe & User PATH Setup, Local Binary SHA-256 Reuse & Offline/GPO Pure-Go Fallback.",
+  "url": "https://peepcli.com/guides/releases/0.8.x.html",
+  "mainEntityOfPage": {
+    "@type": "WebPage",
+    "@id": "https://peepcli.com/guides/releases/0.8.x.html"
+  },
+  "image": "https://peepcli.com/og-card.png",
+  "datePublished": "2026-11-10",
+  "dateModified": "2026-11-10",
+  "keywords": [
+    "peep 0.8.x",
+    "peep v0.8.1",
+    "peep 0.8.x release notes",
+    "peep v0.8.1 release notes",
+    "peep 0.8.x changelog",
+    "peep upgrade 0.7.x to 0.8.x",
+    "peep v0.8.0",
+    "Guided Windows Non-Admin peep.exe & User PATH Setup",
+    "peep explains",
+    "peep update",
+    "--install",
+    "PEEP_NO_INSTALL_PROMPT",
+    "Local Binary SHA-256 Reuse & Offline/GPO Pure-Go Fallback",
+    "PEEP_SOURCE_BINARY",
+    "Deterministic Missing-SAN & CN-Only Fallback Detection (CERT_MISSING_SANS, CERT_CN_ONLY)",
+    "CERT_MISSING_SANS",
+    "CERT_CN_ONLY",
+    "peep scan",
+    "peep find-certs",
+    "--internal-ca",
+    "--ca-bundle",
+    "Cross-OS Wire-Complete Chain Parity & SSL_CERT_FILE / SSL_CERT_DIR",
+    "SSL_CERT_FILE",
+    "SSL_CERT_DIR"
+  ],
+  "author": {
+    "@type": "Person",
+    "name": "thexsa",
+    "url": "https://github.com/thexsa"
+  },
+  "publisher": {
+    "@type": "Organization",
+    "name": "peep",
+    "url": "https://peepcli.com/",
+    "logo": {
+      "@type": "ImageObject",
+      "url": "https://peepcli.com/icon-512.png",
+      "width": 512,
+      "height": 512
+    }
+  },
+  "isPartOf": {
+    "@type": "WebSite",
+    "name": "peep",
+    "url": "https://peepcli.com/"
+  }
+}
+  </script>
+
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "peep CLI",
+      "item": "https://peepcli.com/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "Guides",
+      "item": "https://peepcli.com/guides/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 3,
+      "name": "Release Notes",
+      "item": "https://peepcli.com/guides/releases/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 4,
+      "name": "0.8.x",
+      "item": "https://peepcli.com/guides/releases/0.8.x.html"
+    }
+  ]
+}
+  </script>
+
+  <noscript>
+    <style>
+      .tree-search-wrap,
+      .tree-toolbar,
+      .docs-hub-finder,
+      .copy-wrap,
+      .sidebar-collapse-btn,
+      .sidebar-reopen-btn {
+        display: none !important;
+      }
+    </style>
+  </noscript>
+</head>
+<body class="docs-page">
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="../../">
+        <img src="../../logo.svg" width="26" height="26" alt="">
+        <span>peep</span>
+        <span class="version-pill">v0.10.0</span>
+      </a>
+      <nav class="site-nav" aria-label="Primary">
+        <a href="../../">Overview</a>
+        <a href="../" aria-current="page">Guides</a>
+        <a href="../../#compare">Compare</a>
+        <a href="../../#reference">CLI Reference</a>
+        <a class="nav-cta" href="https://github.com/thexsa/peep">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main-content">
+    <div class="docs-shell">
+      <div class="container">
+        <div id="docs-layout" class="docs-layout">
+          <aside id="docs-sidebar-panel" class="docs-sidebar" aria-label="peep documentation navigation">
+            <details class="docs-mobile-drawer" open>
+              <summary>
+                <span>Browse Documentation</span>
+                <span class="docs-mobile-meta">0.8.x</span>
+              </summary>
+
+              <div class="docs-sidebar-head">
+                <span class="sidebar-title-lockup">
+                  <img class="sidebar-brand-logo" src="../../logo.svg" width="18" height="18" alt="">
+                  <span class="docs-sidebar-title">Docs &amp; Guides (40)</span>
+                </span>
+                <div class="docs-sidebar-head-actions">
+                  <a class="docs-sidebar-home" href="../versions/0.8.x/">Overview</a>
+                  <button type="button" id="docs-sidebar-hide" class="sidebar-collapse-btn" aria-expanded="true" aria-controls="docs-sidebar-panel" title="Hide navigation sidebar">&laquo; Hide</button>
+                </div>
+              </div>
+
+              <div class="version-switcher">
+                <label class="version-switcher-label" for="docs-version-select">Version</label>
+                <select id="docs-version-select" name="docs-version" class="version-select">
+                  <option value="../releases/0.10.x.html">0.10.x (latest)</option>
+                  <option value="../releases/0.9.x.html">0.9.x</option>
+                  <option value="../releases/0.8.x.html" selected>0.8.x</option>
+                  <option value="../releases/0.7.x.html">0.7.x</option>
+                </select>
+              </div>
+
+              <div class="tree-search-wrap">
+                <label class="tree-search-label" for="tree-search-input">Search flags, codes, jq, protocols</label>
+                <input
+                  id="tree-search-input"
+                  class="tree-search"
+                  type="search"
+                  autocomplete="off"
+                  spellcheck="false"
+                >
+              </div>
+
+              <div class="tree-toolbar">
+                <div class="tree-toolbar-actions">
+                  <button type="button" class="tree-toggle-btn" data-tree-action="expand">Expand all</button>
+                  <button type="button" class="tree-toggle-btn" data-tree-action="collapse">Collapse all</button>
+                </div>
+                <span class="tree-match-count" aria-live="polite"></span>
+              </div>
+
+              <nav class="tree-nav" aria-label="Documentation navigation">
+                <a class="tree-overview-link" href="../versions/0.8.x/">Documentation Overview</a>
+                <a class="tree-release-link" href="../releases/0.8.x.html" aria-current="page">What&rsquo;s New &amp; Release Notes (0.8.x)</a>
+
+                <!-- 1. Getting Started & CLI Essentials (4) -->
+                <details class="tree-group">
+                  <summary>
+                    <span>Getting Started &amp; CLI Essentials</span>
+                    <span class="tree-group-count">4</span>
+                  </summary>
+                  <ul class="tree-list">
+                    <li class="tree-overview-item"><a class="tree-cat-overview" href="../versions/0.8.x/categories/getting-started.html" data-keywords="whats new overview changes release notes 0.8.x getting started &amp; cli essentials">Overview &amp; What&rsquo;s New (0.8.x)</a></li>
+                    <li><a href="../install-update-and-cross-platform-setup.html" data-keywords="install update upgrade homebrew brew scoop winget curl powershell go install binary checksum sha256 macos linux windows aix freebsd cgo_enabled peep update">Install, Update &amp; OS Setup (macOS/Linux/Win/AIX)</a></li>
+                    <li><a href="../manual-offline-docs-and-shell-completion.html" data-keywords="man manual peep man --install manpath docs peep docs --search examples --examples completion bash zsh fish powershell offline help">Built-In Manual (peep man), peep docs &amp; Completions</a></li>
+                    <li><a href="../output-modes-details-explain-verbose-and-ascii.html" data-keywords="output modes -d --details -e --explain -v --verbose -r --raw -p --plain-text ascii cmd.exe aix color remediation cards x509">Output Modes (-d, -e, -v, -r, -p ASCII)</a></li>
+                    <li><a href="../target-parsing-urls-ipv6-and-offline-files.html" data-keywords="target parsing url https ldaps smtps ipv6 brackets port pem der local file -f --file stdin flag combinations --targets">Target Syntax: URLs, IPv6, Files &amp; Flag Combos</a></li>
+                  </ul>
+                </details>
+
+                <!-- 2. TLS & Certificate Inspection (6) -->
+                <details class="tree-group">
+                  <summary>
+                    <span>TLS &amp; Certificate Inspection</span>
+                    <span class="tree-group-count">6</span>
+                  </summary>
+                  <div class="tree-group-body">
+                  <ul class="tree-list tree-list-cathead">
+                    <li class="tree-overview-item"><a class="tree-cat-overview" href="../versions/0.8.x/categories/core-tls.html" data-keywords="whats new overview changes release notes 0.8.x tls &amp; certificate inspection">Overview &amp; What&rsquo;s New (0.8.x)</a></li>
+                  </ul>
+                    <details class="tree-subgroup">
+                      <summary>
+                        <span>Handshake, Expiry &amp; Extensions</span>
+                        <span class="tree-subgroup-count">3</span>
+                      </summary>
+                      <ul class="tree-list">
+                        <li><a href="../check-ssl-cert-expiry-and-sans.html" data-keywords="expiry expiration days_remaining not_after not_before issuer subject sans dns_names ip_addresses openssl s_client x509 -dates">Check TLS Cert Expiry, Issuer &amp; SANs</a></li>
+                        <li><a href="../inspect-tls-handshake-version-and-alpn.html" data-keywords="tls 1.3 tls 1.2 handshake version cipher suite aead alpn h2 http2 http/1.1 curl openssl s_client negotiated_protocol">Inspect TLS Version, Cipher &amp; ALPN (h2)</a></li>
+                        <li><a href="../inspect-x509-extensions-and-san-types.html" data-keywords="raw x509 -r extensions key_usage extended_key_usage eku uri email othername asn1 oid spiffe upn openssl x509 -text">Raw X.509 Fields, EKUs &amp; Non-Host SANs</a></li>
+                      </ul>
+                    </details>
+                    <details class="tree-subgroup">
+                      <summary>
+                        <span>Hostnames, Wildcards &amp; Crypto</span>
+                        <span class="tree-subgroup-count">3</span>
+                      </summary>
+                      <ul class="tree-list">
+                        <li><a href="../check-wildcard-and-multi-domain-certs.html" data-keywords="wildcard multi-domain san apex subdomain rfc 6125 hostname_mismatch cert_hostname_mismatch multi-tenant">Wildcard (*.example.com) &amp; Multi-Domain SANs</a></li>
+                        <li><a href="../check-ipv4-ipv6-and-punycode-tls-certs.html" data-keywords="ipv4 ipv6 ip san idn punycode xn-- a-label u-label sni literal rfc 6066 ip_addresses">IPv4, IPv6 &amp; Punycode (xn--) TLS Certs</a></li>
+                        <li><a href="../audit-weak-keys-sha1-and-398-day-validity.html" data-keywords="weak key rsa 1024 sha1 md5 signature algorithm 398-day validity lifetime cert_weak_key cert_sha1 cert_long_validity ecdsa ed25519">Weak Keys, SHA-1 Signatures &amp; 398-Day Validity</a></li>
+                      </ul>
+                    </details>
+                  </div>
+                </details>
+
+                <!-- 3. Chain & Trust Diagnostics (6) -->
+                <details class="tree-group">
+                  <summary>
+                    <span>Chain &amp; Trust Diagnostics</span>
+                    <span class="tree-group-count">6</span>
+                  </summary>
+                  <div class="tree-group-body">
+                  <ul class="tree-list tree-list-cathead">
+                    <li class="tree-overview-item"><a class="tree-cat-overview" href="../versions/0.8.x/categories/chain-trust.html" data-keywords="whats new overview changes release notes 0.8.x chain &amp; trust diagnostics">Overview &amp; What&rsquo;s New (0.8.x)</a></li>
+                  </ul>
+                    <details class="tree-subgroup">
+                      <summary>
+                        <span>Wire-Order Chain Issues</span>
+                        <span class="tree-subgroup-count">3</span>
+                      </summary>
+                      <ul class="tree-list">
+                        <li><a href="../missing-intermediate-aia.html" data-keywords="missing intermediate aia authority information access chasing chrome keychain curl go chain_leaf_only chain_missing_intermediate chain_no_issuing_ca --explain">Missing Intermediates &amp; AIA Chasing</a></li>
+                        <li><a href="../fix-out-of-order-and-unnecessary-root-chains.html" data-keywords="chain_wrong_order chain_unnecessary_root reversed bundle wire order fullchain bloat rfc 8446">Out-of-Order Chains &amp; Extra Root Certs</a></li>
+                        <li><a href="../diagnose-wrong-intermediate-after-ca-rekey.html" data-keywords="chain_wrong_intermediate rekey cross-signed ski aki subject key identifier authority key identifier">Wrong / Re-Keyed Intermediate CAs</a></li>
+                      </ul>
+                    </details>
+                    <details class="tree-subgroup">
+                      <summary>
+                        <span>Trust Stores &amp; Verdicts</span>
+                        <span class="tree-subgroup-count">3</span>
+                      </summary>
+                      <ul class="tree-list">
+                        <li><a href="../debug-self-signed-and-untrusted-root-certs.html" data-keywords="self-signed expired not-yet-valid untrusted root cert_expired cert_not_yet_valid cert_self_signed chain_verification_failed -i --insecure">Self-Signed, Expired &amp; Not-Yet-Valid Certs</a></li>
+                        <li><a href="../browser-vs-service-api-dual-verdicts.html" data-keywords="browser_verdict service_verdict verdicts dual grading chrome firefox go openssl java python curl api">Browser vs. Service/API Dual Verdicts</a></li>
+                        <li><a href="../test-private-internal-ca-and-custom-trust-stores.html" data-keywords="internal-ca --internal-ca --ca-bundle ssl_cert_file ssl_cert_dir private pki corporate root ca enterprise trust store">Internal PKI (--ca-bundle, SSL_CERT_FILE)</a></li>
+                      </ul>
+                    </details>
+                  </div>
+                </details>
+
+                <!-- 4. Protocols, Ports & Services (7) -->
+                <details class="tree-group">
+                  <summary>
+                    <span>Protocols, Ports &amp; Services</span>
+                    <span class="tree-group-count">7</span>
+                  </summary>
+                  <div class="tree-group-body">
+                  <ul class="tree-list tree-list-cathead">
+                    <li class="tree-overview-item"><a class="tree-cat-overview" href="../versions/0.8.x/categories/protocols.html" data-keywords="whats new overview changes release notes 0.8.x protocols, ports &amp; services">Overview &amp; What&rsquo;s New (0.8.x)</a></li>
+                  </ul>
+                    <details class="tree-subgroup">
+                      <summary>
+                        <span>STARTTLS &amp; Directory</span>
+                        <span class="tree-subgroup-count">3</span>
+                      </summary>
+                      <ul class="tree-list">
+                        <li><a href="../check-custom-port-and-starttls.html" data-keywords="custom port 8443 starttls -P --proto auto-detect protocol override openssl s_client -starttls">Custom Ports (8443) &amp; STARTTLS Basics</a></li>
+                        <li><a href="../check-smtp-imap-pop3-mail-tls.html" data-keywords="smtp 25 587 465 imap 143 993 pop3 110 995 mail starttls stls postfix dovecot exchange">SMTP, IMAP &amp; POP3 Mail Server TLS</a></li>
+                        <li><a href="../check-ldap-ldaps-and-adcs-certs.html" data-keywords="ldap 389 ldaps 636 active directory adcs domain controller asn1 ber starttls enterprise ca">LDAP STARTTLS, LDAPS (636) &amp; AD CS</a></li>
+                      </ul>
+                    </details>
+                    <details class="tree-subgroup">
+                      <summary>
+                        <span>Databases &amp; Remote Desktop</span>
+                        <span class="tree-subgroup-count">2</span>
+                      </summary>
+                      <ul class="tree-list">
+                        <li><a href="../rdp-mssql-tls-cert-cli.html" data-keywords="rdp 3389 x224 mssql 1433 tds ms-tds sql server windows terminal services nmap ssl-cert">RDP (3389) &amp; MSSQL (1433) TLS Certs</a></li>
+                        <li><a href="../check-postgresql-mysql-ftp-xmpp-tls.html" data-keywords="postgres postgresql 5432 sslrequest mysql mariadb 3306 ftp 21 ftps auth tls xmpp 5222 jabber">PostgreSQL, MySQL, FTP &amp; XMPP TLS</a></li>
+                      </ul>
+                    </details>
+                    <details class="tree-subgroup">
+                      <summary>
+                        <span>TCP Reachability &amp; Port Scans</span>
+                        <span class="tree-subgroup-count">2</span>
+                      </summary>
+                      <ul class="tree-list">
+                        <li><a href="../test-tcp-reachability-without-telnet-or-nc.html" data-keywords="tcp connect reachability latency -c --connect telnet nc netcat socket container distroless --connect-to">TCP Reachability Without telnet/nc (-c)</a></li>
+                        <li><a href="../unprivileged-tcp-portscan-vs-nmap.html" data-keywords="portscan peep portscan nmap -sT tcp connect unprivileged --full top 50 65535 rlimit_nofile emfile latency">Unprivileged TCP Port Scanning (peep portscan)</a></li>
+                      </ul>
+                    </details>
+                  </div>
+                </details>
+
+                <!-- 5. Networking & Offline Pre-Flight (1) -->
+                <details class="tree-group">
+                  <summary>
+                    <span>Networking &amp; Offline Pre-Flight</span>
+                    <span class="tree-group-count">1</span>
+                  </summary>
+                  <div class="tree-group-body">
+                  <ul class="tree-list tree-list-cathead">
+                    <li class="tree-overview-item"><a class="tree-cat-overview" href="../versions/0.8.x/categories/networking.html" data-keywords="whats new overview changes release notes 0.8.x networking &amp; offline pre-flight">Overview &amp; What&rsquo;s New (0.8.x)</a></li>
+                  </ul>
+                    <details class="tree-subgroup">
+                      <summary>
+                        <span>Offline Bundles, Keys &amp; Rollouts</span>
+                        <span class="tree-subgroup-count">1</span>
+                      </summary>
+                      <ul class="tree-list">
+                        <li><a href="../download-and-save-cert-chain-pem.html" data-keywords="download export save pem leaf intermediate root chain -s --save l i r c -showcerts awk">Download &amp; Save PEMs (-s l|i|r|c)</a></li>
+                      </ul>
+                    </details>
+                  </div>
+                </details>
+
+                <!-- 6. Revocation, Ciphers & Security (4) -->
+                <details class="tree-group">
+                  <summary>
+                    <span>Revocation, Ciphers &amp; Security</span>
+                    <span class="tree-group-count">4</span>
+                  </summary>
+                  <div class="tree-group-body">
+                  <ul class="tree-list tree-list-cathead">
+                    <li class="tree-overview-item"><a class="tree-cat-overview" href="../versions/0.8.x/categories/security.html" data-keywords="whats new overview changes release notes 0.8.x revocation, ciphers &amp; security">Overview &amp; What&rsquo;s New (0.8.x)</a></li>
+                  </ul>
+                    <details class="tree-subgroup">
+                      <summary>
+                        <span>Ciphers, Protocols &amp; mTLS</span>
+                        <span class="tree-subgroup-count">1</span>
+                      </summary>
+                      <ul class="tree-list">
+                        <li><a href="../audit-ciphers-ocsp-crl-and-mtls.html" data-keywords="peep scan deep scan nmap ssl-enum-ciphers weak tls 1.0 1.1 rc4 3des cbc ocsp crl ct sct mtls">Deep Scan: Ciphers, OCSP, CRL &amp; CT SCTs</a></li>
+                      </ul>
+                    </details>
+                    <details class="tree-subgroup">
+                      <summary>
+                        <span>OCSP, CRL &amp; Transparency</span>
+                        <span class="tree-subgroup-count">3</span>
+                      </summary>
+                      <ul class="tree-list">
+                        <li><a href="../check-ocsp-stapling-and-must-staple.html" data-keywords="ocsp stapling live responder must-staple rfc 7633 revoked certid nextupdate ocsp_revoked openssl ocsp">OCSP Stapling, Live OCSP &amp; Must-Staple</a></li>
+                        <li><a href="../verify-crl-and-adcs-ldap-revocation.html" data-keywords="crl cdp distribution point http https ldap:// adcs certutil ldapsearch revocation crl_revoked">HTTP/HTTPS CRLs &amp; AD CS ldap:// CDPs</a></li>
+                        <li><a href="../check-certificate-transparency-scts-offline.html" data-keywords="ct certificate transparency sct signed certificate timestamp embedded x509 offline ct_no_scts ct_parse_error chrome">Certificate Transparency (CT) SCTs Offline</a></li>
+                      </ul>
+                    </details>
+                  </div>
+                </details>
+
+                <!-- 7. JSON Filtering (5) -->
+                <details class="tree-group">
+                  <summary>
+                    <span>JSON Filtering</span>
+                    <span class="tree-group-count">5</span>
+                  </summary>
+                  <div class="tree-group-body">
+                  <ul class="tree-list tree-list-cathead">
+                    <li class="tree-overview-item"><a class="tree-cat-overview" href="../versions/0.8.x/categories/json-filtering.html" data-keywords="whats new overview changes release notes 0.8.x json filtering">Overview &amp; What&rsquo;s New (0.8.x)</a></li>
+                  </ul>
+                    <details class="tree-subgroup">
+                      <summary>
+                        <span>JSON Schemas &amp; Encoding</span>
+                        <span class="tree-subgroup-count">2</span>
+                      </summary>
+                      <ul class="tree-list">
+                        <li><a href="../json-schema-reference-all-commands.html" data-keywords="json schema -j --json inspect scan connect targets find-certs portscan docs --json field paths overall_status verdicts chain warnings">Complete JSON Schema Reference (All 7 Commands)</a></li>
+                        <li><a href="../json-enrichment-sanitization-and-ascii-modes.html" data-keywords="json enrichment -d --details -e --explain -v --verbose -p --plain-text ascii sanitization ansi control characters role_explanation pem omitempty">JSON Flags (-d/-e/-v/-p) &amp; Sanitization</a></li>
+                      </ul>
+                    </details>
+                    <details class="tree-subgroup">
+                      <summary>
+                        <span>jq Filter Recipes</span>
+                        <span class="tree-subgroup-count">3</span>
+                      </summary>
+                      <div class="tree-subgroup-body">
+                        <details class="tree-subsubgroup">
+                          <summary>
+                            <span>Single-Host &amp; Deep Scan</span>
+                            <span class="tree-subsubgroup-count">2</span>
+                          </summary>
+                          <ul class="tree-list">
+                            <li><a href="../jq-recipes-certificates-sans-expiry-and-pems.html" data-keywords="jq filter recipes .chain.certificates dns_names ip_addresses days_remaining not_after pem serial fingerprint subject issuer">jq: Certs, SANs, Expiry &amp; PEM Extraction</a></li>
+                            <li><a href="../jq-recipes-warnings-verdicts-ciphers-and-revocation.html" data-keywords="jq .warnings .verdicts browser_verdict service_verdict .ciphers.tls_versions .ciphers.supported_suites .ocsp_staple .ocsp .crl .handshake.client_cert_requested .ct .ca_origin">jq: Warnings, Verdicts, Ciphers &amp; OCSP/CRL</a></li>
+                          </ul>
+                        </details>
+                        <details class="tree-subsubgroup">
+                          <summary>
+                            <span>Fleet, Discovery &amp; Exports</span>
+                            <span class="tree-subsubgroup-count">1</span>
+                          </summary>
+                          <ul class="tree-list">
+                            <li><a href="../jq-recipes-multi-host-drift-discovery-and-csv.html" data-keywords="jq @csv @tsv markdown multi-host targets drift find-certs portscan .targets .unique_serials .drift_detected .certificates .open_ports group_by export">jq: Fleet Drift, find-certs, portscan &amp; CSV/TSV</a></li>
+                          </ul>
+                        </details>
+                      </div>
+                    </details>
+                  </div>
+                </details>
+
+                <!-- 8. Scripting with peep (5) -->
+                <details class="tree-group">
+                  <summary>
+                    <span>Scripting with peep</span>
+                    <span class="tree-group-count">5</span>
+                  </summary>
+                  <div class="tree-group-body">
+                  <ul class="tree-list tree-list-cathead">
+                    <li class="tree-overview-item"><a class="tree-cat-overview" href="../versions/0.8.x/categories/scripting.html" data-keywords="whats new overview changes release notes 0.8.x scripting with peep">Overview &amp; What&rsquo;s New (0.8.x)</a></li>
+                  </ul>
+                    <details class="tree-subgroup">
+                      <summary>
+                        <span>Shell, PowerShell &amp; Python</span>
+                        <span class="tree-subgroup-count">3</span>
+                      </summary>
+                      <div class="tree-subgroup-body">
+                        <details class="tree-subsubgroup">
+                          <summary>
+                            <span>Bash &amp; POSIX sh</span>
+                            <span class="tree-subsubgroup-count">1</span>
+                          </summary>
+                          <ul class="tree-list">
+                            <li><a href="../script-tls-checks-with-json-jq-and-plain-text.html" data-keywords="scripting audits --json -j jq -p --plain-text ascii cron logs alerting webhook slack pagerduty peep_no_update_check">Scripting Audits with --json, jq &amp; -p ASCII</a></li>
+                          </ul>
+                        </details>
+                        <details class="tree-subsubgroup">
+                          <summary>
+                            <span>PowerShell &amp; Python</span>
+                            <span class="tree-subsubgroup-count">2</span>
+                          </summary>
+                          <ul class="tree-list">
+                            <li><a href="../windows-powershell-automation-and-adcs-scripts.html" data-keywords="windows powershell pwsh convertfrom-json export-csv lastexitcode adcs iis schannel rdp ldaps">Windows PowerShell (ConvertFrom-Json &amp; AD CS)</a></li>
+                            <li><a href="../python-go-and-monitoring-plugin-integration.html" data-keywords="python subprocess json golang prometheus textfile exporter node_exporter nagios icinga zabbix datadog">Python, Prometheus, Nagios &amp; Monitoring Plugins</a></li>
+                          </ul>
+                        </details>
+                      </div>
+                    </details>
+                    <details class="tree-subgroup">
+                      <summary>
+                        <span>CI/CD, Containers &amp; Kubernetes</span>
+                        <span class="tree-subgroup-count">1</span>
+                      </summary>
+                      <ul class="tree-list">
+                        <li><a href="../cn-only-missing-sans-ci.html" data-keywords="cn-only common name missing_sans cert_cn_only cert_missing_sans windows cryptoapi ci gate regression">Catch CN-Only &amp; Missing-SAN Certs in CI</a></li>
+                      </ul>
+                    </details>
+                    <details class="tree-subgroup">
+                      <summary>
+                        <span>Discovery &amp; Fleet Drift</span>
+                        <span class="tree-subgroup-count">1</span>
+                      </summary>
+                      <ul class="tree-list">
+                        <li><a href="../discover-certs-and-fleet-drift.html" data-keywords="find-certs portscan nmap ssl-cert targets fleet drift serial mismatch load balancer multi-node">Discover TLS Ports (find-certs) &amp; Fleet Drift</a></li>
+                      </ul>
+                    </details>
+                  </div>
+                </details>
+
+                <!-- 9. Reference & Troubleshooting (2) -->
+                <details class="tree-group">
+                  <summary>
+                    <span>Reference &amp; Troubleshooting</span>
+                    <span class="tree-group-count">2</span>
+                  </summary>
+                  <ul class="tree-list">
+                    <li class="tree-overview-item"><a class="tree-cat-overview" href="../versions/0.8.x/categories/reference.html" data-keywords="whats new overview changes release notes 0.8.x reference &amp; troubleshooting">Overview &amp; What&rsquo;s New (0.8.x)</a></li>
+                    <li><a href="../diagnostic-finding-codes-and-troubleshooting-index.html" data-keywords="finding codes index troubleshooting all 45 codes cert_expired chain_leaf_only chain_wrong_order cert_cn_only ocsp_revoked crl_revoked severity remediation">Complete Finding Codes Index (All 45 Codes)</a></li>
+                    <li><a href="../complete-cli-flags-env-vars-and-easter-eggs.html" data-keywords="cli flags options reference env vars ssl_cert_file ssl_cert_dir peep_no_update_check peep_no_install_prompt peep_man_dir peep_install_dir peep_no_path exit codes 0 1 2 subcommands easter eggs whytho shades blindfold stare polaroid blink show-me">All CLI Flags, Env Vars, Exit Codes &amp; Easter Eggs</a></li>
+                  </ul>
+                </details>
+
+                <p class="tree-empty" role="status" aria-live="polite" hidden>No matching guides found.</p>
+              </nav>
+            </details>
+          </aside>
+
+          <div class="docs-main">
+            <div class="docs-topbar">
+              <button type="button" id="docs-sidebar-show" class="sidebar-reopen-btn" aria-expanded="false" aria-controls="docs-sidebar-panel" hidden>&raquo; Show Navigation</button>
+              <nav class="breadcrumb" aria-label="Breadcrumb">
+                <a href="../../">peep</a>
+                <span aria-hidden="true">/</span>
+                <a href="../">Guides</a>
+                <span aria-hidden="true">/</span>
+                <a href="./">Release Notes</a>
+                <span aria-hidden="true">/</span>
+                <span aria-current="page">0.8.x</span>
+              </nav>
+            </div>
+
+            <header class="guide-header">
+              <p class="section-kicker">Technical Release Notes &middot; Latest revision: v0.8.1 &middot; 2026-11-10</p>
+              <h1>peep 0.8.x Release Notes</h1>
+              <p class="hero-lead">A landmark cross-OS parity line (v0.8.0 &amp; v0.8.1) bringing deterministic missing-SAN and CN-only detection, wire-complete intermediate verification across macOS/Windows/Linux/AIX, protocol-aware cipher enumeration across all 11 protocols, full IPv6 support, strict 7-bit ASCII plain-text output, non-admin Windows/AIX installers, and guided zero-admin Windows PATH setup.</p>
+              <div class="release-meta-pills">
+                <span class="docs-cat-pill">Latest revision: v0.8.1</span>
+                <span class="docs-cat-pill">Revisions: v0.8.1, v0.8.0</span>
+                <span class="docs-cat-pill">Changes since 0.7.x</span>
+                <a class="docs-cat-pill" href="../versions/0.8.x/">Browse 0.8.x Docs &rarr;</a>
+                <a class="docs-cat-pill" href="./0.7.x.html">Previous Release Notes (0.7.x) &rarr;</a>
+                <a class="docs-cat-pill" href="./0.9.x.html">Newer Release Notes (0.9.x) &rarr;</a>
+                <a class="docs-cat-pill" href="https://github.com/thexsa/peep/releases/tag/v0.8.1">GitHub Release v0.8.1 &rarr;</a>
+                <a class="docs-cat-pill" href="https://github.com/thexsa/peep/compare/v0.7.0...v0.8.1">Git Diff (v0.7.0...v0.8.1) &rarr;</a>
+              </div>
+            </header>
+
+            <section class="guide-section">
+              <h2>Added</h2>
+              <div class="release-items">
+                <article class="release-item">
+                  <div class="release-item-head">
+                    <span class="release-badge release-badge-added">Added</span>
+                    <span class="release-rev-pill">v0.8.1</span>
+                    <a class="release-cat-pill" href="../versions/0.8.x/categories/getting-started.html">Getting Started</a>
+                  </div>
+                  <h3>Guided Windows Non-Admin peep.exe &amp; User PATH Setup</h3>
+                  <p>When running a standalone Windows binary not yet on PATH, peep explains what install.ps1 does and offers to install into %LOCALAPPDATA%\Programs\peep\peep.exe and update user PATH without Administrator privileges. Offered once on first interactive run (persisted in ~/.peep/windows_install.json), during peep update, or anytime via peep update --install (suppressible with PEEP_NO_INSTALL_PROMPT=1).</p>
+                </article>
+                <article class="release-item">
+                  <div class="release-item-head">
+                    <span class="release-badge release-badge-added">Added</span>
+                    <span class="release-rev-pill">v0.8.1</span>
+                    <a class="release-cat-pill" href="../versions/0.8.x/categories/getting-started.html">Getting Started</a>
+                  </div>
+                  <h3>Local Binary SHA-256 Reuse &amp; Offline/GPO Pure-Go Fallback</h3>
+                  <p>Added -SourceBinary / $env:PEEP_SOURCE_BINARY to install.ps1 to SHA-256 verify and reuse an already-downloaded local binary without re-downloading, backed by a pure-Go user-scope copy and HKCU\Environment\Path fallback when offline or restricted by Group Policy.</p>
+                </article>
+                <article class="release-item">
+                  <div class="release-item-head">
+                    <span class="release-badge release-badge-added">Added</span>
+                    <span class="release-rev-pill">v0.8.0</span>
+                    <a class="release-cat-pill" href="../versions/0.8.x/categories/core-tls.html">TLS &amp; Certificates</a>
+                  </div>
+                  <h3>Deterministic Missing-SAN &amp; CN-Only Fallback Detection (CERT_MISSING_SANS, CERT_CN_ONLY)</h3>
+                  <p>Leaf certificates lacking DNS/IP Subject Alternative Names or relying on deprecated Common Name fallback are flagged deterministically across macOS, Linux, Windows, and AIX across peep, peep scan, peep find-certs, -i, --internal-ca, --ca-bundle, and -j.</p>
+                </article>
+                <article class="release-item">
+                  <div class="release-item-head">
+                    <span class="release-badge release-badge-added">Added</span>
+                    <span class="release-rev-pill">v0.8.0</span>
+                    <a class="release-cat-pill" href="../versions/0.8.x/categories/chain-trust.html">Chain &amp; Trust</a>
+                  </div>
+                  <h3>Cross-OS Wire-Complete Chain Parity &amp; SSL_CERT_FILE / SSL_CERT_DIR</h3>
+                  <p>Defeats silent macOS SecTrust and Windows CryptoAPI intermediate chasing/caching on both leaf-only and multi-cert chains, honors SSL_CERT_FILE and SSL_CERT_DIR consistently across all OSes, and adds AIX /opt/freeware/etc/ssl/certs/ca-bundle.crt fallback.</p>
+                </article>
+                <article class="release-item">
+                  <div class="release-item-head">
+                    <span class="release-badge release-badge-added">Added</span>
+                    <span class="release-rev-pill">v0.8.0</span>
+                    <a class="release-cat-pill" href="../versions/0.8.x/categories/getting-started.html">Getting Started</a>
+                  </div>
+                  <h3>Windows Non-Admin Installer (install.ps1), windows/arm64 &amp; IBM AIX install.sh</h3>
+                  <p>Published native windows/arm64 binaries alongside windows/amd64, added SHA-256-verified user-scope install.ps1 requiring zero UAC/admin privileges, and extended install.sh to support IBM AIX (ppc64).</p>
+                </article>
+                <article class="release-item">
+                  <div class="release-item-head">
+                    <span class="release-badge release-badge-added">Added</span>
+                    <span class="release-rev-pill">v0.8.0</span>
+                    <a class="release-cat-pill" href="../versions/0.8.x/categories/security.html">Security &amp; Revocation</a>
+                  </div>
+                  <h3>Protocol-Aware Cipher Enumeration Across All 11 Protocols &amp; AD CS CRL Hint</h3>
+                  <p>peep scan now probes TLS versions and cipher suites over STARTTLS, RDP X.224, PostgreSQL, MySQL, MSSQL, LDAP, FTP, IMAP, POP3, XMPP, and Direct TLS, honors -v PEM output in scan mode, and shows both Unix ldapsearch and Windows certutil -URL hints for AD CS ldap:// CRLs.</p>
+                </article>
+                <article class="release-item">
+                  <div class="release-item-head">
+                    <span class="release-badge release-badge-added">Added</span>
+                    <span class="release-rev-pill">v0.8.0</span>
+                    <a class="release-cat-pill" href="../versions/0.8.x/categories/core-tls.html">TLS &amp; Certificates</a>
+                  </div>
+                  <h3>Full IPv6 Target Parsing Across All Commands</h3>
+                  <p>Added bracketed ([2001:db8::1]:8443) and bare IPv6 target support consistently across peep, scan, portscan, find-certs, and -c.</p>
+                </article>
+              </div>
+            </section>
+            <section class="guide-section">
+              <h2>Changed</h2>
+              <div class="release-items">
+                <article class="release-item">
+                  <div class="release-item-head">
+                    <span class="release-badge release-badge-changed">Changed</span>
+                    <span class="release-rev-pill">v0.8.1</span>
+                    <a class="release-cat-pill" href="../versions/0.8.x/categories/scripting.html">Scripting with peep</a>
+                  </div>
+                  <h3>Non-Interactive Windows Automation Opt-Out (PEEP_NO_INSTALL_PROMPT)</h3>
+                  <p>Added PEEP_NO_INSTALL_PROMPT=1 so Windows Task Scheduler jobs and PowerShell automation scripts never block on interactive PATH setup prompts.</p>
+                </article>
+                <article class="release-item">
+                  <div class="release-item-head">
+                    <span class="release-badge release-badge-changed">Changed</span>
+                    <span class="release-rev-pill">v0.8.0</span>
+                    <a class="release-cat-pill" href="../versions/0.8.x/categories/getting-started.html">Getting Started</a>
+                  </div>
+                  <h3>Strict 7-Bit ASCII &amp; Zero-Emoji Guarantee for -p / --plain-text</h3>
+                  <p>Mapped all status verdicts and symbols to pure 7-bit ASCII ([Browser], [Service], -&gt;, [OK], [FAIL]), stripped ANSI CSI codes, and suppressed carriage-return spinners on non-TTY and plain-text streams.</p>
+                </article>
+                <article class="release-item">
+                  <div class="release-item-head">
+                    <span class="release-badge release-badge-changed">Changed</span>
+                    <span class="release-rev-pill">v0.8.0</span>
+                    <a class="release-cat-pill" href="../versions/0.8.x/categories/getting-started.html">Getting Started</a>
+                  </div>
+                  <h3>Cross-OS Shell Completion &amp; Self-Update Hardening</h3>
+                  <p>Extended peep completion --install to detect Git Bash/MSYS2/Cygwin on Windows, pwsh on macOS/Linux, macOS .bash_profile, and AIX ksh; hardened Windows .old binary cleanup during peep update.</p>
+                </article>
+                <article class="release-item">
+                  <div class="release-item-head">
+                    <span class="release-badge release-badge-changed">Changed</span>
+                    <span class="release-rev-pill">v0.8.0</span>
+                    <a class="release-cat-pill" href="../versions/0.8.x/categories/protocols.html">Protocols &amp; Ports</a>
+                  </div>
+                  <h3>Port Scanner &amp; Discovery RLIMIT_NOFILE Socket Resilience</h3>
+                  <p>peep portscan and peep find-certs now raise Unix RLIMIT_NOFILE soft limits toward 4096, clamp worker concurrency safely below the OS limit, and retry transient ephemeral socket exhaustion errors.</p>
+                </article>
+              </div>
+            </section>
+            <section class="guide-section">
+              <h2>Removed</h2>
+              <div class="release-items">
+                <article class="release-item">
+                  <div class="release-item-head">
+                    <span class="release-badge release-badge-removed">Removed</span>
+                    <span class="release-rev-pill">v0.8.0</span>
+                    <a class="release-cat-pill" href="../versions/0.8.x/categories/reference.html">Reference</a>
+                  </div>
+                  <h3>Removed Deprecated Hidden Flag Aliases (--lens, --gaze, --knock)</h3>
+                  <p>Removed deprecated aliases --lens, --gaze, and --knock; standard flags -P/--proto, -d/--details, and -c/--connect remain unchanged.</p>
+                </article>
+              </div>
+            </section>
+
+            <section class="guide-section">
+              <h2>Upgrade Notes</h2>
+              <p>Recommended upgrade from 0.7.x (v0.7.0). Windows users upgrading from v0.7.0 or running a standalone .exe are guided through zero-admin PATH setup in v0.8.1. If any older scripts referenced --lens, --gaze, or --knock, switch them to -P/--proto, -d/--details, or -c/--connect.</p>
+              <div class="cmd-example">
+                <p class="cmd-caption">Upgrade in place to the latest revision (<code>v0.8.1</code>):</p>
+                <div class="guide-cmd">
+                  <pre><code id="rn-upgrade-08x">peep update</code></pre>
+                  <span class="copy-wrap">
+                    <button type="button" class="copy-btn copy-btn-subtle" command="--copy" commandfor="rn-upgrade-08x">
+                      <svg class="icon-copy" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg><svg class="icon-check" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>
+                      <span class="copy-label">Copy</span>
+                      <span class="sr-only"> peep update command</span>
+                    </button>
+                    <span class="sr-only" role="status"></span>
+                  </span>
+                </div>
+                <details class="cmd-output">
+                  <summary>Example output</summary>
+                  <pre><code>  Checking for updates...
+
+  Current version:  v0.7.0
+  Latest version:   v0.8.1
+  Install method:   GitHub binary
+
+  [OK] Updated peep to v0.8.1</code></pre>
+                </details>
+              </div>
+              <div class="cmd-example">
+                <p class="cmd-caption">Verify the installed binary version, install method, and platform:</p>
+                <div class="guide-cmd">
+                  <pre><code id="rn-version-08x">peep version</code></pre>
+                  <span class="copy-wrap">
+                    <button type="button" class="copy-btn copy-btn-subtle" command="--copy" commandfor="rn-version-08x">
+                      <svg class="icon-copy" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg><svg class="icon-check" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>
+                      <span class="copy-label">Copy</span>
+                      <span class="sr-only"> peep version command</span>
+                    </button>
+                    <span class="sr-only" role="status"></span>
+                  </span>
+                </div>
+                <details class="cmd-output">
+                  <summary>Example output</summary>
+                  <pre><code>┃  peep v0.8.1 (Homebrew, darwin/arm64)
+┃  Your digital eyes for TLS diagnostics.
+┃  Built with pure Go — no OpenSSL required.</code></pre>
+                </details>
+              </div>
+            </section>
+
+            <section class="guide-section">
+              <h2>Category-by-Category Breakdown (0.8.x)</h2>
+              <div class="release-cat-blocks">
+              <div id="getting-started" class="release-cat-block">
+                <div class="release-cat-block-head">
+                  <h3>Getting Started &amp; CLI Essentials</h3>
+                  <a class="whats-new-link" href="../versions/0.8.x/categories/getting-started.html">Open 0.8.x category docs &rarr;</a>
+                </div>
+                <p class="whats-new-headline">Non-admin Windows install.ps1 &amp; guided PATH setup (v0.8.1), windows/arm64 + AIX install.sh, strict ASCII -p, and broader completions.</p>
+                <ul class="whats-new-list">
+                  <li>Install on Windows amd64/arm64 without admin privileges via install.ps1 or guided first-run / peep update --install setup (v0.8.1), with -SourceBinary local SHA-256 reuse and offline/GPO fallback.</li>
+                  <li>install.sh now supports IBM AIX (ppc64), and plain-text mode (-p) guarantees strict 7-bit ASCII with zero ANSI codes or spinner artifacts.</li>
+                  <li>peep completion --install now auto-detects Git Bash/MSYS2, cross-platform pwsh, macOS .bash_profile, and AIX ksh.</li>
+                </ul>
+                <p class="release-tech-label">Technical changes in this category:</p>
+                <ul class="release-tech-list">
+                  <li><strong>[ADDED · v0.8.1] Guided Windows Non-Admin peep.exe &amp; User PATH Setup:</strong> When running a standalone Windows binary not yet on PATH, peep explains what install.ps1 does and offers to install into %LOCALAPPDATA%\Programs\peep\peep.exe and update user PATH without Administrator privileges. Offered once on first interactive run (persisted in ~/.peep/windows_install.json), during peep update, or anytime via peep update --install (suppressible with PEEP_NO_INSTALL_PROMPT=1).</li>
+                  <li><strong>[ADDED · v0.8.1] Local Binary SHA-256 Reuse &amp; Offline/GPO Pure-Go Fallback:</strong> Added -SourceBinary / $env:PEEP_SOURCE_BINARY to install.ps1 to SHA-256 verify and reuse an already-downloaded local binary without re-downloading, backed by a pure-Go user-scope copy and HKCU\Environment\Path fallback when offline or restricted by Group Policy.</li>
+                  <li><strong>[ADDED · v0.8.0] Windows Non-Admin Installer (install.ps1), windows/arm64 &amp; IBM AIX install.sh:</strong> Published native windows/arm64 binaries alongside windows/amd64, added SHA-256-verified user-scope install.ps1 requiring zero UAC/admin privileges, and extended install.sh to support IBM AIX (ppc64).</li>
+                  <li><strong>[CHANGED · v0.8.0] Strict 7-Bit ASCII &amp; Zero-Emoji Guarantee for -p / --plain-text:</strong> Mapped all status verdicts and symbols to pure 7-bit ASCII ([Browser], [Service], -&gt;, [OK], [FAIL]), stripped ANSI CSI codes, and suppressed carriage-return spinners on non-TTY and plain-text streams.</li>
+                  <li><strong>[CHANGED · v0.8.0] Cross-OS Shell Completion &amp; Self-Update Hardening:</strong> Extended peep completion --install to detect Git Bash/MSYS2/Cygwin on Windows, pwsh on macOS/Linux, macOS .bash_profile, and AIX ksh; hardened Windows .old binary cleanup during peep update.</li>
+                </ul>
+              </div>
+              <div id="core-tls" class="release-cat-block">
+                <div class="release-cat-block-head">
+                  <h3>TLS &amp; Certificate Inspection</h3>
+                  <a class="whats-new-link" href="../versions/0.8.x/categories/core-tls.html">Open 0.8.x category docs &rarr;</a>
+                </div>
+                <p class="whats-new-headline">Deterministic missing-SAN / CN-only detection across all OSes plus full IPv6 target parsing.</p>
+                <ul class="whats-new-list">
+                  <li>Certificates missing DNS/IP SANs or relying on Common Name fallback now trigger CERT_MISSING_SANS and CERT_CN_ONLY identically on Windows, macOS, Linux, and AIX.</li>
+                  <li>Inspect bracketed and bare IPv6 endpoints natively across every command.</li>
+                </ul>
+                <p class="release-tech-label">Technical changes in this category:</p>
+                <ul class="release-tech-list">
+                  <li><strong>[ADDED · v0.8.0] Deterministic Missing-SAN &amp; CN-Only Fallback Detection (CERT_MISSING_SANS, CERT_CN_ONLY):</strong> Leaf certificates lacking DNS/IP Subject Alternative Names or relying on deprecated Common Name fallback are flagged deterministically across macOS, Linux, Windows, and AIX across peep, peep scan, peep find-certs, -i, --internal-ca, --ca-bundle, and -j.</li>
+                  <li><strong>[ADDED · v0.8.0] Full IPv6 Target Parsing Across All Commands:</strong> Added bracketed ([2001:db8::1]:8443) and bare IPv6 target support consistently across peep, scan, portscan, find-certs, and -c.</li>
+                </ul>
+              </div>
+              <div id="chain-trust" class="release-cat-block">
+                <div class="release-cat-block-head">
+                  <h3>Chain &amp; Trust Diagnostics</h3>
+                  <a class="whats-new-link" href="../versions/0.8.x/categories/chain-trust.html">Open 0.8.x category docs &rarr;</a>
+                </div>
+                <p class="whats-new-headline">Wire-complete intermediate verification defeats macOS/Windows AIA caches, plus cross-OS SSL_CERT_FILE.</p>
+                <ul class="whats-new-list">
+                  <li>peep now catches omitted intermediates even on multi-certificate chains where macOS SecTrust or Windows CryptoAPI silently repairs the chain behind the scenes.</li>
+                  <li>SSL_CERT_FILE and SSL_CERT_DIR are honored consistently on every OS, with AIX ca-bundle fallback included.</li>
+                </ul>
+                <p class="release-tech-label">Technical changes in this category:</p>
+                <ul class="release-tech-list">
+                  <li><strong>[ADDED · v0.8.0] Cross-OS Wire-Complete Chain Parity &amp; SSL_CERT_FILE / SSL_CERT_DIR:</strong> Defeats silent macOS SecTrust and Windows CryptoAPI intermediate chasing/caching on both leaf-only and multi-cert chains, honors SSL_CERT_FILE and SSL_CERT_DIR consistently across all OSes, and adds AIX /opt/freeware/etc/ssl/certs/ca-bundle.crt fallback.</li>
+                </ul>
+              </div>
+              <div id="protocols" class="release-cat-block">
+                <div class="release-cat-block-head">
+                  <h3>Protocols, Ports &amp; Services</h3>
+                  <a class="whats-new-link" href="../versions/0.8.x/categories/protocols.html">Open 0.8.x category docs &rarr;</a>
+                </div>
+                <p class="whats-new-headline">RLIMIT_NOFILE socket resilience for portscan/find-certs and 11-protocol deep scan parity.</p>
+                <ul class="whats-new-list">
+                  <li>Full 65,535-port scans automatically raise Unix file-descriptor soft limits and retry transient socket exhaustion instead of dropping ports silently on macOS 256-FD defaults.</li>
+                  <li>All 11 protocols now work cleanly with IPv6 addresses and protocol-aware cipher scanning.</li>
+                </ul>
+                <p class="release-tech-label">Technical changes in this category:</p>
+                <ul class="release-tech-list">
+                  <li><strong>[CHANGED · v0.8.0] Port Scanner &amp; Discovery RLIMIT_NOFILE Socket Resilience:</strong> peep portscan and peep find-certs now raise Unix RLIMIT_NOFILE soft limits toward 4096, clamp worker concurrency safely below the OS limit, and retry transient ephemeral socket exhaustion errors.</li>
+                </ul>
+              </div>
+              <div id="networking" class="release-cat-block">
+                <div class="release-cat-block-head">
+                  <h3>Networking &amp; Offline Pre-Flight</h3>
+                  <a class="whats-new-link" href="../versions/0.8.x/categories/networking.html">Open 0.8.x category docs &rarr;</a>
+                </div>
+                <p class="whats-new-headline">Stable in 0.8.x — live PEM export (-s) carries forward with IPv6 support.</p>
+                <ul class="whats-new-list">
+                  <li>Export certificates from live IPv4 and IPv6 hosts using -s all or numeric chain indices (-s 0, -s 1).</li>
+                </ul>
+              </div>
+              <div id="security" class="release-cat-block">
+                <div class="release-cat-block-head">
+                  <h3>Revocation, Ciphers &amp; Security</h3>
+                  <a class="whats-new-link" href="../versions/0.8.x/categories/security.html">Open 0.8.x category docs &rarr;</a>
+                </div>
+                <p class="whats-new-headline">Protocol-aware cipher/TLS version enumeration across all 11 protocols plus Windows AD CS certutil CRL hints.</p>
+                <ul class="whats-new-list">
+                  <li>peep scan now enumerates ciphers and TLS 1.0–1.3 versions over STARTTLS, RDP, LDAP, MSSQL, MySQL, PostgreSQL, FTP, IMAP, POP3, and XMPP—not just HTTPS.</li>
+                  <li>AD CS ldap:// CRL endpoints now display both Unix ldapsearch and Windows certutil -URL verification commands.</li>
+                </ul>
+                <p class="release-tech-label">Technical changes in this category:</p>
+                <ul class="release-tech-list">
+                  <li><strong>[ADDED · v0.8.0] Protocol-Aware Cipher Enumeration Across All 11 Protocols &amp; AD CS CRL Hint:</strong> peep scan now probes TLS versions and cipher suites over STARTTLS, RDP X.224, PostgreSQL, MySQL, MSSQL, LDAP, FTP, IMAP, POP3, XMPP, and Direct TLS, honors -v PEM output in scan mode, and shows both Unix ldapsearch and Windows certutil -URL hints for AD CS ldap:// CRLs.</li>
+                </ul>
+              </div>
+              <div id="json-filtering" class="release-cat-block">
+                <div class="release-cat-block-head">
+                  <h3>JSON Filtering</h3>
+                  <a class="whats-new-link" href="../versions/0.8.x/categories/json-filtering.html">Open 0.8.x category docs &rarr;</a>
+                </div>
+                <p class="whats-new-headline">Strict 7-bit ASCII JSON mode (-j -p), scan -v PEM fields, and missing_sans / cn_only_match flags.</p>
+                <ul class="whats-new-list">
+                  <li>Combine -j -p for strict 7-bit ASCII JSON output across all commands, and pass -v to peep scan -j to include PEM blocks.</li>
+                  <li>Certificate JSON objects across peep, scan, and find-certs consistently report missing_sans and cn_only_match.</li>
+                </ul>
+              </div>
+              <div id="scripting" class="release-cat-block">
+                <div class="release-cat-block-head">
+                  <h3>Scripting with peep</h3>
+                  <a class="whats-new-link" href="../versions/0.8.x/categories/scripting.html">Open 0.8.x category docs &rarr;</a>
+                </div>
+                <p class="whats-new-headline">Deterministic CI SAN detection, strict ASCII logs (-p), cross-OS SSL_CERT_FILE parity, and PEEP_NO_INSTALL_PROMPT=1 (v0.8.1).</p>
+                <ul class="whats-new-list">
+                  <li>Scripts on Windows, macOS, Linux, and AIX get identical missing-SAN verdicts, clean 7-bit ASCII logs without spinner escape codes, and unified SSL_CERT_FILE/SSL_CERT_DIR behavior.</li>
+                  <li>Set PEEP_NO_INSTALL_PROMPT=1 (v0.8.1) in PowerShell, CI runners, or Windows Task Scheduler jobs so unattended runs never prompt for PATH setup.</li>
+                </ul>
+                <p class="release-tech-label">Technical changes in this category:</p>
+                <ul class="release-tech-list">
+                  <li><strong>[CHANGED · v0.8.1] Non-Interactive Windows Automation Opt-Out (PEEP_NO_INSTALL_PROMPT):</strong> Added PEEP_NO_INSTALL_PROMPT=1 so Windows Task Scheduler jobs and PowerShell automation scripts never block on interactive PATH setup prompts.</li>
+                </ul>
+              </div>
+              <div id="reference" class="release-cat-block">
+                <div class="release-cat-block-head">
+                  <h3>Reference &amp; Troubleshooting</h3>
+                  <a class="whats-new-link" href="../versions/0.8.x/categories/reference.html">Open 0.8.x category docs &rarr;</a>
+                </div>
+                <p class="whats-new-headline">Added CERT_MISSING_SANS, CERT_CN_ONLY, PEEP_NO_INSTALL_PROMPT, and peep update --install; removed --lens/--gaze/--knock.</p>
+                <ul class="whats-new-list">
+                  <li>Deprecated aliases --lens, --gaze, and --knock were removed in v0.8.0 in favor of -P/--proto, -d/--details, and -c/--connect.</li>
+                  <li>Documented deterministic SAN finding codes, cross-OS SSL_CERT_FILE/SSL_CERT_DIR behavior, and v0.8.1 Windows installer controls (PEEP_NO_INSTALL_PROMPT, PEEP_SOURCE_BINARY, peep update --install).</li>
+                </ul>
+                <p class="release-tech-label">Technical changes in this category:</p>
+                <ul class="release-tech-list">
+                  <li><strong>[REMOVED · v0.8.0] Removed Deprecated Hidden Flag Aliases (--lens, --gaze, --knock):</strong> Removed deprecated aliases --lens, --gaze, and --knock; standard flags -P/--proto, -d/--details, and -c/--connect remain unchanged.</li>
+                </ul>
+              </div>
+              </div>
+            </section>
+
+            <nav class="guide-pager" aria-label="Release notes pagination">
+              <a href="./0.7.x.html">
+                <span class="guide-pager-label">&larr; Previous Release</span>
+                <strong>peep 0.7.x Release Notes</strong>
+              </a>
+              <a class="guide-pager-next" href="./0.9.x.html">
+                <span class="guide-pager-label">Newer Release &rarr;</span>
+                <strong>peep 0.9.x Release Notes</strong>
+              </a>
+            </nav>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p class="footer-brand-lockup">
+        <img class="footer-brand-logo" src="../../logo.svg" width="20" height="20" alt="">
+        <span><strong>peep</strong> v0.10.0 &mdash; Pure-Go TLS diagnostics in plain English. Built by <a href="https://github.com/thexsa">thexsa</a>.</span>
+      </p>
+      <ul class="footer-links">
+        <li><a href="../../">Home</a></li>
+        <li><a href="../">Guides</a></li>
+        <li><a href="../releases/">Release Notes</a></li>
+        <li><a href="https://github.com/thexsa/peep">GitHub</a></li>
+        <li><a href="https://chromewebstore.google.com/detail/headerquarters/bjdldfnaippodjmmkgjhpbjghhjodeik">HeaderQuarters &mdash; HTTP Security Header Inspector</a></li>
+        <li><a href="../../sitemap.xml">Sitemap</a></li>
+      </ul>
+    </div>
+  </footer>
+
+  <script>
+    (() => {
+      // 0. Version selector dropdown navigation
+      const versionSelect = document.getElementById("docs-version-select");
+      if (versionSelect) {
+        versionSelect.addEventListener("change", () => {
+          const dest = versionSelect.value;
+          if (dest) window.location.href = dest;
+        });
+      }
+
+      // 1. Mobile drawer auto-collapse & desktop collapsible sidebar toggle (default open, remembered)
+      const drawer = document.querySelector(".docs-mobile-drawer");
+      const docsLayout = document.getElementById("docs-layout");
+      const sidebarHideBtn = document.getElementById("docs-sidebar-hide");
+      const sidebarShowBtn = document.getElementById("docs-sidebar-show");
+      const SIDEBAR_STORAGE_KEY = "peep-docs-sidebar";
+      const mqNarrow = window.matchMedia ? window.matchMedia("(max-width: 980px)") : null;
+      const isNarrowViewport = () => Boolean(mqNarrow && mqNarrow.matches);
+
+      const readSidebarPref = () => {
+        try {
+          return window.localStorage.getItem(SIDEBAR_STORAGE_KEY) || "open";
+        } catch {
+          return "open";
+        }
+      };
+
+      const writeSidebarPref = (state) => {
+        try {
+          window.localStorage.setItem(SIDEBAR_STORAGE_KEY, state);
+        } catch {
+          // Ignore storage restrictions in private or sandboxed browsing contexts
+        }
+      };
+
+      let desktopSidebarCollapsed = readSidebarPref() === "collapsed";
+
+      const syncResponsiveSidebar = (isNarrow) => {
+        if (drawer) {
+          drawer.open = !isNarrow;
+        }
+        if (!docsLayout) return;
+        const collapsed = !isNarrow && desktopSidebarCollapsed;
+        docsLayout.classList.toggle("is-sidebar-collapsed", collapsed);
+        if (sidebarHideBtn) {
+          sidebarHideBtn.setAttribute("aria-expanded", collapsed ? "false" : "true");
+        }
+        if (sidebarShowBtn) {
+          sidebarShowBtn.hidden = !collapsed;
+          sidebarShowBtn.setAttribute("aria-expanded", collapsed ? "false" : "true");
+        }
+      };
+
+      syncResponsiveSidebar(isNarrowViewport());
+
+      if (mqNarrow && typeof mqNarrow.addEventListener === "function") {
+        mqNarrow.addEventListener("change", (event) => syncResponsiveSidebar(event.matches));
+      }
+
+      if (sidebarHideBtn && docsLayout) {
+        sidebarHideBtn.addEventListener("click", () => {
+          if (isNarrowViewport()) return;
+          desktopSidebarCollapsed = true;
+          writeSidebarPref("collapsed");
+          syncResponsiveSidebar(false);
+          if (sidebarShowBtn) sidebarShowBtn.focus();
+        });
+      }
+
+      if (sidebarShowBtn && docsLayout) {
+        sidebarShowBtn.addEventListener("click", () => {
+          desktopSidebarCollapsed = false;
+          writeSidebarPref("open");
+          syncResponsiveSidebar(isNarrowViewport());
+          if (sidebarHideBtn) sidebarHideBtn.focus();
+        });
+      }
+
+      // 2. Multi-level tree navigation (Expand/Collapse all + recursive live filter + optional hub finder sync)
+      const treeNav = document.querySelector(".tree-nav");
+      const treeSearchInput = document.getElementById("tree-search-input");
+      const hubSearchInput = document.getElementById("hub-search-input");
+      const hubClearBtn = document.getElementById("hub-finder-clear");
+      const hubStatus = document.getElementById("hub-finder-status");
+      const hubEmpty = document.getElementById("hub-finder-empty");
+      const hubResetBtns = Array.from(document.querySelectorAll("[data-hub-reset]"));
+      const finderChips = Array.from(document.querySelectorAll(".finder-chip"));
+      const hubSections = Array.from(document.querySelectorAll(".guides-cat-section"));
+      const hubCards = Array.from(document.querySelectorAll(".guides-cat-section .guide-link-card"));
+      const matchCountEl = document.querySelector(".tree-match-count");
+      const toggleBtns = Array.from(document.querySelectorAll(".tree-toggle-btn"));
+
+      let activeTopic = "all";
+      let applyTreeFilter = () => {};
+
+      if (treeNav) {
+        const allDetails = Array.from(treeNav.querySelectorAll("details"));
+        const detailsBottomUp = allDetails.slice().reverse();
+        const leafItems = Array.from(treeNav.querySelectorAll(".tree-list > li"));
+        const emptyMsg = treeNav.querySelector(".tree-empty");
+        const savedStates = new WeakMap();
+        let filtering = false;
+
+        const leafRecords = leafItems.map((item) => {
+          const link = item.querySelector("a");
+          const ancestors = [];
+          let cur = item.parentElement;
+          while (cur && cur !== treeNav) {
+            if (cur.tagName === "DETAILS") {
+              const sum = cur.querySelector(":scope > summary");
+              if (sum) ancestors.push(sum.textContent || "");
+            }
+            cur = cur.parentElement;
+          }
+          const haystack = `${link?.textContent || ""} ${link?.dataset.keywords || ""} ${ancestors.join(" ")}`.toLowerCase();
+          return { item, haystack };
+        });
+
+        const totalLeaves = leafRecords.length;
+
+        for (const btn of toggleBtns) {
+          btn.addEventListener("click", () => {
+            const shouldOpen = btn.dataset.treeAction === "expand";
+            for (const details of allDetails) {
+              if (!details.hidden) details.open = shouldOpen;
+            }
+          });
+        }
+
+        applyTreeFilter = (rawQuery) => {
+          const raw = (rawQuery || "").trim();
+          const tokens = raw.toLowerCase().split(/\s+/).filter(Boolean);
+
+          if (!tokens.length) {
+            if (filtering) {
+              for (const rec of leafRecords) rec.item.hidden = false;
+              for (const details of allDetails) {
+                details.hidden = false;
+                if (savedStates.has(details)) details.open = savedStates.get(details);
+              }
+              filtering = false;
+            }
+            if (matchCountEl) matchCountEl.textContent = "";
+            if (emptyMsg) {
+              emptyMsg.hidden = true;
+              emptyMsg.textContent = "No matching guides found.";
+            }
+            return;
+          }
+
+          if (!filtering) {
+            for (const details of allDetails) savedStates.set(details, details.open);
+            filtering = true;
+          }
+
+          let totalMatches = 0;
+          for (const rec of leafRecords) {
+            const matched = tokens.every((tok) => rec.haystack.includes(tok));
+            rec.item.hidden = !matched;
+            if (matched) totalMatches += 1;
+          }
+
+          for (const details of detailsBottomUp) {
+            const hasVisibleLeaf = Boolean(details.querySelector(".tree-list > li:not([hidden])"));
+            details.hidden = !hasVisibleLeaf;
+            if (hasVisibleLeaf) details.open = true;
+          }
+
+          if (matchCountEl) {
+            matchCountEl.textContent = `${totalMatches} of ${totalLeaves} matches`;
+          }
+          if (emptyMsg) {
+            emptyMsg.hidden = totalMatches > 0;
+            emptyMsg.textContent = totalMatches === 0 ? `No guides match "${raw}".` : "";
+          }
+        };
+      }
+
+      // Prepare hub catalog filter (only active on /guides/ hub pages)
+      const hubCardMeta = hubCards.map((card) => {
+        const section = card.closest(".guides-cat-section");
+        const sectionTitle = section?.querySelector("h2")?.textContent || "";
+        const topics = (card.dataset.topics || "").split(/\s+/).filter(Boolean);
+        const haystack = `${card.textContent || ""} ${card.dataset.keywords || ""} ${sectionTitle}`.toLowerCase();
+        return { card, section, topics, haystack };
+      });
+
+      const applyHubFilter = (rawQuery) => {
+        if (!hubSections.length) return;
+        const raw = (rawQuery || "").trim();
+        const tokens = raw.toLowerCase().split(/\s+/).filter(Boolean);
+        const hasFilter = tokens.length > 0 || activeTopic !== "all";
+
+        if (hubClearBtn) hubClearBtn.hidden = !hasFilter;
+
+        let visibleCards = 0;
+        const sectionCounts = new Map();
+        for (const section of hubSections) sectionCounts.set(section, 0);
+
+        for (const entry of hubCardMeta) {
+          const topicOk = activeTopic === "all" || entry.topics.includes(activeTopic);
+          const queryOk = !tokens.length || tokens.every((tok) => entry.haystack.includes(tok));
+          const show = topicOk && queryOk;
+          entry.card.hidden = !show;
+          if (show) {
+            visibleCards += 1;
+            sectionCounts.set(entry.section, (sectionCounts.get(entry.section) || 0) + 1);
+          }
+        }
+
+        for (const section of hubSections) {
+          section.hidden = (sectionCounts.get(section) || 0) === 0;
+        }
+
+        if (hubStatus) {
+          hubStatus.textContent = hasFilter
+            ? `Showing ${visibleCards} matching ${visibleCards === 1 ? "guide" : "guides"}`
+            : "Showing all guides";
+        }
+        if (hubEmpty) {
+          hubEmpty.hidden = visibleCards > 0;
+        }
+      };
+
+      const syncSearch = (value, source) => {
+        if (treeSearchInput && source !== treeSearchInput && treeSearchInput.value !== value) {
+          treeSearchInput.value = value;
+        }
+        if (hubSearchInput && source !== hubSearchInput && hubSearchInput.value !== value) {
+          hubSearchInput.value = value;
+        }
+        applyTreeFilter(value);
+        applyHubFilter(value);
+      };
+
+      const resetAllFilters = () => {
+        activeTopic = "all";
+        for (const chip of finderChips) {
+          chip.setAttribute("aria-pressed", chip.dataset.topic === "all" ? "true" : "false");
+        }
+        syncSearch("", null);
+      };
+
+      if (treeSearchInput) {
+        treeSearchInput.addEventListener("input", () => syncSearch(treeSearchInput.value, treeSearchInput));
+        treeSearchInput.addEventListener("keydown", (event) => {
+          if (event.key === "Escape" && treeSearchInput.value) {
+            syncSearch("", null);
+          }
+        });
+      }
+
+      if (hubSearchInput) {
+        hubSearchInput.addEventListener("input", () => syncSearch(hubSearchInput.value, hubSearchInput));
+        hubSearchInput.addEventListener("keydown", (event) => {
+          if (event.key === "Escape" && (hubSearchInput.value || activeTopic !== "all")) {
+            resetAllFilters();
+          }
+        });
+      }
+
+      for (const chip of finderChips) {
+        chip.addEventListener("click", () => {
+          activeTopic = chip.dataset.topic || "all";
+          for (const other of finderChips) {
+            other.setAttribute("aria-pressed", other === chip ? "true" : "false");
+          }
+          const currentQuery = hubSearchInput ? hubSearchInput.value : (treeSearchInput ? treeSearchInput.value : "");
+          applyHubFilter(currentQuery);
+        });
+      }
+
+      if (hubClearBtn) {
+        hubClearBtn.addEventListener("click", () => {
+          resetAllFilters();
+          if (hubSearchInput) hubSearchInput.focus();
+        });
+      }
+
+      for (const resetBtn of hubResetBtns) {
+        resetBtn.addEventListener("click", () => {
+          resetAllFilters();
+          if (hubSearchInput) hubSearchInput.focus();
+        });
+      }
+
+      // 3. Copy-to-clipboard with CommandEvent + click fallback
+      const timers = new WeakMap();
+      function legacyCopy(text) {
+        const previousFocus = document.activeElement;
+        const field = document.createElement("textarea");
+        field.value = text;
+        field.setAttribute("readonly", "");
+        field.style.cssText = "position:fixed;inset-block-start:0;opacity:0";
+        document.body.append(field);
+        field.select();
+        try {
+          return document.execCommand("copy");
+        } catch {
+          return false;
+        } finally {
+          field.remove();
+          if (previousFocus && typeof previousFocus.focus === "function") {
+            previousFocus.focus({ preventScroll: true });
+          }
+        }
+      }
+
+      function report(btn, ok) {
+        const status = btn.nextElementSibling;
+        const label = btn.querySelector(".copy-label");
+        clearTimeout(timers.get(btn));
+        btn.removeAttribute("data-copied");
+        btn.removeAttribute("data-failed");
+        if (label) label.textContent = ok ? "Copied!" : "Failed";
+        btn.setAttribute(ok ? "data-copied" : "data-failed", "");
+        if (status) status.textContent = ok ? "Copied" : "Copy failed";
+        timers.set(btn, setTimeout(() => {
+          btn.removeAttribute("data-copied");
+          btn.removeAttribute("data-failed");
+          if (label) label.textContent = "Copy";
+          if (status) status.textContent = "";
+        }, 2000));
+      }
+
+      async function runCopy(btn, target) {
+        if (!btn || !target) return;
+        const text = (target.innerText || target.textContent || "").trim();
+        if (!text) return;
+        let ok = false;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          try {
+            await navigator.clipboard.writeText(text);
+            ok = true;
+          } catch {
+            ok = legacyCopy(text);
+          }
+        } else {
+          ok = legacyCopy(text);
+        }
+        report(btn, ok);
+      }
+
+      if ("CommandEvent" in window) {
+        document.addEventListener("command", (event) => {
+          if (event.command === "--copy") runCopy(event.source, event.target);
+        }, true);
+      } else {
+        document.addEventListener("click", (event) => {
+          const btn = event.target.closest('button[command="--copy"]');
+          if (!btn) return;
+          runCopy(btn, document.getElementById(btn.getAttribute("commandfor")));
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

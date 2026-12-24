@@ -1,0 +1,1642 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Install, Update &amp; Cross-OS Setup (macOS/Linux/Win/AIX) | peep</title>
+  <meta name="description" content="Install peep on macOS, Linux, Windows, and IBM AIX via Homebrew, go install, SHA-256 install.sh, non-admin install.ps1, or static source builds.">
+  <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#0B0B0F">
+  <link rel="canonical" href="https://peepcli.com/guides/install-update-and-cross-platform-setup.html">
+  <link rel="icon" type="image/svg+xml" href="../favicon.svg">
+  <link rel="icon" type="image/png" sizes="512x512" href="../icon-512.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="../apple-touch-icon.png">
+  <link rel="manifest" href="../manifest.webmanifest">
+  <link rel="stylesheet" href="../styles.css">
+
+  <!-- Open Graph -->
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="peep">
+  <meta property="og:title" content="Install, Update &amp; Cross-OS Setup (macOS/Linux/Win/AIX) | peep">
+  <meta property="og:description" content="Install peep on macOS, Linux, Windows, and IBM AIX via Homebrew, go install, SHA-256 install.sh, non-admin install.ps1, or static source builds.">
+  <meta property="og:url" content="https://peepcli.com/guides/install-update-and-cross-platform-setup.html">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:image" content="https://peepcli.com/og-card.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1280">
+  <meta property="og:image:height" content="640">
+  <meta property="og:image:alt" content="peep CLI installation, cross-platform binary matrix, and SHA-256 verified self-update setup">
+
+  <!-- X / Twitter Card -->
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Install, Update &amp; Cross-OS Setup (macOS/Linux/Win/AIX) | peep">
+  <meta name="twitter:description" content="Install peep on macOS, Linux, Windows, and IBM AIX via Homebrew, go install, SHA-256 install.sh, non-admin install.ps1, or static source builds.">
+  <meta name="twitter:image" content="https://peepcli.com/og-card.png">
+  <meta name="twitter:image:alt" content="peep CLI installation, cross-platform binary matrix, and SHA-256 verified self-update setup">
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "TechArticle",
+    "headline": "Install, Update & Cross-Platform Setup (macOS, Linux, Windows, AIX)",
+    "description": "Complete cross-platform installation, binary matrix, reproducible CGO_ENABLED=0 source builds (including IBM AIX XCOFF notes), and SHA-256 verified self-updating for peep.",
+    "url": "https://peepcli.com/guides/install-update-and-cross-platform-setup.html",
+    "image": "https://peepcli.com/og-card.png",
+    "datePublished": "2026-12-23",
+    "dateModified": "2026-12-23",
+    "author": {
+      "@type": "Person",
+      "name": "thexsa",
+      "url": "https://github.com/thexsa"
+    },
+    "publisher": {
+      "@type": "Person",
+      "name": "thexsa",
+      "url": "https://github.com/thexsa"
+    },
+    "about": [
+      "peep CLI cross-platform installation",
+      "Homebrew, go install, install.sh, and PowerShell install.ps1",
+      "Static CGO_ENABLED=0 Go builds and IBM AIX XCOFF binaries",
+      "SHA-256 verified peep update and PEEP_NO_UPDATE_CHECK"
+    ]
+  }
+  </script>
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+      {
+        "@type": "ListItem",
+        "position": 1,
+        "name": "peep CLI",
+        "item": "https://peepcli.com/"
+      },
+      {
+        "@type": "ListItem",
+        "position": 2,
+        "name": "TLS Guides",
+        "item": "https://peepcli.com/guides/"
+      },
+      {
+        "@type": "ListItem",
+        "position": 3,
+        "name": "Install, Update & Cross-Platform Setup",
+        "item": "https://peepcli.com/guides/install-update-and-cross-platform-setup.html"
+      }
+    ]
+  }
+  </script>
+
+  <noscript>
+    <style>
+      .tree-search-wrap,
+      .tree-toolbar,
+      .docs-hub-finder,
+      .copy-wrap,
+      .sidebar-collapse-btn,
+      .sidebar-reopen-btn {
+        display: none !important;
+      }
+    </style>
+  </noscript>
+</head>
+<body class="docs-page">
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="../">
+        <img src="../logo.svg" width="26" height="26" alt="">
+        <span>peep</span>
+        <span class="version-pill">v0.10.0</span>
+      </a>
+      <nav class="site-nav" aria-label="Primary">
+        <a href="../">Overview</a>
+        <a href="./" aria-current="page">Guides</a>
+        <a href="../#compare">Compare</a>
+        <a href="../#reference">CLI Reference</a>
+        <a class="nav-cta" href="https://github.com/thexsa/peep">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main-content">
+    <div class="docs-shell">
+      <div class="container">
+        <div id="docs-layout" class="docs-layout">
+          <aside id="docs-sidebar-panel" class="docs-sidebar" aria-label="peep documentation navigation">
+            <details class="docs-mobile-drawer" open>
+              <summary>
+                <span>Browse Documentation</span>
+                <span class="docs-mobile-meta">0.10.x</span>
+              </summary>
+
+              <div class="docs-sidebar-head">
+                <span class="sidebar-title-lockup">
+                  <img class="sidebar-brand-logo" src="../logo.svg" width="18" height="18" alt="">
+                  <span class="docs-sidebar-title">Docs &amp; Guides (50)</span>
+                </span>
+                <div class="docs-sidebar-head-actions">
+                  <a class="docs-sidebar-home" href="./">Overview</a>
+                  <button type="button" id="docs-sidebar-hide" class="sidebar-collapse-btn" aria-expanded="true" aria-controls="docs-sidebar-panel" title="Hide navigation sidebar">&laquo; Hide</button>
+                </div>
+              </div>
+
+              <div class="version-switcher">
+                <label class="version-switcher-label" for="docs-version-select">Version</label>
+                <select id="docs-version-select" name="docs-version" class="version-select">
+                  <option value="./categories/getting-started.html" selected>0.10.x (latest)</option>
+                  <option value="./versions/0.9.x/categories/getting-started.html">0.9.x</option>
+                  <option value="./versions/0.8.x/categories/getting-started.html">0.8.x</option>
+                  <option value="./versions/0.7.x/categories/getting-started.html">0.7.x</option>
+                </select>
+              </div>
+
+              <div class="tree-search-wrap">
+                <label class="tree-search-label" for="tree-search-input">Search flags, codes, jq, protocols</label>
+                <input
+                  id="tree-search-input"
+                  class="tree-search"
+                  type="search"
+                  autocomplete="off"
+                  spellcheck="false"
+                >
+              </div>
+
+              <div class="tree-toolbar">
+                <div class="tree-toolbar-actions">
+                  <button type="button" class="tree-toggle-btn" data-tree-action="expand">Expand all</button>
+                  <button type="button" class="tree-toggle-btn" data-tree-action="collapse">Collapse all</button>
+                </div>
+                <span class="tree-match-count" aria-live="polite"></span>
+              </div>
+
+              <nav class="tree-nav" aria-label="Documentation navigation">
+                <a class="tree-overview-link" href="./">Documentation Overview</a>
+                <a class="tree-release-link" href="./releases/0.10.x.html">What&rsquo;s New &amp; Release Notes (0.10.x)</a>
+
+                <!-- 1. Getting Started & CLI Essentials (4) -->
+                <details class="tree-group" open>
+                  <summary>
+                    <span>Getting Started &amp; CLI Essentials</span>
+                    <span class="tree-group-count">4</span>
+                  </summary>
+                  <ul class="tree-list">
+                    <li class="tree-overview-item"><a class="tree-cat-overview" href="./categories/getting-started.html" data-keywords="whats new overview changes release notes 0.10.x getting started &amp; cli essentials">Overview &amp; What&rsquo;s New (0.10.x)</a></li>
+                    <li><a href="./install-update-and-cross-platform-setup.html" aria-current="page" data-keywords="install update upgrade homebrew brew scoop winget curl powershell go install binary checksum sha256 macos linux windows aix freebsd cgo_enabled peep update">Install, Update &amp; OS Setup (macOS/Linux/Win/AIX)</a></li>
+                    <li><a href="./manual-offline-docs-and-shell-completion.html" data-keywords="man manual peep man --install manpath docs peep docs --search examples --examples completion bash zsh fish powershell offline help">Built-In Manual (peep man), peep docs &amp; Completions</a></li>
+                    <li><a href="./output-modes-details-explain-verbose-and-ascii.html" data-keywords="output modes -d --details -e --explain -v --verbose -r --raw -p --plain-text ascii cmd.exe aix color remediation cards x509">Output Modes (-d, -e, -v, -r, -p ASCII)</a></li>
+                    <li><a href="./target-parsing-urls-ipv6-and-offline-files.html" data-keywords="target parsing url https ldaps smtps ipv6 brackets port pem der local file -f --file stdin flag combinations --targets">Target Syntax: URLs, IPv6, Files &amp; Flag Combos</a></li>
+                  </ul>
+                </details>
+
+                <!-- 2. TLS & Certificate Inspection (6) -->
+                <details class="tree-group">
+                  <summary>
+                    <span>TLS &amp; Certificate Inspection</span>
+                    <span class="tree-group-count">6</span>
+                  </summary>
+                  <div class="tree-group-body">
+                  <ul class="tree-list tree-list-cathead">
+                    <li class="tree-overview-item"><a class="tree-cat-overview" href="./categories/core-tls.html" data-keywords="whats new overview changes release notes 0.10.x tls &amp; certificate inspection">Overview &amp; What&rsquo;s New (0.10.x)</a></li>
+                  </ul>
+                    <details class="tree-subgroup">
+                      <summary>
+                        <span>Handshake, Expiry &amp; Extensions</span>
+                        <span class="tree-subgroup-count">3</span>
+                      </summary>
+                      <ul class="tree-list">
+                        <li><a href="./check-ssl-cert-expiry-and-sans.html" data-keywords="expiry expiration days_remaining not_after not_before issuer subject sans dns_names ip_addresses openssl s_client x509 -dates">Check TLS Cert Expiry, Issuer &amp; SANs</a></li>
+                        <li><a href="./inspect-tls-handshake-version-and-alpn.html" data-keywords="tls 1.3 tls 1.2 handshake version cipher suite aead alpn h2 http2 http/1.1 curl openssl s_client negotiated_protocol">Inspect TLS Version, Cipher &amp; ALPN (h2)</a></li>
+                        <li><a href="./inspect-x509-extensions-and-san-types.html" data-keywords="raw x509 -r extensions key_usage extended_key_usage eku uri email othername asn1 oid spiffe upn openssl x509 -text">Raw X.509 Fields, EKUs &amp; Non-Host SANs</a></li>
+                      </ul>
+                    </details>
+                    <details class="tree-subgroup">
+                      <summary>
+                        <span>Hostnames, Wildcards &amp; Crypto</span>
+                        <span class="tree-subgroup-count">3</span>
+                      </summary>
+                      <ul class="tree-list">
+                        <li><a href="./check-wildcard-and-multi-domain-certs.html" data-keywords="wildcard multi-domain san apex subdomain rfc 6125 hostname_mismatch cert_hostname_mismatch multi-tenant">Wildcard (*.example.com) &amp; Multi-Domain SANs</a></li>
+                        <li><a href="./check-ipv4-ipv6-and-punycode-tls-certs.html" data-keywords="ipv4 ipv6 ip san idn punycode xn-- a-label u-label sni literal rfc 6066 ip_addresses">IPv4, IPv6 &amp; Punycode (xn--) TLS Certs</a></li>
+                        <li><a href="./audit-weak-keys-sha1-and-398-day-validity.html" data-keywords="weak key rsa 1024 sha1 md5 signature algorithm 398-day validity lifetime cert_weak_key cert_sha1 cert_long_validity ecdsa ed25519">Weak Keys, SHA-1 Signatures &amp; 398-Day Validity</a></li>
+                      </ul>
+                    </details>
+                  </div>
+                </details>
+
+                <!-- 3. Chain & Trust Diagnostics (6) -->
+                <details class="tree-group">
+                  <summary>
+                    <span>Chain &amp; Trust Diagnostics</span>
+                    <span class="tree-group-count">6</span>
+                  </summary>
+                  <div class="tree-group-body">
+                  <ul class="tree-list tree-list-cathead">
+                    <li class="tree-overview-item"><a class="tree-cat-overview" href="./categories/chain-trust.html" data-keywords="whats new overview changes release notes 0.10.x chain &amp; trust diagnostics">Overview &amp; What&rsquo;s New (0.10.x)</a></li>
+                  </ul>
+                    <details class="tree-subgroup">
+                      <summary>
+                        <span>Wire-Order Chain Issues</span>
+                        <span class="tree-subgroup-count">3</span>
+                      </summary>
+                      <ul class="tree-list">
+                        <li><a href="./missing-intermediate-aia.html" data-keywords="missing intermediate aia authority information access chasing chrome keychain curl go chain_leaf_only chain_missing_intermediate chain_no_issuing_ca --explain">Missing Intermediates &amp; AIA Chasing</a></li>
+                        <li><a href="./fix-out-of-order-and-unnecessary-root-chains.html" data-keywords="chain_wrong_order chain_unnecessary_root reversed bundle wire order fullchain bloat rfc 8446">Out-of-Order Chains &amp; Extra Root Certs</a></li>
+                        <li><a href="./diagnose-wrong-intermediate-after-ca-rekey.html" data-keywords="chain_wrong_intermediate rekey cross-signed ski aki subject key identifier authority key identifier">Wrong / Re-Keyed Intermediate CAs</a></li>
+                      </ul>
+                    </details>
+                    <details class="tree-subgroup">
+                      <summary>
+                        <span>Trust Stores &amp; Verdicts</span>
+                        <span class="tree-subgroup-count">3</span>
+                      </summary>
+                      <ul class="tree-list">
+                        <li><a href="./debug-self-signed-and-untrusted-root-certs.html" data-keywords="self-signed expired not-yet-valid untrusted root cert_expired cert_not_yet_valid cert_self_signed chain_verification_failed -i --insecure">Self-Signed, Expired &amp; Not-Yet-Valid Certs</a></li>
+                        <li><a href="./browser-vs-service-api-dual-verdicts.html" data-keywords="browser_verdict service_verdict verdicts dual grading chrome firefox go openssl java python curl api">Browser vs. Service/API Dual Verdicts</a></li>
+                        <li><a href="./test-private-internal-ca-and-custom-trust-stores.html" data-keywords="internal-ca --internal-ca --ca-bundle ssl_cert_file ssl_cert_dir private pki corporate root ca enterprise trust store">Internal PKI (--ca-bundle, SSL_CERT_FILE)</a></li>
+                      </ul>
+                    </details>
+                  </div>
+                </details>
+
+                <!-- 4. Protocols, Ports & Services (7) -->
+                <details class="tree-group">
+                  <summary>
+                    <span>Protocols, Ports &amp; Services</span>
+                    <span class="tree-group-count">7</span>
+                  </summary>
+                  <div class="tree-group-body">
+                  <ul class="tree-list tree-list-cathead">
+                    <li class="tree-overview-item"><a class="tree-cat-overview" href="./categories/protocols.html" data-keywords="whats new overview changes release notes 0.10.x protocols, ports &amp; services">Overview &amp; What&rsquo;s New (0.10.x)</a></li>
+                  </ul>
+                    <details class="tree-subgroup">
+                      <summary>
+                        <span>STARTTLS &amp; Directory</span>
+                        <span class="tree-subgroup-count">3</span>
+                      </summary>
+                      <ul class="tree-list">
+                        <li><a href="./check-custom-port-and-starttls.html" data-keywords="custom port 8443 starttls -P --proto auto-detect protocol override openssl s_client -starttls">Custom Ports (8443) &amp; STARTTLS Basics</a></li>
+                        <li><a href="./check-smtp-imap-pop3-mail-tls.html" data-keywords="smtp 25 587 465 imap 143 993 pop3 110 995 mail starttls stls postfix dovecot exchange">SMTP, IMAP &amp; POP3 Mail Server TLS</a></li>
+                        <li><a href="./check-ldap-ldaps-and-adcs-certs.html" data-keywords="ldap 389 ldaps 636 active directory adcs domain controller asn1 ber starttls enterprise ca">LDAP STARTTLS, LDAPS (636) &amp; AD CS</a></li>
+                      </ul>
+                    </details>
+                    <details class="tree-subgroup">
+                      <summary>
+                        <span>Databases &amp; Remote Desktop</span>
+                        <span class="tree-subgroup-count">2</span>
+                      </summary>
+                      <ul class="tree-list">
+                        <li><a href="./rdp-mssql-tls-cert-cli.html" data-keywords="rdp 3389 x224 mssql 1433 tds ms-tds sql server windows terminal services nmap ssl-cert">RDP (3389) &amp; MSSQL (1433) TLS Certs</a></li>
+                        <li><a href="./check-postgresql-mysql-ftp-xmpp-tls.html" data-keywords="postgres postgresql 5432 sslrequest mysql mariadb 3306 ftp 21 ftps auth tls xmpp 5222 jabber">PostgreSQL, MySQL, FTP &amp; XMPP TLS</a></li>
+                      </ul>
+                    </details>
+                    <details class="tree-subgroup">
+                      <summary>
+                        <span>TCP Reachability &amp; Port Scans</span>
+                        <span class="tree-subgroup-count">2</span>
+                      </summary>
+                      <ul class="tree-list">
+                        <li><a href="./test-tcp-reachability-without-telnet-or-nc.html" data-keywords="tcp connect reachability latency -c --connect telnet nc netcat socket container distroless --connect-to">TCP Reachability Without telnet/nc (-c)</a></li>
+                        <li><a href="./unprivileged-tcp-portscan-vs-nmap.html" data-keywords="portscan peep portscan nmap -sT tcp connect unprivileged --full top 50 65535 rlimit_nofile emfile latency">Unprivileged TCP Port Scanning (peep portscan)</a></li>
+                      </ul>
+                    </details>
+                  </div>
+                </details>
+
+                <!-- 5. Networking & Offline Pre-Flight (6) -->
+                <details class="tree-group">
+                  <summary>
+                    <span>Networking &amp; Offline Pre-Flight</span>
+                    <span class="tree-group-count">6</span>
+                  </summary>
+                  <div class="tree-group-body">
+                  <ul class="tree-list tree-list-cathead">
+                    <li class="tree-overview-item"><a class="tree-cat-overview" href="./categories/networking.html" data-keywords="whats new overview changes release notes 0.10.x networking &amp; offline pre-flight">Overview &amp; What&rsquo;s New (0.10.x)</a></li>
+                  </ul>
+                    <details class="tree-subgroup">
+                      <summary>
+                        <span>CDNs, Proxies &amp; SNI Routing</span>
+                        <span class="tree-subgroup-count">2</span>
+                      </summary>
+                      <ul class="tree-list">
+                        <li><a href="./test-origin-ip-sni-behind-cdn.html" data-keywords="origin ip cdn cloudflare fastly akamai alb --connect-to --sni curl --resolve openssl -servername /etc/hosts">Origin IPs Behind CDNs (--connect-to vs --sni)</a></li>
+                        <li><a href="./debug-reverse-proxy-load-balancer-sni-routing.html" data-keywords="reverse proxy load balancer sni default cert fallback vhost envoy traefik nginx haproxy ingress --sni --connect-to">Reverse Proxy, Load Balancer &amp; SNI Routing</a></li>
+                      </ul>
+                    </details>
+                    <details class="tree-subgroup">
+                      <summary>
+                        <span>Offline Bundles, Keys &amp; Rollouts</span>
+                        <span class="tree-subgroup-count">4</span>
+                      </summary>
+                      <ul class="tree-list">
+                        <li><a href="./verify-local-pem-and-private-key.html" data-keywords="offline local pem der private key match -f -k --key rsa ecdsa ed25519 cert_key_mismatch openssl pkey">Local PEM/DER &amp; Private-Key Match Offline (-k)</a></li>
+                        <li><a href="./download-and-save-cert-chain-pem.html" data-keywords="download export save pem leaf intermediate root chain -s --save l i r c -showcerts awk">Download &amp; Save PEMs (-s l|i|r|c)</a></li>
+                        <li><a href="./verify-pem-bundle-order-before-nginx-haproxy-reload.html" data-keywords="nginx apache haproxy fullchain reload pre-flight bundle leaf-first ssl_certificate pem order">Pre-Flight nginx, Apache &amp; HAProxy Bundles</a></li>
+                        <li><a href="./certificate-rotation-and-renewal-runbook.html" data-keywords="rotation renewal runbook cutover pre-flight post-deploy rollback serial fingerprint --connect-to --targets">Zero-Downtime Cert Rotation Runbook</a></li>
+                      </ul>
+                    </details>
+                  </div>
+                </details>
+
+                <!-- 6. Revocation, Ciphers & Security (5) -->
+                <details class="tree-group">
+                  <summary>
+                    <span>Revocation, Ciphers &amp; Security</span>
+                    <span class="tree-group-count">5</span>
+                  </summary>
+                  <div class="tree-group-body">
+                  <ul class="tree-list tree-list-cathead">
+                    <li class="tree-overview-item"><a class="tree-cat-overview" href="./categories/security.html" data-keywords="whats new overview changes release notes 0.10.x revocation, ciphers &amp; security">Overview &amp; What&rsquo;s New (0.10.x)</a></li>
+                  </ul>
+                    <details class="tree-subgroup">
+                      <summary>
+                        <span>Ciphers, Protocols &amp; mTLS</span>
+                        <span class="tree-subgroup-count">2</span>
+                      </summary>
+                      <ul class="tree-list">
+                        <li><a href="./audit-ciphers-ocsp-crl-and-mtls.html" data-keywords="peep scan deep scan nmap ssl-enum-ciphers weak tls 1.0 1.1 rc4 3des cbc ocsp crl ct sct mtls">Deep Scan: Ciphers, OCSP, CRL &amp; CT SCTs</a></li>
+                        <li><a href="./debug-mutual-tls-mtls-client-cert-auth.html" data-keywords="mtls mutual tls client cert certificate_request acceptable_cas optional required zero trust istio">Mutual TLS (mTLS) &amp; Acceptable Client CAs</a></li>
+                      </ul>
+                    </details>
+                    <details class="tree-subgroup">
+                      <summary>
+                        <span>OCSP, CRL &amp; Transparency</span>
+                        <span class="tree-subgroup-count">3</span>
+                      </summary>
+                      <ul class="tree-list">
+                        <li><a href="./check-ocsp-stapling-and-must-staple.html" data-keywords="ocsp stapling live responder must-staple rfc 7633 revoked certid nextupdate ocsp_revoked openssl ocsp">OCSP Stapling, Live OCSP &amp; Must-Staple</a></li>
+                        <li><a href="./verify-crl-and-adcs-ldap-revocation.html" data-keywords="crl cdp distribution point http https ldap:// adcs certutil ldapsearch revocation crl_revoked">HTTP/HTTPS CRLs &amp; AD CS ldap:// CDPs</a></li>
+                        <li><a href="./check-certificate-transparency-scts-offline.html" data-keywords="ct certificate transparency sct signed certificate timestamp embedded x509 offline ct_no_scts ct_parse_error chrome">Certificate Transparency (CT) SCTs Offline</a></li>
+                      </ul>
+                    </details>
+                  </div>
+                </details>
+
+                <!-- 7. JSON Filtering (5) -->
+                <details class="tree-group">
+                  <summary>
+                    <span>JSON Filtering</span>
+                    <span class="tree-group-count">5</span>
+                  </summary>
+                  <div class="tree-group-body">
+                  <ul class="tree-list tree-list-cathead">
+                    <li class="tree-overview-item"><a class="tree-cat-overview" href="./categories/json-filtering.html" data-keywords="whats new overview changes release notes 0.10.x json filtering">Overview &amp; What&rsquo;s New (0.10.x)</a></li>
+                  </ul>
+                    <details class="tree-subgroup">
+                      <summary>
+                        <span>JSON Schemas &amp; Encoding</span>
+                        <span class="tree-subgroup-count">2</span>
+                      </summary>
+                      <ul class="tree-list">
+                        <li><a href="./json-schema-reference-all-commands.html" data-keywords="json schema -j --json inspect scan connect targets find-certs portscan docs --json field paths overall_status verdicts chain warnings">Complete JSON Schema Reference (All 7 Commands)</a></li>
+                        <li><a href="./json-enrichment-sanitization-and-ascii-modes.html" data-keywords="json enrichment -d --details -e --explain -v --verbose -p --plain-text ascii sanitization ansi control characters role_explanation pem omitempty">JSON Flags (-d/-e/-v/-p) &amp; Sanitization</a></li>
+                      </ul>
+                    </details>
+                    <details class="tree-subgroup">
+                      <summary>
+                        <span>jq Filter Recipes</span>
+                        <span class="tree-subgroup-count">3</span>
+                      </summary>
+                      <div class="tree-subgroup-body">
+                        <details class="tree-subsubgroup">
+                          <summary>
+                            <span>Single-Host &amp; Deep Scan</span>
+                            <span class="tree-subsubgroup-count">2</span>
+                          </summary>
+                          <ul class="tree-list">
+                            <li><a href="./jq-recipes-certificates-sans-expiry-and-pems.html" data-keywords="jq filter recipes .chain.certificates dns_names ip_addresses days_remaining not_after pem serial fingerprint subject issuer">jq: Certs, SANs, Expiry &amp; PEM Extraction</a></li>
+                            <li><a href="./jq-recipes-warnings-verdicts-ciphers-and-revocation.html" data-keywords="jq .warnings .verdicts browser_verdict service_verdict .ciphers.tls_versions .ciphers.supported_suites .ocsp_staple .ocsp .crl .handshake.client_cert_requested .ct .ca_origin">jq: Warnings, Verdicts, Ciphers &amp; OCSP/CRL</a></li>
+                          </ul>
+                        </details>
+                        <details class="tree-subsubgroup">
+                          <summary>
+                            <span>Fleet, Discovery &amp; Exports</span>
+                            <span class="tree-subsubgroup-count">1</span>
+                          </summary>
+                          <ul class="tree-list">
+                            <li><a href="./jq-recipes-multi-host-drift-discovery-and-csv.html" data-keywords="jq @csv @tsv markdown multi-host targets drift find-certs portscan .targets .unique_serials .drift_detected .certificates .open_ports group_by export">jq: Fleet Drift, find-certs, portscan &amp; CSV/TSV</a></li>
+                          </ul>
+                        </details>
+                      </div>
+                    </details>
+                  </div>
+                </details>
+
+                <!-- 8. Scripting with peep (9) -->
+                <details class="tree-group">
+                  <summary>
+                    <span>Scripting with peep</span>
+                    <span class="tree-group-count">9</span>
+                  </summary>
+                  <div class="tree-group-body">
+                  <ul class="tree-list tree-list-cathead">
+                    <li class="tree-overview-item"><a class="tree-cat-overview" href="./categories/scripting.html" data-keywords="whats new overview changes release notes 0.10.x scripting with peep">Overview &amp; What&rsquo;s New (0.10.x)</a></li>
+                  </ul>
+                    <details class="tree-subgroup">
+                      <summary>
+                        <span>Shell, PowerShell &amp; Python</span>
+                        <span class="tree-subgroup-count">5</span>
+                      </summary>
+                      <div class="tree-subgroup-body">
+                        <details class="tree-subsubgroup">
+                          <summary>
+                            <span>Bash &amp; POSIX sh</span>
+                            <span class="tree-subsubgroup-count">3</span>
+                          </summary>
+                          <ul class="tree-list">
+                            <li><a href="./bash-posix-shell-scripting-exit-codes-and-stdin.html" data-keywords="bash posix sh shell scripting exit codes 0 1 2 --fail --min-days stdin pipe set -euo pipefail xargs">Bash &amp; POSIX sh: Exit Codes (0/1/2) &amp; Stdin</a></li>
+                            <li><a href="./script-tls-checks-with-json-jq-and-plain-text.html" data-keywords="scripting audits --json -j jq -p --plain-text ascii cron logs alerting webhook slack pagerduty peep_no_update_check">Scripting Audits with --json, jq &amp; -p ASCII</a></li>
+                            <li><a href="./batch-fleet-audits-cron-monitors-and-csv-reports.html" data-keywords="batch fleet --targets hosts.txt cron systemd timer csv report html email summary concurrency">Batch Fleet Audits, Cron Monitors &amp; CSV Reports</a></li>
+                          </ul>
+                        </details>
+                        <details class="tree-subsubgroup">
+                          <summary>
+                            <span>PowerShell &amp; Python</span>
+                            <span class="tree-subsubgroup-count">2</span>
+                          </summary>
+                          <ul class="tree-list">
+                            <li><a href="./windows-powershell-automation-and-adcs-scripts.html" data-keywords="windows powershell pwsh convertfrom-json export-csv lastexitcode adcs iis schannel rdp ldaps">Windows PowerShell (ConvertFrom-Json &amp; AD CS)</a></li>
+                            <li><a href="./python-go-and-monitoring-plugin-integration.html" data-keywords="python subprocess json golang prometheus textfile exporter node_exporter nagios icinga zabbix datadog">Python, Prometheus, Nagios &amp; Monitoring Plugins</a></li>
+                          </ul>
+                        </details>
+                      </div>
+                    </details>
+                    <details class="tree-subgroup">
+                      <summary>
+                        <span>CI/CD, Containers &amp; Kubernetes</span>
+                        <span class="tree-subgroup-count">3</span>
+                      </summary>
+                      <ul class="tree-list">
+                        <li><a href="./github-actions-gitlab-ci-tls-expiry-gates.html" data-keywords="github actions gitlab ci workflow pipeline exit 2 --fail --min-days 30 schedule renewal gate">GitHub Actions &amp; GitLab CI Exit-2 Gates</a></li>
+                        <li><a href="./cn-only-missing-sans-ci.html" data-keywords="cn-only common name missing_sans cert_cn_only cert_missing_sans windows cryptoapi ci gate regression">Catch CN-Only &amp; Missing-SAN Certs in CI</a></li>
+                        <li><a href="./docker-kubernetes-ingress-and-cert-manager-checks.html" data-keywords="docker container distroless kubernetes k8s kubectl secret tls.crt ingress cert-manager helm initcontainer pre-deploy">Docker, Kubernetes Secrets, Ingress &amp; Pre-Deploy</a></li>
+                      </ul>
+                    </details>
+                    <details class="tree-subgroup">
+                      <summary>
+                        <span>Discovery &amp; Fleet Drift</span>
+                        <span class="tree-subgroup-count">1</span>
+                      </summary>
+                      <ul class="tree-list">
+                        <li><a href="./discover-certs-and-fleet-drift.html" data-keywords="find-certs portscan nmap ssl-cert targets fleet drift serial mismatch load balancer multi-node">Discover TLS Ports (find-certs) &amp; Fleet Drift</a></li>
+                      </ul>
+                    </details>
+                  </div>
+                </details>
+
+                <!-- 9. Reference & Troubleshooting (2) -->
+                <details class="tree-group">
+                  <summary>
+                    <span>Reference &amp; Troubleshooting</span>
+                    <span class="tree-group-count">2</span>
+                  </summary>
+                  <ul class="tree-list">
+                    <li class="tree-overview-item"><a class="tree-cat-overview" href="./categories/reference.html" data-keywords="whats new overview changes release notes 0.10.x reference &amp; troubleshooting">Overview &amp; What&rsquo;s New (0.10.x)</a></li>
+                    <li><a href="./diagnostic-finding-codes-and-troubleshooting-index.html" data-keywords="finding codes index troubleshooting all 45 codes cert_expired chain_leaf_only chain_wrong_order cert_cn_only ocsp_revoked crl_revoked severity remediation">Complete Finding Codes Index (All 45 Codes)</a></li>
+                    <li><a href="./complete-cli-flags-env-vars-and-easter-eggs.html" data-keywords="cli flags options reference env vars ssl_cert_file ssl_cert_dir peep_no_update_check peep_no_install_prompt peep_man_dir peep_install_dir peep_no_path exit codes 0 1 2 subcommands easter eggs whytho shades blindfold stare polaroid blink show-me">All CLI Flags, Env Vars, Exit Codes &amp; Easter Eggs</a></li>
+                  </ul>
+                </details>
+
+                <p class="tree-empty" role="status" aria-live="polite" hidden>No matching guides found.</p>
+              </nav>
+            </details>
+          </aside>
+
+          <div class="docs-main">
+            <div class="docs-topbar">
+              <button type="button" id="docs-sidebar-show" class="sidebar-reopen-btn" aria-expanded="false" aria-controls="docs-sidebar-panel" hidden>&raquo; Show Navigation</button>
+              <nav class="breadcrumb" aria-label="Breadcrumb">
+                <a href="../">peep</a>
+                <span aria-hidden="true">/</span>
+                <a href="./">Guides</a>
+                <span aria-hidden="true">/</span>
+                <span aria-current="page">Install, Update &amp; Cross-Platform Setup</span>
+              </nav>
+            </div>
+
+            <article class="section guide-article">
+                  <div class="container guide-container">
+                    <header class="guide-header">
+                      <p class="section-kicker">Guide 01 &middot; Getting Started &amp; CLI Essentials</p>
+                      <h1>Install, Update &amp; Cross-Platform Setup (macOS, Linux, Windows &amp; AIX)</h1>
+                      <p class="hero-lead">
+                        OpenSSL flags, default trust stores, and output formatting drift wildly between macOS LibreSSL, Linux OpenSSL 1.1/3.x, Windows jump boxes, and IBM AIX hosts. <code>peep</code> compiles to a single static, zero-dependency pure-Go binary (<code>CGO_ENABLED=0</code>) with identical behavior and SHA-256 verified installs across every platform.
+                      </p>
+                    </header>
+
+                    <section class="guide-section" aria-label="Before and after comparison">
+                      <div class="rosetta-card">
+                        <div class="rosetta-panel-inner">
+                          <div class="rosetta-grid">
+                            <div class="rosetta-pane">
+                              <div class="rosetta-pane-head">
+                                <span class="rosetta-label">Before &middot; Per-OS OpenSSL version drift</span>
+                                <span class="copy-wrap">
+                                  <button type="button" class="copy-btn copy-btn-subtle" command="--copy" commandfor="g01-before">
+                                    <svg class="icon-copy" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg>
+                                    <svg class="icon-check" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>
+                                    <span class="copy-label">Copy</span>
+                                    <span class="sr-only"> openssl version check across platforms</span>
+                                  </button>
+                                  <span class="sr-only" role="status"></span>
+                                </span>
+                              </div>
+                              <pre><code id="g01-before"># macOS ships LibreSSL 3.3.x; Linux mixes OpenSSL 1.1.1 &amp; 3.x;
+# Windows has no built-in openssl; AIX ships vendor packages.
+openssl version</code></pre>
+                            </div>
+
+                            <div class="rosetta-pane rosetta-pane-peep">
+                              <div class="rosetta-pane-head">
+                                <span class="rosetta-label">With peep</span>
+                                <span class="copy-wrap">
+                                  <button type="button" class="copy-btn copy-btn-subtle" command="--copy" commandfor="g01-after">
+                                    <svg class="icon-copy" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg>
+                                    <svg class="icon-check" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>
+                                    <span class="copy-label">Copy</span>
+                                    <span class="sr-only"> Homebrew peep install command</span>
+                                  </button>
+                                  <span class="sr-only" role="status"></span>
+                                </span>
+                              </div>
+                              <pre><code id="g01-after">brew install thexsa/tap/peep</code></pre>
+                            </div>
+                          </div>
+                          <p class="rosetta-takeaway">
+                            <strong>Why switch:</strong> One self-contained binary with zero OpenSSL, glibc, or runtime library dependencies—so your laptop, CI runner, Windows workstation, and AIX host evaluate certificates and exit codes identically.
+                          </p>
+                        </div>
+                      </div>
+                    </section>
+
+                    <section class="guide-section">
+                      <h2>1. Install Methods (macOS, Linux, AIX &amp; Windows)</h2>
+                      <p>
+                        Pick the installation path that fits your workstation or fleet automation. Every official installer fails closed if SHA-256 verification against <code>checksums-sha256.txt</code> fails.
+                      </p>
+
+                      <h3>Homebrew (macOS &amp; Linux)</h3>
+                      <div class="cmd-example">
+                        <p class="cmd-caption">Install <code>peep</code> and its native <code>peep(1)</code> man page via Homebrew tap</p>
+                        <div class="guide-cmd">
+                          <pre><code id="g01-brew-install">brew install thexsa/tap/peep</code></pre>
+                          <span class="copy-wrap">
+                            <button type="button" class="copy-btn copy-btn-subtle" command="--copy" commandfor="g01-brew-install">
+                              <svg class="icon-copy" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg>
+                              <svg class="icon-check" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>
+                              <span class="copy-label">Copy</span>
+                              <span class="sr-only"> Homebrew install command</span>
+                            </button>
+                            <span class="sr-only" role="status"></span>
+                          </span>
+                        </div>
+                        <details class="cmd-output" open>
+                          <summary>Example output</summary>
+                          <pre><code>==&gt; Tapping thexsa/tap
+==&gt; Downloading https://github.com/thexsa/peep/releases/download/v0.10.0/peep-darwin-arm64
+==&gt; Installing peep from thexsa/tap
+/opt/homebrew/Cellar/peep/0.10.0: 4 files, 6.4MB, built in 2 seconds</code></pre>
+                        </details>
+                      </div>
+
+                      <div class="cmd-example">
+                        <p class="cmd-caption">Upgrade a Homebrew install directly through <code>peep</code> (delegates to <code>brew upgrade</code>)</p>
+                        <div class="guide-cmd">
+                          <pre><code id="g01-brew-update">peep update</code></pre>
+                          <span class="copy-wrap">
+                            <button type="button" class="copy-btn copy-btn-subtle" command="--copy" commandfor="g01-brew-update">
+                              <svg class="icon-copy" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg>
+                              <svg class="icon-check" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>
+                              <span class="copy-label">Copy</span>
+                              <span class="sr-only"> peep update command</span>
+                            </button>
+                            <span class="sr-only" role="status"></span>
+                          </span>
+                        </div>
+                        <details class="cmd-output">
+                          <summary>Example output</summary>
+                          <pre><code>Checking for updates...
+
+Current version:  v0.9.0
+Latest version:   v0.10.0
+Install method:   Homebrew
+
+Running brew upgrade...
+
+Updated peep to v0.10.0!</code></pre>
+                        </details>
+                      </div>
+
+                      <h3>Go Toolchain (Requires Go 1.23.4+)</h3>
+                      <div class="cmd-example">
+                        <p class="cmd-caption">Compile directly from source into <code>$(go env GOPATH)/bin</code></p>
+                        <div class="guide-cmd">
+                          <pre><code id="g01-goinstall">go install github.com/thexsa/peep/cmd/peep@latest</code></pre>
+                          <span class="copy-wrap">
+                            <button type="button" class="copy-btn copy-btn-subtle" command="--copy" commandfor="g01-goinstall">
+                              <svg class="icon-copy" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg>
+                              <svg class="icon-check" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>
+                              <span class="copy-label">Copy</span>
+                              <span class="sr-only"> go install command</span>
+                            </button>
+                            <span class="sr-only" role="status"></span>
+                          </span>
+                        </div>
+                        <details class="cmd-output">
+                          <summary>Example output</summary>
+                          <pre><code>go: downloading github.com/thexsa/peep v0.10.0
+(exit 0 -- installed binary to $(go env GOPATH)/bin/peep)</code></pre>
+                        </details>
+                      </div>
+
+                      <h3>POSIX SHA-256 Installer (<code>install.sh</code> — macOS, Linux &amp; IBM AIX)</h3>
+                      <p>
+                        <code>install.sh</code> is strictly POSIX <code>/bin/sh</code>, detects macOS, Linux, and IBM AIX (mapping AIX's 12-hex-digit <code>uname -m</code> machine ID to <code>ppc64</code>), and verifies the downloaded binary's SHA-256 digest using <code>sha256sum</code> (Linux), <code>shasum -a 256</code> (macOS), or <code>openssl dgst -sha256</code> (AIX). It also performs a best-effort SHA-256-verified installation of <code>peep.1</code> into the matching <code>share/man/man1</code> directory (or <code>PEEP_MAN_DIR</code>).
+                      </p>
+                      <div class="cmd-example">
+                        <p class="cmd-caption">Interactive POSIX install (prompts for <code>/usr/local/bin</code>, <code>~/.local/bin</code>, or a custom path)</p>
+                        <div class="guide-cmd">
+                          <pre><code id="g01-posix-interactive">curl -sSfL https://raw.githubusercontent.com/thexsa/peep/main/install.sh | sh</code></pre>
+                          <span class="copy-wrap">
+                            <button type="button" class="copy-btn copy-btn-subtle" command="--copy" commandfor="g01-posix-interactive">
+                              <svg class="icon-copy" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg>
+                              <svg class="icon-check" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>
+                              <span class="copy-label">Copy</span>
+                              <span class="sr-only"> interactive POSIX install.sh command</span>
+                            </button>
+                            <span class="sr-only" role="status"></span>
+                          </span>
+                        </div>
+                        <details class="cmd-output">
+                          <summary>Example output</summary>
+                          <pre><code>Installing peep...
+
+  OS:      linux
+  Arch:    amd64
+  Version: v0.10.0
+
+Where would you like to install peep?
+  1) /usr/local/bin  (may require sudo)
+  2) ~/.local/bin
+  3) Custom path
+Choose [1/2/3] (default: 1): 1
+
+Downloading peep-linux-amd64...
+  Checksum verified [OK]
+
+[OK] peep v0.10.0 installed to /usr/local/bin/peep
+[OK] man page installed to /usr/local/share/man/man1/peep.1
+
+Get started:
+  peep example.com
+  peep --examples
+  peep man
+  peep --help</code></pre>
+                        </details>
+                      </div>
+
+                      <div class="cmd-example">
+                        <p class="cmd-caption">Non-interactive user-local install for CI runners and Dockerfiles</p>
+                        <div class="guide-cmd">
+                          <pre><code id="g01-posix-custom">curl -sSfL https://raw.githubusercontent.com/thexsa/peep/main/install.sh | PEEP_INSTALL_DIR="$HOME/.local/bin" sh</code></pre>
+                          <span class="copy-wrap">
+                            <button type="button" class="copy-btn copy-btn-subtle" command="--copy" commandfor="g01-posix-custom">
+                              <svg class="icon-copy" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg>
+                              <svg class="icon-check" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>
+                              <span class="copy-label">Copy</span>
+                              <span class="sr-only"> non-interactive custom directory install.sh command</span>
+                            </button>
+                            <span class="sr-only" role="status"></span>
+                          </span>
+                        </div>
+                        <details class="cmd-output">
+                          <summary>Example output</summary>
+                          <pre><code>Installing peep...
+
+  OS:      linux
+  Arch:    arm64
+  Version: v0.10.0
+
+Downloading peep-linux-arm64...
+  Checksum verified [OK]
+
+[OK] peep v0.10.0 installed to ~/.local/bin/peep
+[OK] man page installed to ~/.local/share/man/man1/peep.1</code></pre>
+                        </details>
+                      </div>
+
+                      <div class="cmd-example">
+                        <p class="cmd-caption">Override both the binary and <code>man1</code> installation directories</p>
+                        <div class="guide-cmd">
+                          <pre><code id="g01-posix-man">curl -sSfL https://raw.githubusercontent.com/thexsa/peep/main/install.sh | \
+  PEEP_INSTALL_DIR="/opt/local/bin" PEEP_MAN_DIR="/opt/local/share/man/man1" sh</code></pre>
+                          <span class="copy-wrap">
+                            <button type="button" class="copy-btn copy-btn-subtle" command="--copy" commandfor="g01-posix-man">
+                              <svg class="icon-copy" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg>
+                              <svg class="icon-check" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>
+                              <span class="copy-label">Copy</span>
+                              <span class="sr-only"> custom binary and man directory install.sh command</span>
+                            </button>
+                            <span class="sr-only" role="status"></span>
+                          </span>
+                        </div>
+                        <details class="cmd-output">
+                          <summary>Example output</summary>
+                          <pre><code>Installing peep...
+
+  OS:      aix
+  Arch:    ppc64
+  Version: v0.10.0
+
+Downloading peep-aix-ppc64...
+  Checksum verified [OK]
+
+[OK] peep v0.10.0 installed to /opt/local/bin/peep
+[OK] man page installed to /opt/local/share/man/man1/peep.1</code></pre>
+                        </details>
+                      </div>
+
+                      <h3>Windows PowerShell Installer (<code>install.ps1</code> — Zero Admin Required)</h3>
+                      <p>
+                        <code>install.ps1</code> works on both Windows PowerShell 5.1+ and PowerShell 7+ without Administrator privileges. It detects native <code>amd64</code> vs. <code>arm64</code> even under WOW64 emulation, installs <code>peep.exe</code> into <code>%LOCALAPPDATA%\Programs\peep</code> (falling back to <code>~/.local/bin</code>), verifies SHA-256, clears Mark-of-the-Web (<code>Zone.Identifier</code>) via <code>Unblock-File</code>, and updates your user-scope <code>PATH</code> (<code>HKCU\Environment</code>) plus the current session.
+                      </p>
+                      <div class="cmd-example">
+                        <p class="cmd-caption">Standard user-scope Windows install with zero Administrator privileges</p>
+                        <div class="guide-cmd">
+                          <pre><code id="g01-win-standard">irm https://raw.githubusercontent.com/thexsa/peep/main/install.ps1 | iex</code></pre>
+                          <span class="copy-wrap">
+                            <button type="button" class="copy-btn copy-btn-subtle" command="--copy" commandfor="g01-win-standard">
+                              <svg class="icon-copy" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg>
+                              <svg class="icon-check" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>
+                              <span class="copy-label">Copy</span>
+                              <span class="sr-only"> Windows PowerShell standard install command</span>
+                            </button>
+                            <span class="sr-only" role="status"></span>
+                          </span>
+                        </div>
+                        <details class="cmd-output">
+                          <summary>Example output</summary>
+                          <pre><code>Installing peep (user-scope, no admin required)...
+
+  OS:          windows
+  Arch:        amd64
+  Version:     v0.10.0
+  Install dir: %LOCALAPPDATA%\Programs\peep
+
+Downloading SHA-256 checksums...
+Downloading peep-windows-amd64.exe...
+[OK] SHA-256 checksum verified (a4c9e10f8b2d...61e4)
+
+[OK] peep v0.10.0 installed to %LOCALAPPDATA%\Programs\peep\peep.exe
+[OK] Added '%LOCALAPPDATA%\Programs\peep' to your user PATH (new terminals will pick it up automatically)</code></pre>
+                        </details>
+                      </div>
+
+                      <div class="cmd-example">
+                        <p class="cmd-caption">Install into a custom user folder without modifying User <code>PATH</code></p>
+                        <div class="guide-cmd">
+                          <pre><code id="g01-win-custom">$env:PEEP_INSTALL_DIR = "$HOME\bin"
+$env:PEEP_NO_PATH = "1"
+irm https://raw.githubusercontent.com/thexsa/peep/main/install.ps1 | iex</code></pre>
+                          <span class="copy-wrap">
+                            <button type="button" class="copy-btn copy-btn-subtle" command="--copy" commandfor="g01-win-custom">
+                              <svg class="icon-copy" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg>
+                              <svg class="icon-check" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>
+                              <span class="copy-label">Copy</span>
+                              <span class="sr-only"> Windows custom folder install command</span>
+                            </button>
+                            <span class="sr-only" role="status"></span>
+                          </span>
+                        </div>
+                        <details class="cmd-output">
+                          <summary>Example output</summary>
+                          <pre><code>Installing peep (user-scope, no admin required)...
+
+  OS:          windows
+  Arch:        amd64
+  Version:     v0.10.0
+  Install dir: %USERPROFILE%\bin
+
+Downloading SHA-256 checksums...
+Downloading peep-windows-amd64.exe...
+[OK] SHA-256 checksum verified (a4c9e10f8b2d...61e4)
+
+[OK] peep v0.10.0 installed to %USERPROFILE%\bin\peep.exe</code></pre>
+                        </details>
+                      </div>
+
+                      <div class="cmd-example">
+                        <p class="cmd-caption">Run pure-Go user-scope PATH setup from a manually downloaded Windows release binary</p>
+                        <div class="guide-cmd">
+                          <pre><code id="g01-win-local">.\peep-windows-amd64.exe update --install</code></pre>
+                          <span class="copy-wrap">
+                            <button type="button" class="copy-btn copy-btn-subtle" command="--copy" commandfor="g01-win-local">
+                              <svg class="icon-copy" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg>
+                              <svg class="icon-check" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>
+                              <span class="copy-label">Copy</span>
+                              <span class="sr-only"> Windows pure-Go update install command</span>
+                            </button>
+                            <span class="sr-only" role="status"></span>
+                          </span>
+                        </div>
+                        <details class="cmd-output">
+                          <summary>Example output</summary>
+                          <pre><code>Checking for updates...
+
+Current version:  v0.10.0
+Latest version:   v0.10.0
+Install method:   GitHub binary
+
+You're already on the latest version (v0.10.0).
+Running Windows user-scope setup (no Administrator rights required)...
+
+[OK] Windows user setup complete!
+Open a new PowerShell or Command Prompt window (or tab) and run:
+  peep example.com</code></pre>
+                        </details>
+                      </div>
+
+                      <div class="cmd-example">
+                        <p class="cmd-caption">Suppress the one-time interactive Windows PATH prompt in automated scripts</p>
+                        <div class="guide-cmd">
+                          <pre><code id="g01-win-suppress">$env:PEEP_NO_INSTALL_PROMPT = "1"</code></pre>
+                          <span class="copy-wrap">
+                            <button type="button" class="copy-btn copy-btn-subtle" command="--copy" commandfor="g01-win-suppress">
+                              <svg class="icon-copy" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg>
+                              <svg class="icon-check" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>
+                              <span class="copy-label">Copy</span>
+                              <span class="sr-only"> PEEP_NO_INSTALL_PROMPT environment variable command</span>
+                            </button>
+                            <span class="sr-only" role="status"></span>
+                          </span>
+                        </div>
+                        <details class="cmd-output">
+                          <summary>Example output</summary>
+                          <pre><code>(no stdout -- subsequent peep runs skip the interactive Windows PATH setup prompt)</code></pre>
+                        </details>
+                      </div>
+                      <p class="alias-note">
+                        <strong>Air-gapped &amp; strict GPO Windows tip:</strong> <code>peep update --install</code> runs entirely in pure Go without fetching or piping any remote PowerShell script into <code>Invoke-Expression</code>. When running a manually downloaded release binary that is not yet on <code>PATH</code>, <code>peep</code> also offers this user-scope setup once interactively (set <code>PEEP_NO_INSTALL_PROMPT=1</code> to suppress it).
+                      </p>
+                    </section>
+
+                    <section class="guide-section">
+                      <h2>2. All 8 Published Binary Targets</h2>
+                      <p>
+                        Every tagged GitHub Release publishes pre-compiled static binaries for all 8 OS/architecture targets alongside a unified <code>checksums-sha256.txt</code> manifest and <code>peep.1</code> manual page:
+                      </p>
+                      <div class="table-wrap" tabindex="0" role="region" aria-label="Published peep release binaries across operating systems and architectures">
+                        <table>
+                          <thead>
+                            <tr>
+                              <th scope="col">Platform (<code>GOOS/GOARCH</code>)</th>
+                              <th scope="col">Release Asset Name</th>
+                              <th scope="col">Target Environments</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            <tr>
+                              <td><code>darwin/arm64</code></td>
+                              <td><code>peep-darwin-arm64</code></td>
+                              <td>Apple Silicon macOS (M1&ndash;M4)</td>
+                            </tr>
+                            <tr>
+                              <td><code>darwin/amd64</code></td>
+                              <td><code>peep-darwin-amd64</code></td>
+                              <td>Intel x86_64 macOS</td>
+                            </tr>
+                            <tr>
+                              <td><code>linux/amd64</code></td>
+                              <td><code>peep-linux-amd64</code></td>
+                              <td>x86_64 Linux servers, VMs, CI runners, and minimal containers</td>
+                            </tr>
+                            <tr>
+                              <td><code>linux/arm64</code></td>
+                              <td><code>peep-linux-arm64</code></td>
+                              <td>ARM64 Linux (AWS Graviton, Raspberry Pi, ARM containers)</td>
+                            </tr>
+                            <tr>
+                              <td><code>linux/ppc64le</code></td>
+                              <td><code>peep-linux-ppc64le</code></td>
+                              <td>IBM Power Little-Endian Linux enterprise hosts</td>
+                            </tr>
+                            <tr>
+                              <td><code>aix/ppc64</code></td>
+                              <td><code>peep-aix-ppc64</code></td>
+                              <td>IBM AIX on Power (native XCOFF binary; built without <code>-s -w</code>)</td>
+                            </tr>
+                            <tr>
+                              <td><code>windows/amd64</code></td>
+                              <td><code>peep-windows-amd64.exe</code></td>
+                              <td>64-bit x86 Windows workstations and servers</td>
+                            </tr>
+                            <tr>
+                              <td><code>windows/arm64</code></td>
+                              <td><code>peep-windows-arm64.exe</code></td>
+                              <td>Windows 11 on ARM (Snapdragon / ARM64 VMs)</td>
+                            </tr>
+                          </tbody>
+                        </table>
+                      </div>
+                    </section>
+
+                    <section class="guide-section">
+                      <h2>3. Reproducible Source Builds &amp; IBM AIX XCOFF Note</h2>
+                      <p>
+                        Need to audit and compile <code>peep</code> internally from a pinned Git tag? Both the <code>Makefile</code> and direct <code>go build</code> commands disable CGO and strip local build paths with <code>-trimpath</code>:
+                      </p>
+                      <div class="cmd-example">
+                        <p class="cmd-caption">Clone the repository and build a static binary for the local host</p>
+                        <div class="guide-cmd">
+                          <pre><code id="g01-build-local">git clone https://github.com/thexsa/peep.git &amp;&amp; cd peep &amp;&amp; make build</code></pre>
+                          <span class="copy-wrap">
+                            <button type="button" class="copy-btn copy-btn-subtle" command="--copy" commandfor="g01-build-local">
+                              <svg class="icon-copy" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg>
+                              <svg class="icon-check" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>
+                              <span class="copy-label">Copy</span>
+                              <span class="sr-only"> clone and make build command</span>
+                            </button>
+                            <span class="sr-only" role="status"></span>
+                          </span>
+                        </div>
+                        <details class="cmd-output" open>
+                          <summary>Example output</summary>
+                          <pre><code>Cloning into 'peep'...
+CGO_ENABLED=0 go build -trimpath -ldflags="-s -w -X github.com/thexsa/peep/internal/cli.Version=0.10.0" -o peep ./cmd/peep</code></pre>
+                        </details>
+                      </div>
+
+                      <div class="cmd-example">
+                        <p class="cmd-caption">Install the compiled binary and <code>peep.1</code> man page into <code>/usr/local</code> (or override with <code>PREFIX=~/.local</code>)</p>
+                        <div class="guide-cmd">
+                          <pre><code id="g01-build-install">make install</code></pre>
+                          <span class="copy-wrap">
+                            <button type="button" class="copy-btn copy-btn-subtle" command="--copy" commandfor="g01-build-install">
+                              <svg class="icon-copy" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg>
+                              <svg class="icon-check" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>
+                              <span class="copy-label">Copy</span>
+                              <span class="sr-only"> make install command</span>
+                            </button>
+                            <span class="sr-only" role="status"></span>
+                          </span>
+                        </div>
+                        <details class="cmd-output">
+                          <summary>Example output</summary>
+                          <pre><code>mkdir -p "/usr/local/bin" "/usr/local/share/man/man1"
+cp peep "/usr/local/bin/peep"
+chmod 755 "/usr/local/bin/peep"
+cp docs/peep.1 "/usr/local/share/man/man1/peep.1"
+chmod 644 "/usr/local/share/man/man1/peep.1"</code></pre>
+                        </details>
+                      </div>
+
+                      <div class="cmd-example">
+                        <p class="cmd-caption">Cross-compile all 8 release artifacts into <code>./dist/</code></p>
+                        <div class="guide-cmd">
+                          <pre><code id="g01-build-all">make build-all</code></pre>
+                          <span class="copy-wrap">
+                            <button type="button" class="copy-btn copy-btn-subtle" command="--copy" commandfor="g01-build-all">
+                              <svg class="icon-copy" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg>
+                              <svg class="icon-check" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>
+                              <span class="copy-label">Copy</span>
+                              <span class="sr-only"> make build-all command</span>
+                            </button>
+                            <span class="sr-only" role="status"></span>
+                          </span>
+                        </div>
+                        <details class="cmd-output">
+                          <summary>Example output</summary>
+                          <pre><code>CGO_ENABLED=0 GOOS=darwin  GOARCH=arm64   go build -trimpath -ldflags="-s -w -X github.com/thexsa/peep/internal/cli.Version=0.10.0" -o dist/peep-darwin-arm64 ./cmd/peep
+CGO_ENABLED=0 GOOS=darwin  GOARCH=amd64   go build -trimpath -ldflags="-s -w -X github.com/thexsa/peep/internal/cli.Version=0.10.0" -o dist/peep-darwin-amd64 ./cmd/peep
+CGO_ENABLED=0 GOOS=linux   GOARCH=amd64   go build -trimpath -ldflags="-s -w -X github.com/thexsa/peep/internal/cli.Version=0.10.0" -o dist/peep-linux-amd64 ./cmd/peep
+CGO_ENABLED=0 GOOS=linux   GOARCH=arm64   go build -trimpath -ldflags="-s -w -X github.com/thexsa/peep/internal/cli.Version=0.10.0" -o dist/peep-linux-arm64 ./cmd/peep
+CGO_ENABLED=0 GOOS=linux   GOARCH=ppc64le go build -trimpath -ldflags="-s -w -X github.com/thexsa/peep/internal/cli.Version=0.10.0" -o dist/peep-linux-ppc64le ./cmd/peep
+CGO_ENABLED=0 GOOS=aix     GOARCH=ppc64   go build -trimpath -ldflags="-X github.com/thexsa/peep/internal/cli.Version=0.10.0" -o dist/peep-aix-ppc64 ./cmd/peep
+CGO_ENABLED=0 GOOS=windows GOARCH=amd64   go build -trimpath -ldflags="-s -w -X github.com/thexsa/peep/internal/cli.Version=0.10.0" -o dist/peep-windows-amd64.exe ./cmd/peep
+CGO_ENABLED=0 GOOS=windows GOARCH=arm64   go build -trimpath -ldflags="-s -w -X github.com/thexsa/peep/internal/cli.Version=0.10.0" -o dist/peep-windows-arm64.exe ./cmd/peep</code></pre>
+                        </details>
+                      </div>
+
+                      <div class="cmd-example">
+                        <p class="cmd-caption">Standalone reproducible build without <code>make</code> for standard Unix and Windows targets</p>
+                        <div class="guide-cmd">
+                          <pre><code id="g01-build-go">CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o peep ./cmd/peep</code></pre>
+                          <span class="copy-wrap">
+                            <button type="button" class="copy-btn copy-btn-subtle" command="--copy" commandfor="g01-build-go">
+                              <svg class="icon-copy" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg>
+                              <svg class="icon-check" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>
+                              <span class="copy-label">Copy</span>
+                              <span class="sr-only"> standalone go build command</span>
+                            </button>
+                            <span class="sr-only" role="status"></span>
+                          </span>
+                        </div>
+                        <details class="cmd-output">
+                          <summary>Example output</summary>
+                          <pre><code>(exit 0 -- writes static pure-Go binary ./peep with zero libc/OpenSSL dependencies)</code></pre>
+                        </details>
+                      </div>
+
+                      <div class="cmd-example">
+                        <p class="cmd-caption">Cross-compile for IBM AIX on Power (omits <code>-s -w</code> to preserve AIX XCOFF symbol tables)</p>
+                        <div class="guide-cmd">
+                          <pre><code id="g01-build-aix">CGO_ENABLED=0 GOOS=aix GOARCH=ppc64 go build -trimpath \
+  -ldflags="-X github.com/thexsa/peep/internal/cli.Version=0.10.0" \
+  -o dist/peep-aix-ppc64 ./cmd/peep</code></pre>
+                          <span class="copy-wrap">
+                            <button type="button" class="copy-btn copy-btn-subtle" command="--copy" commandfor="g01-build-aix">
+                              <svg class="icon-copy" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg>
+                              <svg class="icon-check" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>
+                              <span class="copy-label">Copy</span>
+                              <span class="sr-only"> IBM AIX cross-compile command</span>
+                            </button>
+                            <span class="sr-only" role="status"></span>
+                          </span>
+                        </div>
+                        <details class="cmd-output">
+                          <summary>Example output</summary>
+                          <pre><code>(exit 0 -- writes 64-bit XCOFF executable dist/peep-aix-ppc64)</code></pre>
+                        </details>
+                      </div>
+                      <p class="alias-note">
+                        <strong>Why AIX omits <code>-s -w</code>:</strong> In <code>Makefile</code>, <code>AIX_LDFLAGS</code> deliberately omits Go's <code>-s -w</code> DWARF/symbol stripping flags because stripping XCOFF symbol tables can break execution on IBM AIX loaders. All other 7 targets strip debug symbols cleanly with <code>-s -w</code>.
+                      </p>
+                    </section>
+
+                    <section class="guide-section">
+                      <h2>4. Self-Updating, Version Checks &amp; Disabling Background Checks</h2>
+                      <p>
+                        <code>peep version</code> displays the installed release tag, detected install method (<code>Homebrew</code>, <code>GitHub binary</code>, or <code>dev build</code>), and <code>OS/arch</code>. <code>peep update</code> (alias <code>peep upgrade</code>) automatically matches that install method—delegating to <code>brew upgrade thexsa/tap/peep</code> (or <code>brew reinstall</code> with <code>--force</code>) for Homebrew installs, or downloading and SHA-256-verifying the GitHub Release binary and replacing the executable atomically (using a safe <code>peep.exe.old</code> rename dance on Windows, cleaned up on the next launch).
+                      </p>
+                      <div class="cmd-example">
+                        <p class="cmd-caption">Inspect the installed version, detected install method, and OS/architecture</p>
+                        <div class="guide-cmd">
+                          <pre><code id="g01-ver">peep version</code></pre>
+                          <span class="copy-wrap">
+                            <button type="button" class="copy-btn copy-btn-subtle" command="--copy" commandfor="g01-ver">
+                              <svg class="icon-copy" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg>
+                              <svg class="icon-check" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>
+                              <span class="copy-label">Copy</span>
+                              <span class="sr-only"> peep version command</span>
+                            </button>
+                            <span class="sr-only" role="status"></span>
+                          </span>
+                        </div>
+                        <details class="cmd-output" open>
+                          <summary>Example output</summary>
+                          <pre><code>peep 0.10.0 (Homebrew, darwin/arm64)
+Your digital eyes for TLS diagnostics.
+Built with pure Go -- no OpenSSL required.</code></pre>
+                        </details>
+                      </div>
+
+                      <div class="cmd-example">
+                        <p class="cmd-caption">Check whether a newer GitHub Release exists without modifying the binary</p>
+                        <div class="guide-cmd">
+                          <pre><code id="g01-update-check">peep update --check</code></pre>
+                          <span class="copy-wrap">
+                            <button type="button" class="copy-btn copy-btn-subtle" command="--copy" commandfor="g01-update-check">
+                              <svg class="icon-copy" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg>
+                              <svg class="icon-check" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>
+                              <span class="copy-label">Copy</span>
+                              <span class="sr-only"> peep update --check command</span>
+                            </button>
+                            <span class="sr-only" role="status"></span>
+                          </span>
+                        </div>
+                        <details class="cmd-output">
+                          <summary>Example output</summary>
+                          <pre><code>Checking for updates...
+
+Current version:  v0.10.0
+Latest version:   v0.10.0
+Install method:   GitHub binary
+
+You're already on the latest version (v0.10.0). Nothing to do.
+Your TLS game remains strong.</code></pre>
+                        </details>
+                      </div>
+
+                      <div class="cmd-example">
+                        <p class="cmd-caption">Self-update in place (verifies SHA-256 against <code>checksums-sha256.txt</code> and shows What's New)</p>
+                        <div class="guide-cmd">
+                          <pre><code id="g01-update-run">peep update</code></pre>
+                          <span class="copy-wrap">
+                            <button type="button" class="copy-btn copy-btn-subtle" command="--copy" commandfor="g01-update-run">
+                              <svg class="icon-copy" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg>
+                              <svg class="icon-check" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>
+                              <span class="copy-label">Copy</span>
+                              <span class="sr-only"> peep self-update command</span>
+                            </button>
+                            <span class="sr-only" role="status"></span>
+                          </span>
+                        </div>
+                        <details class="cmd-output">
+                          <summary>Example output</summary>
+                          <pre><code>Checking for updates...
+
+Current version:  v0.9.0
+Latest version:   v0.10.0
+Install method:   GitHub binary
+
+Downloading...
+
+Updated peep to v0.10.0!</code></pre>
+                        </details>
+                      </div>
+
+                      <div class="cmd-example">
+                        <p class="cmd-caption">Force a clean reinstall even when already on the latest version</p>
+                        <div class="guide-cmd">
+                          <pre><code id="g01-update-force">peep update --force</code></pre>
+                          <span class="copy-wrap">
+                            <button type="button" class="copy-btn copy-btn-subtle" command="--copy" commandfor="g01-update-force">
+                              <svg class="icon-copy" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg>
+                              <svg class="icon-check" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>
+                              <span class="copy-label">Copy</span>
+                              <span class="sr-only"> peep update --force command</span>
+                            </button>
+                            <span class="sr-only" role="status"></span>
+                          </span>
+                        </div>
+                        <details class="cmd-output">
+                          <summary>Example output</summary>
+                          <pre><code>Checking for updates...
+
+Current version:  v0.10.0
+Latest version:   v0.10.0
+Install method:   GitHub binary
+
+Downloading...
+
+Updated peep to v0.10.0!</code></pre>
+                        </details>
+                      </div>
+
+                      <div class="cmd-example">
+                        <p class="cmd-caption">Disable the 24-hour background GitHub Releases check for air-gapped hosts and CI runners</p>
+                        <div class="guide-cmd">
+                          <pre><code id="g01-no-update">export PEEP_NO_UPDATE_CHECK=1</code></pre>
+                          <span class="copy-wrap">
+                            <button type="button" class="copy-btn copy-btn-subtle" command="--copy" commandfor="g01-no-update">
+                              <svg class="icon-copy" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg>
+                              <svg class="icon-check" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>
+                              <span class="copy-label">Copy</span>
+                              <span class="sr-only"> PEEP_NO_UPDATE_CHECK export command</span>
+                            </button>
+                            <span class="sr-only" role="status"></span>
+                          </span>
+                        </div>
+                        <details class="cmd-output">
+                          <summary>Example output</summary>
+                          <pre><code>(no stdout -- suppresses all outbound GitHub release checks for this shell session)</code></pre>
+                        </details>
+                      </div>
+                      <p>
+                        By default, release builds perform a lightweight non-blocking update check at most once every 24 hours, caching the result with <code>0600</code> permissions in <code>~/.peep/update_check.json</code>. The background check is <strong>automatically disabled</strong> in <code>--json</code> mode, <code>--examples</code>, <code>dev</code> builds, and utility commands (<code>update</code>, <code>completion</code>, <code>docs</code>, <code>version</code>, <code>man</code>). Setting <code>PEEP_NO_UPDATE_CHECK=1</code> disables it globally for air-gapped networks and zero-egress CI runners.
+                      </p>
+                    </section>
+
+                    <nav class="guide-pager" aria-label="Guide pagination">
+                      <a href="./categories/getting-started.html">
+                        <span class="guide-pager-label">&larr; Category Overview &middot; Getting Started &amp; CLI Essentials</span>
+                        <strong>Getting Started &amp; CLI Essentials &mdash; Overview &amp; What&rsquo;s New</strong>
+                      </a>
+                      <a class="guide-pager-next" href="./manual-offline-docs-and-shell-completion.html">
+                        <span class="guide-pager-label">Next &middot; Guide 02 &rarr;</span>
+                        <strong>Built-In Manual (peep man), peep docs &amp; Completions</strong>
+                      </a>
+                    </nav>
+
+                    <section class="related-sections related-sections-compact" aria-label="Related documentation sections">
+                      <h2>Related Documentation Sections</h2>
+                      <div class="related-pills-row">
+                        <a class="related-pill related-pill-next" href="./categories/getting-started.html">Getting Started &amp; CLI Essentials &mdash; Overview &amp; What&rsquo;s New</a>
+                        <a class="related-pill" href="./categories/core-tls.html">TLS &amp; Certificate Inspection</a>
+                        <a class="related-pill" href="./categories/json-filtering.html">JSON Filtering</a>
+                        <a class="related-pill" href="./categories/reference.html">Reference &amp; Troubleshooting</a>
+                      </div>
+                    </section>
+
+                    <aside class="guide-next">
+                      <h2>Continue Exploring Guides</h2>
+                      <div class="guide-links-grid guide-links-grid-3">
+                        <a class="guide-link-card" href="./manual-offline-docs-and-shell-completion.html">
+                          <strong>Next: Man Page, Docs &amp; Completions &rarr;</strong>
+                          <span>Install <code>man peep</code>, search 12 built-in offline docs, and enable tab-completion.</span>
+                        </a>
+                        <a class="guide-link-card" href="./output-modes-details-explain-verbose-and-ascii.html">
+                          <strong>Output Modes (-d, -e, -v, -p, -j)</strong>
+                          <span>Choose the right verbosity level for terminals, tickets, CI logs, and jq scripts.</span>
+                        </a>
+                        <a class="guide-link-card" href="./complete-cli-flags-env-vars-and-easter-eggs.html">
+                          <strong>Complete CLI Reference</strong>
+                          <span>Every subcommand, flag, environment variable, exit code, and hidden alias.</span>
+                        </a>
+                      </div>
+                      <div class="hero-cta-row" style="margin-top: 1.25rem;">
+                        <div class="install-pill">
+                          <span class="install-pill-prompt" aria-hidden="true">$</span>
+                          <code id="g01-install">go install github.com/thexsa/peep/cmd/peep@latest</code>
+                          <span class="copy-wrap">
+                            <button type="button" class="copy-btn" command="--copy" commandfor="g01-install">
+                              <svg class="icon-copy" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg>
+                              <svg class="icon-check" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>
+                              <span class="copy-label">Copy</span>
+                              <span class="sr-only"> go install command</span>
+                            </button>
+                            <span class="sr-only" role="status"></span>
+                          </span>
+                        </div>
+                        <a class="btn btn-primary" href="./">All Guides</a>
+                      </div>
+                    </aside>
+                  </div>
+                </article>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p class="footer-brand-lockup">
+        <img class="footer-brand-logo" src="../logo.svg" width="20" height="20" alt="">
+        <span><strong>peep</strong> v0.10.0 &mdash; Pure-Go TLS diagnostics in plain English. Built by <a href="https://github.com/thexsa">thexsa</a>.</span>
+      </p>
+      <ul class="footer-links">
+        <li><a href="../">Home</a></li>
+        <li><a href="./">Guides</a></li>
+        <li><a href="./releases/">Release Notes</a></li>
+        <li><a href="https://github.com/thexsa/peep">GitHub</a></li>
+        <li><a href="https://chromewebstore.google.com/detail/headerquarters/bjdldfnaippodjmmkgjhpbjghhjodeik">HeaderQuarters &mdash; HTTP Security Header Inspector</a></li>
+        <li><a href="../sitemap.xml">Sitemap</a></li>
+      </ul>
+    </div>
+  </footer>
+
+  <script>
+    (() => {
+      // 0. Version selector dropdown navigation
+      const versionSelect = document.getElementById("docs-version-select");
+      if (versionSelect) {
+        versionSelect.addEventListener("change", () => {
+          const dest = versionSelect.value;
+          if (dest) window.location.href = dest;
+        });
+      }
+
+      // 1. Mobile drawer auto-collapse & desktop collapsible sidebar toggle (default open, remembered)
+      const drawer = document.querySelector(".docs-mobile-drawer");
+      const docsLayout = document.getElementById("docs-layout");
+      const sidebarHideBtn = document.getElementById("docs-sidebar-hide");
+      const sidebarShowBtn = document.getElementById("docs-sidebar-show");
+      const SIDEBAR_STORAGE_KEY = "peep-docs-sidebar";
+      const mqNarrow = window.matchMedia ? window.matchMedia("(max-width: 980px)") : null;
+      const isNarrowViewport = () => Boolean(mqNarrow && mqNarrow.matches);
+
+      const readSidebarPref = () => {
+        try {
+          return window.localStorage.getItem(SIDEBAR_STORAGE_KEY) || "open";
+        } catch {
+          return "open";
+        }
+      };
+
+      const writeSidebarPref = (state) => {
+        try {
+          window.localStorage.setItem(SIDEBAR_STORAGE_KEY, state);
+        } catch {
+          // Ignore storage restrictions in private or sandboxed browsing contexts
+        }
+      };
+
+      let desktopSidebarCollapsed = readSidebarPref() === "collapsed";
+
+      const syncResponsiveSidebar = (isNarrow) => {
+        if (drawer) {
+          drawer.open = !isNarrow;
+        }
+        if (!docsLayout) return;
+        const collapsed = !isNarrow && desktopSidebarCollapsed;
+        docsLayout.classList.toggle("is-sidebar-collapsed", collapsed);
+        if (sidebarHideBtn) {
+          sidebarHideBtn.setAttribute("aria-expanded", collapsed ? "false" : "true");
+        }
+        if (sidebarShowBtn) {
+          sidebarShowBtn.hidden = !collapsed;
+          sidebarShowBtn.setAttribute("aria-expanded", collapsed ? "false" : "true");
+        }
+      };
+
+      syncResponsiveSidebar(isNarrowViewport());
+
+      if (mqNarrow && typeof mqNarrow.addEventListener === "function") {
+        mqNarrow.addEventListener("change", (event) => syncResponsiveSidebar(event.matches));
+      }
+
+      if (sidebarHideBtn && docsLayout) {
+        sidebarHideBtn.addEventListener("click", () => {
+          if (isNarrowViewport()) return;
+          desktopSidebarCollapsed = true;
+          writeSidebarPref("collapsed");
+          syncResponsiveSidebar(false);
+          if (sidebarShowBtn) sidebarShowBtn.focus();
+        });
+      }
+
+      if (sidebarShowBtn && docsLayout) {
+        sidebarShowBtn.addEventListener("click", () => {
+          desktopSidebarCollapsed = false;
+          writeSidebarPref("open");
+          syncResponsiveSidebar(isNarrowViewport());
+          if (sidebarHideBtn) sidebarHideBtn.focus();
+        });
+      }
+
+      // 2. Multi-level tree navigation (Expand/Collapse all + recursive live filter + optional hub finder sync)
+      const treeNav = document.querySelector(".tree-nav");
+      const treeSearchInput = document.getElementById("tree-search-input");
+      const hubSearchInput = document.getElementById("hub-search-input");
+      const hubClearBtn = document.getElementById("hub-finder-clear");
+      const hubStatus = document.getElementById("hub-finder-status");
+      const hubEmpty = document.getElementById("hub-finder-empty");
+      const hubResetBtns = Array.from(document.querySelectorAll("[data-hub-reset]"));
+      const finderChips = Array.from(document.querySelectorAll(".finder-chip"));
+      const hubSections = Array.from(document.querySelectorAll(".guides-cat-section"));
+      const hubCards = Array.from(document.querySelectorAll(".guides-cat-section .guide-link-card"));
+      const matchCountEl = document.querySelector(".tree-match-count");
+      const toggleBtns = Array.from(document.querySelectorAll(".tree-toggle-btn"));
+
+      let activeTopic = "all";
+      let applyTreeFilter = () => {};
+
+      if (treeNav) {
+        const allDetails = Array.from(treeNav.querySelectorAll("details"));
+        const detailsBottomUp = allDetails.slice().reverse();
+        const leafItems = Array.from(treeNav.querySelectorAll(".tree-list > li"));
+        const emptyMsg = treeNav.querySelector(".tree-empty");
+        const savedStates = new WeakMap();
+        let filtering = false;
+
+        const leafRecords = leafItems.map((item) => {
+          const link = item.querySelector("a");
+          const ancestors = [];
+          let cur = item.parentElement;
+          while (cur && cur !== treeNav) {
+            if (cur.tagName === "DETAILS") {
+              const sum = cur.querySelector(":scope > summary");
+              if (sum) ancestors.push(sum.textContent || "");
+            }
+            cur = cur.parentElement;
+          }
+          const haystack = `${link?.textContent || ""} ${link?.dataset.keywords || ""} ${ancestors.join(" ")}`.toLowerCase();
+          return { item, haystack };
+        });
+
+        const totalLeaves = leafRecords.length;
+
+        for (const btn of toggleBtns) {
+          btn.addEventListener("click", () => {
+            const shouldOpen = btn.dataset.treeAction === "expand";
+            for (const details of allDetails) {
+              if (!details.hidden) details.open = shouldOpen;
+            }
+          });
+        }
+
+        applyTreeFilter = (rawQuery) => {
+          const raw = (rawQuery || "").trim();
+          const tokens = raw.toLowerCase().split(/\s+/).filter(Boolean);
+
+          if (!tokens.length) {
+            if (filtering) {
+              for (const rec of leafRecords) rec.item.hidden = false;
+              for (const details of allDetails) {
+                details.hidden = false;
+                if (savedStates.has(details)) details.open = savedStates.get(details);
+              }
+              filtering = false;
+            }
+            if (matchCountEl) matchCountEl.textContent = "";
+            if (emptyMsg) {
+              emptyMsg.hidden = true;
+              emptyMsg.textContent = "No matching guides found.";
+            }
+            return;
+          }
+
+          if (!filtering) {
+            for (const details of allDetails) savedStates.set(details, details.open);
+            filtering = true;
+          }
+
+          let totalMatches = 0;
+          for (const rec of leafRecords) {
+            const matched = tokens.every((tok) => rec.haystack.includes(tok));
+            rec.item.hidden = !matched;
+            if (matched) totalMatches += 1;
+          }
+
+          for (const details of detailsBottomUp) {
+            const hasVisibleLeaf = Boolean(details.querySelector(".tree-list > li:not([hidden])"));
+            details.hidden = !hasVisibleLeaf;
+            if (hasVisibleLeaf) details.open = true;
+          }
+
+          if (matchCountEl) {
+            matchCountEl.textContent = `${totalMatches} of ${totalLeaves} matches`;
+          }
+          if (emptyMsg) {
+            emptyMsg.hidden = totalMatches > 0;
+            emptyMsg.textContent = totalMatches === 0 ? `No guides match "${raw}".` : "";
+          }
+        };
+      }
+
+      // Prepare hub catalog filter (only active on /guides/ hub pages)
+      const hubCardMeta = hubCards.map((card) => {
+        const section = card.closest(".guides-cat-section");
+        const sectionTitle = section?.querySelector("h2")?.textContent || "";
+        const topics = (card.dataset.topics || "").split(/\s+/).filter(Boolean);
+        const haystack = `${card.textContent || ""} ${card.dataset.keywords || ""} ${sectionTitle}`.toLowerCase();
+        return { card, section, topics, haystack };
+      });
+
+      const applyHubFilter = (rawQuery) => {
+        if (!hubSections.length) return;
+        const raw = (rawQuery || "").trim();
+        const tokens = raw.toLowerCase().split(/\s+/).filter(Boolean);
+        const hasFilter = tokens.length > 0 || activeTopic !== "all";
+
+        if (hubClearBtn) hubClearBtn.hidden = !hasFilter;
+
+        let visibleCards = 0;
+        const sectionCounts = new Map();
+        for (const section of hubSections) sectionCounts.set(section, 0);
+
+        for (const entry of hubCardMeta) {
+          const topicOk = activeTopic === "all" || entry.topics.includes(activeTopic);
+          const queryOk = !tokens.length || tokens.every((tok) => entry.haystack.includes(tok));
+          const show = topicOk && queryOk;
+          entry.card.hidden = !show;
+          if (show) {
+            visibleCards += 1;
+            sectionCounts.set(entry.section, (sectionCounts.get(entry.section) || 0) + 1);
+          }
+        }
+
+        for (const section of hubSections) {
+          section.hidden = (sectionCounts.get(section) || 0) === 0;
+        }
+
+        if (hubStatus) {
+          hubStatus.textContent = hasFilter
+            ? `Showing ${visibleCards} matching ${visibleCards === 1 ? "guide" : "guides"}`
+            : "Showing all guides";
+        }
+        if (hubEmpty) {
+          hubEmpty.hidden = visibleCards > 0;
+        }
+      };
+
+      const syncSearch = (value, source) => {
+        if (treeSearchInput && source !== treeSearchInput && treeSearchInput.value !== value) {
+          treeSearchInput.value = value;
+        }
+        if (hubSearchInput && source !== hubSearchInput && hubSearchInput.value !== value) {
+          hubSearchInput.value = value;
+        }
+        applyTreeFilter(value);
+        applyHubFilter(value);
+      };
+
+      const resetAllFilters = () => {
+        activeTopic = "all";
+        for (const chip of finderChips) {
+          chip.setAttribute("aria-pressed", chip.dataset.topic === "all" ? "true" : "false");
+        }
+        syncSearch("", null);
+      };
+
+      if (treeSearchInput) {
+        treeSearchInput.addEventListener("input", () => syncSearch(treeSearchInput.value, treeSearchInput));
+        treeSearchInput.addEventListener("keydown", (event) => {
+          if (event.key === "Escape" && treeSearchInput.value) {
+            syncSearch("", null);
+          }
+        });
+      }
+
+      if (hubSearchInput) {
+        hubSearchInput.addEventListener("input", () => syncSearch(hubSearchInput.value, hubSearchInput));
+        hubSearchInput.addEventListener("keydown", (event) => {
+          if (event.key === "Escape" && (hubSearchInput.value || activeTopic !== "all")) {
+            resetAllFilters();
+          }
+        });
+      }
+
+      for (const chip of finderChips) {
+        chip.addEventListener("click", () => {
+          activeTopic = chip.dataset.topic || "all";
+          for (const other of finderChips) {
+            other.setAttribute("aria-pressed", other === chip ? "true" : "false");
+          }
+          const currentQuery = hubSearchInput ? hubSearchInput.value : (treeSearchInput ? treeSearchInput.value : "");
+          applyHubFilter(currentQuery);
+        });
+      }
+
+      if (hubClearBtn) {
+        hubClearBtn.addEventListener("click", () => {
+          resetAllFilters();
+          if (hubSearchInput) hubSearchInput.focus();
+        });
+      }
+
+      for (const resetBtn of hubResetBtns) {
+        resetBtn.addEventListener("click", () => {
+          resetAllFilters();
+          if (hubSearchInput) hubSearchInput.focus();
+        });
+      }
+
+      // 3. Copy-to-clipboard with CommandEvent + click fallback
+      const timers = new WeakMap();
+      function legacyCopy(text) {
+        const previousFocus = document.activeElement;
+        const field = document.createElement("textarea");
+        field.value = text;
+        field.setAttribute("readonly", "");
+        field.style.cssText = "position:fixed;inset-block-start:0;opacity:0";
+        document.body.append(field);
+        field.select();
+        try {
+          return document.execCommand("copy");
+        } catch {
+          return false;
+        } finally {
+          field.remove();
+          if (previousFocus && typeof previousFocus.focus === "function") {
+            previousFocus.focus({ preventScroll: true });
+          }
+        }
+      }
+
+      function report(btn, ok) {
+        const status = btn.nextElementSibling;
+        const label = btn.querySelector(".copy-label");
+        clearTimeout(timers.get(btn));
+        btn.removeAttribute("data-copied");
+        btn.removeAttribute("data-failed");
+        if (label) label.textContent = ok ? "Copied!" : "Failed";
+        btn.setAttribute(ok ? "data-copied" : "data-failed", "");
+        if (status) status.textContent = ok ? "Copied" : "Copy failed";
+        timers.set(btn, setTimeout(() => {
+          btn.removeAttribute("data-copied");
+          btn.removeAttribute("data-failed");
+          if (label) label.textContent = "Copy";
+          if (status) status.textContent = "";
+        }, 2000));
+      }
+
+      async function runCopy(btn, target) {
+        if (!btn || !target) return;
+        const text = (target.innerText || target.textContent || "").trim();
+        if (!text) return;
+        let ok = false;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          try {
+            await navigator.clipboard.writeText(text);
+            ok = true;
+          } catch {
+            ok = legacyCopy(text);
+          }
+        } else {
+          ok = legacyCopy(text);
+        }
+        report(btn, ok);
+      }
+
+      if ("CommandEvent" in window) {
+        document.addEventListener("command", (event) => {
+          if (event.command === "--copy") runCopy(event.source, event.target);
+        }, true);
+      } else {
+        document.addEventListener("click", (event) => {
+          const btn = event.target.closest('button[command="--copy"]');
+          if (!btn) return;
+          runCopy(btn, document.getElementById(btn.getAttribute("commandfor")));
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

@@ -6,6 +6,8 @@ on:
     paths:
       - 'site/**'
       - 'demo.gif'
+      - 'docs/site-versions.json'
+      - 'scripts/docs_versions.py'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
 
@@ -49,6 +51,9 @@ jobs:
               site / "logo.svg",
               site / "demo.gif",
               site / "og-card.png",
+              site / "icon-512.png",
+              site / "apple-touch-icon.png",
+              site / "manifest.webmanifest",
               site / "CNAME",
               site / "robots.txt",
               site / "sitemap.xml",
@@ -164,6 +169,9 @@ jobs:
               f"demo.gif ({len(site_gif)} B), sitemap.xml, robots.txt, subpath links, and zero leaks across site/."
           )
           PY
+
+      - name: Validate versioned documentation, n-9 window, dropdowns, walkthrough, SEO, and all links
+        run: python3 scripts/docs_versions.py --check
 
       - name: Configure Pages
         uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5.0.0
