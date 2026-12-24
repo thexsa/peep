@@ -13,7 +13,13 @@ import (
 // Add a new entry for each release. The key is the version WITHOUT the "v" prefix.
 // The blurb should be brief — detailed changelog is in CHANGELOG.md and on GitHub.
 var releaseNotes = map[string]string{
-	"0.10.1": `* Removed left-side vertical pipe borders across CLI output for effortless copy-and-paste
+	"1.0.0": `* Pure-Go PKI & certificate generation ('peep gen {init, key, csr, self-signed, ca, sign, bundle, trust}') with 'gen.yaml'/'--team' profiles, '--adcs', and '--from-live' cloning -- zero OpenSSL required (beta)
+* Offline PKCS#10 CSR ('.csr'/'.req') and PKCS#7 ('.p7b'/'.p7c') chain inspection & private-key verification ('peep ./app.csr -k ./app.key --fail')
+* Closed-loop enterprise ACME automation ('peep acme {init, test, register, issue, renew, status, rollback, revoke, daemon, schedule}') with '--service-user' and 'peep_acme.log' audit logging (beta)
+* In-memory HashiCorp Vault ('vault://') secrets + native Infoblox WAPI/TSIG, Microsoft AD DNS, Cloudflare, Route 53, DigitalOcean & GCP DNS-01
+* RFC 9773 ARI early renewals, 7-stage offline pre-audit / atomic swap / live TLS wire verification / auto-rollback & Prometheus /metrics
+* New built-in offline reference guides: 'peep docs gen' and 'peep docs acme'`,
+	"0.10.1": `* Removed left-side vertical pipe borders across CLI output for clean copy-and-paste
 * PEM blocks in -v/--verbose now print flush-left without decorative prefixes
 * Blank lines no longer emit trailing whitespace in terminal or plain-text (-p) output`,
 	"0.10.0": `* Cross-OS manual page: embedded 'peep man' (works on Windows/all OSes) + 'peep man --install' for native 'man peep'

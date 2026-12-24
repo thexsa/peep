@@ -17,6 +17,7 @@ const (
 	tdsStatusEOM           = 0x01
 	maxTDSPacketLen        = 32 * 1024
 	tdsMaxWriteChunk       = 4088 // 4096 default TDS packet size minus 8-byte header
+	maxEmptyTDSPackets     = 16
 )
 
 // tdsHandshakeConn implements [MS-TDS] Section 2.2.6.5 TLS handshake framing.
@@ -31,41 +32,53 @@ type tdsHandshakeConn struct {
 }
 
 func (c *tdsHandshakeConn) Read(p []byte) (int, error) {
-	if c.passthrough {
-		return c.Conn.Read(p)
+	if len(p) == 0 {
+		return 0, nil
 	}
 	if c.readBuf.Len() > 0 {
 		return c.readBuf.Read(p)
 	}
-
-	var hdr [8]byte
-	if _, err := io.ReadFull(c.Conn, hdr[:]); err != nil {
-		return 0, err
+	if c.passthrough {
+		return c.Conn.Read(p)
 	}
 
-	pktType := hdr[0]
-	if pktType != tdsPacketPreLogin && pktType != tdsPacketTabularResult {
-		// Fallback if peer switched directly to raw TLS record (e.g. 0x16 / 0x15 in TDS 8 / mock)
-		if (pktType == 0x16 || pktType == 0x15 || pktType == 0x14 || pktType == 0x17) && hdr[1] == 0x03 {
-			c.passthrough = true
-			c.readBuf.Write(hdr[:])
-			n, _ := c.readBuf.Read(p)
-			return n, nil
+	for emptyCount := 0; ; {
+		var hdr [8]byte
+		if _, err := io.ReadFull(c.Conn, hdr[:]); err != nil {
+			return 0, err
 		}
-		return 0, fmt.Errorf("unexpected TDS TLS handshake packet type: 0x%02X", pktType)
-	}
 
-	pktLen := int(binary.BigEndian.Uint16(hdr[2:4]))
-	if pktLen < 8 || pktLen > maxTDSPacketLen {
-		return 0, fmt.Errorf("invalid TDS TLS packet length: %d", pktLen)
-	}
+		pktType := hdr[0]
+		if pktType != tdsPacketPreLogin && pktType != tdsPacketTabularResult {
+			// Fallback if peer switched directly to raw TLS record (e.g. 0x16 / 0x15 in TDS 8 / mock)
+			if (pktType == 0x16 || pktType == 0x15 || pktType == 0x14 || pktType == 0x17) && hdr[1] == 0x03 {
+				c.passthrough = true
+				c.readBuf.Write(hdr[:])
+				return c.readBuf.Read(p)
+			}
+			return 0, fmt.Errorf("unexpected TDS TLS handshake packet type: 0x%02X", pktType)
+		}
 
-	payload := make([]byte, pktLen-8)
-	if _, err := io.ReadFull(c.Conn, payload); err != nil {
-		return 0, err
+		pktLen := int(binary.BigEndian.Uint16(hdr[2:4]))
+		if pktLen < 8 || pktLen > maxTDSPacketLen {
+			return 0, fmt.Errorf("invalid TDS TLS packet length: %d", pktLen)
+		}
+
+		if pktLen == 8 {
+			emptyCount++
+			if emptyCount > maxEmptyTDSPackets {
+				return 0, fmt.Errorf("too many consecutive empty TDS TLS handshake packets")
+			}
+			continue
+		}
+
+		payload := make([]byte, pktLen-8)
+		if _, err := io.ReadFull(c.Conn, payload); err != nil {
+			return 0, err
+		}
+		c.readBuf.Write(payload)
+		return c.readBuf.Read(p)
 	}
-	c.readBuf.Write(payload)
-	return c.readBuf.Read(p)
 }
 
 func (c *tdsHandshakeConn) Write(p []byte) (int, error) {

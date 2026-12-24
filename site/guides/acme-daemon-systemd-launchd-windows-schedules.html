@@ -1,0 +1,1699 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ACME Schedules (systemd, launchd, Windows, cron) &amp; Daemon | peep</title>
+  <meta name="description" content="Schedule hands-free ACME renewals via peep acme schedule install (systemd, launchd, schtasks, cron) or run foreground peep acme daemon with webhooks and Prometheus /metrics.">
+  <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#0B0B0F">
+  <link rel="canonical" href="https://peepcli.com/guides/acme-daemon-systemd-launchd-windows-schedules.html">
+  <link rel="icon" type="image/svg+xml" href="../favicon.svg">
+  <link rel="icon" type="image/png" sizes="512x512" href="../icon-512.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="../apple-touch-icon.png">
+  <link rel="manifest" href="../manifest.webmanifest">
+  <link rel="stylesheet" href="../styles.css">
+
+  <!-- Open Graph -->
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="peep">
+  <meta property="og:title" content="ACME Schedules (systemd, launchd, Windows, cron) &amp; Daemon | peep">
+  <meta property="og:description" content="Schedule hands-free ACME renewals via peep acme schedule install (systemd, launchd, schtasks, cron) or run foreground peep acme daemon with webhooks and Prometheus /metrics.">
+  <meta property="og:url" content="https://peepcli.com/guides/acme-daemon-systemd-launchd-windows-schedules.html">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:image" content="https://peepcli.com/og-card.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1280">
+  <meta property="og:image:height" content="640">
+  <meta property="og:image:alt" content="peep acme schedule install and foreground daemon with Prometheus metrics and webhook notifications">
+
+  <!-- X / Twitter Card -->
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="ACME Schedules (systemd, launchd, Windows, cron) &amp; Daemon | peep">
+  <meta name="twitter:description" content="Schedule hands-free ACME renewals via peep acme schedule install (systemd, launchd, schtasks, cron) or run foreground peep acme daemon with webhooks and Prometheus /metrics.">
+  <meta name="twitter:image" content="https://peepcli.com/og-card.png">
+  <meta name="twitter:image:alt" content="peep acme schedule install and foreground daemon with Prometheus metrics and webhook notifications">
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "TechArticle",
+    "headline": "Hands-Free ACME Renewals: OS Schedules, Daemon & Prometheus",
+    "description": "How to automate periodic ACME renewals using peep acme schedule install across Linux systemd timers, macOS launchd plists, Windows Task Scheduler, and POSIX cron, or run foreground peep acme daemon with randomized jitter, webhooks, and Prometheus /metrics.",
+    "url": "https://peepcli.com/guides/acme-daemon-systemd-launchd-windows-schedules.html",
+    "image": "https://peepcli.com/og-card.png",
+    "datePublished": "2026-12-24",
+    "dateModified": "2026-12-24",
+    "author": {
+      "@type": "Person",
+      "name": "thexsa",
+      "url": "https://github.com/thexsa"
+    },
+    "publisher": {
+      "@type": "Organization",
+      "name": "peep",
+      "url": "https://peepcli.com/",
+      "logo": {
+        "@type": "ImageObject",
+        "url": "https://peepcli.com/icon-512.png",
+        "width": 512,
+        "height": 512
+      }
+    },
+    "about": [
+      "systemd timer ACME certificate renewal",
+      "macOS launchd and Windows Task Scheduler ACME",
+      "ACME renewal daemon Prometheus /metrics",
+      "Webhook certificate rotation alerts"
+    ]
+  }
+  </script>
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+      {
+        "@type": "ListItem",
+        "position": 1,
+        "name": "peep CLI",
+        "item": "https://peepcli.com/"
+      },
+      {
+        "@type": "ListItem",
+        "position": 2,
+        "name": "Guides",
+        "item": "https://peepcli.com/guides/"
+      },
+      {
+        "@type": "ListItem",
+        "position": 3,
+        "name": "OS Schedules, Daemon & Prometheus",
+        "item": "https://peepcli.com/guides/acme-daemon-systemd-launchd-windows-schedules.html"
+      }
+    ]
+  }
+  </script>
+
+  <noscript>
+    <style>
+      .tree-search-wrap,
+      .tree-toolbar,
+      .docs-hub-finder,
+      .copy-wrap,
+      .sidebar-collapse-btn,
+      .sidebar-reopen-btn {
+        display: none !important;
+      }
+    </style>
+  </noscript>
+</head>
+<body class="docs-page">
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="../">
+        <img src="../logo.svg" width="26" height="26" alt="">
+        <span>peep</span>
+        <span class="version-pill">v1.0.0</span>
+      </a>
+      <nav class="site-nav" aria-label="Primary">
+        <a href="../">Overview</a>
+        <a href="./" aria-current="page">Guides</a>
+        <a href="../#compare">Compare</a>
+        <a href="../#reference">CLI Reference</a>
+        <a class="nav-cta" href="https://github.com/thexsa/peep">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main-content">
+    <div class="docs-shell">
+      <div class="container">
+        <div id="docs-layout" class="docs-layout">
+          <aside id="docs-sidebar-panel" class="docs-sidebar" aria-label="peep documentation navigation">
+            <details class="docs-mobile-drawer" open>
+              <summary>
+                <span>Browse Documentation</span>
+                <span class="docs-mobile-meta">1.x</span>
+              </summary>
+
+              <div class="docs-sidebar-head">
+                <span class="sidebar-title-lockup">
+                  <img class="sidebar-brand-logo" src="../logo.svg" width="18" height="18" alt="">
+                  <span class="docs-sidebar-title">Docs &amp; Guides (62)</span>
+                </span>
+                <div class="docs-sidebar-head-actions">
+                  <a class="docs-sidebar-home" href="./">Overview</a>
+                  <button type="button" id="docs-sidebar-hide" class="sidebar-collapse-btn" aria-expanded="true" aria-controls="docs-sidebar-panel" title="Hide navigation sidebar">&laquo; Hide</button>
+                </div>
+              </div>
+
+              <div class="version-switcher">
+                <label class="version-switcher-label" for="docs-version-select">Version</label>
+                <select id="docs-version-select" name="docs-version" class="version-select">
+                  <option value="./categories/acme-automation.html" selected>1.x (latest)</option>
+                  <option value="./versions/0.10.x/">0.10.x</option>
+                  <option value="./versions/0.9.x/">0.9.x</option>
+                  <option value="./versions/0.8.x/">0.8.x</option>
+                  <option value="./versions/0.7.x/">0.7.x</option>
+                </select>
+              </div>
+
+              <div class="tree-search-wrap">
+                <label class="tree-search-label" for="tree-search-input">Search flags, codes, jq, protocols</label>
+                <input
+                  id="tree-search-input"
+                  class="tree-search"
+                  type="search"
+                  autocomplete="off"
+                  spellcheck="false"
+                >
+              </div>
+
+              <div class="tree-toolbar">
+                <div class="tree-toolbar-actions">
+                  <button type="button" class="tree-toggle-btn" data-tree-action="expand">Expand all</button>
+                  <button type="button" class="tree-toggle-btn" data-tree-action="collapse">Collapse all</button>
+                </div>
+                <span class="tree-match-count" aria-live="polite"></span>
+              </div>
+
+              <nav class="tree-nav" aria-label="Documentation navigation">
+                <a class="tree-overview-link" href="./">Documentation Overview</a>
+                <a class="tree-release-link" href="./releases/1.x.html">What&rsquo;s New &amp; Release Notes (1.x)</a>
+
+                <!-- 1. Getting Started & CLI Essentials (4) -->
+                <details class="tree-group">
+                  <summary>
+                    <span>Getting Started &amp; CLI Essentials</span>
+                    <span class="tree-group-count">4</span>
+                  </summary>
+                  <ul class="tree-list">
+                    <li class="tree-overview-item"><a class="tree-cat-overview" href="./categories/getting-started.html" data-keywords="whats new overview changes release notes 1.x getting started &amp; cli essentials">Overview &amp; What&rsquo;s New (1.x)</a></li>
+                    <li><a href="./install-update-and-cross-platform-setup.html" data-keywords="install update upgrade homebrew brew scoop winget curl powershell go install binary checksum sha256 macos linux windows aix freebsd cgo_enabled peep update">Install, Update &amp; OS Setup (macOS/Linux/Win/AIX)</a></li>
+                    <li><a href="./output-modes-details-explain-verbose-and-ascii.html" data-keywords="output modes -d --details -e --explain -v --verbose -r --raw -p --plain-text ascii cmd.exe aix color remediation cards x509">Output Modes (-d, -e, -v, -r, -p ASCII)</a></li>
+                    <li><a href="./target-parsing-urls-ipv6-and-offline-files.html" data-keywords="target parsing url https ldaps smtps ipv6 brackets port pem der csr req p7b p7c pkcs7 local file -f --file stdin flag combinations --targets">Target Syntax: URLs, IPv6, Files &amp; Flag Combos</a></li>
+                    <li><a href="./manual-offline-docs-and-shell-completion.html" data-keywords="man manual peep man --install manpath docs peep docs --search gen acme examples --examples completion bash zsh fish powershell offline help">Built-In Manual (peep man), peep docs &amp; Completions</a></li>
+                  </ul>
+                </details>
+
+                <!-- 2. TLS & Certificate Inspection (6) -->
+                <details class="tree-group">
+                  <summary>
+                    <span>TLS &amp; Certificate Inspection</span>
+                    <span class="tree-group-count">6</span>
+                  </summary>
+                  <div class="tree-group-body">
+                  <ul class="tree-list tree-list-cathead">
+                    <li class="tree-overview-item"><a class="tree-cat-overview" href="./categories/core-tls.html" data-keywords="whats new overview changes release notes 1.x tls &amp; certificate inspection">Overview &amp; What&rsquo;s New (1.x)</a></li>
+                  </ul>
+                    <details class="tree-subgroup">
+                      <summary>
+                        <span>Handshake, Expiry &amp; Extensions</span>
+                        <span class="tree-subgroup-count">3</span>
+                      </summary>
+                      <ul class="tree-list">
+                        <li><a href="./check-ssl-cert-expiry-and-sans.html" data-keywords="expiry expiration days_remaining not_after not_before issuer subject sans dns_names ip_addresses openssl s_client x509 -dates">Check TLS Cert Expiry, Issuer &amp; SANs</a></li>
+                        <li><a href="./inspect-tls-handshake-version-and-alpn.html" data-keywords="tls 1.3 tls 1.2 handshake version cipher suite aead alpn h2 http2 http/1.1 curl openssl s_client negotiated_protocol">Inspect TLS Version, Cipher &amp; ALPN (h2)</a></li>
+                        <li><a href="./inspect-x509-extensions-and-san-types.html" data-keywords="raw x509 -r extensions key_usage extended_key_usage eku uri email othername asn1 oid spiffe upn openssl x509 -text">Raw X.509 Fields, EKUs &amp; Non-Host SANs</a></li>
+                      </ul>
+                    </details>
+                    <details class="tree-subgroup">
+                      <summary>
+                        <span>Hostnames, Wildcards &amp; Crypto</span>
+                        <span class="tree-subgroup-count">3</span>
+                      </summary>
+                      <ul class="tree-list">
+                        <li><a href="./check-wildcard-and-multi-domain-certs.html" data-keywords="wildcard multi-domain san apex subdomain rfc 6125 hostname_mismatch cert_hostname_mismatch multi-tenant">Wildcard (*.example.com) &amp; Multi-Domain SANs</a></li>
+                        <li><a href="./audit-weak-keys-sha1-and-398-day-validity.html" data-keywords="weak key rsa 1024 sha1 md5 signature algorithm 398-day validity lifetime cert_weak_key cert_sha1 cert_long_validity ecdsa ed25519">Weak Keys, SHA-1 Signatures &amp; 398-Day Validity</a></li>
+                        <li><a href="./check-ipv4-ipv6-and-punycode-tls-certs.html" data-keywords="ipv4 ipv6 ip san idn punycode xn-- a-label u-label sni literal rfc 6066 ip_addresses">IPv4, IPv6 &amp; Punycode (xn--) TLS Certs</a></li>
+                      </ul>
+                    </details>
+                  </div>
+                </details>
+
+                <!-- 3. Chain & Trust Diagnostics (6) -->
+                <details class="tree-group">
+                  <summary>
+                    <span>Chain &amp; Trust Diagnostics</span>
+                    <span class="tree-group-count">6</span>
+                  </summary>
+                  <div class="tree-group-body">
+                  <ul class="tree-list tree-list-cathead">
+                    <li class="tree-overview-item"><a class="tree-cat-overview" href="./categories/chain-trust.html" data-keywords="whats new overview changes release notes 1.x chain &amp; trust diagnostics">Overview &amp; What&rsquo;s New (1.x)</a></li>
+                  </ul>
+                    <details class="tree-subgroup">
+                      <summary>
+                        <span>Wire-Order Chain Issues</span>
+                        <span class="tree-subgroup-count">3</span>
+                      </summary>
+                      <ul class="tree-list">
+                        <li><a href="./missing-intermediate-aia.html" data-keywords="missing intermediate aia authority information access chasing chrome keychain curl go chain_leaf_only chain_missing_intermediate chain_no_issuing_ca --explain">Missing Intermediates &amp; AIA Chasing</a></li>
+                        <li><a href="./fix-out-of-order-and-unnecessary-root-chains.html" data-keywords="chain_wrong_order chain_unnecessary_root reversed bundle wire order extra root cert rfc 8446">Out-of-Order Chains &amp; Extra Root Certs</a></li>
+                        <li><a href="./diagnose-wrong-intermediate-after-ca-rekey.html" data-keywords="chain_wrong_intermediate rekey cross-signed ski aki subject key identifier authority key identifier">Wrong / Re-Keyed Intermediate CAs</a></li>
+                      </ul>
+                    </details>
+                    <details class="tree-subgroup">
+                      <summary>
+                        <span>Trust Stores &amp; Verdicts</span>
+                        <span class="tree-subgroup-count">3</span>
+                      </summary>
+                      <ul class="tree-list">
+                        <li><a href="./debug-self-signed-and-untrusted-root-certs.html" data-keywords="self-signed expired not-yet-valid untrusted root cert_expired cert_not_yet_valid cert_self_signed chain_verification_failed -i --insecure">Self-Signed, Expired &amp; Not-Yet-Valid Certs</a></li>
+                        <li><a href="./browser-vs-service-api-dual-verdicts.html" data-keywords="browser_verdict service_verdict verdicts dual grading chrome firefox go openssl java python curl api">Browser vs. Service/API Dual Verdicts</a></li>
+                        <li><a href="./test-private-internal-ca-and-custom-trust-stores.html" data-keywords="internal-ca --internal-ca --ca-bundle ssl_cert_file ssl_cert_dir private pki corporate root ca enterprise trust store">Internal PKI (--ca-bundle, SSL_CERT_FILE)</a></li>
+                      </ul>
+                    </details>
+                  </div>
+                </details>
+
+                <!-- 4. Protocols, Ports & Services (7) -->
+                <details class="tree-group">
+                  <summary>
+                    <span>Protocols, Ports &amp; Services</span>
+                    <span class="tree-group-count">7</span>
+                  </summary>
+                  <div class="tree-group-body">
+                  <ul class="tree-list tree-list-cathead">
+                    <li class="tree-overview-item"><a class="tree-cat-overview" href="./categories/protocols.html" data-keywords="whats new overview changes release notes 1.x protocols, ports &amp; services">Overview &amp; What&rsquo;s New (1.x)</a></li>
+                  </ul>
+                    <details class="tree-subgroup">
+                      <summary>
+                        <span>STARTTLS &amp; Directory</span>
+                        <span class="tree-subgroup-count">3</span>
+                      </summary>
+                      <ul class="tree-list">
+                        <li><a href="./check-custom-port-and-starttls.html" data-keywords="custom port 8443 starttls -P --proto auto-detect protocol override openssl s_client -starttls">Custom Ports (8443) &amp; STARTTLS Basics</a></li>
+                        <li><a href="./check-smtp-imap-pop3-mail-tls.html" data-keywords="smtp 25 587 465 imap 143 993 pop3 110 995 mail starttls stls postfix dovecot exchange">SMTP, IMAP &amp; POP3 Mail Server TLS</a></li>
+                        <li><a href="./check-ldap-ldaps-and-adcs-certs.html" data-keywords="ldap 389 ldaps 636 active directory adcs domain controller asn1 ber starttls enterprise ca">LDAP STARTTLS, LDAPS (636) &amp; AD CS</a></li>
+                      </ul>
+                    </details>
+                    <details class="tree-subgroup">
+                      <summary>
+                        <span>TCP Reachability &amp; Port Scans</span>
+                        <span class="tree-subgroup-count">2</span>
+                      </summary>
+                      <ul class="tree-list">
+                        <li><a href="./test-tcp-reachability-without-telnet-or-nc.html" data-keywords="tcp connect reachability latency -c --connect telnet nc netcat socket container distroless --connect-to">TCP Reachability Without telnet/nc (-c)</a></li>
+                        <li><a href="./unprivileged-tcp-portscan-vs-nmap.html" data-keywords="portscan peep portscan nmap -sT tcp connect unprivileged --full top 50 65535 rlimit_nofile emfile latency">Unprivileged TCP Port Scanning (peep portscan)</a></li>
+                      </ul>
+                    </details>
+                    <details class="tree-subgroup">
+                      <summary>
+                        <span>Databases &amp; Remote Desktop</span>
+                        <span class="tree-subgroup-count">2</span>
+                      </summary>
+                      <ul class="tree-list">
+                        <li><a href="./rdp-mssql-tls-cert-cli.html" data-keywords="rdp 3389 x224 mssql 1433 tds ms-tds sql server windows terminal services nmap ssl-cert">RDP (3389) &amp; MSSQL (1433) TLS Certs</a></li>
+                        <li><a href="./check-postgresql-mysql-ftp-xmpp-tls.html" data-keywords="postgres postgresql 5432 sslrequest mysql mariadb 3306 ftp 21 ftps auth tls xmpp 5222 jabber">PostgreSQL, MySQL, FTP &amp; XMPP TLS</a></li>
+                      </ul>
+                    </details>
+                  </div>
+                </details>
+
+                <!-- 5. Networking & Offline Pre-Flight (6) -->
+                <details class="tree-group">
+                  <summary>
+                    <span>Networking &amp; Offline Pre-Flight</span>
+                    <span class="tree-group-count">6</span>
+                  </summary>
+                  <div class="tree-group-body">
+                  <ul class="tree-list tree-list-cathead">
+                    <li class="tree-overview-item"><a class="tree-cat-overview" href="./categories/networking.html" data-keywords="whats new overview changes release notes 1.x networking &amp; offline pre-flight">Overview &amp; What&rsquo;s New (1.x)</a></li>
+                  </ul>
+                    <details class="tree-subgroup">
+                      <summary>
+                        <span>CDNs, Proxies &amp; SNI Routing</span>
+                        <span class="tree-subgroup-count">2</span>
+                      </summary>
+                      <ul class="tree-list">
+                        <li><a href="./test-origin-ip-sni-behind-cdn.html" data-keywords="origin ip cdn cloudflare fastly akamai alb --connect-to --sni curl --resolve openssl -servername /etc/hosts">Origin IPs Behind CDNs (--connect-to vs --sni)</a></li>
+                        <li><a href="./debug-reverse-proxy-load-balancer-sni-routing.html" data-keywords="reverse proxy load balancer sni default cert fallback vhost envoy traefik nginx haproxy ingress --sni --connect-to">Reverse Proxy, Load Balancer &amp; SNI Routing</a></li>
+                      </ul>
+                    </details>
+                    <details class="tree-subgroup">
+                      <summary>
+                        <span>Offline Bundles, Keys &amp; Rollouts</span>
+                        <span class="tree-subgroup-count">4</span>
+                      </summary>
+                      <ul class="tree-list">
+                        <li><a href="./download-and-save-cert-chain-pem.html" data-keywords="download export save pem leaf intermediate root chain -s --save l i r c -showcerts awk">Download &amp; Save PEMs (-s l|i|r|c)</a></li>
+                        <li><a href="./verify-local-pem-and-private-key.html" data-keywords="offline local pem der private key match -f -k --key rsa ecdsa ed25519 cert_key_mismatch openssl pkey">Local PEM/DER &amp; Private-Key Match Offline (-k)</a></li>
+                        <li><a href="./verify-pem-bundle-order-before-nginx-haproxy-reload.html" data-keywords="nginx apache haproxy fullchain reload pre-flight bundle leaf-first ssl_certificate pem order">Pre-Flight nginx, Apache &amp; HAProxy Bundles</a></li>
+                        <li><a href="./certificate-rotation-and-renewal-runbook.html" data-keywords="rotation renewal runbook cutover pre-flight post-deploy rollback serial fingerprint --connect-to --targets">Zero-Downtime Cert Rotation Runbook</a></li>
+                      </ul>
+                    </details>
+                  </div>
+                </details>
+
+                <!-- 6. Revocation, Ciphers & Security (5) -->
+                <details class="tree-group">
+                  <summary>
+                    <span>Revocation, Ciphers &amp; Security</span>
+                    <span class="tree-group-count">5</span>
+                  </summary>
+                  <div class="tree-group-body">
+                  <ul class="tree-list tree-list-cathead">
+                    <li class="tree-overview-item"><a class="tree-cat-overview" href="./categories/security.html" data-keywords="whats new overview changes release notes 1.x revocation, ciphers &amp; security">Overview &amp; What&rsquo;s New (1.x)</a></li>
+                  </ul>
+                    <details class="tree-subgroup">
+                      <summary>
+                        <span>Deep Scan, OCSP &amp; CRL</span>
+                        <span class="tree-subgroup-count">3</span>
+                      </summary>
+                      <ul class="tree-list">
+                        <li><a href="./audit-ciphers-ocsp-crl-and-mtls.html" data-keywords="peep scan deep scan nmap ssl-enum-ciphers weak tls 1.0 1.1 rc4 3des cbc ocsp crl ct sct mtls">Deep Scan: Ciphers, OCSP, CRL &amp; CT SCTs</a></li>
+                        <li><a href="./check-ocsp-stapling-and-must-staple.html" data-keywords="ocsp stapling live responder must-staple rfc 7633 revoked certid nextupdate ocsp_revoked openssl ocsp">OCSP Stapling, Live OCSP &amp; Must-Staple</a></li>
+                        <li><a href="./verify-crl-and-adcs-ldap-revocation.html" data-keywords="crl cdp distribution point http https ldap:// adcs certutil ldapsearch revocation crl_revoked">HTTP/HTTPS CRLs &amp; AD CS ldap:// CDPs</a></li>
+                      </ul>
+                    </details>
+                    <details class="tree-subgroup">
+                      <summary>
+                        <span>Transparency &amp; Mutual TLS</span>
+                        <span class="tree-subgroup-count">2</span>
+                      </summary>
+                      <ul class="tree-list">
+                        <li><a href="./check-certificate-transparency-scts-offline.html" data-keywords="ct certificate transparency sct signed certificate timestamp embedded x509 offline ct_no_scts ct_parse_error chrome">Certificate Transparency (CT) SCTs Offline</a></li>
+                        <li><a href="./debug-mutual-tls-mtls-client-cert-auth.html" data-keywords="mtls mutual tls client cert certificate_request acceptable_cas optional required zero trust istio">Mutual TLS (mTLS) &amp; Acceptable Client CAs</a></li>
+                      </ul>
+                    </details>
+                  </div>
+                </details>
+
+                <!-- 7. JSON Filtering (5) -->
+                <details class="tree-group">
+                  <summary>
+                    <span>JSON Filtering</span>
+                    <span class="tree-group-count">5</span>
+                  </summary>
+                  <div class="tree-group-body">
+                  <ul class="tree-list tree-list-cathead">
+                    <li class="tree-overview-item"><a class="tree-cat-overview" href="./categories/json-filtering.html" data-keywords="whats new overview changes release notes 1.x json filtering">Overview &amp; What&rsquo;s New (1.x)</a></li>
+                  </ul>
+                    <details class="tree-subgroup">
+                      <summary>
+                        <span>jq Filter Recipes</span>
+                        <span class="tree-subgroup-count">3</span>
+                      </summary>
+                      <div class="tree-subgroup-body">
+                        <details class="tree-subsubgroup">
+                          <summary>
+                            <span>Single-Host &amp; Deep Scan</span>
+                            <span class="tree-subsubgroup-count">2</span>
+                          </summary>
+                          <ul class="tree-list">
+                            <li><a href="./jq-recipes-certificates-sans-expiry-and-pems.html" data-keywords="jq filter recipes .chain.certificates dns_names ip_addresses days_remaining not_after pem serial fingerprint subject issuer">jq: Certs, SANs, Expiry &amp; PEM Extraction</a></li>
+                            <li><a href="./jq-recipes-warnings-verdicts-ciphers-and-revocation.html" data-keywords="jq .warnings .verdicts browser_verdict service_verdict .ciphers.tls_versions .ciphers.supported_suites .ocsp_staple .ocsp .crl .handshake.client_cert_requested .ct .ca_origin">jq: Warnings, Verdicts, Ciphers &amp; OCSP/CRL</a></li>
+                          </ul>
+                        </details>
+                        <details class="tree-subsubgroup">
+                          <summary>
+                            <span>Fleet, Discovery &amp; Exports</span>
+                            <span class="tree-subsubgroup-count">1</span>
+                          </summary>
+                          <ul class="tree-list">
+                            <li><a href="./jq-recipes-multi-host-drift-discovery-and-csv.html" data-keywords="jq @csv @tsv markdown multi-host targets drift find-certs portscan .targets .unique_serials .drift_detected .certificates .open_ports group_by export">jq: Fleet Drift, find-certs, portscan &amp; CSV/TSV</a></li>
+                          </ul>
+                        </details>
+                      </div>
+                    </details>
+                    <details class="tree-subgroup">
+                      <summary>
+                        <span>JSON Schemas &amp; Encoding</span>
+                        <span class="tree-subgroup-count">2</span>
+                      </summary>
+                      <ul class="tree-list">
+                        <li><a href="./json-schema-reference-all-commands.html" data-keywords="json schema -j --json inspect scan connect targets find-certs portscan docs csr gen acme --json field paths overall_status verdicts chain warnings">Complete JSON Schema Reference (All Commands)</a></li>
+                        <li><a href="./json-enrichment-sanitization-and-ascii-modes.html" data-keywords="json enrichment -d --details -e --explain -v --verbose -p --plain-text ascii sanitization ansi control characters role_explanation pem omitempty">JSON Flags (-d/-e/-v/-p) &amp; Sanitization</a></li>
+                      </ul>
+                    </details>
+                  </div>
+                </details>
+
+                <!-- 8. Scripting with peep (9) -->
+                <details class="tree-group">
+                  <summary>
+                    <span>Scripting with peep</span>
+                    <span class="tree-group-count">9</span>
+                  </summary>
+                  <div class="tree-group-body">
+                  <ul class="tree-list tree-list-cathead">
+                    <li class="tree-overview-item"><a class="tree-cat-overview" href="./categories/scripting.html" data-keywords="whats new overview changes release notes 1.x scripting with peep">Overview &amp; What&rsquo;s New (1.x)</a></li>
+                  </ul>
+                    <details class="tree-subgroup">
+                      <summary>
+                        <span>Shell, PowerShell &amp; Python</span>
+                        <span class="tree-subgroup-count">5</span>
+                      </summary>
+                      <div class="tree-subgroup-body">
+                        <details class="tree-subsubgroup">
+                          <summary>
+                            <span>Bash &amp; POSIX sh</span>
+                            <span class="tree-subsubgroup-count">3</span>
+                          </summary>
+                          <ul class="tree-list">
+                            <li><a href="./bash-posix-shell-scripting-exit-codes-and-stdin.html" data-keywords="bash posix sh shell scripting exit codes 0 1 2 --fail --min-days stdin pipe set -euo pipefail xargs">Bash &amp; POSIX sh: Exit Codes (0/1/2) &amp; Stdin</a></li>
+                            <li><a href="./script-tls-checks-with-json-jq-and-plain-text.html" data-keywords="scripting audits --json -j jq -p --plain-text ascii cron logs alerting webhook slack pagerduty peep_no_update_check">Scripting Audits with --json, jq &amp; -p ASCII</a></li>
+                            <li><a href="./batch-fleet-audits-cron-monitors-and-csv-reports.html" data-keywords="batch fleet --targets hosts.txt cron systemd timer csv report html email summary concurrency">Batch Fleet Audits, Cron Monitors &amp; CSV Reports</a></li>
+                          </ul>
+                        </details>
+                        <details class="tree-subsubgroup">
+                          <summary>
+                            <span>PowerShell &amp; Python</span>
+                            <span class="tree-subsubgroup-count">2</span>
+                          </summary>
+                          <ul class="tree-list">
+                            <li><a href="./windows-powershell-automation-and-adcs-scripts.html" data-keywords="windows powershell pwsh convertfrom-json export-csv lastexitcode adcs iis schannel rdp ldaps">Windows PowerShell (ConvertFrom-Json &amp; AD CS)</a></li>
+                            <li><a href="./python-go-and-monitoring-plugin-integration.html" data-keywords="python subprocess json golang prometheus textfile exporter node_exporter nagios icinga zabbix datadog">Python, Prometheus, Nagios &amp; Monitoring Plugins</a></li>
+                          </ul>
+                        </details>
+                      </div>
+                    </details>
+                    <details class="tree-subgroup">
+                      <summary>
+                        <span>CI/CD, Containers &amp; Kubernetes</span>
+                        <span class="tree-subgroup-count">3</span>
+                      </summary>
+                      <ul class="tree-list">
+                        <li><a href="./github-actions-gitlab-ci-tls-expiry-gates.html" data-keywords="github actions gitlab ci workflow pipeline exit 2 --fail --min-days 30 schedule renewal gate">GitHub Actions &amp; GitLab CI Exit-2 Gates</a></li>
+                        <li><a href="./cn-only-missing-sans-ci.html" data-keywords="cn-only common name missing_sans cert_cn_only cert_missing_sans windows cryptoapi ci gate regression">Catch CN-Only &amp; Missing-SAN Certs in CI</a></li>
+                        <li><a href="./docker-kubernetes-ingress-and-cert-manager-checks.html" data-keywords="docker container distroless kubernetes k8s kubectl secret tls.crt ingress cert-manager helm initcontainer pre-deploy">Docker, Kubernetes Secrets, Ingress &amp; Pre-Deploy</a></li>
+                      </ul>
+                    </details>
+                    <details class="tree-subgroup">
+                      <summary>
+                        <span>Discovery &amp; Fleet Drift</span>
+                        <span class="tree-subgroup-count">1</span>
+                      </summary>
+                      <ul class="tree-list">
+                        <li><a href="./discover-certs-and-fleet-drift.html" data-keywords="find-certs portscan nmap ssl-cert targets fleet drift serial mismatch load balancer multi-node">Discover TLS Ports (find-certs) &amp; Fleet Drift</a></li>
+                      </ul>
+                    </details>
+                  </div>
+                </details>
+
+                <!-- 9. Reference & Troubleshooting (2) -->
+                <details class="tree-group">
+                  <summary>
+                    <span>Reference &amp; Troubleshooting</span>
+                    <span class="tree-group-count">2</span>
+                  </summary>
+                  <ul class="tree-list">
+                    <li class="tree-overview-item"><a class="tree-cat-overview" href="./categories/reference.html" data-keywords="whats new overview changes release notes 1.x reference &amp; troubleshooting">Overview &amp; What&rsquo;s New (1.x)</a></li>
+                    <li><a href="./complete-cli-flags-env-vars-and-easter-eggs.html" data-keywords="cli flags options reference env vars ssl_cert_file ssl_cert_dir peep_no_update_check peep_no_install_prompt peep_man_dir peep_install_dir peep_no_path peep_gen_config peep_acme_config peep_acme_dir peep_acme_log_file exit codes 0 1 2 subcommands gen acme easter eggs whytho shades blindfold stare polaroid blink show-me">All CLI Flags, Env Vars, Exit Codes &amp; Easter Eggs</a></li>
+                    <li><a href="./diagnostic-finding-codes-and-troubleshooting-index.html" data-keywords="finding codes index troubleshooting all 45 codes cert_expired chain_leaf_only chain_wrong_order cert_cn_only ocsp_revoked crl_revoked severity remediation">Complete Finding Codes Index (All 45 Codes)</a></li>
+                  </ul>
+                </details>
+
+                <!-- 10. Certificate Generation & Mini-PKI (Beta) (5) -->
+                <details class="tree-group">
+                  <summary>
+                    <span>Certificate Generation &amp; Mini-PKI (Beta)</span>
+                    <span class="tree-group-count">5</span>
+                  </summary>
+                  <ul class="tree-list">
+                    <li class="tree-overview-item"><a class="tree-cat-overview" href="./categories/cert-generation.html" data-keywords="whats new overview changes release notes 1.x certificate generation &amp; mini-pki (beta)">Overview &amp; What&rsquo;s New (1.x)</a></li>
+                    <li><a href="./generate-private-keys-and-csrs.html" data-keywords="peep gen csr init key gen.yaml team adcs from-live from-cert ecdsa-p256 ecdsa-p384 ecdsa-p521 ed25519 rsa-2048 rsa-3072 rsa-4096 pkcs8 legacy encrypt pbes2 passphrase-env passphrase-file san spiffe openssl genpkey req">Generate PKCS#10 CSRs &amp; Private Keys (peep gen csr / init / key)</a></li>
+                    <li><a href="./generate-self-signed-certificates.html" data-keywords="peep gen self-signed openssl req -x509 localhost 127.0.0.1 ::1 profile server client mtls code-signing days san self-audit key match">Generate Self-Signed X.509 v3 Certs (peep gen self-signed)</a></li>
+                    <li><a href="./convert-and-package-pkcs12-haproxy-bundles.html" data-keywords="peep gen bundle pkcs12 p12 pfx p7b p7c pkcs7 haproxy fullchain der include-root legacy 3des aes-256 p12-password-env p12-password-file p12-passwordless openssl pkcs12 iis java f5">Package PKCS#12, HAProxy, DER &amp; Fullchain Bundles (peep gen bundle)</a></li>
+                    <li><a href="./inspect-and-verify-csr-files-offline.html" data-keywords="inspect csr pkcs10 proof-of-possession pop signature spki pin-sha256 key match offline verify openssl req -text -verify --json --fail ca:true warning">Inspect &amp; Verify CSR Files Offline (peep ./app.csr -k)</a></li>
+                    <li><a href="./build-internal-root-and-intermediate-ca.html" data-keywords="peep gen ca sign trust install uninstall dry-run user root intermediate mini-pki pathlen permitted-domain excluded-domain name constraints ca:false fullchain keychain update-ca-certificates certutil">Build Internal Root &amp; Intermediate CAs (peep gen ca / sign / trust)</a></li>
+                  </ul>
+                </details>
+
+                <!-- 11. ACME Issuance & Auto-Rotation (Beta) (7) -->
+                <details class="tree-group" open>
+                  <summary>
+                    <span>ACME Issuance &amp; Auto-Rotation (Beta)</span>
+                    <span class="tree-group-count">7</span>
+                  </summary>
+                  <ul class="tree-list">
+                    <li class="tree-overview-item"><a class="tree-cat-overview" href="./categories/acme-automation.html" data-keywords="whats new overview changes release notes 1.x acme issuance &amp; auto-rotation (beta)">Overview &amp; What&rsquo;s New (1.x)</a></li>
+                    <li><a href="./acme-auto-rotation-quickstart.html" data-keywords="peep acme init test register issue renew status rollback revoke certbot alternative 7-stage pipeline atomic swap post-hook verify-target live verification auto-rollback yaml json">Closed-Loop ACME Quickstart (peep acme init / test / issue / renew)</a></li>
+                    <li><a href="./acme-dns01-wildcards-cloud-providers.html" data-keywords="wildcard dns-01 cloudflare route53 sigv4 digitalocean gcloud google cloud dns dns-hook manual letsencrypt zerossl google buypass eab preferred-chain ari rfc 9773 renewal info">Wildcard DNS-01 (Cloudflare, Route 53, DO, GCP, Hooks) &amp; ARI</a></li>
+                    <li><a href="./acme-closed-loop-verify-and-rollback.html" data-keywords="peep acme verify_target verify_proto rollback auto-rollback rolled_back drift live_serial_match nginx haproxy combined_path postgres 5432 smtp 587 rdp 3389 iis p12_legacy peep_cert_name peep_serial peep_action post_hook">Closed-Loop Live Wire Verify, Multi-Protocol Deploy &amp; Auto-Rollback</a></li>
+                    <li><a href="./acme-daemon-systemd-launchd-windows-schedules.html" aria-current="page" data-keywords="peep acme schedule install status remove systemd timer launchd plist schtasks windows task scheduler cron daemon interval jitter metrics-addr prometheus healthz webhook">OS Schedules (systemd/launchd/schtasks/cron), Daemon &amp; Prometheus</a></li>
+                    <li><a href="./hashicorp-vault-acme-infoblox-dns.html" data-keywords="hashicorp vault pki acme vault:// approle kubernetes token namespace infoblox rfc2136 tsig hmac-sha256 wapi rest vault-infoblox-tsig vault-infoblox-wapi peep acme test certbot">HashiCorp Vault PKI ACME &amp; Infoblox DNS (TSIG &amp; WAPI)</a></li>
+                    <li><a href="./microsoft-ad-dns-acme-automation.html" data-keywords="microsoft active directory dns msdns vault-msdns msdns_mode powershell kerberos winrm https 5986 rfc2136 cname_alias dns-alias delegation windows iis pkcs12 p12_legacy">Microsoft AD DNS ACME Automation (PowerShell, WinRM &amp; CNAME)</a></li>
+                    <li><a href="./acme-yaml-json-config-and-vault-secrets-reference.html" data-keywords="acme.yaml acme.json schema reference vault:// env:// file:// approle kubernetes k8s_role token_file follow_standby_redirects kv v2 kv v1 namespace eab_kid eab_hmac p12_password webhook_headers peep acme test --json zero secrets">Complete ACME YAML &amp; JSON Schema &amp; vault:// Secret Reference</a></li>
+                  </ul>
+                </details>
+
+                <p class="tree-empty" role="status" aria-live="polite" hidden>No matching guides found.</p>
+              </nav>
+            </details>
+          </aside>
+
+          <div class="docs-main">
+            <div class="docs-topbar">
+              <button type="button" id="docs-sidebar-show" class="sidebar-reopen-btn" aria-expanded="false" aria-controls="docs-sidebar-panel" hidden>&raquo; Show Navigation</button>
+              <nav class="breadcrumb" aria-label="Breadcrumb">
+                <a href="../">peep</a>
+                <span aria-hidden="true">/</span>
+                <a href="./">Guides</a>
+                <span aria-hidden="true">/</span>
+                <span aria-current="page">OS Schedules, Daemon &amp; Prometheus</span>
+              </nav>
+            </div>
+
+            <article class="section guide-article">
+                  <div class="container guide-container">
+                    <header class="guide-header">
+                      <p class="section-kicker">ACME Issuance &amp; Auto-Rotation (Beta)</p>
+                      <h1>Hands-Free ACME Renewals: OS Schedules, Daemon &amp; Prometheus</h1>
+                      <p class="hero-lead">
+                        Once <code>peep acme issue</code> succeeds, automate twice-daily renewals without writing boilerplate unit files, launchd XML, Task Scheduler XML, or separate Prometheus exporters. Choose OS-native scheduling via <code>peep acme schedule install</code> across Linux, macOS, Windows, and AIX—or run foreground <code>peep acme daemon</code> inside containers with jitter, JSON webhooks, and <code>/metrics</code>.
+                      </p>
+                    </header>
+
+                    <aside class="guide-section" aria-label="Beta feature notice">
+                      <div class="version-note-inline" role="note">
+                        <strong>Beta Feature:</strong> <code>peep acme</code> is currently in <strong>Beta</strong>. Validate configs with <code>peep acme test</code>, test against <code>--staging</code> / <code>--dry-run</code>, and verify reload hooks in non-production first, and report any edge cases on <a href="https://github.com/thexsa/peep/issues">GitHub Issues</a>.
+                      </div>
+                    </aside>
+
+                    <section class="guide-section" aria-label="Before and after comparison">
+                      <div class="rosetta-card">
+                        <div class="rosetta-panel-inner">
+                          <div class="rosetta-grid">
+                            <div class="rosetta-pane">
+                              <div class="rosetta-pane-head">
+                                <span class="rosetta-label">Before &middot; hand-rolled units + custom exporter</span>
+                                <span class="copy-wrap">
+                                  <button type="button" class="copy-btn copy-btn-subtle" command="--copy" commandfor="ads-before">
+                                    <svg class="icon-copy" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg>
+                                    <svg class="icon-check" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>
+                                    <span class="copy-label">Copy</span>
+                                    <span class="sr-only"> manual crontab command</span>
+                                  </button>
+                                  <span class="sr-only" role="status"></span>
+                                </span>
+                              </div>
+                              <pre><code id="ads-before"># Hand-write .service + .timer on Linux, .plist on macOS, schtasks on Windows, plus a separate Prometheus blackbox/cert exporter</code></pre>
+                            </div>
+
+                            <div class="rosetta-pane rosetta-pane-peep">
+                              <div class="rosetta-pane-head">
+                                <span class="rosetta-label">With peep acme</span>
+                                <span class="copy-wrap">
+                                  <button type="button" class="copy-btn copy-btn-subtle" command="--copy" commandfor="ads-after">
+                                    <svg class="icon-copy" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg>
+                                    <svg class="icon-check" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>
+                                    <span class="copy-label">Copy</span>
+                                    <span class="sr-only"> peep acme schedule install dry-run command</span>
+                                  </button>
+                                  <span class="sr-only" role="status"></span>
+                                </span>
+                              </div>
+                              <pre><code id="ads-after">peep acme schedule install -c /etc/peep/acme/acme.yaml --dry-run</code></pre>
+                            </div>
+                          </div>
+                          <p class="rosetta-takeaway">
+                            <strong>Why switch:</strong> One cross-OS command generates hardened <code>systemd</code> timers (with <code>NoNewPrivileges=true</code>, <code>PrivateTmp=true</code>, <code>RandomizedDelaySec=45m</code>), macOS <code>launchd</code> plists, Windows <code>schtasks.exe</code> jobs, or POSIX <code>crontab</code> entries—plus built-in Prometheus <code>/metrics</code> in daemon mode.
+                          </p>
+                        </div>
+                      </div>
+                    </section>
+
+                    <section class="guide-section">
+                      <h2 id="install-inspect-remove-os-native-schedules">1. Install, Inspect &amp; Remove OS-Native Schedules <a class="heading-anchor" href="#install-inspect-remove-os-native-schedules" aria-label="Direct link to 1. Install, Inspect &amp; Remove OS-Native Schedules" title="Copy link to this section"><svg class="icon-link" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.8 9.2a3.2 3.2 0 0 0 4.5 0l2-2a3.2 3.2 0 0 0-4.5-4.5L7.6 3.9"/><path d="M9.2 6.8a3.2 3.2 0 0 0-4.5 0l-2 2a3.2 3.2 0 0 0 4.5 4.5l1.2-1.2"/></svg><svg class="icon-check" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg><span class="heading-anchor-msg" aria-live="polite"></span></a></h2>
+                      <p>
+                        <code>peep acme schedule</code> automatically selects the host&rsquo;s native scheduler. Always inspect the exact generated files and commands first with <code>--dry-run</code>, and pass <code>--user</code> for rootless per-user schedules (<code>systemd --user</code>, <code>~/Library/LaunchAgents</code>, or user <code>crontab</code>).
+                      </p>
+
+                      <div class="table-wrap">
+                        <table>
+                          <thead>
+                            <tr>
+                              <th>Platform</th>
+                              <th>Backend</th>
+                              <th>System-Wide</th>
+                              <th>Per-User (<code>--user</code>)</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            <tr>
+                              <td>Linux (systemd)</td>
+                              <td><code>systemd</code></td>
+                              <td><code>/etc/systemd/system/peep-acme-renew.{service,timer}</code></td>
+                              <td><code>~/.config/systemd/user/peep-acme-renew.{service,timer}</code></td>
+                            </tr>
+                            <tr>
+                              <td>macOS</td>
+                              <td><code>launchd</code></td>
+                              <td><code>/Library/LaunchDaemons/io.github.thexsa.peep-acme-renew.plist</code></td>
+                              <td><code>~/Library/LaunchAgents/io.github.thexsa.peep-acme-renew.plist</code></td>
+                            </tr>
+                            <tr>
+                              <td>Windows</td>
+                              <td><code>schtasks</code></td>
+                              <td><code>schtasks.exe /Create /TN peep-acme-renew /RU SYSTEM</code></td>
+                              <td><code>schtasks.exe /Create /TN peep-acme-renew</code></td>
+                            </tr>
+                            <tr>
+                              <td>AIX / FreeBSD / non-systemd</td>
+                              <td><code>cron</code></td>
+                              <td>Managed <code>crontab</code> entry tagged <code># peep-acme-managed:peep-acme-renew</code></td>
+                              <td>User <code>crontab</code> entry with managed marker</td>
+                            </tr>
+                          </tbody>
+                        </table>
+                      </div>
+
+                      <div class="cmd-example">
+                        <p class="cmd-caption">Preview a Linux <code>systemd</code> service and timer installation without touching disk (<code>--dry-run</code>)</p>
+                        <div class="guide-cmd">
+                          <pre><code id="ads-cmd-1a">peep acme schedule install -c /etc/peep/acme/acme.yaml --interval 12h --jitter 45m --dry-run</code></pre>
+                          <span class="copy-wrap">
+                            <button type="button" class="copy-btn copy-btn-subtle" command="--copy" commandfor="ads-cmd-1a">
+                              <svg class="icon-copy" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg>
+                              <svg class="icon-check" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>
+                              <span class="copy-label">Copy</span>
+                              <span class="sr-only"> peep acme schedule install dry-run command</span>
+                            </button>
+                            <span class="sr-only" role="status"></span>
+                          </span>
+                        </div>
+                        <details class="cmd-output" open>
+                          <summary>Example output (Linux <code>systemd</code>)</summary>
+                          <pre><code>ACME SCHEDULE PLAN (DRY-RUN)
+
+[INFO] Preview only -- no system files or schedules were modified
+Backend:     systemd (linux)
+Unit:        peep-acme-renew
+Jitter:      45m
+Description: Install systemd timer peep-acme-renew.timer in /etc/systemd/system
+
+Files:
+  /etc/systemd/system/peep-acme-renew.service (mode 0644)
+    [Unit]
+    Description=peep ACME certificate renewal
+    After=network-online.target
+    Wants=network-online.target
+
+    [Service]
+    Type=oneshot
+    ExecStart="/usr/local/bin/peep" acme renew --config "/etc/peep/acme/acme.yaml"
+    NoNewPrivileges=true
+    PrivateTmp=true
+  /etc/systemd/system/peep-acme-renew.timer (mode 0644)
+    [Unit]
+    Description=Periodic peep ACME certificate renewal
+
+    [Timer]
+    OnBootSec=5m
+    OnUnitActiveSec=12h
+    RandomizedDelaySec=45m
+    Persistent=true
+
+    [Install]
+    WantedBy=timers.target
+
+Commands:
+  $ systemctl daemon-reload
+  $ systemctl enable --now peep-acme-renew.timer</code></pre>
+                        </details>
+                      </div>
+
+                      <div class="cmd-example">
+                        <p class="cmd-caption">Check whether the OS-native renewal schedule is installed and active</p>
+                        <div class="guide-cmd">
+                          <pre><code id="ads-cmd-1b">peep acme schedule status -c /etc/peep/acme/acme.yaml</code></pre>
+                          <span class="copy-wrap">
+                            <button type="button" class="copy-btn copy-btn-subtle" command="--copy" commandfor="ads-cmd-1b">
+                              <svg class="icon-copy" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg>
+                              <svg class="icon-check" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>
+                              <span class="copy-label">Copy</span>
+                              <span class="sr-only"> peep acme schedule status command</span>
+                            </button>
+                            <span class="sr-only" role="status"></span>
+                          </span>
+                        </div>
+                        <details class="cmd-output">
+                          <summary>Example output</summary>
+                          <pre><code>ACME SCHEDULE STATUS
+
+Backend:    systemd (linux)
+Unit:       peep-acme-renew
+Config:     /etc/peep/acme/acme.yaml
+Installed:  [PASS] installed
+Active:     [PASS] active
+Detail:     active</code></pre>
+                        </details>
+                      </div>
+
+                      <div class="cmd-example">
+                        <p class="cmd-caption">Disable and cleanly remove the managed OS schedule when decommissioning a host</p>
+                        <div class="guide-cmd">
+                          <pre><code id="ads-cmd-1c">peep acme schedule remove -c /etc/peep/acme/acme.yaml</code></pre>
+                          <span class="copy-wrap">
+                            <button type="button" class="copy-btn copy-btn-subtle" command="--copy" commandfor="ads-cmd-1c">
+                              <svg class="icon-copy" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg>
+                              <svg class="icon-check" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>
+                              <span class="copy-label">Copy</span>
+                              <span class="sr-only"> peep acme schedule remove command</span>
+                            </button>
+                            <span class="sr-only" role="status"></span>
+                          </span>
+                        </div>
+                        <details class="cmd-output">
+                          <summary>Example output</summary>
+                          <pre><code>ACME SCHEDULE REMOVE
+
+[PASS] Removed systemd schedule peep-acme-renew</code></pre>
+                        </details>
+                      </div>
+                      <div class="cmd-example">
+                        <p class="cmd-caption">Export the OS schedule plan as structured JSON for configuration management audits</p>
+                        <div class="guide-cmd">
+                          <pre><code id="ads-cmd-1d">peep acme schedule install -c /etc/peep/acme/acme.yaml --interval 12h --jitter 45m --dry-run --json | jq '{dry_run, jitter, backend: .plan.backend, unit: .plan.unit_name, files: [.plan.files[].path]}'</code></pre>
+                          <span class="copy-wrap">
+                            <button type="button" class="copy-btn copy-btn-subtle" command="--copy" commandfor="ads-cmd-1d">
+                              <svg class="icon-copy" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg>
+                              <svg class="icon-check" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>
+                              <span class="copy-label">Copy</span>
+                              <span class="sr-only"> peep acme schedule install dry-run JSON command</span>
+                            </button>
+                            <span class="sr-only" role="status"></span>
+                          </span>
+                        </div>
+                        <details class="cmd-output">
+                          <summary>Example output</summary>
+                          <pre><code>{
+  "dry_run": true,
+  "jitter": "45m",
+  "backend": "systemd",
+  "unit": "peep-acme-renew",
+  "files": [
+    "/etc/systemd/system/peep-acme-renew.service",
+    "/etc/systemd/system/peep-acme-renew.timer"
+  ]
+}</code></pre>
+                        </details>
+                      </div>
+                    </section>
+
+                    <section class="guide-section">
+                      <h2 id="non-root-service-account-service-user-service-group-audit-logging">2. Non-Root Service Account (<code>--service-user</code> / <code>--service-group</code>) &amp; Audit Logging <a class="heading-anchor" href="#non-root-service-account-service-user-service-group-audit-logging" aria-label="Direct link to 2. Non-Root Service Account (--service-user / --service-group) &amp; Audit Logging" title="Copy link to this section"><svg class="icon-link" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.8 9.2a3.2 3.2 0 0 0 4.5 0l2-2a3.2 3.2 0 0 0-4.5-4.5L7.6 3.9"/><path d="M9.2 6.8a3.2 3.2 0 0 0-4.5 0l-2 2a3.2 3.2 0 0 0 4.5 4.5l1.2-1.2"/></svg><svg class="icon-check" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg><span class="heading-anchor-msg" aria-live="polite"></span></a></h2>
+                      <p>
+                        On a centralized Linux ACME hub using DNS-01 (such as Vault PKI ACME + Infoblox), you never need to run renewals as <code>root</code>. Pass <code>--service-user svc-peep-acme</code> and optional <code>--service-group svc-peep-acme</code> to <code>peep acme schedule install</code> to generate a hardened system-wide <code>systemd</code> unit with <code>User=svc-peep-acme</code>, <code>Group=svc-peep-acme</code>, <code>NoNewPrivileges=true</code>, and <code>PrivateTmp=true</code>.
+                      </p>
+
+                      <div class="table-wrap">
+                        <table>
+                          <thead>
+                            <tr>
+                              <th>Flag / Setting</th>
+                              <th>Applies To</th>
+                              <th>Behavior &amp; Safety Guarantees</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            <tr>
+                              <td><code>--service-user &lt;user&gt;</code></td>
+                              <td><code>schedule install</code> (Linux <code>systemd</code>)</td>
+                              <td>Selects system-wide <code>/etc/systemd/system</code> mode and emits <code>User=&lt;user&gt;</code> plus <code>NoNewPrivileges=true</code>. Enforces strict POSIX names (<code>^[a-zA-Z0-9._-]+$</code>, max 64 chars) to block directive injection; cannot be combined with <code>--user</code>.</td>
+                            </tr>
+                            <tr>
+                              <td><code>--service-group &lt;group&gt;</code></td>
+                              <td><code>schedule install</code> (Linux <code>systemd</code>)</td>
+                              <td>Optional POSIX group emitted as <code>Group=&lt;group&gt;</code> inside <code>[Service]</code> (requires <code>--service-user</code>).</td>
+                            </tr>
+                            <tr>
+                              <td><code>--log-file &lt;path|dir|off&gt;</code></td>
+                              <td><code>schedule install</code>, <code>daemon</code>, all ACME subcommands</td>
+                              <td>Sets the ACME-only audit log path (mode <code>0640</code>, default <code>&lt;state_dir&gt;/peep_acme.log</code>; trailing <code>/</code> or directory appends <code>peep_acme.log</code>; <code>off</code>/<code>none</code>/<code>/dev/null</code> or <code>--no-log</code> disables). On <code>schedule install</code>, embedded directly into <code>ExecStart</code> / plist / <code>schtasks</code> / <code>crontab</code>.</td>
+                            </tr>
+                            <tr>
+                              <td><code>--log-format text|json</code> / <code>defaults.log_format</code></td>
+                              <td><code>daemon</code>, <code>issue</code>, <code>renew</code>, <code>acme.yaml</code></td>
+                              <td>Selects single-line logfmt (<code>text</code>, default) or compact JSONL (<code>json</code>) for SIEM/Splunk ingestion. Set <code>defaults.log_format: json</code> in <code>acme.yaml</code> so scheduled <code>systemd</code> timer ticks emit JSONL, or pass <code>--log-format json</code> directly on <code>peep acme daemon</code> and CLI runs.</td>
+                            </tr>
+                          </tbody>
+                        </table>
+                      </div>
+
+                      <div class="cmd-example">
+                        <p class="cmd-caption">Preview a non-root <code>systemd</code> unit for <code>svc-peep-acme</code> with explicit ACME audit log path (<code>--dry-run</code>)</p>
+                        <div class="guide-cmd">
+                          <pre><code id="ads-cmd-2a-svc">peep acme schedule install -c /opt/peep-acme/acme.yaml --service-user svc-peep-acme --service-group svc-peep-acme --log-file /opt/peep-acme/logs/peep_acme.log --interval 12h --jitter 45m --dry-run</code></pre>
+                          <span class="copy-wrap">
+                            <button type="button" class="copy-btn copy-btn-subtle" command="--copy" commandfor="ads-cmd-2a-svc">
+                              <svg class="icon-copy" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg>
+                              <svg class="icon-check" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>
+                              <span class="copy-label">Copy</span>
+                              <span class="sr-only"> peep acme schedule install non-root service user dry-run command</span>
+                            </button>
+                            <span class="sr-only" role="status"></span>
+                          </span>
+                        </div>
+                        <details class="cmd-output" open>
+                          <summary>Example output (non-root Linux <code>systemd</code> service &amp; timer)</summary>
+                          <pre><code>ACME SCHEDULE PLAN (DRY-RUN)
+
+[INFO] Preview only -- no system files or schedules were modified
+Backend:     systemd (linux)
+Unit:        peep-acme-renew
+Jitter:      45m
+Description: Install systemd timer peep-acme-renew.timer in /etc/systemd/system (User=svc-peep-acme, Group=svc-peep-acme)
+
+Files:
+  /etc/systemd/system/peep-acme-renew.service (mode 0644)
+    [Unit]
+    Description=peep ACME certificate renewal
+    After=network-online.target
+    Wants=network-online.target
+
+    [Service]
+    Type=oneshot
+    User=svc-peep-acme
+    Group=svc-peep-acme
+    ExecStart="/usr/local/bin/peep" acme renew --config "/opt/peep-acme/acme.yaml" --log-file "/opt/peep-acme/logs/peep_acme.log"
+    NoNewPrivileges=true
+    PrivateTmp=true
+  /etc/systemd/system/peep-acme-renew.timer (mode 0644)
+    [Unit]
+    Description=Periodic peep ACME certificate renewal
+
+    [Timer]
+    OnBootSec=5m
+    OnUnitActiveSec=12h
+    RandomizedDelaySec=45m
+    Persistent=true
+
+    [Install]
+    WantedBy=timers.target
+
+Commands:
+  $ systemctl daemon-reload
+  $ systemctl enable --now peep-acme-renew.timer</code></pre>
+                        </details>
+                      </div>
+                      <p>
+                        Tip: set <code>defaults.log_format: json</code> inside <code>/opt/peep-acme/acme.yaml</code> so every scheduled <code>peep acme renew</code> tick emits single-line JSONL records to <code>/opt/peep-acme/logs/peep_acme.log</code>, and add your SIEM forwarder user to the <code>svc-peep-acme</code> group to read the <code>0640</code> log file without root access.
+                      </p>
+                    </section>
+
+                    <section class="guide-section">
+                      <h2 id="foreground-renewal-daemon-webhooks-prometheus-metrics">3. Foreground Renewal Daemon, Audit Log, Webhooks &amp; Prometheus <code>/metrics</code> <a class="heading-anchor" href="#foreground-renewal-daemon-webhooks-prometheus-metrics" aria-label="Direct link to 3. Foreground Renewal Daemon, Audit Log, Webhooks &amp; Prometheus /metrics" title="Copy link to this section"><svg class="icon-link" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.8 9.2a3.2 3.2 0 0 0 4.5 0l2-2a3.2 3.2 0 0 0-4.5-4.5L7.6 3.9"/><path d="M9.2 6.8a3.2 3.2 0 0 0-4.5 0l-2 2a3.2 3.2 0 0 0 4.5 4.5l1.2-1.2"/></svg><svg class="icon-check" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg><span class="heading-anchor-msg" aria-live="polite"></span></a></h2>
+                      <p>
+                        In Docker, Kubernetes sidecars, or Nomad jobs where you prefer a single foreground process over host cron/systemd, run <code>peep acme daemon</code>. It executes an immediate pass on startup, sleeps <code>--interval</code> plus cryptographically randomized <code>--jitter</code> (pass <code>--jitter 0s</code> to disable), shuts down cleanly on <code>SIGINT</code>/<code>SIGTERM</code>, writes structured lifecycle records (<code>started</code>, per-cert stages/outcomes, <code>cycle</code>, <code>stopped</code>) to <code>peep_acme.log</code> via <code>--log-file</code> and <code>--log-format json</code>, POSTs secret-free JSON lifecycle events to <code>--webhook-url</code> (supporting <code>defaults.webhook_headers</code> with <code>vault://</code>/<code>env://</code> tokens), and exposes Prometheus <code>/metrics</code> plus <code>/healthz</code> when <code>--metrics-addr</code> is set.
+                      </p>
+
+                        <p class="cmd-caption">Copy-paste daemon-ready <code>/opt/peep-acme/acme.yaml</code> with JSONL audit log, webhook headers, and live verification targets</p>
+                        <div class="guide-cmd">
+                          <pre><code id="ads-yaml-daemon">version: 1
+state_dir: /opt/peep-acme/state
+ca:
+  directory: https://vault.corp.example.com:8200/v1/pki_int/acme/directory
+  email: pki-ops@example.com
+  ca_bundle: /etc/pki/corp-root-ca.pem
+vault:
+  addr: https://vault.corp.example.com:8200
+  auth: approle
+  ca_bundle: /etc/pki/corp-root-ca.pem
+  role_id: env://VAULT_ROLE_ID
+  secret_id: env://VAULT_SECRET_ID
+dns:
+  provider: rfc2136
+  host: infoblox-grid.corp.example.com
+  port: 53
+  zone: corp.example.com
+  tsig_key_name: peep-acme-tsig.
+  tsig_algorithm: hmac-sha256
+  tsig_secret: vault://secret/data/dns/infoblox#tsig_secret
+defaults:
+  key_alg: ecdsa-p256
+  renew_before: 33%
+  rollback_on_fail: true
+  log_file: /opt/peep-acme/logs/peep_acme.log
+  log_format: json
+  webhook_url: https://hooks.example.com/tls
+  webhook_headers:
+    Authorization: vault://secret/data/alerts/webhook#bearer_token
+certificates:
+  - name: app.corp.example.com
+    domains:
+      - app.corp.example.com
+    challenge: dns-01
+    deploy:
+      fullchain_path: /opt/peep-acme/certs/app.fullchain.pem
+      key_path: /opt/peep-acme/certs/app.key
+    post_hook: /opt/peep-acme/hooks/push-app-cert.sh
+    verify_target: 192.0.2.20:443
+    verify_sni: app.corp.example.com</code></pre>
+                          <span class="copy-wrap">
+                            <button type="button" class="copy-btn copy-btn-subtle" command="--copy" commandfor="ads-yaml-daemon">
+                              <svg class="icon-copy" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg>
+                              <svg class="icon-check" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>
+                              <span class="copy-label">Copy</span>
+                              <span class="sr-only"> daemon acme.yaml config</span>
+                            </button>
+                            <span class="sr-only" role="status"></span>
+                          </span>
+                        </div>
+
+
+                      <div class="cmd-example">
+                        <p class="cmd-caption">Start the foreground renewal daemon with jitter, JSONL ACME audit logging, webhook alerts, and Prometheus metrics on loopback</p>
+                        <div class="guide-cmd">
+                          <pre><code id="ads-cmd-2a">peep acme daemon -c /opt/peep-acme/acme.yaml --interval 12h --jitter 30m --metrics-addr 127.0.0.1:9108 --webhook-url https://hooks.example.com/tls --log-file /opt/peep-acme/logs/peep_acme.log --log-format json</code></pre>
+                          <span class="copy-wrap">
+                            <button type="button" class="copy-btn copy-btn-subtle" command="--copy" commandfor="ads-cmd-2a">
+                              <svg class="icon-copy" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg>
+                              <svg class="icon-check" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>
+                              <span class="copy-label">Copy</span>
+                              <span class="sr-only"> peep acme daemon command</span>
+                            </button>
+                            <span class="sr-only" role="status"></span>
+                          </span>
+                        </div>
+                        <details class="cmd-output" open>
+                          <summary>Example output</summary>
+                          <pre><code>  2026-12-24T05:58:00Z [INFO] daemon_start: managing 2 certificate(s), interval=12h0m0s, jitter=30m, Audit Log: /opt/peep-acme/logs/peep_acme.log
+  2026-12-24T05:58:00Z [INFO] metrics_listen: Prometheus /metrics listening on http://127.0.0.1:9108/metrics</code></pre>
+                        </details>
+                      </div>
+
+                      <div class="cmd-example">
+                        <p class="cmd-caption">Inspect structured JSONL daemon startup, renewal, and cycle summaries written to <code>peep_acme.log</code></p>
+                        <div class="guide-cmd">
+                          <pre><code id="ads-cmd-2d">tail -n 4 /opt/peep-acme/logs/peep_acme.log</code></pre>
+                          <span class="copy-wrap">
+                            <button type="button" class="copy-btn copy-btn-subtle" command="--copy" commandfor="ads-cmd-2d">
+                              <svg class="icon-copy" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg>
+                              <svg class="icon-check" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>
+                              <span class="copy-label">Copy</span>
+                              <span class="sr-only"> tail daemon JSONL audit log command</span>
+                            </button>
+                            <span class="sr-only" role="status"></span>
+                          </span>
+                        </div>
+                        <details class="cmd-output">
+                          <summary>Example output (<code>peep_acme.log</code> JSONL)</summary>
+                          <pre><code>{"timestamp":"2026-12-24T05:58:00Z","level":"INFO","cmd":"daemon","stage":"metrics","status":"listening","target":"127.0.0.1:9108","detail":"prometheus /metrics server listening"}
+{"timestamp":"2026-12-24T05:58:00Z","level":"INFO","cmd":"daemon","status":"started","detail":"interval=12h0m0s jitter=30m0s certs=2"}
+{"timestamp":"2026-12-24T05:58:07Z","level":"INFO","cmd":"daemon","cert":"app.corp.example.com","outcome":"renewed","serial":"7A1C4E90B25F8831D0446A9E2B7C1150","old_serial":"5D09B31C84E1002A9C7F11B4028E4410","expires":"2027-01-23T05:58:06Z","days_remaining":30,"target":"192.0.2.20:443","live_verified":true,"live_serial_match":true,"duration_ms":6520,"detail":"within renewal window (33%)"}
+{"timestamp":"2026-12-24T05:58:07Z","level":"INFO","cmd":"daemon","stage":"cycle","status":"ok","duration_ms":6594,"detail":"total=2 issued=0 renewed=1 skipped=1 rolled_back=0 failed=0"}</code></pre>
+                        </details>
+                      </div>
+
+                      <div class="cmd-example">
+                        <p class="cmd-caption">Scrape built-in Prometheus gauges and counters from <code>/metrics</code> (health probe at <code>/healthz</code>)</p>
+                        <div class="guide-cmd">
+                          <pre><code id="ads-cmd-2b">curl -s http://127.0.0.1:9108/metrics</code></pre>
+                          <span class="copy-wrap">
+                            <button type="button" class="copy-btn copy-btn-subtle" command="--copy" commandfor="ads-cmd-2b">
+                              <svg class="icon-copy" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg>
+                              <svg class="icon-check" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>
+                              <span class="copy-label">Copy</span>
+                              <span class="sr-only"> curl Prometheus metrics command</span>
+                            </button>
+                            <span class="sr-only" role="status"></span>
+                          </span>
+                        </div>
+                        <details class="cmd-output" open>
+                          <summary>Example output</summary>
+                          <pre><code># HELP peep_acme_cert_expiry_seconds Seconds remaining until certificate NotAfter timestamp.
+# TYPE peep_acme_cert_expiry_seconds gauge
+peep_acme_cert_expiry_seconds{cert="app.corp.example.com"} 2589120
+peep_acme_cert_expiry_seconds{cert="edge.example.com"} 7689600
+# HELP peep_acme_live_match Whether the live TLS endpoint certificate serial matches disk (1=match, 0=mismatch).
+# TYPE peep_acme_live_match gauge
+peep_acme_live_match{cert="app.corp.example.com"} 1
+peep_acme_live_match{cert="edge.example.com"} 1
+# HELP peep_acme_renewals_total Total certificate issuance, renewal, and rollback actions.
+# TYPE peep_acme_renewals_total counter
+peep_acme_renewals_total{cert="app.corp.example.com",action="renewed"} 1
+# HELP peep_acme_errors_total Total ACME pipeline errors observed per certificate.
+# TYPE peep_acme_errors_total counter</code></pre>
+                        </details>
+                      </div>
+
+                      <div class="cmd-example">
+                        <p class="cmd-caption">Run a single-shot daemon pass in Kubernetes CronJobs or CI smoke tests (<code>--run-once --json</code>)</p>
+                        <div class="guide-cmd">
+                          <pre><code id="ads-cmd-2c">peep acme daemon -c /opt/peep-acme/acme.yaml --run-once --json | jq '.[] | {name, action, days_remaining, live_serial_match, rolled_back}'</code></pre>
+                          <span class="copy-wrap">
+                            <button type="button" class="copy-btn copy-btn-subtle" command="--copy" commandfor="ads-cmd-2c">
+                              <svg class="icon-copy" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg>
+                              <svg class="icon-check" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>
+                              <span class="copy-label">Copy</span>
+                              <span class="sr-only"> peep acme daemon run-once JSON command</span>
+                            </button>
+                            <span class="sr-only" role="status"></span>
+                          </span>
+                        </div>
+                        <details class="cmd-output">
+                          <summary>Example output</summary>
+                          <pre><code>{
+  "name": "app.corp.example.com",
+  "action": "skipped",
+  "days_remaining": 30,
+  "live_serial_match": true,
+  "rolled_back": false
+}</code></pre>
+                        </details>
+                      </div>
+                    </section>
+
+                    <section class="related-sections related-sections-compact" aria-label="Related documentation sections">
+                      <div class="related-pills-row">
+                        <span class="section-footer-rel-label related-sections-label">Related sections:</span>
+                        <a class="related-pill related-pill-next" href="./categories/acme-automation.html">ACME Automation (Beta) Overview</a>
+                        <a class="related-pill" href="./categories/cert-generation.html">Cert Generation (Beta)</a>
+                        <a class="related-pill" href="./categories/scripting.html">Scripting with peep</a>
+                        <a class="related-pill" href="./categories/networking.html">Networking &amp; Offline</a>
+                      </div>
+                    </section>
+
+                    <nav class="guide-pager" aria-label="Guide pagination">
+                      <a href="./acme-closed-loop-verify-and-rollback.html">
+                        <span class="guide-pager-label">&larr; Previous</span>
+                        <strong>Closed-Loop Live Wire Verify, Multi-Protocol Deploy &amp; Auto-Rollback</strong>
+                      </a>
+                      <a class="guide-pager-next" href="./hashicorp-vault-acme-infoblox-dns.html">
+                        <span class="guide-pager-label">Next &rarr;</span>
+                        <strong>HashiCorp Vault PKI ACME &amp; Infoblox DNS (TSIG &amp; WAPI)</strong>
+                      </a>
+                    </nav>
+
+                    <aside class="guide-next">
+                      <h2>Continue Exploring Guides</h2>
+                      <div class="index-list index-list-compact">
+                        <a class="index-row" href="./acme-closed-loop-verify-and-rollback.html">
+                          <span class="index-row-title">Closed-Loop Live Wire Verify &amp; Auto-Rollback</span>
+                          <span class="index-row-desc">See how daemon live_match gauges detect drift and how Stage 7 rolls back failed reloads.</span>
+                          <span class="index-row-meta"><span class="index-row-arrow" aria-hidden="true">&rarr;</span></span>
+                        </a>
+                        <a class="index-row" href="./acme-yaml-json-config-and-vault-secrets-reference.html">
+                          <span class="index-row-title">Complete ACME YAML &amp; JSON Schema &amp; vault:// Reference</span>
+                          <span class="index-row-desc">Configure webhook_headers, Kubernetes Vault JWT auth, and multi-certificate YAML/JSON schemas.</span>
+                          <span class="index-row-meta"><span class="index-row-arrow" aria-hidden="true">&rarr;</span></span>
+                        </a>
+                        <a class="index-row" href="./acme-auto-rotation-quickstart.html">
+                          <span class="index-row-title">Closed-Loop ACME Quickstart</span>
+                          <span class="index-row-desc">Review the full 7-stage pipeline, YAML/JSON schema, rollback, and revoke workflows.</span>
+                          <span class="index-row-meta"><span class="index-row-arrow" aria-hidden="true">&rarr;</span></span>
+                        </a>
+                      </div>
+                      <div class="hero-cta-row" style="margin-top: 1.25rem;">
+                        <div class="install-pill">
+                          <span class="install-pill-prompt" aria-hidden="true">$</span>
+                          <code id="ads-install">go install github.com/thexsa/peep/cmd/peep@latest</code>
+                          <span class="copy-wrap">
+                            <button type="button" class="copy-btn" command="--copy" commandfor="ads-install">
+                              <svg class="icon-copy" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg>
+                              <svg class="icon-check" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>
+                              <span class="copy-label">Copy</span>
+                              <span class="sr-only"> go install command</span>
+                            </button>
+                            <span class="sr-only" role="status"></span>
+                          </span>
+                        </div>
+                        <a class="btn btn-primary" href="./">All Guides</a>
+                      </div>
+                    </aside>
+                  </div>
+                </article>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p class="footer-brand-lockup">
+        <img class="footer-brand-logo" src="../logo.svg" width="20" height="20" alt="">
+        <span><strong>peep</strong> v1.0.0 &mdash; Pure-Go TLS diagnostics in plain English. Built by <a href="https://github.com/thexsa">thexsa</a>.</span>
+      </p>
+      <ul class="footer-links">
+        <li><a href="../">Home</a></li>
+        <li><a href="./">Guides</a></li>
+        <li><a href="./releases/">Release Notes</a></li>
+        <li><a href="https://github.com/thexsa/peep">GitHub</a></li>
+        <li><a href="https://chromewebstore.google.com/detail/headerquarters/bjdldfnaippodjmmkgjhpbjghhjodeik">HeaderQuarters &mdash; HTTP Security Header Inspector</a></li>
+        <li><a href="../sitemap.xml">Sitemap</a></li>
+      </ul>
+    </div>
+  </footer>
+
+  <script>
+    (() => {
+      // 0. Version selector dropdown navigation
+      const versionSelect = document.getElementById("docs-version-select");
+      if (versionSelect) {
+        versionSelect.addEventListener("change", () => {
+          const dest = versionSelect.value;
+          if (dest) window.location.href = dest;
+        });
+      }
+
+      // 1. Mobile drawer auto-collapse & desktop collapsible sidebar toggle (default open, remembered)
+      const drawer = document.querySelector(".docs-mobile-drawer");
+      const docsLayout = document.getElementById("docs-layout");
+      const sidebarHideBtn = document.getElementById("docs-sidebar-hide");
+      const sidebarShowBtn = document.getElementById("docs-sidebar-show");
+      const SIDEBAR_STORAGE_KEY = "peep-docs-sidebar";
+      const mqNarrow = window.matchMedia ? window.matchMedia("(max-width: 980px)") : null;
+      const isNarrowViewport = () => Boolean(mqNarrow && mqNarrow.matches);
+
+      const readSidebarPref = () => {
+        try {
+          return window.localStorage.getItem(SIDEBAR_STORAGE_KEY) || "open";
+        } catch {
+          return "open";
+        }
+      };
+
+      const writeSidebarPref = (state) => {
+        try {
+          window.localStorage.setItem(SIDEBAR_STORAGE_KEY, state);
+        } catch {
+          // Ignore storage restrictions in private or sandboxed browsing contexts
+        }
+      };
+
+      let desktopSidebarCollapsed = readSidebarPref() === "collapsed";
+
+      const syncResponsiveSidebar = (isNarrow) => {
+        if (drawer) {
+          drawer.open = !isNarrow;
+        }
+        if (!docsLayout) return;
+        const collapsed = !isNarrow && desktopSidebarCollapsed;
+        docsLayout.classList.toggle("is-sidebar-collapsed", collapsed);
+        if (sidebarHideBtn) {
+          sidebarHideBtn.setAttribute("aria-expanded", collapsed ? "false" : "true");
+        }
+        if (sidebarShowBtn) {
+          sidebarShowBtn.hidden = !collapsed;
+          sidebarShowBtn.setAttribute("aria-expanded", collapsed ? "false" : "true");
+        }
+      };
+
+      syncResponsiveSidebar(isNarrowViewport());
+
+      if (mqNarrow && typeof mqNarrow.addEventListener === "function") {
+        mqNarrow.addEventListener("change", (event) => syncResponsiveSidebar(event.matches));
+      }
+
+      if (sidebarHideBtn && docsLayout) {
+        sidebarHideBtn.addEventListener("click", () => {
+          if (isNarrowViewport()) return;
+          desktopSidebarCollapsed = true;
+          writeSidebarPref("collapsed");
+          syncResponsiveSidebar(false);
+          if (sidebarShowBtn) sidebarShowBtn.focus();
+        });
+      }
+
+      if (sidebarShowBtn && docsLayout) {
+        sidebarShowBtn.addEventListener("click", () => {
+          desktopSidebarCollapsed = false;
+          writeSidebarPref("open");
+          syncResponsiveSidebar(isNarrowViewport());
+          if (sidebarHideBtn) sidebarHideBtn.focus();
+        });
+      }
+
+      // 2. Multi-level tree navigation (Expand/Collapse all + recursive live filter + optional hub finder sync)
+      const treeNav = document.querySelector(".tree-nav");
+      const treeSearchInput = document.getElementById("tree-search-input");
+      const hubSearchInput = document.getElementById("hub-search-input");
+      const hubClearBtn = document.getElementById("hub-finder-clear");
+      const hubStatus = document.getElementById("hub-finder-status");
+      const hubEmpty = document.getElementById("hub-finder-empty");
+      const hubResetBtns = Array.from(document.querySelectorAll("[data-hub-reset]"));
+      const finderChips = Array.from(document.querySelectorAll(".finder-chip"));
+      const hubSections = Array.from(document.querySelectorAll(".guides-cat-section"));
+      const hubCards = Array.from(document.querySelectorAll(".guides-cat-section .index-row, .guides-cat-section .guide-link-card"));
+      const matchCountEl = document.querySelector(".tree-match-count");
+      const toggleBtns = Array.from(document.querySelectorAll(".tree-toggle-btn"));
+
+      let activeTopic = "all";
+      let applyTreeFilter = () => {};
+
+      if (treeNav) {
+        const allDetails = Array.from(treeNav.querySelectorAll("details"));
+        const detailsBottomUp = allDetails.slice().reverse();
+        const leafItems = Array.from(treeNav.querySelectorAll(".tree-list > li"));
+        const emptyMsg = treeNav.querySelector(".tree-empty");
+        const savedStates = new WeakMap();
+        let filtering = false;
+
+        const leafRecords = leafItems.map((item) => {
+          const link = item.querySelector("a");
+          const ancestors = [];
+          let cur = item.parentElement;
+          while (cur && cur !== treeNav) {
+            if (cur.tagName === "DETAILS") {
+              const sum = cur.querySelector(":scope > summary");
+              if (sum) ancestors.push(sum.textContent || "");
+            }
+            cur = cur.parentElement;
+          }
+          const haystack = `${link?.textContent || ""} ${link?.dataset.keywords || ""} ${ancestors.join(" ")}`.toLowerCase();
+          return { item, haystack };
+        });
+
+        const totalLeaves = leafRecords.length;
+
+        for (const btn of toggleBtns) {
+          btn.addEventListener("click", () => {
+            const shouldOpen = btn.dataset.treeAction === "expand";
+            for (const details of allDetails) {
+              if (!details.hidden) details.open = shouldOpen;
+            }
+          });
+        }
+
+        applyTreeFilter = (rawQuery) => {
+          const raw = (rawQuery || "").trim();
+          const tokens = raw.toLowerCase().split(/\s+/).filter(Boolean);
+
+          if (!tokens.length) {
+            if (filtering) {
+              for (const rec of leafRecords) rec.item.hidden = false;
+              for (const details of allDetails) {
+                details.hidden = false;
+                if (savedStates.has(details)) details.open = savedStates.get(details);
+              }
+              filtering = false;
+            }
+            if (matchCountEl) matchCountEl.textContent = "";
+            if (emptyMsg) {
+              emptyMsg.hidden = true;
+              emptyMsg.textContent = "No matching guides found.";
+            }
+            return;
+          }
+
+          if (!filtering) {
+            for (const details of allDetails) savedStates.set(details, details.open);
+            filtering = true;
+          }
+
+          let totalMatches = 0;
+          for (const rec of leafRecords) {
+            const matched = tokens.every((tok) => rec.haystack.includes(tok));
+            rec.item.hidden = !matched;
+            if (matched) totalMatches += 1;
+          }
+
+          for (const details of detailsBottomUp) {
+            const hasVisibleLeaf = Boolean(details.querySelector(".tree-list > li:not([hidden])"));
+            details.hidden = !hasVisibleLeaf;
+            if (hasVisibleLeaf) details.open = true;
+          }
+
+          if (matchCountEl) {
+            matchCountEl.textContent = `${totalMatches} of ${totalLeaves} matches`;
+          }
+          if (emptyMsg) {
+            emptyMsg.hidden = totalMatches > 0;
+            emptyMsg.textContent = totalMatches === 0 ? `No guides match "${raw}".` : "";
+          }
+        };
+      }
+
+      // Prepare hub catalog filter (only active on /guides/ hub pages)
+      const hubCardMeta = hubCards.map((card) => {
+        const section = card.closest(".guides-cat-section");
+        const sectionTitle = section?.querySelector("h2")?.textContent || "";
+        const topics = (card.dataset.topics || "").split(/\s+/).filter(Boolean);
+        const haystack = `${card.textContent || ""} ${card.dataset.keywords || ""} ${sectionTitle}`.toLowerCase();
+        return { card, section, topics, haystack };
+      });
+      const catalogSections = new Set(hubCardMeta.map((entry) => entry.section));
+
+      const applyHubFilter = (rawQuery) => {
+        if (!hubSections.length) return;
+        const raw = (rawQuery || "").trim();
+        const tokens = raw.toLowerCase().split(/\s+/).filter(Boolean);
+        const hasFilter = tokens.length > 0 || activeTopic !== "all";
+
+        if (hubClearBtn) hubClearBtn.hidden = !hasFilter;
+
+        let visibleCards = 0;
+        const sectionCounts = new Map();
+        for (const section of hubSections) sectionCounts.set(section, 0);
+
+        for (const entry of hubCardMeta) {
+          const topicOk = activeTopic === "all" || entry.topics.includes(activeTopic);
+          const queryOk = !tokens.length || tokens.every((tok) => entry.haystack.includes(tok));
+          const show = topicOk && queryOk;
+          entry.card.hidden = !show;
+          if (show) {
+            visibleCards += 1;
+            sectionCounts.set(entry.section, (sectionCounts.get(entry.section) || 0) + 1);
+          }
+        }
+
+        for (const section of hubSections) {
+          if (catalogSections.has(section)) {
+            section.hidden = (sectionCounts.get(section) || 0) === 0;
+          } else {
+            section.hidden = hasFilter;
+          }
+        }
+
+        if (hubStatus) {
+          hubStatus.textContent = hasFilter
+            ? `Showing ${visibleCards} matching ${visibleCards === 1 ? "guide" : "guides"}`
+            : "Showing all guides";
+        }
+        if (hubEmpty) {
+          hubEmpty.hidden = visibleCards > 0;
+        }
+      };
+
+      const syncSearch = (value, source) => {
+        if (treeSearchInput && source !== treeSearchInput && treeSearchInput.value !== value) {
+          treeSearchInput.value = value;
+        }
+        if (hubSearchInput && source !== hubSearchInput && hubSearchInput.value !== value) {
+          hubSearchInput.value = value;
+        }
+        applyTreeFilter(value);
+        applyHubFilter(value);
+      };
+
+      const resetAllFilters = () => {
+        activeTopic = "all";
+        for (const chip of finderChips) {
+          chip.setAttribute("aria-pressed", chip.dataset.topic === "all" ? "true" : "false");
+        }
+        syncSearch("", null);
+      };
+
+      if (treeSearchInput) {
+        treeSearchInput.addEventListener("input", () => syncSearch(treeSearchInput.value, treeSearchInput));
+        treeSearchInput.addEventListener("keydown", (event) => {
+          if (event.key === "Escape" && treeSearchInput.value) {
+            syncSearch("", null);
+          }
+        });
+      }
+
+      if (hubSearchInput) {
+        hubSearchInput.addEventListener("input", () => syncSearch(hubSearchInput.value, hubSearchInput));
+        hubSearchInput.addEventListener("keydown", (event) => {
+          if (event.key === "Escape" && (hubSearchInput.value || activeTopic !== "all")) {
+            resetAllFilters();
+          }
+        });
+      }
+
+      for (const chip of finderChips) {
+        chip.addEventListener("click", () => {
+          activeTopic = chip.dataset.topic || "all";
+          for (const other of finderChips) {
+            other.setAttribute("aria-pressed", other === chip ? "true" : "false");
+          }
+          const currentQuery = hubSearchInput ? hubSearchInput.value : (treeSearchInput ? treeSearchInput.value : "");
+          applyHubFilter(currentQuery);
+        });
+      }
+
+      if (hubClearBtn) {
+        hubClearBtn.addEventListener("click", () => {
+          resetAllFilters();
+          if (hubSearchInput) hubSearchInput.focus();
+        });
+      }
+
+      for (const resetBtn of hubResetBtns) {
+        resetBtn.addEventListener("click", () => {
+          resetAllFilters();
+          if (hubSearchInput) hubSearchInput.focus();
+        });
+      }
+
+      // 2b. Global '/' keyboard shortcut to focus documentation search
+      document.addEventListener("keydown", (event) => {
+        if (event.key !== "/" || event.ctrlKey || event.metaKey || event.altKey) return;
+        const active = document.activeElement;
+        const target = (event.target instanceof Element ? event.target : null) || (active instanceof Element ? active : null);
+        if (target) {
+          const tag = target.tagName;
+          if (
+            tag === "INPUT" ||
+            tag === "TEXTAREA" ||
+            tag === "SELECT" ||
+            target.isContentEditable ||
+            target.closest("[contenteditable='true'], [contenteditable='']")
+          ) {
+            return;
+          }
+        }
+        if (hubSearchInput) {
+          event.preventDefault();
+          hubSearchInput.focus();
+          hubSearchInput.select();
+          return;
+        }
+        if (treeSearchInput) {
+          event.preventDefault();
+          if (drawer && !drawer.open) {
+            drawer.open = true;
+          }
+          if (!isNarrowViewport() && desktopSidebarCollapsed) {
+            desktopSidebarCollapsed = false;
+            writeSidebarPref("open");
+            syncResponsiveSidebar(false);
+          }
+          treeSearchInput.focus();
+          treeSearchInput.select();
+        }
+      });
+
+      // 3. Copy-to-clipboard with CommandEvent + click fallback
+      const timers = new WeakMap();
+      function legacyCopy(text) {
+        const previousFocus = document.activeElement;
+        const field = document.createElement("textarea");
+        field.value = text;
+        field.setAttribute("readonly", "");
+        field.style.cssText = "position:fixed;inset-block-start:0;opacity:0";
+        document.body.append(field);
+        field.select();
+        try {
+          return document.execCommand("copy");
+        } catch {
+          return false;
+        } finally {
+          field.remove();
+          if (previousFocus && typeof previousFocus.focus === "function") {
+            previousFocus.focus({ preventScroll: true });
+          }
+        }
+      }
+
+      function report(btn, ok) {
+        const status = btn.nextElementSibling;
+        const label = btn.querySelector(".copy-label");
+        clearTimeout(timers.get(btn));
+        btn.removeAttribute("data-copied");
+        btn.removeAttribute("data-failed");
+        if (label) label.textContent = ok ? "Copied!" : "Failed";
+        btn.setAttribute(ok ? "data-copied" : "data-failed", "");
+        if (status) status.textContent = ok ? "Copied" : "Copy failed";
+        timers.set(btn, setTimeout(() => {
+          btn.removeAttribute("data-copied");
+          btn.removeAttribute("data-failed");
+          if (label) label.textContent = "Copy";
+          if (status) status.textContent = "";
+        }, 2000));
+      }
+
+      async function runCopy(btn, target) {
+        if (!btn || !target) return;
+        const text = (target.innerText || target.textContent || "").trim();
+        if (!text) return;
+        let ok = false;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          try {
+            await navigator.clipboard.writeText(text);
+            ok = true;
+          } catch {
+            ok = legacyCopy(text);
+          }
+        } else {
+          ok = legacyCopy(text);
+        }
+        report(btn, ok);
+      }
+
+      if ("CommandEvent" in window) {
+        document.addEventListener("command", (event) => {
+          if (event.command === "--copy") runCopy(event.source, event.target);
+        }, true);
+      } else {
+        document.addEventListener("click", (event) => {
+          const btn = event.target.closest('button[command="--copy"]');
+          if (!btn) return;
+          runCopy(btn, document.getElementById(btn.getAttribute("commandfor")));
+        });
+      }
+
+      // 4. Shareable heading chain-link anchors (native hash jump + clipboard URL copy)
+      const anchorTimers = new WeakMap();
+      document.addEventListener("click", async (event) => {
+        const anchor = event.target.closest("a.heading-anchor[href^='#']");
+        if (!anchor || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        const hash = anchor.getAttribute("href");
+        if (!hash || hash.length < 2) return;
+        const url = `${window.location.origin}${window.location.pathname}${window.location.search}${hash}`;
+        let ok = false;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          try {
+            await navigator.clipboard.writeText(url);
+            ok = true;
+          } catch {
+            ok = legacyCopy(url);
+          }
+        } else {
+          ok = legacyCopy(url);
+        }
+        if (ok) {
+          const msg = anchor.querySelector(".heading-anchor-msg");
+          clearTimeout(anchorTimers.get(anchor));
+          anchor.setAttribute("data-copied", "");
+          if (msg) msg.textContent = "Copied";
+          anchorTimers.set(anchor, setTimeout(() => {
+            anchor.removeAttribute("data-copied");
+            if (msg) msg.textContent = "";
+          }, 1800));
+        }
+      });
+
+      // 5. Pure-DOM zero-CDN syntax highlighting (preserves exact textContent for copy)
+      function appendTok(frag, cls, text) {
+        if (!text) return;
+        if (!cls) {
+          frag.append(document.createTextNode(text));
+          return;
+        }
+        const span = document.createElement("span");
+        span.className = cls;
+        span.textContent = text;
+        frag.append(span);
+      }
+
+      function paintRegex(text, re, classify) {
+        const frag = document.createDocumentFragment();
+        let last = 0;
+        re.lastIndex = 0;
+        let m;
+        while ((m = re.exec(text)) !== null) {
+          if (m.index > last) appendTok(frag, "", text.slice(last, m.index));
+          const res = classify(m);
+          if (Array.isArray(res)) {
+            for (const pair of res) appendTok(frag, pair[0], pair[1]);
+          } else {
+            appendTok(frag, res, m[0]);
+          }
+          last = m.index + m[0].length;
+          if (m[0].length === 0) re.lastIndex += 1;
+        }
+        if (last < text.length) appendTok(frag, "", text.slice(last));
+        return frag;
+      }
+
+      function detectLang(codeEl, text) {
+        const trimmed = text.trim();
+        if (!trimmed) return "none";
+        const isOutput = Boolean(codeEl.closest(".cmd-output, .terminal-viewport"));
+        const lines = trimmed.split("\n");
+        const looksJSON =
+          (trimmed.startsWith("{") && (trimmed.endsWith("}") || trimmed.includes('":'))) ||
+          (trimmed.startsWith("[") && trimmed.includes('":')) ||
+          (lines.length > 1 && lines.every((l) => !l.trim() || l.trim().startsWith("{")));
+        if (looksJSON) return "json";
+        if (isOutput) return "output";
+        const yamlKeyLines = lines.filter((l) => /^\s*[a-zA-Z0-9_.-]+:\s*(?:$|\S)/.test(l)).length;
+        const hasIniHeader = /^\s*\[(?:Unit|Service|Timer|Install)\]/m.test(trimmed);
+        const hasDockerfile = /^FROM\s+\S+/m.test(trimmed);
+        if (hasIniHeader || hasDockerfile || (lines.length >= 3 && yamlKeyLines >= 3 && !/^\s*(?:peep|openssl|nmap|certbot|curl|jq|set\s+-|#!\/)/m.test(trimmed))) {
+          return "yaml";
+        }
+        return "shell";
+      }
+
+      const RE_JSON = /("(?:\\.|[^"\\])*")(\s*:)|("(?:\\.|[^"\\])*")|\b(true|false|null)\b|(-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)/g;
+      const RE_YAML = /(#[^\n]*)|^(\s*\[[^\]]+\])|^(\s*(?:-\s+)?)([a-zA-Z0-9_.-]+)(:)|((?:vault|env|file):\/\/[^\s"'#]+(?:#[^\s"']+)?)|("(?:\\.|[^"\\]*)?"|'(?:\\.|[^'\\]*)?')|\b(true|false|null)\b|\b(\d+(?:[smhd%]|ms)?)\b/gm;
+      const RE_OUT = /(-----BEGIN [A-Z0-9 ]+-----|-----END [A-Z0-9 ]+-----)|(\[(?:PASS|OK)\]|Main Character Energy)|(\[(?:WARN|DRIFT)\]|Proceed With Side-Eye)|(\[(?:FAIL|ROLLBACK)\]|Written in Crayon|\bERROR:)|((?:vault|env|file):\/\/[^\s"'()]+)|(https?:\/\/[^\s"'()]+)|^(\s*[A-Za-z][A-Za-z0-9 _./-]{1,22}:)(?=\s)|\b(level=(?:INFO|WARN|ERROR)|outcome=[a-z_]+|status=[a-z_]+)\b/gm;
+      const RE_SHELL = /(#[^\n]*)|("(?:\\.|[^"\\])*")|('(?:\\.|[^'\\])*')|((?:vault|env|file):\/\/[^\s"'|&;]+)|(\$(?:\{[A-Za-z0-9_:-]+\}|env:[A-Za-z0-9_]+|[A-Za-z_][A-Za-z0-9_]*))|(^|[ \t|&;(])(peep(?:\.exe)?|openssl|nmap|certbot|jq|curl|vault|systemctl|nginx|haproxy|docker|kubectl|oc|git|go|brew|python3|powershell(?:\.exe)?|pwsh|tail|export|chmod|sudo|schtasks(?:\.exe)?|launchctl|crontab|certutil(?:\.exe)?|security|Add-DnsServerResourceRecordTxt|Remove-DnsServerResourceRecord)(?=$|[\s;|&)])|(^|[\s(])(--?[a-zA-Z][a-zA-Z0-9-]*)(?==|\s|$|[|&;)])|(\|\||&&|\||\\$)/gm;
+
+      function highlightBlock(codeEl) {
+        if (!codeEl || codeEl.dataset.hl === "1") return;
+        const text = codeEl.textContent || "";
+        if (!text || text.length > 65536) return;
+        const lang = detectLang(codeEl, text);
+        let frag = null;
+        if (lang === "json") {
+          frag = paintRegex(text, RE_JSON, (m) => {
+            if (m[1]) return [["hl-key", m[1]], ["hl-op", m[2]]];
+            if (m[3]) return /^(?:"(?:vault|env|file):\/\/)/.test(m[3]) ? "hl-var" : "hl-str";
+            if (m[4]) return "hl-bool";
+            return "hl-num";
+          });
+        } else if (lang === "yaml") {
+          frag = paintRegex(text, RE_YAML, (m) => {
+            if (m[1]) return "hl-comment";
+            if (m[2]) return "hl-cmd";
+            if (m[4]) return [["hl-op", m[3] || ""], ["hl-key", m[4]], ["hl-op", m[5]]];
+            if (m[6]) return "hl-var";
+            if (m[7]) return "hl-str";
+            if (m[8]) return "hl-bool";
+            return "hl-num";
+          });
+        } else if (lang === "output") {
+          frag = paintRegex(text, RE_OUT, (m) => {
+            if (m[1]) return "hl-pem";
+            if (m[2]) return "hl-pass";
+            if (m[3]) return "hl-warn";
+            if (m[4]) return "hl-fail";
+            if (m[5]) return "hl-var";
+            if (m[6]) return "hl-info";
+            if (m[7]) return "hl-key";
+            if (m[8]) {
+              if (m[8].includes("ERROR") || m[8].includes("failed") || m[8].includes("rolled_back")) return "hl-fail";
+              if (m[8].includes("WARN")) return "hl-warn";
+              return "hl-pass";
+            }
+            return "";
+          });
+        } else if (lang === "shell") {
+          frag = paintRegex(text, RE_SHELL, (m) => {
+            if (m[1]) return "hl-comment";
+            if (m[2] || m[3]) {
+              const s = m[2] || m[3];
+              return /^(?:["'](?:vault|env|file):\/\/)/.test(s) ? "hl-var" : "hl-str";
+            }
+            if (m[4] || m[5]) return "hl-var";
+            if (m[7]) return [["", m[6]], ["hl-cmd", m[7]]];
+            if (m[9]) return [["", m[8]], ["hl-flag", m[9]]];
+            if (m[10]) return "hl-op";
+            return "";
+          });
+        }
+        if (frag) {
+          codeEl.replaceChildren(frag);
+          codeEl.dataset.hl = "1";
+        }
+      }
+
+      for (const el of document.querySelectorAll("pre > code")) {
+        highlightBlock(el);
+      }
+    })();
+  </script>
+</body>
+</html>

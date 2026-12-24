@@ -1,4 +1,4 @@
-# 👀 peep — TLS diagnostics in plain English
+# peep -- Inspect, Generate & Auto-Rotate TLS Certificates
 
 [![Latest Release](https://img.shields.io/github/v/release/thexsa/peep?style=flat-square)](https://github.com/thexsa/peep/releases/latest)
 [![Build](https://img.shields.io/github/actions/workflow/status/thexsa/peep/ci.yml?branch=main&style=flat-square&label=build)](https://github.com/thexsa/peep/actions)
@@ -8,9 +8,17 @@
 [![Homebrew](https://img.shields.io/badge/homebrew-thexsa%2Ftap%2Fpeep-FBB040?style=flat-square&logo=homebrew)](https://github.com/thexsa/homebrew-tap)
 [![Docs](https://img.shields.io/badge/docs-peepcli.com-34D399?style=flat-square)](https://peepcli.com/)
 
-peep is a TLS diagnostic tool for support engineers, SREs, platform folks, and anyone who is tired of pretending hex dumps are a personality. It peeps into TLS handshakes & certificate chains, & tells you what's broken in plain English, instead of cryptographic cave paintings — because _"PKIX path building failed"_ was not helpful.
+**peep v1.0.0** is a single-binary, pure-Go TLS lifecycle tool for SREs, platform engineers, security engineers, and support teams: **Inspect + Generate + Verified ACME Auto-Rotation**.
 
-**Inspect TLS certs, X.509 SANs & wire-order chains from your terminal:** [peep CLI Guide, `openssl s_client` Comparisons & Reference](https://peepcli.com/)
+1. **Inspect** live TLS handshakes, wire-order certificate chains across 11 protocols, multi-host drift, and offline PEM/DER/PKCS#7 (`.p7b`/`.p7c`) bundles & PKCS#10 CSRs in plain English -- because _"PKIX path building failed"_ was never helpful.
+2. **Generate** PKCS#10 CSRs (with reusable org/team `gen.yaml` Subject defaults via `--team`, MS AD CS `--adcs` attributes, and `--from-live` / `--from-cert` renewal cloning), self-signed certs, `.p7b`/fullchain/HAProxy/PKCS#12 bundles, 2-tier Root/Intermediate CAs, CA-signed fullchains, opt-in OS trust entries, and standalone private keys with `peep gen` **(Beta)** -- pure Go, no OpenSSL config files or runtime dependencies.
+3. **Auto-Rotate** public & enterprise ACME certificates with `peep acme` **(Beta)** -- consolidating multi-script ACME configs, temporary `.ini` credential files, and separate reload/verify scripts into one YAML/JSON file with in-memory HashiCorp Vault `vault://` secrets, built-in cloud and enterprise DNS-01 providers, RFC 9773 ARI, offline pre-audit, live TLS wire serial verification, automatic rollback, ACME-only audit logging (`peep_acme.log`), non-root centralized hub scheduling, and Prometheus `/metrics`.
+
+> **Documentation Playbooks & References**
+> - **[Certificate Generation & Offline CSR Playbook (`peep gen`, Beta)](docs/certificate-generation.md)** — `openssl` comparison, `gen.yaml`/`--team` defaults, MS AD CS `--adcs`, `--from-live`/`--from-cert` cloning, `.p7b` inspection & unpacking, 2-tier/3-tier Mini-PKI, HAProxy/PKCS#12 bundles & OS trust
+> - **[Enterprise & Cloud ACME Auto-Rotation Playbook (`peep acme`, Beta)](docs/acme-automation.md)** — HashiCorp Vault PKI ACME, Infoblox TSIG/WAPI, Microsoft AD DNS, Cloudflare/Route 53, multi-protocol live verify, auto-rollback, ARI, schedules & Prometheus daemon
+> - **[ACME Config, Secret URI & Schema Reference (Beta)](docs/acme-config-reference.md)** — Complete YAML/JSON schemas, `vault://`/`env://`/`file://` URIs, Vault auth precedence, env vars, exit codes & file permissions
+> - **[Online Guides & Interactive Docs](https://peepcli.com/guides/)** — Searchable guides and reference at [peepcli.com](https://peepcli.com/)
 
 ![peep demo](demo.gif)
 
@@ -18,26 +26,26 @@ peep is a TLS diagnostic tool for support engineers, SREs, platform folks, and a
 
 ## Why peep?
 
-Because `openssl s_client` was designed for cryptographers, not for the person at 2 AM trying to figure out why the load balancer is returning the wrong cert.
+Because debugging TLS during an incident shouldn't require chaining multi-step `openssl s_client` pipes, maintaining `openssl req -addext` flags, and gluing together separate ACME scripts without post-reload verification.
 
 | The Problem | peep |
 |-------------|------|
 | `openssl s_client -connect host:443 -servername host < /dev/null 2>/dev/null \| openssl x509 -noout -text` | `peep host` |
-| "PKIX path building failed" | "Missing intermediate cert — the server needs to send it" |
-| "unable to get local issuer certificate" | "Chain verification failed — here's exactly which cert is wrong and why" |
-| SMTP STARTTLS: add `-starttls smtp` and pray | `peep mail.company.com:587` |
-| RDP certs: ❌ openssl can't even | `peep rdp-server:3389` just works |
+| "PKIX path building failed" | "Missing intermediate cert -- the server needs to send it" |
+| "unable to get local issuer certificate" | "Chain verification failed -- here's exactly which cert is wrong and why" |
+| SMTP STARTTLS: pass `-starttls smtp` and parse raw output | `peep mail.example.com:587` |
+| RDP certs: X.224 pre-TLS framing (not built into `openssl s_client`) | `peep rdp.example.com:3389` negotiates X.224 automatically |
 | Manually checking OCSP, CRL, CT, ciphers separately | `peep scan host` checks everything in one shot |
 | "It works in Chrome" (because Chrome does AIA chasing) | peep shows what `curl`, Go, Java, and Python actually see |
 | "It passed on Windows" (legacy Common Name fallback with no SANs) | peep deterministically flags missing SANs & CN-only certs across every OS |
-| Output designed for robots | Output designed for humans (with `--json` for the robots too) |
-| No fix recommendations | `peep --explain host` tells you exactly what to do (including AIA `curl`/`openssl` commands) |
+| Multi-line `openssl req`/`x509`/`pkcs7`/`pkcs12` config files for CSRs, AD CS `.p7b` chains, local CAs, `.p12` & keys | `peep gen {init, csr, self-signed, bundle, ca, sign, trust, key}` **(Beta)** (pure Go, `gen.yaml`/`--team`, `--adcs`, `--from-live`, `.p7b`) |
+| Checking if `fullchain.pem`, `certnew.p7b`, or `app.csr` matches `privkey.pem` | `peep ./fullchain.pem -k ./privkey.pem` / `peep ./certnew.p7b -k ./app.key` / `peep ./app.csr -k ./app.key` (100% offline) |
+| Multi-script Certbot + plaintext `.ini` credentials + unverified cron reloads | `peep acme` **(Beta)** (1 YAML/JSON file, Vault `vault://` in-memory secrets, live wire serial verify + auto-rollback) |
 | Testing an unrouted IP or origin behind a CDN (`curl --resolve`) | `peep api.example.com --connect-to 192.0.2.10` or `peep 192.0.2.10 --sni api.example.com` |
-| Checking if `fullchain.pem` is reversed or matches `privkey.pem` | `peep ./fullchain.pem --key ./privkey.pem` (100% offline pre-flight) |
 | Catching one load-balancer node serving an old cert | `peep web1.example.com web2.example.com web3.example.com` (certificate drift check) |
 | CI/CD certificate health & renewal gates | `peep --fail --min-days 30 api.example.com` (exits `2` on threshold breach) |
 
-**Zero dependencies. Zero telemetry. Single binary. Runs locally.**
+**Zero external runtime dependencies. Zero telemetry. Single binary. Runs locally.**
 
 ---
 
@@ -80,8 +88,17 @@ peep portscan example.com
 peep api.example.com --connect-to 192.0.2.10
 peep 192.0.2.10:443 --sni api.example.com
 
-# Offline pre-flight: inspect local PEM/DER bundle order, SANs & private-key match
+# Offline pre-flight: inspect local PEM/DER bundle or PKCS#10 CSR & private-key match
 peep ./fullchain.pem --key ./privkey.pem --sni api.example.com
+peep ./api.example.com.csr -k ./api.example.com.key --fail
+
+# Generate CSRs, self-signed certs, local CAs, signed leaves & PKCS#12/HAProxy bundles
+peep gen csr api.example.com '*.api.example.com' -O "Example Corp"
+peep gen self-signed localhost 127.0.0.1 ::1 --days 365
+
+# ACME auto-rotation (1 YAML file, pre-flight test, live wire verify & auto-rollback)
+peep acme init --preset letsencrypt-cloudflare --domain example.com --domain '*.example.com' -o ./acme.yaml
+peep acme test -c ./acme.yaml
 
 # CI/CD gate: exit code 2 if status is fail or any chain cert has < 30 days left
 peep --fail --min-days 30 example.com
@@ -89,10 +106,126 @@ peep --fail --min-days 30 example.com
 # Multi-host batch inspection & load-balancer certificate drift check
 peep web1.example.com web2.example.com web3.example.com
 
-# See graduated examples for any command (simple → advanced → JSON + jq)
+# See graduated examples for any command (simple -> advanced -> JSON + jq)
 peep --examples
-peep scan --examples
+peep gen --examples
+peep acme --examples
 ```
+
+---
+
+## Pure-Go PKI & Certificate Generation (`peep gen`) **(Beta)**
+
+> [!NOTE]
+> **Beta Feature:** `peep gen` is currently in **Beta**. Verify generated artifacts offline with `peep <file>`, preview OS trust-store changes with `--dry-run`, and test in non-production environments first. Report issues or feedback via [GitHub Issues](https://github.com/thexsa/peep/issues).
+
+Generate PKCS#10 CSRs (with reusable org/team `gen.yaml` Subject defaults, MS AD CS `--adcs` attributes, and `--from-live`/`--from-cert` renewal cloning), self-signed certs, `.p7b`/fullchain/HAProxy/PKCS#12 bundles, 2-tier Root/Intermediate CAs, CA-signed leaf fullchains, opt-in OS trust entries, and standalone private keys -- with no OpenSSL config files or external runtime dependencies. Private keys are created atomically at mode `0600` (`O_CREATE|O_EXCL` on Unix; Owner/SYSTEM/Administrators NTFS ACLs on Windows) and are never emitted in terminal summaries or `--json`.
+
+```bash
+# Everyday CSRs, org/team defaults, AD CS Web Enrollment & renewal cloning
+peep gen csr api.example.com '*.api.example.com' 192.0.2.10 -O "Example Corp"
+peep gen init
+peep gen csr '*.apps.cluster.example.com' --team web --adcs
+peep gen csr --from-live apps.cluster.example.com:443 --adcs
+peep gen csr --from-cert ./current.pem -o renewal.csr
+peep ./api.example.com.csr -k ./api.example.com.key --fail
+
+# Self-signed dev/mTLS certs
+peep gen self-signed localhost 127.0.0.1 ::1 --days 365
+
+# Packaging & conversion: .p7b inspect/unpack, fullchain, HAProxy (0600), DER, PKCS#12 (AES-256 or --legacy)
+peep ./certnew.p7b -k ./wildcard.apps.cluster.example.com.key --ca-bundle ./corp-root.pem --internal-ca
+peep gen bundle --cert ./certnew.p7b --format fullchain -o ./fullchain.crt
+peep gen bundle --cert api.corp.example.com-fullchain.pem --key api.corp.example.com.key \
+  --format haproxy -o haproxy.pem
+peep gen bundle --cert api.corp.example.com-fullchain.pem --key api.corp.example.com.key \
+  --format p12 --p12-password-env P12_PASS -o api.p12
+
+# Internal 2-tier CA with Name Constraints, one-step or CSR signing & opt-in OS trust
+peep gen ca "Corp Dev Root CA"
+peep gen ca "Corp Dev Issuing CA" --ca root-ca.pem --ca-key root-ca.key \
+  --permitted-domain corp.example.com
+peep gen sign api.corp.example.com \
+  --ca intermediate-ca.pem --ca-key intermediate-ca.key --days 90
+peep gen sign ./api.corp.example.com.csr \
+  --ca intermediate-ca.pem --ca-key intermediate-ca.key
+peep gen trust install ./root-ca.pem --dry-run
+
+# Advanced / special-case: standalone private key generation
+peep gen key --alg ecdsa-p256 -o server.key
+peep gen key --alg rsa-3072 --encrypt --passphrase-env KEY_PASS -o ca.key
+```
+
+> **Note (`gen bundle -k`):** Passing `-k`/`--key` explicitly with `--format fullchain` or `--format der` verifies that the private key matches the leaf certificate's public key and fails fast on mismatch (without writing the key into the `fullchain` or `der` output).
+>
+> Full walkthroughs, `openssl` equivalents & exact JSON outputs: **[Certificate Generation & Offline CSR Playbook](docs/certificate-generation.md)**
+
+---
+
+## Verified ACME Auto-Rotation (`peep acme`) **(Beta)**
+
+> [!NOTE]
+> **Beta Feature:** `peep acme` is currently in **Beta**. Validate your configuration with `peep acme test`, test issuance with `--staging`, and preview renewals/schedules with `--dry-run` before production cutover. Report issues or feedback via [GitHub Issues](https://github.com/thexsa/peep/issues).
+
+Consolidate multi-script Certbot, temporary `.ini` credential files, and unverified reload cron jobs into **one YAML (or JSON) config** with in-memory HashiCorp Vault `vault://` secret resolution, built-in cloud and enterprise DNS-01 providers, RFC 9773 ARI, and a **7-stage closed-loop rotation pipeline** that pre-audits before swapping, reloads your service, verifies the exact new serial live on the TLS wire, and automatically rolls back if anything fails.
+
+```bash
+# Quickstart: public Let's Encrypt HTTP-01 or Cloud DNS-01 (Cloudflare / Route 53)
+peep acme init --preset letsencrypt-cloudflare \
+  --domain example.com --domain '*.example.com' -o ./acme.yaml
+peep acme test -c ./acme.yaml
+peep acme issue -c ./acme.yaml
+peep acme status -c ./acme.yaml --live --fail --min-days 30
+peep acme renew -c ./acme.yaml --jitter 30m
+
+# Enterprise PKI: HashiCorp Vault PKI ACME + Infoblox RFC 2136 TSIG, rollback, schedules & Prometheus daemon
+peep acme init --preset vault-infoblox-tsig \
+  --domain app.corp.example.com \
+  --vault-addr https://vault.corp.example.com:8200 \
+  --dns-host infoblox-grid.corp.example.com \
+  --verify-target 127.0.0.1:443 \
+  -o ./acme-enterprise.yaml
+peep acme rollback app.corp.example.com -c ./acme-enterprise.yaml
+peep acme schedule install -c ./acme-enterprise.yaml --user --dry-run
+peep acme daemon -c ./acme-enterprise.yaml --interval 12h --metrics-addr 127.0.0.1:9108
+```
+
+One YAML file handles CA configuration, in-memory `vault://` secrets, DNS-01 challenges, atomic deploy, reload hooks, and Stage 6 live wire verification (enterprise Vault PKI + Infoblox TSIG example):
+
+```yaml
+version: 1
+ca:
+  directory: https://vault.corp.example.com:8200/v1/pki_int/acme/directory
+  email: pki-ops@example.com
+  ca_bundle: /etc/pki/corp-root-ca.pem
+vault:
+  addr: https://vault.corp.example.com:8200
+  auth: approle # approle, token, kubernetes, or auto
+  ca_bundle: /etc/pki/corp-root-ca.pem
+  role_id: env://VAULT_ROLE_ID
+  secret_id: env://VAULT_SECRET_ID
+dns:
+  provider: rfc2136 # also: cloudflare, route53, digitalocean, gcloud, infoblox, msdns, hook, manual
+  host: infoblox-grid.corp.example.com
+  zone: corp.example.com
+  tsig_key_name: peep-acme-tsig.
+  tsig_algorithm: hmac-sha256
+  tsig_secret: vault://secret/data/dns/infoblox#tsig_secret
+certificates:
+  - name: app.corp.example.com
+    domains: [app.corp.example.com]
+    challenge: dns-01
+    deploy:
+      fullchain_path: /etc/ssl/peep/app.corp.example.com.fullchain.pem
+      key_path: /etc/ssl/peep/app.corp.example.com.key
+    post_hook: "nginx -t && systemctl reload nginx"
+    verify_target: 127.0.0.1:443
+    verify_sni: app.corp.example.com
+```
+
+**Built-in presets:** `letsencrypt-http01`, `letsencrypt-cloudflare`, `letsencrypt-route53`, `vault-infoblox-tsig`, `vault-infoblox-wapi`, `vault-msdns` (YAML or JSON). **Audit logging & observability:** every `peep acme` lifecycle run appends secret-free, ANSI/CRLF-sanitized entries to `peep_acme.log` (default `<state_dir>/peep_acme.log`, mode `0640`, `text` logfmt or `json` JSONL via `--log-file`/`--log-format`/`--no-log`/`PEEP_ACME_LOG_FILE`, strictly isolated from diagnostic and `peep gen` commands), while `peep acme daemon --metrics-addr` serves Prometheus `/metrics` (`peep_acme_cert_expiry_seconds`, `peep_acme_live_match`, `peep_acme_renewals_total`, `peep_acme_errors_total`) and `/healthz`. **Non-root centralized hub & scheduling:** run 100% unprivileged as a dedicated DNS-01 service account (`svc-peep-acme`) using `peep acme schedule install --user` (with `loginctl enable-linger`) or privilege-dropped system-wide `systemd` units via `--service-user` / `--service-group` (emitting `User=`, `Group=`, `NoNewPrivileges=true`, `PrivateTmp=true`), alongside `launchd` plists (macOS), Task Scheduler (Windows), and POSIX `crontab` (AIX/FreeBSD).
+
+> Full Vault/Infoblox/AD DNS/Cloud recipes, rollback outputs & schema docs: **[ACME Auto-Rotation Playbook](docs/acme-automation.md)** | **[ACME Config & Secret Reference](docs/acme-config-reference.md)**
 
 ---
 
@@ -156,7 +289,7 @@ sudo mv peep-darwin-arm64 /usr/local/bin/peep
 
 ### Build from Source
 
-Requires **Go 1.23+**. No CGO, no OpenSSL, no external dependencies.
+Requires **Go 1.23+**. No CGO, no OpenSSL, no external runtime dependencies.
 
 ```bash
 git clone https://github.com/thexsa/peep.git
@@ -182,7 +315,7 @@ Just give peep a host and port. It figures out the rest.
 |------|----------|----------------|
 | 443 / 8443 | HTTPS | Direct TLS handshake (also `465` SMTPS, `853` DoT, `990` FTPS, `5986` WinRM) |
 | 587/25 | SMTP | STARTTLS upgrade |
-| 3389 | RDP | X.224 negotiation → TLS _(where openssl fails!)_ |
+| 3389 | RDP | X.224 negotiation → TLS _(pre-TLS binary framing not built into `openssl s_client`)_ |
 | 636 | LDAPS | Direct TLS |
 | 389 | LDAP | ASN.1 BER STARTTLS extended operation (`1.3.6.1.4.1.1466.20037`) |
 | 993/995 | IMAPS/POP3S | Direct TLS |
@@ -201,14 +334,16 @@ peep api.example.com --connect-to 192.0.2.10
 peep 192.0.2.10:443 --sni api.example.com
 ```
 
-### Offline PEM / DER Bundle & Private-Key Pre-Flight
-Validate certificate bundles and private keys locally before reloading nginx, Envoy, or Kubernetes secrets — with zero network calls:
+### Offline PEM / DER / PKCS#7 Bundle, PKCS#10 CSR & Private-Key Pre-Flight
+Validate PEM, DER, and PKCS#7 (`.p7b`/`.p7c`, including MS AD CS indefinite-length BER) certificate bundles, PKCS#10 CSRs, and private keys locally before submitting to a CA or reloading nginx, Envoy, OpenShift, F5, or Kubernetes secrets -- with zero network calls:
 ```bash
 peep ./fullchain.pem
 peep ./fullchain.pem --key ./privkey.pem --sni api.example.com
+peep ./certnew.p7b -k ./wildcard.apps.cluster.example.com.key --ca-bundle ./corp-root.pem --internal-ca
+peep ./api.example.com.csr -k ./api.example.com.key --fail
 peep -f /etc/ssl/certs/service.der -k /etc/ssl/private/service.key
 ```
-Preserves exact file certificate order (catching reversed `[Intermediate, Leaf]` files as `CHAIN_WRONG_ORDER`), checks SANs, expiry, embedded CT SCTs, and verifies RSA, ECDSA, and Ed25519 private keys (PKCS#8, PKCS#1, SEC1) without ever printing or serializing private key bytes.
+Preserves exact file certificate order (catching reversed `[Intermediate, Leaf]` files as `CHAIN_WRONG_ORDER`), verifies CSR Proof-of-Possession signatures and SPKI SHA-256 pins, checks SANs, expiry, and embedded CT SCTs, and verifies RSA, ECDSA, and Ed25519 private keys (PKCS#8, PKCS#1, SEC1) without ever printing or serializing private key bytes.
 
 ### Multi-Host Batch & Certificate Drift Detection
 Pass multiple hosts on the command line or via `--targets` (file or `-` stdin) to inspect a fleet concurrently and catch nodes serving stale leaf serials or divergent verdicts behind load balancers:
@@ -263,6 +398,8 @@ peep docs tls-handshake    # TLS 1.2 vs 1.3 handshake flows
 peep docs starttls         # What STARTTLS is
 peep docs rdp              # Why RDP certs are special
 peep docs troubleshooting  # Common issues checklist
+peep docs gen              # Pure-Go key, CSR, CA, signing & bundle generation (Beta)
+peep docs acme             # Enterprise ACME auto-rotation, Vault, DNS-01 & ARI (Beta)
 ```
 
 ### 📊 JSON Output & Exit Codes
@@ -277,15 +414,17 @@ peep scan --json example.com | jq '{ocsp: .ocsp.status_text, crl: .crl.status_te
 
 - **Unicode & ASCII Hygiene:** `--json` (`-j`) strips ANSI escape sequences, control characters, and decorative UI emoji/box-drawing while **preserving valid printable UTF-8** in X.509 certificate DNs (e.g., international Organization or Subject names). Combine `-j -p` (`--json --plain-text`) to enforce strict 7-bit ASCII across all JSON fields.
 - **Exit Codes (`0` / `1` / `2`):**
-  - **`0`:** Completed TLS diagnostic inspection (default behavior even when `overall_status` is `"fail"`, keeping `peep --json host | jq ...` pipelines intact, or when `--fail` / `--min-days` gates pass).
-  - **`1`:** Operational, connection, file/key read/parse, or CLI validation error (unreachable target/probe failure, failed `-c` TCP check, invalid target/port/`--timeout`/`--min-days`, missing or encrypted `--key`/`--file`, `--save` error, `update` error, unknown `docs` topic, or any unreachable host in a multi-target batch).
-  - **`2`:** Opt-in CI/monitoring gate tripped via `--fail` (`overall_status == "fail"`) and/or `--min-days <N>` (`CERT_EXPIRING_THRESHOLD`). Full human or `--json` output is emitted cleanly to stdout before exiting `2`.
+  - **`0`:** Completed TLS diagnostic inspection (default behavior even when `overall_status` is `"fail"`, keeping `peep --json host | jq ...` pipelines intact) or all `--fail`, `--min-days`, `peep gen`, and `peep acme` checks succeeded.
+  - **`1`:** Operational, connection, file/key read/parse, ACME acquisition, or CLI validation error (unreachable target/probe failure, failed `-c` TCP check, invalid target/port/`--timeout`/`--min-days`/config schema, missing or encrypted `--key`/`--file`, `--save` error, Vault/ACME/DNS network or challenge solve failure during `acme issue`/`renew`/`daemon --run-once`, state lock contention, revocation error, `update` error, unknown `docs` topic, or any unreachable host in a multi-target batch).
+  - **`2`:** Policy gate, verification, pre-flight, or rollback failure: `--fail` (`overall_status == "fail"`, failed CSR PoP/key check, failed `peep gen` self-audit, or missing/expired/drifted cert in `peep acme status`), `--min-days <N>` (`CERT_EXPIRING_THRESHOLD`), failed `peep acme test` check, Stage 3 `pre_audit` / Stage 5 `reload_hook` / Stage 6 `live_verify` / automatic rollback tripped during `peep acme issue`, `renew`, or `daemon --run-once`, or post-rollback verification error in `peep acme rollback`. Full human or `--json` output is emitted cleanly to stdout before exiting `2`.
 
 ### 💡 Contextual Examples (`--examples`)
 Not sure how to use a command? Add `--examples` to any command for graduated usage examples — from simple to advanced — always ending with JSON + `jq` extraction queries:
 ```bash
 peep --examples               # Examples for the root command
 peep scan --examples           # Examples for deep scans
+peep gen --examples            # Examples for key, CSR, CA & bundle generation
+peep acme --examples           # Examples for enterprise ACME automation
 peep portscan --examples       # Examples for port scanning
 peep find-certs --examples     # Examples for cert discovery
 peep docs --examples           # Examples for the docs browser
@@ -418,7 +557,7 @@ peep docs --examples
 | `-c` | `--connect` | TCP-only reachability test (no TLS handshake; honors `--connect-to`) |
 | `-d` | `--details` | Show detailed cert info cards |
 | `-e` | `--explain` | Explain each issue with fix recommendations and doc references |
-| `-f <path>` | `--file <path>` | Inspect a local PEM bundle or DER certificate file offline (also auto-detected for `.pem`, `.crt`, `.cer`, `.der` paths) |
+| `-f <path>` | `--file <path>` | Inspect a local PEM, DER, or PKCS#7 (`.p7b`/`.p7c`) certificate file offline (also auto-detected for `.pem`, `.crt`, `.cer`, `.der`, `.p7b`, `.p7c`, `.csr`, `.req` paths) |
 | `-h` | `--help` | Show help |
 | `-i` | `--insecure` | Skip system trust store verification |
 | `-j` | `--json` | JSON output for scripting (respects `-d`, `-v`, `-e`, and multi-target mode) |
@@ -451,11 +590,13 @@ Use `--connect-to` like `curl --resolve` when you know the logical domain and wa
 
 | Command | Description |
 |---------|-------------|
-| `peep <host>[:<port>] [host2...]` | Quick TLS inspection, offline PEM/DER pre-flight, or multi-host batch & certificate drift check |
+| `peep <host>[:<port>] [host2...]` | Quick TLS inspection, offline PEM/DER/CSR pre-flight, or multi-host batch & certificate drift check |
 | `peep scan <host>` | Deep scan with cipher enumeration, OCSP, CRL, CT logs |
+| `peep gen {init\|key\|csr\|self-signed\|ca\|sign\|bundle\|trust}` | **(Beta)** Pure-Go org/team defaults (`gen.yaml`), keys, CSRs (`--adcs`, `--from-live`, `--from-cert`), self-signed certs, local Root/Intermediate CAs, signing, `.p7b`/fullchain/HAProxy/DER/PKCS#12 bundles & OS trust-store management |
+| `peep acme {init\|test\|register\|issue\|renew\|status\|rollback\|revoke\|daemon\|schedule}` | **(Beta)** Closed-loop enterprise ACME automation with HashiCorp Vault `vault://` secrets, native DNS-01, RFC 9773 ARI, live verification, rollback & Prometheus metrics |
 | `peep portscan <host>` | TCP connect scan (top 50 ports by default, `--full` for all) |
 | `peep find-certs <host>` | Protocol-aware certificate discovery across ports |
-| `peep docs [topic]` | Built-in TLS reference |
+| `peep docs [topic]` | Built-in TLS, PKI (`gen`, Beta) & ACME (`acme`, Beta) offline reference |
 | `peep man [--install \| --roff]` | Display the embedded full manual page (or install `man peep` on Unix with `--install`) |
 | `peep update` | Update peep to the latest version (SHA-256 verified; alias: `peep upgrade`) |
 | `peep update --check` | Check for updates without installing |
@@ -519,12 +660,13 @@ peep scan mail.corp.local --ca-bundle /path/to/corp-root-ca.crt --internal-ca
 
 The only outbound network requests peep makes are:
 
-1. **TLS connections** to the host you're scanning (that's the whole point)
+1. **TLS connections** to the host you're scanning (or `verify_target` during `peep acme` live verification)
 2. **TCP connections** to ports on the target host (when using `portscan` or `find-certs` / `find-cert` / `-c`)
 3. **OCSP/CRL checks** to the CA's responder (in `scan` mode only, to verify revocation status)
-4. **Update checks** to the GitHub Releases API (once every 24 hours; skipped automatically in `--json` mode or disabled with `PEEP_NO_UPDATE_CHECK=1`)
+4. **ACME CA, HashiCorp Vault, DNS-01 & webhook endpoints** strictly configured by you in `peep acme` (never contacted by inspection or `peep gen` commands; `peep gen` and `peep acme` also disable background GitHub update checks)
+5. **Update checks** to the GitHub Releases API (once every 24 hours for interactive diagnostic commands; skipped automatically in `--json`, `peep gen`, `peep acme`, or when `PEEP_NO_UPDATE_CHECK=1`)
 
-No hostnames, certificates, private keys, scan results, or any other data is sent anywhere. Ever. Offline certificate and key checks (`peep ./fullchain.pem --key ./privkey.pem`) open zero network sockets and never print or serialize private key bytes. peep is a local tool that runs on your machine and talks only to the hosts you point it at.
+No hostnames, certificates, private keys, Vault secrets, or scan results are sent to any third party. Ever. Offline certificate/CSR/key checks (`peep ./fullchain.pem -k ./privkey.pem`, `peep ./certnew.p7b -k ./app.key`, `peep ./app.csr -k ./app.key`) and `peep gen` (unless you explicitly pass `--from-live <host[:port]>`) open zero network sockets and never print or serialize private key bytes. Vault `vault://` secrets in `peep acme` are resolved strictly in memory, zeroed after use, and never written to disk or printed to stdout/stderr.
 
 ---
 
@@ -579,18 +721,21 @@ peep completion powershell   # print to stdout
 
 ---
 
-## Why Not Just Use OpenSSL?
+## Before vs. After (`openssl` / `nmap` / `certbot` -> `peep`)
 
-| Task | openssl | peep |
-|------|---------|------|
-| Check a cert | `openssl s_client -connect host:443 -servername host < /dev/null 2>/dev/null \| openssl x509 -noout -dates` | `peep host` |
-| Scan ports / find certs | ❌ _Use nmap_ | `peep portscan` / `peep find-certs` |
-| Check SMTP cert | `openssl s_client -connect host:587 -starttls smtp` | `peep host:587` |
-| Check RDP cert | ❌ _Can't_ | `peep host:3389` |
-| See the chain | `openssl s_client -connect host:443 -showcerts` | `peep host` |
-| Understand what's wrong | _Read the hex and figure it out_ | _peep tells you in English_ |
-| Get fix recommendations | ❌ _Nope_ | `peep --explain host` |
-| JSON for CI/CD | _Roll your own parser_ | `peep --json host` |
+| Lifecycle Stage | Task | Before (`openssl` / `nmap` / `certbot`) | After (`peep`) |
+|-----------------|------|------------------------------------------|----------------|
+| **Inspect** | Live TLS & chain audit | `openssl s_client -connect host:443 -servername host < /dev/null 2>/dev/null \| openssl x509 -noout -text` | `peep host` _(plain-English verdicts + `--explain` fixes)_ |
+| **Inspect** | SMTP / Postgres / RDP TLS | `-starttls smtp` / custom scripts / RDP X.224 pre-TLS framing (not built into `openssl s_client`) | `peep mail.example.com:587` / `:5432` / `:3389` _(11 protocols auto-detected)_ |
+| **Inspect** | Port & TLS discovery | `nmap -p ... --script ssl-cert host` | `peep portscan host` / `peep find-certs host` |
+| **Inspect** | Offline bundle / CSR & key check | Multi-command `openssl x509` + `openssl req -verify` + pubkey hash diff | `peep ./fullchain.pem -k ./privkey.pem` / `peep ./app.csr -k ./app.key --fail` |
+| **Inspect** | Fleet drift & CI/CD gates | Custom shell loop + `date` parsing | `peep web1 web2 web3` / `peep --fail --min-days 30 --json host` |
+| **Generate (Beta)** | Team CSRs & AD CS attributes | Maintained `openssl.cnf` + `openssl req -addext` + manual `san:dns=...` formatting | `peep gen init` + `peep gen csr '*.apps.cluster.example.com' --team web --adcs` |
+| **Generate (Beta)** | Live & local cert renewal cloning | Manual `s_client` + ASN.1 parse + `-addext`; `x509 -x509toreq` reuses the key and needs `-copy_extensions copy` for SANs | `peep gen csr --from-live apps.cluster.example.com:443 --adcs` / `--from-cert ./current.pem` |
+| **Generate (Beta)** | `.p7b` unpack, HAProxy, PKCS#12 & OS trust | `openssl pkcs7 -print_certs` + manual reorder + `openssl pkcs12 -legacy` + `mkcert -install` | `peep ./certnew.p7b -k ./app.key` + `peep gen bundle --cert ./certnew.p7b --format fullchain\|p12 --legacy` + `peep gen trust install --dry-run` |
+| **Generate (Beta)** | Internal 2-tier/3-tier CA & signing | `openssl.cnf` + `index.txt` + `serial` + `openssl ca` / `x509 -req` | `peep gen ca` + `peep gen sign` _(Name Constraints, wire-order fullchain, self-audit)_ |
+| **Auto-Rotate (Beta)** | Public & Enterprise ACME + Vault + DNS-01 | Multi-script Certbot + `vault-fetch.sh` + temp `.ini` + `vault-cleanup.sh` + separate reload cron | **1 YAML/JSON file** (`peep acme`): in-memory `vault://`, built-in cloud/Infoblox/AD DNS-01, RFC 9773 ARI |
+| **Auto-Rotate (Beta)** | Post-reload proof & rollback | Separate reload wrapper without live wire serial verification | 7-stage pipeline: offline pre-audit, **live wire serial verification**, **auto-rollback** + Prometheus `/metrics` |
 
 ---
 
@@ -602,6 +747,9 @@ peep completion powershell   # print to stdout
 - **CLI framework** — [spf13/cobra](https://github.com/spf13/cobra) (Apache 2.0)
 - **Terminal styling** — [charmbracelet/lipgloss](https://github.com/charmbracelet/lipgloss) (MIT)
 - **Terminal width** — [golang.org/x/term](https://pkg.go.dev/golang.org/x/term) (BSD-3-Clause)
+- **Cryptography extensions** — [golang.org/x/crypto](https://pkg.go.dev/golang.org/x/crypto) (BSD-3-Clause)
+- **YAML configuration** — [gopkg.in/yaml.v3](https://pkg.go.dev/gopkg.in/yaml.v3) (MIT / Apache 2.0)
+- **PKCS#12 bundling** — [software.sslmate.com/src/go-pkcs12](https://pkg.go.dev/software.sslmate.com/src/go-pkcs12) (BSD-3-Clause)
 - **Online docs & guides** — [peepcli.com](https://peepcli.com/)
 
 <details>

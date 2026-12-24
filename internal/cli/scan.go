@@ -321,8 +321,12 @@ func runScan(cmd *cobra.Command, args []string) error {
 		renderRawX509(chain)
 	}
 
-	if len(allWarnings) > 0 && (flagDetails || flagExplain) {
-		fmt.Println(ui.RenderWarnings(allWarnings, flagExplain))
+	if len(allWarnings) > 0 {
+		if flagDetails || flagExplain {
+			fmt.Println(ui.RenderWarnings(allWarnings, flagExplain))
+		} else {
+			fmt.Println(renderScanWarningSummary(allWarnings))
+		}
 	}
 
 	verdicts := education.EvaluateDualVerdict(originalBaseGrade, allWarnings)
@@ -347,6 +351,34 @@ func runScan(cmd *cobra.Command, args []string) error {
 		return newThresholdExitError("diagnostic threshold check failed")
 	}
 	return nil
+}
+
+func renderScanWarningSummary(warnings []analyzer.Warning) string {
+	var lines []string
+	lines = append(lines, ui.Theme.BoldStyle.Render(fmt.Sprintf("FINDINGS (%d)", len(warnings))))
+	lines = append(lines, "")
+
+	const detailIndent = "         "
+	maxW := ui.ContentWidth(len(detailIndent))
+
+	for _, w := range warnings {
+		icon := ui.StatusIcon(w.Severity)
+		title := ui.SanitizeUntrusted(w.Title)
+		if w.Code != "" {
+			lines = append(lines, fmt.Sprintf("  %s %s %s", icon, title, ui.Theme.MutedStyle.Render("("+ui.SanitizeUntrusted(w.Code)+")")))
+		} else {
+			lines = append(lines, fmt.Sprintf("  %s %s", icon, title))
+		}
+		if detail := strings.TrimSpace(ui.SanitizeUntrusted(w.Detail)); detail != "" {
+			for _, wrapped := range ui.WrapText(detail, "", maxW) {
+				lines = append(lines, detailIndent+ui.Theme.MutedStyle.Render(wrapped))
+			}
+		}
+	}
+
+	lines = append(lines, "")
+	lines = append(lines, ui.Theme.MutedStyle.Render("  Tip: Run with -e (--explain) for full explanations and fix recommendations."))
+	return ui.ApplyBorder(lines, ui.SectionBorder) + "\n"
 }
 
 func runScanJSON(cmd *cobra.Command, result *probe.ProbeResult, ep resolvedEndpoint, keyMatch *analyzer.KeyMatchResult, timeout time.Duration, startTime time.Time) error {

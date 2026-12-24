@@ -225,21 +225,26 @@ function Install-Peep {
         }
         Write-Ok "SHA-256 checksum verified ($ActualHash)"
 
-        # Install to destination (handle locked running peep.exe safely via .old rename).
+        # Install to destination (preserve previous peep.exe as .old until new binary is in place for rollback).
         $DestBin = Join-Path $InstallDir 'peep.exe'
         $OldBin  = Join-Path $InstallDir 'peep.exe.old'
+        $HasOld  = $false
         if (Test-Path -LiteralPath $OldBin) {
             Remove-Item -LiteralPath $OldBin -Force -ErrorAction SilentlyContinue
         }
         if (Test-Path -LiteralPath $DestBin) {
-            try {
-                Remove-Item -LiteralPath $DestBin -Force -ErrorAction Stop
-            } catch {
-                Move-Item -LiteralPath $DestBin -Destination $OldBin -Force
-            }
+            Move-Item -LiteralPath $DestBin -Destination $OldBin -Force
+            $HasOld = $true
         }
 
-        Move-Item -LiteralPath $TmpBin -Destination $DestBin -Force
+        try {
+            Move-Item -LiteralPath $TmpBin -Destination $DestBin -Force
+        } catch {
+            if ($HasOld -and (Test-Path -LiteralPath $OldBin)) {
+                Move-Item -LiteralPath $OldBin -Destination $DestBin -Force -ErrorAction SilentlyContinue
+            }
+            throw
+        }
 
         # Clear Mark-of-the-Web (Zone.Identifier) best-effort so SmartScreen does not prompt non-admin users.
         try {
@@ -275,32 +280,52 @@ function Install-Peep {
                 $env:Path = if ([string]::IsNullOrWhiteSpace($env:Path)) { $InstallDir } else { "$InstallDir;$env:Path" }
             }
 
-            # 2. Persist in User-scope PATH (never Machine scope -- safe for standard non-admin accounts).
+            # 2. Persist in User-scope PATH (HKCU\Environment, preserving REG_EXPAND_SZ and unexpanded %VAR% entries).
             try {
-                $userPath = [Environment]::GetEnvironmentVariable('Path', 'User')
-                $userEntries = @()
-                if (-not [string]::IsNullOrWhiteSpace($userPath)) {
-                    $userEntries = ($userPath -split ';') | Where-Object { -not [string]::IsNullOrWhiteSpace($_) }
+                $envKey = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey('Environment', $true)
+                if ($null -eq $envKey) {
+                    $envKey = [Microsoft.Win32.Registry]::CurrentUser.CreateSubKey('Environment')
                 }
-
-                $inUserPath = $false
-                foreach ($entry in $userEntries) {
-                    if ($entry.Trim().TrimEnd('\').Equals($normTarget, [StringComparison]::OrdinalIgnoreCase)) {
-                        $inUserPath = $true
-                        break
+                try {
+                    $rawUserPath = $envKey.GetValue('Path', '', [Microsoft.Win32.RegistryValueOptions]::DoNotExpandEnvironmentNames)
+                    $userEntries = @()
+                    if (-not [string]::IsNullOrWhiteSpace($rawUserPath)) {
+                        $userEntries = ($rawUserPath -split ';') | Where-Object { -not [string]::IsNullOrWhiteSpace($_) }
                     }
-                }
 
-                if (-not $inUserPath) {
-                    $newUserPath = if ($userEntries.Count -eq 0) {
-                        $InstallDir
+                    $inUserPath = $false
+                    foreach ($entry in $userEntries) {
+                        $rawTrimmed = $entry.Trim().TrimEnd('\')
+                        $expandedTrimmed = [Environment]::ExpandEnvironmentVariables($entry).Trim().TrimEnd('\')
+                        if ($rawTrimmed.Equals($normTarget, [StringComparison]::OrdinalIgnoreCase) -or
+                            $expandedTrimmed.Equals($normTarget, [StringComparison]::OrdinalIgnoreCase)) {
+                            $inUserPath = $true
+                            break
+                        }
+                    }
+
+                    if (-not $inUserPath) {
+                        $newUserPath = if ($userEntries.Count -eq 0) {
+                            $InstallDir
+                        } else {
+                            ($userEntries + $InstallDir) -join ';'
+                        }
+                        $envKey.SetValue('Path', $newUserPath, [Microsoft.Win32.RegistryValueKind]::ExpandString)
+                        # Best-effort WM_SETTINGCHANGE broadcast so Explorer and new terminals pick up the change.
+                        try {
+                            $sig = '[DllImport("user32.dll", SetLastError=true, CharSet=CharSet.Auto)] public static extern IntPtr SendMessageTimeout(IntPtr hWnd, uint Msg, UIntPtr wParam, string lParam, uint fuFlags, uint uTimeout, out UIntPtr lpdwResult);'
+                            $win32 = Add-Type -MemberDefinition $sig -Name 'PeepEnvBroadcast' -Namespace 'Win32' -PassThru -ErrorAction Stop
+                            $res = [UIntPtr]::Zero
+                            [void]$win32::SendMessageTimeout([IntPtr]0xffff, 0x001A, [UIntPtr]::Zero, 'Environment', 2, 1000, [ref]$res)
+                        } catch {
+                            # Non-fatal; new shells still read HKCU\Environment directly.
+                        }
+                        Write-Ok "Added '$InstallDir' to your user PATH (new terminals will pick it up automatically)"
                     } else {
-                        ($userEntries + $InstallDir) -join ';'
+                        Write-Info "User PATH already contains '$InstallDir'"
                     }
-                    [Environment]::SetEnvironmentVariable('Path', $newUserPath, 'User')
-                    Write-Ok "Added '$InstallDir' to your user PATH (new terminals will pick it up automatically)"
-                } else {
-                    Write-Info "User PATH already contains '$InstallDir'"
+                } finally {
+                    $envKey.Dispose()
                 }
             } catch {
                 Write-Warn "Could not persist user PATH in registry (restricted by policy): $($_.Exception.Message)"

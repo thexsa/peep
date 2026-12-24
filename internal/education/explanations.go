@@ -342,7 +342,7 @@ func checkCert(cert analyzer.CertAnalysis) []analyzer.Warning {
 				Detail:   detail,
 				Why:      pick(MissingSANSayings),
 				Explain:  "RFC 2818 deprecated matching hostnames against the Subject Common Name (CN) in May 2000, and the CA/Browser Forum banned CN-only certificates years ago. Chrome (since v58 in 2017), Edge, Firefox, Safari, Go (since 1.15), Rustls, and modern OpenSSL/Python/curl strictly require DNS or IP entries in the Subject Alternative Name (SAN) extension — even for internal/private CAs. While legacy OS APIs like Windows CryptoAPI may still silently fall back to CN when no SAN extension exists, modern browsers and TLS clients on all platforms will hard-fail.",
-				Fix:      "Reissue the certificate with a Subject Alternative Name (SAN) extension containing every DNS hostname (DNS:example.com) or IP address (IP:10.0.0.1) clients connect to — even if that name is already in the Common Name. With OpenSSL: openssl req -new -key server.key -subj '/CN=example.com' -addext 'subjectAltName = DNS:example.com'. Verify with: peep -d <host>",
+				Fix:      "Reissue the certificate with a Subject Alternative Name (SAN) extension containing every DNS hostname (DNS:example.com) or IP address (IP:192.0.2.10) clients connect to — even if that name is already in the Common Name. With OpenSSL: openssl req -new -key server.key -subj '/CN=example.com' -addext 'subjectAltName = DNS:example.com'. Verify with: peep -d <host>",
 				DocRef:   "peep docs certs",
 			})
 		case cert.CNOnlyMatch:
@@ -768,7 +768,7 @@ var LocalFileSayings = []string{
 	"Checking the PEM file before reloading nginx? Look at you being responsible.",
 	"Local bundle audit complete -- no network sockets were harmed in this inspection.",
 	"Pre-deployment sanity check: catching bad cert chains before your users do.",
-	"Straight from disk to verdict. Faster than memorizing openssl x509 flags.",
+	"Straight from disk to verdict. Clean pre-flight audit in milliseconds.",
 	"Auditing the file on disk first. Your incident pager appreciates the courtesy.",
 	"Air-gapped cert inspection: all the judgment, none of the TCP packets.",
 }

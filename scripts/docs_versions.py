@@ -60,6 +60,65 @@ SVG_COPY_13 = (
     'aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>'
 )
 
+SVG_LINK_15 = (
+    '<svg class="icon-link" width="15" height="15" viewBox="0 0 16 16" fill="none" '
+    'stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" '
+    'aria-hidden="true"><path d="M6.8 9.2a3.2 3.2 0 0 0 4.5 0l2-2a3.2 3.2 0 0 0-4.5-4.5L7.6 3.9"/>'
+    '<path d="M9.2 6.8a3.2 3.2 0 0 0-4.5 0l-2 2a3.2 3.2 0 0 0 4.5 4.5l1.2-1.2"/></svg>'
+    '<svg class="icon-check" width="15" height="15" viewBox="0 0 16 16" fill="none" '
+    'stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" '
+    'aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>'
+)
+
+
+def build_heading_anchor(anchor_id: str, label: str) -> str:
+    clean_label = re.sub(r"\s+", " ", html_lib.unescape(re.sub(r"<[^>]+>", "", label))).strip()
+    return (
+        f'<a class="heading-anchor" href="#{anchor_id}" '
+        f'aria-label="Direct link to {html_lib.escape(clean_label, quote=True)}" '
+        f'title="Copy link to this section">{SVG_LINK_15}'
+        '<span class="heading-anchor-msg" aria-live="polite"></span></a>'
+    )
+
+
+def slugify_heading(raw_html: str) -> str:
+    txt = html_lib.unescape(re.sub(r"<[^>]+>", "", raw_html))
+    txt = re.sub(r"^\s*\d+\.\s*", "", txt)
+    slug = re.sub(r"[^a-z0-9]+", "-", txt.lower()).strip("-")
+    return slug or "section"
+
+
+def inject_guide_section_anchors(article: str) -> str:
+    """Ensure every <section class="guide-section"><h2>...</h2> has a stable id and chain-link anchor (idempotent)."""
+    # Remove any previously injected heading-anchor elements first so repeated --sync stays idempotent
+    article = re.sub(r'\s*<a class="heading-anchor"[^>]*>.*?</a>', "", article, flags=re.DOTALL)
+    used_ids = set(re.findall(r'\bid="([^"]+)"', article))
+
+    def _replace_h2(match: re.Match) -> str:
+        prefix, attrs, inner = match.group(1), match.group(2), match.group(3)
+        id_m = re.search(r'\bid="([^"]+)"', attrs)
+        if id_m:
+            anchor_id = id_m.group(1)
+            new_attrs = attrs
+        else:
+            base = slugify_heading(inner)
+            anchor_id = base
+            n = 2
+            while anchor_id in used_ids:
+                anchor_id = f"{base}-{n}"
+                n += 1
+            used_ids.add(anchor_id)
+            new_attrs = f' id="{anchor_id}"{attrs}'
+        anchor_html = build_heading_anchor(anchor_id, inner)
+        return f"{prefix}<h2{new_attrs}>{inner.strip()} {anchor_html}</h2>"
+
+    return re.sub(
+        r'(<section\b[^>]*class="[^"]*\bguide-section\b[^"]*"[^>]*>\s*)<h2([^>]*)>(.*?)</h2>',
+        _replace_h2,
+        article,
+        flags=re.DOTALL,
+    )
+
 NOSCRIPT_BLOCK = """  <noscript>
     <style>
       .tree-search-wrap,
@@ -471,6 +530,158 @@ UNIFIED_SCRIPT = """  <script>
           runCopy(btn, document.getElementById(btn.getAttribute("commandfor")));
         });
       }
+
+      // 4. Shareable heading chain-link anchors (native hash jump + clipboard URL copy)
+      const anchorTimers = new WeakMap();
+      document.addEventListener("click", async (event) => {
+        const anchor = event.target.closest("a.heading-anchor[href^='#']");
+        if (!anchor || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        const hash = anchor.getAttribute("href");
+        if (!hash || hash.length < 2) return;
+        const url = `${window.location.origin}${window.location.pathname}${window.location.search}${hash}`;
+        let ok = false;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          try {
+            await navigator.clipboard.writeText(url);
+            ok = true;
+          } catch {
+            ok = legacyCopy(url);
+          }
+        } else {
+          ok = legacyCopy(url);
+        }
+        if (ok) {
+          const msg = anchor.querySelector(".heading-anchor-msg");
+          clearTimeout(anchorTimers.get(anchor));
+          anchor.setAttribute("data-copied", "");
+          if (msg) msg.textContent = "Copied";
+          anchorTimers.set(anchor, setTimeout(() => {
+            anchor.removeAttribute("data-copied");
+            if (msg) msg.textContent = "";
+          }, 1800));
+        }
+      });
+
+      // 5. Pure-DOM zero-CDN syntax highlighting (preserves exact textContent for copy)
+      function appendTok(frag, cls, text) {
+        if (!text) return;
+        if (!cls) {
+          frag.append(document.createTextNode(text));
+          return;
+        }
+        const span = document.createElement("span");
+        span.className = cls;
+        span.textContent = text;
+        frag.append(span);
+      }
+
+      function paintRegex(text, re, classify) {
+        const frag = document.createDocumentFragment();
+        let last = 0;
+        re.lastIndex = 0;
+        let m;
+        while ((m = re.exec(text)) !== null) {
+          if (m.index > last) appendTok(frag, "", text.slice(last, m.index));
+          const res = classify(m);
+          if (Array.isArray(res)) {
+            for (const pair of res) appendTok(frag, pair[0], pair[1]);
+          } else {
+            appendTok(frag, res, m[0]);
+          }
+          last = m.index + m[0].length;
+          if (m[0].length === 0) re.lastIndex += 1;
+        }
+        if (last < text.length) appendTok(frag, "", text.slice(last));
+        return frag;
+      }
+
+      function detectLang(codeEl, text) {
+        const trimmed = text.trim();
+        if (!trimmed) return "none";
+        const isOutput = Boolean(codeEl.closest(".cmd-output, .terminal-viewport"));
+        const lines = trimmed.split("\\n");
+        const looksJSON =
+          (trimmed.startsWith("{") && (trimmed.endsWith("}") || trimmed.includes('":'))) ||
+          (trimmed.startsWith("[") && trimmed.includes('":')) ||
+          (lines.length > 1 && lines.every((l) => !l.trim() || l.trim().startsWith("{")));
+        if (looksJSON) return "json";
+        if (isOutput) return "output";
+        const yamlKeyLines = lines.filter((l) => /^\\s*[a-zA-Z0-9_.-]+:\\s*(?:$|\\S)/.test(l)).length;
+        const hasIniHeader = /^\\s*\\[(?:Unit|Service|Timer|Install)\\]/m.test(trimmed);
+        const hasDockerfile = /^FROM\\s+\\S+/m.test(trimmed);
+        if (hasIniHeader || hasDockerfile || (lines.length >= 3 && yamlKeyLines >= 3 && !/^\\s*(?:peep|openssl|nmap|certbot|curl|jq|set\\s+-|#!\\/)/m.test(trimmed))) {
+          return "yaml";
+        }
+        return "shell";
+      }
+
+      const RE_JSON = /("(?:\\\\.|[^"\\\\])*")(\\s*:)|("(?:\\\\.|[^"\\\\])*")|\\b(true|false|null)\\b|(-?\\d+(?:\\.\\d+)?(?:[eE][+-]?\\d+)?)/g;
+      const RE_YAML = /(#[^\\n]*)|^(\\s*\\[[^\\]]+\\])|^(\\s*(?:-\\s+)?)([a-zA-Z0-9_.-]+)(:)|((?:vault|env|file):\\/\\/[^\\s"'#]+(?:#[^\\s"']+)?)|("(?:\\\\.|[^"\\\\]*)?"|'(?:\\\\.|[^'\\\\]*)?')|\\b(true|false|null)\\b|\\b(\\d+(?:[smhd%]|ms)?)\\b/gm;
+      const RE_OUT = /(-----BEGIN [A-Z0-9 ]+-----|-----END [A-Z0-9 ]+-----)|(\\[(?:PASS|OK)\\]|Main Character Energy)|(\\[(?:WARN|DRIFT)\\]|Proceed With Side-Eye)|(\\[(?:FAIL|ROLLBACK)\\]|Written in Crayon|\\bERROR:)|((?:vault|env|file):\\/\\/[^\\s"'()]+)|(https?:\\/\\/[^\\s"'()]+)|^(\\s*[A-Za-z][A-Za-z0-9 _./-]{1,22}:)(?=\\s)|\\b(level=(?:INFO|WARN|ERROR)|outcome=[a-z_]+|status=[a-z_]+)\\b/gm;
+      const RE_SHELL = /(#[^\\n]*)|("(?:\\\\.|[^"\\\\])*")|('(?:\\\\.|[^'\\\\])*')|((?:vault|env|file):\\/\\/[^\\s"'|&;]+)|(\\$(?:\\{[A-Za-z0-9_:-]+\\}|env:[A-Za-z0-9_]+|[A-Za-z_][A-Za-z0-9_]*))|(^|[ \\t|&;(])(peep(?:\\.exe)?|openssl|nmap|certbot|jq|curl|vault|systemctl|nginx|haproxy|docker|kubectl|oc|git|go|brew|python3|powershell(?:\\.exe)?|pwsh|tail|export|chmod|sudo|schtasks(?:\\.exe)?|launchctl|crontab|certutil(?:\\.exe)?|security|Add-DnsServerResourceRecordTxt|Remove-DnsServerResourceRecord)(?=$|[\\s;|&)])|(^|[\\s(])(--?[a-zA-Z][a-zA-Z0-9-]*)(?==|\\s|$|[|&;)])|(\\|\\||&&|\\||\\\\$)/gm;
+
+      function highlightBlock(codeEl) {
+        if (!codeEl || codeEl.dataset.hl === "1") return;
+        const text = codeEl.textContent || "";
+        if (!text || text.length > 65536) return;
+        const lang = detectLang(codeEl, text);
+        let frag = null;
+        if (lang === "json") {
+          frag = paintRegex(text, RE_JSON, (m) => {
+            if (m[1]) return [["hl-key", m[1]], ["hl-op", m[2]]];
+            if (m[3]) return /^(?:"(?:vault|env|file):\\/\\/)/.test(m[3]) ? "hl-var" : "hl-str";
+            if (m[4]) return "hl-bool";
+            return "hl-num";
+          });
+        } else if (lang === "yaml") {
+          frag = paintRegex(text, RE_YAML, (m) => {
+            if (m[1]) return "hl-comment";
+            if (m[2]) return "hl-cmd";
+            if (m[4]) return [["hl-op", m[3] || ""], ["hl-key", m[4]], ["hl-op", m[5]]];
+            if (m[6]) return "hl-var";
+            if (m[7]) return "hl-str";
+            if (m[8]) return "hl-bool";
+            return "hl-num";
+          });
+        } else if (lang === "output") {
+          frag = paintRegex(text, RE_OUT, (m) => {
+            if (m[1]) return "hl-pem";
+            if (m[2]) return "hl-pass";
+            if (m[3]) return "hl-warn";
+            if (m[4]) return "hl-fail";
+            if (m[5]) return "hl-var";
+            if (m[6]) return "hl-info";
+            if (m[7]) return "hl-key";
+            if (m[8]) {
+              if (m[8].includes("ERROR") || m[8].includes("failed") || m[8].includes("rolled_back")) return "hl-fail";
+              if (m[8].includes("WARN")) return "hl-warn";
+              return "hl-pass";
+            }
+            return "";
+          });
+        } else if (lang === "shell") {
+          frag = paintRegex(text, RE_SHELL, (m) => {
+            if (m[1]) return "hl-comment";
+            if (m[2] || m[3]) {
+              const s = m[2] || m[3];
+              return /^(?:["'](?:vault|env|file):\\/\\/)/.test(s) ? "hl-var" : "hl-str";
+            }
+            if (m[4] || m[5]) return "hl-var";
+            if (m[7]) return [["", m[6]], ["hl-cmd", m[7]]];
+            if (m[9]) return [["", m[8]], ["hl-flag", m[9]]];
+            if (m[10]) return "hl-op";
+            return "";
+          });
+        }
+        if (frag) {
+          codeEl.replaceChildren(frag);
+          codeEl.dataset.hl = "1";
+        }
+      }
+
+      for (const el of document.querySelectorAll("pre > code")) {
+        highlightBlock(el);
+      }
     })();
   </script>"""
 
@@ -700,8 +911,69 @@ def render_cmd_example(
     )
 
 
+_MD_CODE_RE = re.compile(r"`([^`]+)`")
+_MD_BOLD_RE = re.compile(r"\*\*([^*]+?)\*\*")
+_PRESERVED_CASE_TERMS = {
+    "Pure-Go", "Go", "Beta", "Vault", "HashiCorp", "Infoblox", "Cloudflare",
+    "Microsoft", "Active", "Directory", "Google", "DigitalOcean", "Amazon",
+    "Route", "Prometheus", "Linux", "Windows", "Unix", "macOS", "GitHub",
+    "Homebrew", "OpenSSL", "Certbot", "Nginx", "Apache", "Kubernetes",
+    "Docker", "PowerShell", "Kerberos", "Systemd", "StartTLS", "Wire-Order",
+    "In-Memory", "Pre-Flight", "Auto-Rollback", "Closed-Loop", "Built-In",
+}
+
+
 def esc(text: str) -> str:
     return html_lib.escape(text, quote=True)
+
+
+def render_inline_md(text: str) -> str:
+    """Escape HTML and render inline `code` and **bold** Markdown into HTML tags."""
+    escaped = esc(text)
+    code_tokens: list[str] = []
+
+    def _save_code(match: re.Match) -> str:
+        code_tokens.append(f"<code>{match.group(1)}</code>")
+        return f"\x00CODE{len(code_tokens) - 1}\x00"
+
+    tmp = _MD_CODE_RE.sub(_save_code, escaped)
+    tmp = _MD_BOLD_RE.sub(r"<strong>\1</strong>", tmp)
+    for idx, html_code in enumerate(code_tokens):
+        tmp = tmp.replace(f"\x00CODE{idx}\x00", html_code)
+    return tmp
+
+
+def strip_inline_md(text: str) -> str:
+    """Strip inline `code` and **bold** Markdown markers for plain-text metadata and JSON-LD."""
+    out = _MD_CODE_RE.sub(r"\1", text)
+    out = _MD_BOLD_RE.sub(r"\1", out)
+    return out
+
+
+def lowercase_preserving_acronyms(title: str) -> str:
+    """Lowercase ordinary Title-Case words while preserving inline code, acronyms, and proper terms."""
+    parts = re.split(r"(`[^`]+`)", title)
+    out: list[str] = []
+    for idx, part in enumerate(parts):
+        if idx % 2 == 1:
+            out.append(part)
+            continue
+
+        def _lower_token(m: re.Match) -> str:
+            tok = m.group(0)
+            core = tok.strip("()[]{}.,:;\"'")
+            if not core:
+                return tok
+            if core in _PRESERVED_CASE_TERMS:
+                return tok
+            # Preserve acronyms/mixed-case identifiers (CSR, CA, ACME, TLS, DNS, HTTP, CLI, PKCS#10, Pure-Go, mTLS, etc.)
+            upper_count = sum(1 for ch in core if ch.isupper())
+            if upper_count >= 2 or any(ch.isdigit() or ch in "#./" for ch in core):
+                return tok
+            return tok.lower()
+
+        out.append(re.sub(r"\S+", _lower_token, part))
+    return "".join(out)
 
 
 def load_manifest() -> dict:
@@ -818,7 +1090,7 @@ def build_release_seo(ver_obj: dict) -> tuple[str, str, str, list[str]]:
 
     lead_parts: list[str] = []
     for e in entries[:2]:
-        part = compact_feature(e["title"], 38)
+        part = compact_feature(strip_inline_md(e["title"]), 38)
         if part and part not in lead_parts:
             if not lead_parts:
                 lead_parts.append(part)
@@ -832,12 +1104,13 @@ def build_release_seo(ver_obj: dict) -> tuple[str, str, str, list[str]]:
     budget = 158 - len(prefix)
     desc_parts: list[str] = []
     for e in entries:
-        phrase = compact_feature(e["title"], 64)
+        clean_title = strip_inline_md(e["title"])
+        phrase = compact_feature(clean_title, 64)
         candidate = ", ".join(desc_parts + [phrase]) + "."
         if len(candidate) <= budget:
             desc_parts.append(phrase)
         elif not desc_parts:
-            desc_parts.append(compact_feature(e["title"], max(24, budget - 1)))
+            desc_parts.append(compact_feature(clean_title, max(24, budget - 1)))
             break
         if len(desc_parts) >= 3:
             break
@@ -860,8 +1133,10 @@ def build_release_seo(ver_obj: dict) -> tuple[str, str, str, list[str]]:
         *[f"peep {r}" for r in revs],
     ]
     for e in entries:
-        raw_kw.append(e["title"])
-        blob = f"{e['title']} {e['detail']}"
+        clean_t = strip_inline_md(e["title"])
+        clean_d = strip_inline_md(e["detail"])
+        raw_kw.append(clean_t)
+        blob = f"{clean_t} {clean_d}"
         for tok in re.findall(r"(?:--[a-z][a-z0-9-]+|\bpeep\s+[a-z][a-z0-9-]+\b|\b[A-Z]{2,}_[A-Z0-9_]+\b)", blob):
             raw_kw.append(tok)
     keywords = list(dict.fromkeys(raw_kw))[:24]
@@ -1024,20 +1299,26 @@ def build_version_switcher(
     context_kind: 'hub' | 'category' | 'guide' | 'release' | 'releases_index'
     """
     latest = manifest["latest"]
+    cat_by_id = {c["id"]: c for c in manifest["categories"]}
+    cat_obj = cat_by_id.get(context_cat_id) if context_cat_id else None
     opts = []
     for v_obj in manifest["versions"]:
         v = v_obj["version"]
         is_latest = v == latest
         label = f"{v} (latest)" if is_latest else v
         v_root = version_base_prefix(guides_rel, v, latest)
+        cat_exists_in_v = bool(cat_obj and guides_for_version(cat_obj, v))
 
         if context_kind == "hub":
             dest = v_root
         elif context_kind == "category" and context_cat_id:
-            dest = f"{v_root}categories/{context_cat_id}.html"
+            dest = f"{v_root}categories/{context_cat_id}.html" if cat_exists_in_v else v_root
         elif context_kind == "guide" and context_cat_id:
-            # Stay on latest category if selecting latest; jump to matching category docs for prior versions
-            dest = f"{guides_rel}categories/{context_cat_id}.html" if is_latest else f"{v_root}categories/{context_cat_id}.html"
+            # Stay on latest category if selecting latest; jump to matching category docs for prior versions when present
+            if cat_exists_in_v:
+                dest = f"{guides_rel}categories/{context_cat_id}.html" if is_latest else f"{v_root}categories/{context_cat_id}.html"
+            else:
+                dest = v_root
         elif context_kind in ("release", "releases_index"):
             dest = f"{guides_rel}releases/{v}.html"
         else:
@@ -1268,12 +1549,12 @@ def build_editorial_wn(
     sp = " " * indent
     aria_attr = f' aria-label="{esc(aria_label)}"' if aria_label else ""
     links_html = "\n".join(f'{sp}      <a href="{href}">{label_html}</a>' for href, label_html in links)
-    bullets_html = "\n".join(f"{sp}      <li>{esc(b)}</li>" for b in bullets)
+    bullets_html = "\n".join(f"{sp}      <li>{render_inline_md(b)}</li>" for b in bullets)
     vnote_html = ""
     if version_notes:
         vnote_html = (
             f'\n{sp}    <p class="version-note-inline">'
-            f"<strong>Version note ({esc(version_tag)}):</strong> {esc(version_notes)}</p>"
+            f"<strong>Version note ({esc(version_tag)}):</strong> {render_inline_md(version_notes)}</p>"
         )
     return (
         f'{sp}<{tag} class="editorial-wn"{aria_attr}>\n'
@@ -1286,7 +1567,7 @@ def build_editorial_wn(
         f"{sp}    </div>\n"
         f"{sp}  </div>\n"
         f'{sp}  <div class="editorial-wn-body">\n'
-        f'{sp}    <p class="editorial-wn-lead">{esc(lead_text)}</p>\n'
+        f'{sp}    <p class="editorial-wn-lead">{render_inline_md(lead_text)}</p>\n'
         f'{sp}    <ul class="whats-new-list editorial-wn-list">\n'
         f"{bullets_html}\n"
         f"{sp}    </ul>"
@@ -1304,18 +1585,18 @@ def build_wn_strip(ver_obj: dict, cat: dict, release_notes_href: str) -> str:
     tag_prefix = "+" if wn["changed"] else "&middot;"
     tag_cls = "wn-tag" if wn["changed"] else "wn-tag wn-tag-stable"
     stable_cls = "" if wn["changed"] else " wn-strip-stable"
-    bullets_html = "\n".join(f"                    <li>{esc(b)}</li>" for b in wn["bullets"])
+    bullets_html = "\n".join(f"                    <li>{render_inline_md(b)}</li>" for b in wn["bullets"])
     vnote_html = ""
     if wn.get("version_notes"):
         vnote_html = (
             f'\n                  <p class="version-note-inline">'
-            f'<strong>Version note ({esc(ver)}):</strong> {esc(wn["version_notes"])}</p>'
+            f'<strong>Version note ({esc(ver)}):</strong> {render_inline_md(wn["version_notes"])}</p>'
         )
     return (
         f'              <div class="wn-strip{stable_cls}">\n'
         '                <div class="wn-strip-summary">\n'
         f'                  <span class="{tag_cls}">{tag_prefix} {esc(ver)}</span>\n'
-        f'                  <span class="wn-headline-inline">{esc(wn["headline"])}</span>\n'
+        f'                  <span class="wn-headline-inline">{render_inline_md(wn["headline"])}</span>\n'
         '                  <span class="wn-strip-links">\n'
         f'                    <a class="wn-inline-link wn-strip-toggle" href="{release_notes_href}#{cat["id"]}">Release notes &rarr;</a>\n'
         "                  </span>\n"
@@ -1350,7 +1631,7 @@ def render_hub_page(manifest: dict, ver_obj: dict) -> str:
         else f"peep {ver} Docs & TLS Guides"
     )
     desc = (
-        "Searchable pure-Go TLS CLI docs: replace openssl s_client and nmap ssl-cert, filter JSON with jq, script CI/CD audits, and debug cert chains."
+        "Searchable pure-Go TLS CLI docs: inspect cert chains, STARTTLS/RDP/DB protocols, filter JSON with jq, generate keys/CSRs, and automate ACME renewals."
         if is_latest
         else f"Version-specific peep {ver} documentation across all supported categories, with What's New since {prev} and technical release notes."
     )
@@ -1462,10 +1743,10 @@ def render_hub_page(manifest: dict, ver_obj: dict) -> str:
         cat_sections.append(
             f'            <section id="{cat["section_anchor"]}" class="guides-cat-section">\n'
             '              <div class="guides-cat-heading">\n'
-            f'                <h2><a class="cat-heading-link" href="{v_root}categories/{cat["id"]}.html">{esc(cat["title"])}</a></h2>\n'
+            f'                <h2><a class="cat-heading-link" href="{v_root}categories/{cat["id"]}.html">{esc(cat["title"])}</a> {build_heading_anchor(cat["section_anchor"], cat["title"])}</h2>\n'
             f'                <span class="guides-cat-count">{len(c_guides)}</span>\n'
             "              </div>\n"
-            f'              <p class="guides-cat-desc">{esc(cat["description"])}</p>\n'
+            f'              <p class="guides-cat-desc">{render_inline_md(cat["description"])}</p>\n'
             f"{wn_strip}\n"
             '              <div class="index-list">\n'
             + "\n".join(rows_html)
@@ -1532,26 +1813,44 @@ def render_hub_page(manifest: dict, ver_obj: dict) -> str:
     )
 
     hub_docs_examples: list[str] = []
+    has_v1 = version_lte("1.x", ver)
     if version_lte("0.10.x", ver):
+        man_output = (
+            "PEEP(1)                          User Commands                         PEEP(1)\n\n"
+            "NAME\n"
+            "     peep - TLS diagnostic, PKI generation, and verified ACME automation tool\n\n"
+            "SYNOPSIS\n"
+            "     peep [options] host[:port] [host2[:port] ...]\n"
+            "     peep [options] file\n"
+            "     peep scan [options] host[:port]\n"
+            "     peep gen {init|key|csr|self-signed|ca|sign|bundle|trust} [options]\n"
+            "     peep acme {init|test|register|issue|renew|status|rollback|revoke|daemon|schedule} [options]\n"
+            "     peep portscan [--full] [options] host\n"
+            "     peep find-certs [--full] [options] host\n"
+            "     peep docs [topic] [--search term] [--all] [-j]\n"
+            "     peep man [--install] [--roff]"
+            if has_v1
+            else (
+                "PEEP(1)                          User Commands                         PEEP(1)\n\n"
+                "NAME\n"
+                "     peep - TLS handshake and X.509 certificate chain diagnostic tool\n\n"
+                "SYNOPSIS\n"
+                "     peep [options] host[:port] [host2[:port] ...]\n"
+                "     peep [options] file\n"
+                "     peep scan [options] host[:port]\n"
+                "     peep portscan [--full] [options] host\n"
+                "     peep find-certs [--full] [options] host\n"
+                "     peep docs [topic] [--search term] [--all] [-j]\n"
+                "     peep man [--install] [--roff]"
+            )
+        )
         hub_docs_examples.append(
             render_cmd_example(
                 cmd_id="hub-cmd-man",
                 caption_html="Read the embedded <code>peep(1)</code> manual page in your terminal pager:",
                 cmd_text="peep man",
                 sr_label="peep man command",
-                output_text=(
-                    "PEEP(1)                          User Commands                         PEEP(1)\n\n"
-                    "NAME\n"
-                    "     peep - TLS handshake and X.509 certificate chain diagnostic tool\n\n"
-                    "SYNOPSIS\n"
-                    "     peep [options] host[:port] [host2[:port] ...]\n"
-                    "     peep [options] file\n"
-                    "     peep scan [options] host[:port]\n"
-                    "     peep portscan [--full] [options] host\n"
-                    "     peep find-certs [--full] [options] host\n"
-                    "     peep docs [topic] [--search term] [--all] [-j]\n"
-                    "     peep man [--install] [--roff]"
-                ),
+                output_text=man_output,
             )
         )
         hub_docs_examples.append(
@@ -1566,28 +1865,36 @@ def render_hub_page(manifest: dict, ver_obj: dict) -> str:
                 ),
             )
         )
+    docs_topic_count = 14 if has_v1 else 12
+    docs_output = (
+        "Available topics:\n"
+        "  tls              What is TLS? Version history\n"
+        "  tls-handshake    TLS 1.2 vs 1.3 handshake flows\n"
+        "  certs            Leaf vs Intermediate vs Root\n"
+        "  chain            How chain of trust works\n"
+        "  ciphers          Cipher suites explained\n"
+        "  crl              Certificate Revocation Lists\n"
+        "  ocsp             Online Certificate Status Protocol\n"
+        "  aia              Authority Information Access\n"
+        "  verdicts         Browser vs Service/API grading system\n"
+        "  starttls         What STARTTLS is\n"
+        "  rdp              Why RDP certs are special\n"
+        "  troubleshooting  Common issues & what to check"
+        + (
+            "\n  gen              Certificate Generation (Beta) -- Keys, CSRs, Local CAs & Bundles\n"
+            "  acme             ACME Auto-Rotation (Beta) -- Vault Secrets, Enterprise DNS, ARI & Live Verification"
+            if has_v1
+            else ""
+        )
+    )
     hub_docs_examples.extend(
         [
             render_cmd_example(
                 cmd_id="hub-cmd-docs",
-                caption_html="Browse all 12 built-in offline TLS reference topics from your terminal:",
+                caption_html=f"Browse all {docs_topic_count} built-in offline TLS reference topics from your terminal:",
                 cmd_text="peep docs",
                 sr_label="peep docs command",
-                output_text=(
-                    "Available topics:\n"
-                    "  tls              What is TLS? Version history\n"
-                    "  tls-handshake    TLS 1.2 vs 1.3 handshake flows\n"
-                    "  certs            Leaf vs Intermediate vs Root\n"
-                    "  chain            How chain of trust works\n"
-                    "  ciphers          Cipher suites explained\n"
-                    "  crl              Certificate Revocation Lists\n"
-                    "  ocsp             Online Certificate Status Protocol\n"
-                    "  aia              Authority Information Access\n"
-                    "  verdicts         Browser vs Service/API grading system\n"
-                    "  starttls         What STARTTLS is\n"
-                    "  rdp              Why RDP certs are special\n"
-                    "  troubleshooting  Common issues & what to check"
-                ),
+                output_text=docs_output,
             ),
             render_cmd_example(
                 cmd_id="hub-cmd-docs-search",
@@ -1619,6 +1926,42 @@ def render_hub_page(manifest: dict, ver_obj: dict) -> str:
             ),
         ]
     )
+    avail_topics = {t for gd in avail_guides for t in gd.get("topics", "").split()}
+    chip_defs = [
+        ("all", "All"),
+        ("certgen", "Cert Gen (Beta)"),
+        ("acme", "ACME (Beta)"),
+        ("json", "JSON &amp; jq"),
+        ("scripting", "Scripting"),
+        ("chains", "Broken Chains"),
+        ("protocols", "Protocols &amp; DBs"),
+        ("cicd", "CI/CD &amp; K8s"),
+        ("security", "OCSP / CRL / mTLS"),
+        ("reference", "Flags &amp; Codes"),
+    ]
+    finder_chips_html = "\n".join(
+        f'                  <button type="button" class="finder-chip" data-topic="{topic}" aria-pressed="{"true" if topic == "all" else "false"}">{label}</button>'
+        for topic, label in chip_defs
+        if topic == "all" or topic in avail_topics
+    )
+
+    extra_rosetta_rows = ""
+    if version_lte("1.x", ver):
+        extra_rosetta_rows = (
+            "\n                    <tr>\n"
+            "                      <td>Generate key, CSR &amp; PKCS#12 (Beta)</td>\n"
+            "                      <td><code>openssl genpkey</code> + <code>openssl req -new</code> + <code>openssl pkcs12</code></td>\n"
+            "                      <td><code>peep gen csr api.example.com</code> / <code>peep gen bundle</code></td>\n"
+            f'                      <td><a href="{guides_rel}generate-private-keys-and-csrs.html">Keys, CSRs &amp; PKI</a></td>\n'
+            "                    </tr>\n"
+            "                    <tr>\n"
+            "                      <td>Vault &amp; Infoblox / AD ACME (Beta)</td>\n"
+            "                      <td><code>certbot</code> + Vault login script + temp DNS <code>.ini</code> + manual verify</td>\n"
+            "                      <td><code>peep acme init --preset vault-infoblox-tsig</code> &rarr; <code>peep acme issue</code></td>\n"
+            f'                      <td><a href="{guides_rel}hashicorp-vault-acme-infoblox-dns.html">Vault + Infoblox ACME</a></td>\n'
+            "                    </tr>"
+        )
+
     return f"""<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -1693,14 +2036,7 @@ def render_hub_page(manifest: dict, ver_obj: dict) -> str:
                   <button type="button" id="hub-finder-clear" class="hub-finder-clear" hidden>Clear</button>
                 </div>
                 <div class="finder-chips finder-tabs" role="group" aria-label="Filter by topic">
-                  <button type="button" class="finder-chip" data-topic="all" aria-pressed="true">All</button>
-                  <button type="button" class="finder-chip" data-topic="json" aria-pressed="false">JSON &amp; jq</button>
-                  <button type="button" class="finder-chip" data-topic="scripting" aria-pressed="false">Scripting</button>
-                  <button type="button" class="finder-chip" data-topic="chains" aria-pressed="false">Broken Chains</button>
-                  <button type="button" class="finder-chip" data-topic="protocols" aria-pressed="false">Protocols &amp; DBs</button>
-                  <button type="button" class="finder-chip" data-topic="cicd" aria-pressed="false">CI/CD &amp; K8s</button>
-                  <button type="button" class="finder-chip" data-topic="security" aria-pressed="false">OCSP / CRL / mTLS</button>
-                  <button type="button" class="finder-chip" data-topic="reference" aria-pressed="false">Flags &amp; Codes</button>
+{finder_chips_html}
                 </div>
               </div>
 
@@ -1716,18 +2052,18 @@ def render_hub_page(manifest: dict, ver_obj: dict) -> str:
 
 {chr(10).join(cat_sections)}
 
-            <section class="guides-cat-section" aria-label="Quick command reference">
+            <section id="rosetta-stone" class="guides-cat-section" aria-label="Quick command reference">
               <div class="guides-cat-heading">
-                <h2>Rosetta Stone: <code>openssl</code> / <code>nmap</code> &rarr; <code>peep</code></h2>
+                <h2>Rosetta Stone: <code>openssl</code> / <code>nmap</code> &rarr; <code>peep</code> {build_heading_anchor("rosetta-stone", "Rosetta Stone quick reference")}</h2>
                 <span class="guides-cat-count">quick lookup</span>
               </div>
-              <p class="guides-cat-desc">Side-by-side mapping of the most frequent terminal TLS tasks and their single-command <code>peep</code> replacements.</p>
+              <p class="guides-cat-desc">Side-by-side mapping of common terminal TLS tasks in <code>openssl</code>, <code>nmap</code>, and <code>certbot</code> alongside their single-command <code>peep</code> equivalents.</p>
               <div class="table-wrap">
                 <table>
                   <thead>
                     <tr>
                       <th>Task</th>
-                      <th>Legacy <code>openssl</code> / <code>nmap</code></th>
+                      <th>Equivalent <code>openssl</code> / <code>nmap</code></th>
                       <th>Single-Command <code>peep</code></th>
                       <th>Guide</th>
                     </tr>
@@ -1780,7 +2116,7 @@ def render_hub_page(manifest: dict, ver_obj: dict) -> str:
                       <td><code>diff &lt;(openssl x509 -pubkey) &lt;(openssl pkey -pubout)</code></td>
                       <td><code>peep ./fullchain.pem -k ./privkey.pem --sni example.com</code></td>
                       <td><a href="{guides_rel}verify-local-pem-and-private-key.html">Offline PEM &amp; Key</a></td>
-                    </tr>
+                    </tr>{extra_rosetta_rows}
                   </tbody>
                 </table>
               </div>
@@ -1851,10 +2187,12 @@ def render_category_page(manifest: dict, ver_obj: dict, cat: dict, cat_index: in
         indent=12,
     )
 
-    # Version history timeline across the rolling window for this category
+    # Version history timeline across the rolling window for versions where this category exists
     history_rows = []
     for hv in manifest["versions"]:
         hver = hv["version"]
+        if not guides_for_version(cat, hver):
+            continue
         hwn = hv["category_whats_new"][cat["id"]]
         hv_root = version_base_prefix(guides_rel, hver, latest)
         h_cat_href = f"{hv_root}categories/{cat['id']}.html"
@@ -1865,7 +2203,7 @@ def render_category_page(manifest: dict, ver_obj: dict, cat: dict, cat_index: in
             "                    <tr>\n"
             f'                      <td><a href="{h_cat_href}"><strong>{esc(hver)}</strong></a>{esc(current_mark)}</td>\n'
             f'                      <td><code>{status_pill}</code></td>\n'
-            f'                      <td>{esc(hwn["headline"])}</td>\n'
+            f'                      <td>{render_inline_md(hwn["headline"])}</td>\n'
             f'                      <td><a href="{h_rel_href}">Release notes &rarr;</a></td>\n'
             "                    </tr>"
         )
@@ -1888,8 +2226,8 @@ def render_category_page(manifest: dict, ver_obj: dict, cat: dict, cat_index: in
             for gd in newer_guides
         )
         newer_section = (
-            '\n            <section class="guide-section">\n'
-            f'              <h2>Added in Later Versions (Not Yet in {esc(ver)})</h2>\n'
+            '\n            <section id="added-in-later-versions" class="guide-section">\n'
+            f'              <h2>Added in Later Versions (Not Yet in {esc(ver)}) {build_heading_anchor("added-in-later-versions", f"Added in Later Versions (Not Yet in {ver})")}</h2>\n'
             f'              <p>The following guides in <strong>{esc(cat["title"])}</strong> rely on flags or capabilities introduced after <code>{esc(ver)}</code>. Upgrade to <a href="{guides_rel}categories/{cat["id"]}.html">{esc(latest)}</a> to use them:</p>\n'
             '              <ul class="newer-guides-list">\n'
             f"{newer_lis}\n"
@@ -1904,10 +2242,11 @@ def render_category_page(manifest: dict, ver_obj: dict, cat: dict, cat_index: in
     prev_cat = cats_avail[pos - 1] if pos > 0 else None
     next_cat = cats_avail[pos + 1] if pos + 1 < len(cats_avail) else None
 
+    next_cat_id = next_cat["id"] if next_cat else None
     next_section_row = (
         f'                <a class="index-row index-row-next" href="{v_root}categories/{next_cat["id"]}.html">\n'
         f'                  <span class="index-row-title">Next section: {esc(next_cat["title"])}</span>\n'
-        f'                  <span class="index-row-desc">{esc(next_cat["description"])}</span>\n'
+        f'                  <span class="index-row-desc">{render_inline_md(next_cat["description"])}</span>\n'
         '                  <span class="index-row-meta"><span class="index-row-kicker">Next</span><span class="index-row-arrow" aria-hidden="true">&rarr;</span></span>\n'
         "                </a>"
         if next_cat
@@ -1920,15 +2259,15 @@ def render_category_page(manifest: dict, ver_obj: dict, cat: dict, cat_index: in
     related_cat_rows = "\n".join(
         f'                <a class="index-row" href="{v_root}categories/{rel_id}.html">\n'
         f'                  <span class="index-row-title">{esc(cats_avail_by_id[rel_id]["title"])}</span>\n'
-        f'                  <span class="index-row-desc">{esc(cats_avail_by_id[rel_id]["description"])}</span>\n'
+        f'                  <span class="index-row-desc">{render_inline_md(cats_avail_by_id[rel_id]["description"])}</span>\n'
         '                  <span class="index-row-meta"><span class="index-row-tag">Related</span><span class="index-row-arrow" aria-hidden="true">&rarr;</span></span>\n'
         "                </a>"
         for rel_id in cat.get("related_categories", [])
-        if rel_id in cats_avail_by_id
+        if rel_id in cats_avail_by_id and rel_id != next_cat_id
     )
     related_sections_html = (
-        '            <section class="related-sections" aria-label="Next and related sections">\n'
-        '              <h2>Continue &amp; Related Sections</h2>\n'
+        '            <section id="related-sections" class="related-sections" aria-label="Next and related sections">\n'
+        f'              <h2>Continue &amp; Related Sections {build_heading_anchor("related-sections", "Continue and Related Sections")}</h2>\n'
         '              <div class="index-list index-list-compact">\n'
         f"{next_section_row}\n"
         f"{related_cat_rows}\n"
@@ -2072,20 +2411,20 @@ def render_category_page(manifest: dict, ver_obj: dict, cat: dict, cat_index: in
 {archive_banner}            <header class="guide-header">
               <p class="section-kicker">Category Overview &middot; peep {esc(ver)}</p>
               <h1>{esc(cat["title"])}</h1>
-              <p class="hero-lead">{esc(cat["description"])}</p>
+              <p class="hero-lead">{render_inline_md(cat["description"])}</p>
             </header>
 
 {wn_editorial}
 
-            <section class="guide-section">
-              <h2>Guides Available in {esc(ver)}</h2>
+            <section id="guides-available" class="guide-section">
+              <h2>Guides Available in {esc(ver)} {build_heading_anchor("guides-available", f"Guides Available in {ver}")}</h2>
               <div class="index-list">
 {chr(10).join(rows_html)}
               </div>
             </section>{newer_section}
 
-            <section class="guide-section">
-              <h2>Category Change History Across Supported Versions</h2>
+            <section id="change-history" class="guide-section">
+              <h2>Category Change History Across Supported Versions {build_heading_anchor("change-history", "Category Change History Across Supported Versions")}</h2>
               <p>Switch versions anytime using the sidebar dropdown or compare recent changes across the rolling <code>n</code>&ndash;<code>n-{window - 1}</code> release window:</p>
               <div class="table-wrap">
                 <table>
@@ -2149,11 +2488,12 @@ def render_release_notes_page(manifest: dict, ver_obj: dict) -> str:
         for entry in entries:
             cid = entry.get("category", "reference")
             cobj = cat_by_id.get(cid)
-            cat_link = (
-                f'<a class="release-cat-pill release-row-cat" href="{v_root}categories/{cid}.html">{esc(cobj["short_title"])}</a>'
-                if cobj
-                else ""
-            )
+            if cobj and guides_for_version(cobj, ver):
+                cat_link = f'<a class="release-cat-pill release-row-cat" href="{v_root}categories/{cid}.html">{esc(cobj["short_title"])}</a>'
+            elif cobj:
+                cat_link = f'<a class="release-cat-pill release-row-cat" href="{v_root}">{esc(cobj["short_title"])}</a>'
+            else:
+                cat_link = ""
             rev_pill = (
                 f'<span class="release-rev-pill release-row-rev">{esc(entry["revision"])}</span>'
                 if entry.get("revision")
@@ -2174,14 +2514,14 @@ def render_release_notes_page(manifest: dict, ver_obj: dict) -> str:
                 f"{meta_parts}\n"
                 "                  </div>\n"
                 '                  <div class="release-row-body">\n'
-                f'                    <h3>{esc(entry["title"])}</h3>\n'
-                f'                    <p>{esc(entry["detail"])}</p>\n'
+                f'                    <h3>{render_inline_md(entry["title"])}</h3>\n'
+                f'                    <p>{render_inline_md(entry["detail"])}</p>\n'
                 "                  </div>\n"
                 "                </article>"
             )
         return (
-            '            <section class="guide-section">\n'
-            f'              <h2>{heading}</h2>\n'
+            f'            <section id="rn-{kind_key}" class="guide-section">\n'
+            f'              <h2>{heading} {build_heading_anchor(f"rn-{kind_key}", heading)}</h2>\n'
             '              <div class="release-timeline">\n'
             + "\n".join(items)
             + "\n              </div>\n"
@@ -2191,6 +2531,8 @@ def render_release_notes_page(manifest: dict, ver_obj: dict) -> str:
     # Category-anchored natural-language + technical cross-index so `#<cat-id>` links always resolve
     cat_anchors = []
     for cat in manifest["categories"]:
+        if not guides_for_version(cat, ver):
+            continue
         cid = cat["id"]
         wn = ver_obj["category_whats_new"][cid]
         cat_rn_items = [
@@ -2199,11 +2541,11 @@ def render_release_notes_page(manifest: dict, ver_obj: dict) -> str:
             for e in rn.get(k, [])
             if e.get("category") == cid
         ]
-        bullets = "\n".join(f"                  <li>{esc(b)}</li>" for b in wn["bullets"])
+        bullets = "\n".join(f"                  <li>{render_inline_md(b)}</li>" for b in wn["bullets"])
         tech_block = ""
         if cat_rn_items:
             t_lis = "\n".join(
-                f'                  <li><strong>[{k.upper()}{(" · " + esc(e["revision"])) if (e.get("revision") and len(revs) > 1) else ""}] {esc(e["title"])}:</strong> {esc(e["detail"])}</li>'
+                f'                  <li><strong>[{k.upper()}{(" · " + esc(e["revision"])) if (e.get("revision") and len(revs) > 1) else ""}] {render_inline_md(e["title"])}:</strong> {render_inline_md(e["detail"])}</li>'
                 for k, e in cat_rn_items
             )
             tech_block = (
@@ -2215,10 +2557,10 @@ def render_release_notes_page(manifest: dict, ver_obj: dict) -> str:
         cat_anchors.append(
             f'              <div id="{cid}" class="release-cat-block">\n'
             '                <div class="release-cat-block-head">\n'
-            f'                  <h3>{esc(cat["title"])}</h3>\n'
+            f'                  <h3>{esc(cat["title"])} {build_heading_anchor(cid, cat["title"])}</h3>\n'
             f'                  <a class="whats-new-link" href="{v_root}categories/{cid}.html">Open {esc(ver)} category docs &rarr;</a>\n'
             "                </div>\n"
-            f'                <p class="whats-new-headline">{esc(wn["headline"])}</p>\n'
+            f'                <p class="whats-new-headline">{render_inline_md(wn["headline"])}</p>\n'
             '                <ul class="whats-new-list">\n'
             f"{bullets}\n"
             "                </ul>"
@@ -2358,9 +2700,9 @@ def render_release_notes_page(manifest: dict, ver_obj: dict) -> str:
                 cmd_text="peep version",
                 sr_label="peep version command",
                 output_text=(
-                    f"┃  peep {ver_rev} (Homebrew, darwin/arm64)\n"
-                    "┃  Your digital eyes for TLS diagnostics.\n"
-                    "┃  Built with pure Go — no OpenSSL required."
+                    f"  peep {ver_rev} (Homebrew, darwin/arm64)\n"
+                    "  Your digital eyes for TLS diagnostics.\n"
+                    "  Built with pure Go — no OpenSSL required."
                 ),
             ),
         ]
@@ -2420,7 +2762,7 @@ def render_release_notes_page(manifest: dict, ver_obj: dict) -> str:
             <header class="guide-header">
               <p class="section-kicker">Technical Release Notes &middot; Latest revision: {esc(ver_rev)} &middot; {esc(ver_obj["release_date"])}</p>
               <h1>peep {esc(ver)} Release Notes</h1>
-              <p class="hero-lead">{esc(ver_obj["summary"])}</p>
+              <p class="hero-lead">{render_inline_md(ver_obj["summary"])}</p>
               <div class="release-meta-pills">
 {chr(10).join(rel_meta_pills)}
               </div>
@@ -2428,14 +2770,14 @@ def render_release_notes_page(manifest: dict, ver_obj: dict) -> str:
 
 {rn_sections_html}
 
-            <section class="guide-section">
-              <h2>Upgrade Notes</h2>
-              <p>{esc(rn.get("upgrade_notes", "Standard drop-in upgrade via Homebrew, go install, install.sh, install.ps1, or peep update."))}</p>
+            <section id="upgrade-notes" class="guide-section">
+              <h2>Upgrade Notes {build_heading_anchor("upgrade-notes", "Upgrade Notes")}</h2>
+              <p>{render_inline_md(rn.get("upgrade_notes", "Standard drop-in upgrade via Homebrew, go install, install.sh, install.ps1, or peep update."))}</p>
 {upgrade_cmd_blocks}
             </section>
 
-            <section class="guide-section">
-              <h2>Category-by-Category Breakdown ({esc(ver)})</h2>
+            <section id="category-breakdown" class="guide-section">
+              <h2>Category-by-Category Breakdown ({esc(ver)}) {build_heading_anchor("category-breakdown", f"Category-by-Category Breakdown ({ver})")}</h2>
               <div class="release-cat-blocks">
 {chr(10).join(cat_anchors)}
               </div>
@@ -2626,15 +2968,20 @@ def sync_individual_guides(manifest: dict) -> int:
     latest = manifest["latest"]
     latest_rev = get_latest_revision(manifest)
     catalog = all_guides_ordered(manifest, latest)
+    catalog_slugs = {e["slug"] for e in catalog}
+    all_entries = all_guides_ordered(manifest, None)
     chain = build_walkthrough_chain(manifest)
     chain_idx_by_slug = {n["slug"]: i for i, n in enumerate(chain) if n["kind"] == "guide"}
     cat_by_id = {c["id"]: c for c in manifest["categories"]}
     count = 0
 
-    for entry in catalog:
+    for entry in all_entries:
+        is_active = entry["slug"] in catalog_slugs
         path = GUIDES_DIR / entry["slug"]
         if not path.is_file():
-            raise FileNotFoundError(f"Expected guide file missing: {path}")
+            if is_active:
+                raise FileNotFoundError(f"Expected guide file missing: {path}")
+            continue
         raw = path.read_text(encoding="utf-8")
 
         head_m = re.search(r"^(<!DOCTYPE html>.*?</head>)", raw, flags=re.DOTALL)
@@ -2679,6 +3026,9 @@ def sync_individual_guides(manifest: dict) -> int:
         kicker_new = '<p class="section-kicker">' + " / ".join(kicker_parts) + "</p>"
         article, n_kick = re.subn(r'<p class="section-kicker">.*?</p>', lambda _: kicker_new, article, count=1, flags=re.DOTALL)
         assert n_kick == 1, f"Missing section-kicker in {path}"
+
+        # Inject idempotent shareable chain-link anchors on every guide-section <h2>
+        article = inject_guide_section_anchors(article)
 
         # Clean bragging guide counts and any inline sequential guide numbers
         article = (
@@ -2744,92 +3094,123 @@ def sync_individual_guides(manifest: dict) -> int:
             flags=re.DOTALL,
         )
 
-        g_idx = chain_idx_by_slug[entry["slug"]]
-        prev_node = chain[g_idx - 1]
-        next_node = chain[g_idx + 1]
+        if is_active:
+            g_idx = chain_idx_by_slug[entry["slug"]]
+            prev_node = chain[g_idx - 1]
+            next_node = chain[g_idx + 1]
 
-        if prev_node["kind"] == "category":
-            left_p = (
-                f'          <a href="./{prev_node["rel_path"]}">\n'
-                '            <span class="guide-pager-label">&larr; Category Overview</span>\n'
-                f'            <strong>{prev_node["label"]}</strong>\n'
-                "          </a>"
-            )
-        else:
-            left_p = (
-                f'          <a href="./{prev_node["rel_path"]}">\n'
-                '            <span class="guide-pager-label">&larr; Previous</span>\n'
-                f'            <strong>{prev_node["label"]}</strong>\n'
-                "          </a>"
-            )
-
-        if next_node["kind"] == "guide":
-            right_p = (
-                f'          <a class="guide-pager-next" href="./{next_node["rel_path"]}">\n'
-                '            <span class="guide-pager-label">Next &rarr;</span>\n'
-                f'            <strong>{next_node["label"]}</strong>\n'
-                "          </a>"
-            )
-        elif next_node["kind"] == "category":
-            right_p = (
-                f'          <a class="guide-pager-next" href="./{next_node["rel_path"]}">\n'
-                '            <span class="guide-pager-label">Next Section &rarr;</span>\n'
-                f'            <strong>{next_node["label"]}</strong>\n'
-                "          </a>"
-            )
-        else:
-            right_p = (
-                f'          <a class="guide-pager-next" href="./{next_node["rel_path"]}">\n'
-                '            <span class="guide-pager-label">Release Notes &rarr;</span>\n'
-                f'            <strong>{next_node["label"]}</strong>\n'
-                "          </a>"
-            )
-
-        pager_html = (
-            '        <nav class="guide-pager" aria-label="Guide pagination">\n'
-            f"{left_p}\n"
-            f"{right_p}\n"
-            "        </nav>"
-        )
-
-        rel_pills = [
-            f'            <a class="related-pill related-pill-next" href="./categories/{cat["id"]}.html">'
-            f'{esc(cat["short_title"])} Overview</a>'
-        ]
-        for rel_id in cat.get("related_categories", []):
-            if rel_id in cat_by_id:
-                rc = cat_by_id[rel_id]
-                rel_pills.append(
-                    f'            <a class="related-pill" href="./categories/{rel_id}.html">{esc(rc["short_title"])}</a>'
+            if prev_node["kind"] == "category":
+                left_p = (
+                    f'          <a href="./{prev_node["rel_path"]}">\n'
+                    '            <span class="guide-pager-label">&larr; Category Overview</span>\n'
+                    f'            <strong>{prev_node["label"]}</strong>\n'
+                    "          </a>"
                 )
-        related_html = (
-            '        <section class="related-sections related-sections-compact" aria-label="Related documentation sections">\n'
-            '          <div class="related-pills-row">\n'
-            '            <span class="section-footer-rel-label related-sections-label">Related sections:</span>\n'
-            + "\n".join(rel_pills)
-            + "\n          </div>\n"
-            "        </section>"
-        )
+            else:
+                left_p = (
+                    f'          <a href="./{prev_node["rel_path"]}">\n'
+                    '            <span class="guide-pager-label">&larr; Previous</span>\n'
+                    f'            <strong>{prev_node["label"]}</strong>\n'
+                    "          </a>"
+                )
 
-        article, n_ins = re.subn(
-            r'[ \t]*<aside class="guide-next">',
-            lambda _: f'{related_html}\n\n{pager_html}\n\n        <aside class="guide-next">',
-            article,
-            count=1,
-        )
-        assert n_ins == 1, f'Missing <aside class="guide-next"> in {path}'
+            if next_node["kind"] == "guide":
+                right_p = (
+                    f'          <a class="guide-pager-next" href="./{next_node["rel_path"]}">\n'
+                    '            <span class="guide-pager-label">Next &rarr;</span>\n'
+                    f'            <strong>{next_node["label"]}</strong>\n'
+                    "          </a>"
+                )
+            elif next_node["kind"] == "category":
+                right_p = (
+                    f'          <a class="guide-pager-next" href="./{next_node["rel_path"]}">\n'
+                    '            <span class="guide-pager-label">Next Section &rarr;</span>\n'
+                    f'            <strong>{next_node["label"]}</strong>\n'
+                    "          </a>"
+                )
+            else:
+                right_p = (
+                    f'          <a class="guide-pager-next" href="./{next_node["rel_path"]}">\n'
+                    '            <span class="guide-pager-label">Release Notes &rarr;</span>\n'
+                    f'            <strong>{next_node["label"]}</strong>\n'
+                    "          </a>"
+                )
+
+            pager_html = (
+                '        <nav class="guide-pager" aria-label="Guide pagination">\n'
+                f"{left_p}\n"
+                f"{right_p}\n"
+                "        </nav>"
+            )
+
+            rel_pills = [
+                f'            <a class="related-pill related-pill-next" href="./categories/{cat["id"]}.html">'
+                f'{esc(cat["short_title"])} Overview</a>'
+            ]
+            for rel_id in cat.get("related_categories", []):
+                if rel_id in cat_by_id and guides_for_version(cat_by_id[rel_id], latest):
+                    rc = cat_by_id[rel_id]
+                    rel_pills.append(
+                        f'            <a class="related-pill" href="./categories/{rel_id}.html">{esc(rc["short_title"])}</a>'
+                    )
+            related_html = (
+                '        <section class="related-sections related-sections-compact" aria-label="Related documentation sections">\n'
+                '          <div class="related-pills-row">\n'
+                '            <span class="section-footer-rel-label related-sections-label">Related sections:</span>\n'
+                + "\n".join(rel_pills)
+                + "\n          </div>\n"
+                "        </section>"
+            )
+
+            article, n_ins = re.subn(
+                r'[ \t]*<aside class="guide-next">',
+                lambda _: f'{related_html}\n\n{pager_html}\n\n        <aside class="guide-next">',
+                article,
+                count=1,
+            )
+            assert n_ins == 1, f'Missing <aside class="guide-next"> in {path}'
+            sidebar_html = build_sidebar(
+                manifest,
+                current_ver=latest,
+                site_rel="../",
+                guides_rel="./",
+                context_kind="guide",
+                active_cat_id=cat["id"],
+                active_guide_slug=entry["slug"],
+                open_all=False,
+            )
+        else:
+            pager_html = (
+                '        <nav class="guide-pager" aria-label="Guide pagination">\n'
+                '          <a href="./">\n'
+                '            <span class="guide-pager-label">&larr; Documentation Hub</span>\n'
+                '            <strong>Documentation Overview</strong>\n'
+                "          </a>\n"
+                '          <a class="guide-pager-next" href="./">\n'
+                '            <span class="guide-pager-label">Browse Guides &rarr;</span>\n'
+                '            <strong>Documentation Overview</strong>\n'
+                "          </a>\n"
+                "        </nav>"
+            )
+            article, n_ins = re.subn(
+                r'[ \t]*<aside class="guide-next">',
+                lambda _: f'{pager_html}\n\n        <aside class="guide-next">',
+                article,
+                count=1,
+            )
+            assert n_ins == 1, f'Missing <aside class="guide-next"> in {path}'
+            sidebar_html = build_sidebar(
+                manifest,
+                current_ver=latest,
+                site_rel="../",
+                guides_rel="./",
+                context_kind="hub",
+                active_cat_id=None,
+                active_guide_slug=None,
+                open_all=False,
+            )
 
         indented_article = indent_html_preserving_pre(article, 12)
-        sidebar_html = build_sidebar(
-            manifest,
-            current_ver=latest,
-            site_rel="../",
-            guides_rel="./",
-            context_kind="guide",
-            active_cat_id=cat["id"],
-            active_guide_slug=entry["slug"],
-            open_all=False,
-        )
 
         new_doc = (
             f"{head}\n"
@@ -2875,12 +3256,13 @@ def sync_homepage(manifest: dict) -> None:
     txt = ensure_icon_links(txt, "./")
 
     # Sync version pill, footer version, CLI reference tag, JSON-LD versions, and social image alt tags
-    txt = re.sub(r'(<span class="version-pill">)v\d+\.\d+\.\d+(</span>)', rf"\g<1>{latest_rev}\g<2>", txt)
-    txt = re.sub(r'(<strong>peep</strong> )v\d+\.\d+\.\d+', rf"\g<1>{latest_rev}", txt)
-    txt = re.sub(r'(<code>peep )v\d+\.\d+\.\d+(</code>)', rf"\g<1>{latest_rev}\g<2>", txt)
-    txt = re.sub(r'("softwareVersion":\s*")\d+\.\d+\.\d+(")', rf"\g<1>{ver_plain}\g<2>", txt)
-    txt = re.sub(r'("version":\s*")\d+\.\d+\.\d+(")', rf"\g<1>{ver_plain}\g<2>", txt)
-    txt = re.sub(r'(content="peep )v\d+\.\d+\.\d+( —)', rf"\g<1>{latest_rev}\g<2>", txt)
+    semver_re = r"\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?"
+    txt = re.sub(rf'(<span class="version-pill">)v{semver_re}(</span>)', rf"\g<1>{latest_rev}\g<2>", txt)
+    txt = re.sub(rf'(<strong>peep</strong> )v{semver_re}', rf"\g<1>{latest_rev}", txt)
+    txt = re.sub(rf'(<code>peep )v{semver_re}(</code>)', rf"\g<1>{latest_rev}\g<2>", txt)
+    txt = re.sub(rf'("softwareVersion":\s*"){semver_re}(")', rf"\g<1>{ver_plain}\g<2>", txt)
+    txt = re.sub(rf'("version":\s*"){semver_re}(")', rf"\g<1>{ver_plain}\g<2>", txt)
+    txt = re.sub(rf'(content="peep )v{semver_re}( —)', rf"\g<1>{latest_rev}\g<2>", txt)
 
     # Ensure SoftwareApplication JSON-LD contains "logo": "https://peepcli.com/icon-512.png"
     def _patch_software_app_ld(m: re.Match) -> str:
@@ -2982,6 +3364,8 @@ def write_sitemap(manifest: dict) -> int:
     for v_obj in manifest["versions"]:
         urls.append((f"{site_url}/guides/releases/{v_obj['version']}.html", v_obj["release_date"]))
     for cat in manifest["categories"]:
+        if not guides_for_version(cat, manifest["latest"]):
+            continue
         urls.append((f"{site_url}/guides/categories/{cat['id']}.html", latest_date))
     for gd in all_guides_ordered(manifest, manifest["latest"]):
         urls.append((f"{site_url}/guides/{gd['slug']}", latest_date))
@@ -3004,12 +3388,14 @@ def do_sync(manifest: dict) -> None:
     assert 1 <= len(versions) <= window, f"Manifest has {len(versions)} versions outside 1..{window}"
     assert versions[0]["version"] == latest, f"First version {versions[0]['version']} != latest {latest}"
 
-    # 1. Generate Latest hub & 9 Latest category overview pages
+    # 1. Generate Latest hub & active Latest category overview pages
     (GUIDES_DIR / "index.html").write_text(render_hub_page(manifest, versions[0]), encoding="utf-8")
     cat_dir = GUIDES_DIR / "categories"
     cat_dir.mkdir(parents=True, exist_ok=True)
     expected_cat_files = set()
     for idx, cat in enumerate(manifest["categories"]):
+        if not guides_for_version(cat, versions[0]["version"]):
+            continue
         fname = f"{cat['id']}.html"
         expected_cat_files.add(fname)
         (cat_dir / fname).write_text(render_category_page(manifest, versions[0], cat, idx), encoding="utf-8")
@@ -3074,6 +3460,8 @@ def do_sync(manifest: dict) -> None:
 def classify_change_category(text: str) -> str:
     low = text.lower()
     rules = [
+        ("acme-automation", ("peep acme", "acme", "infoblox", "wapi", "rfc 2136", "tsig", "msdns", "winrm", "vault://", "hashicorp vault", "approle", "dns-01", "http-01", "tls-alpn-01", "ari", "rfc 9773", "cloudflare", "route 53", "route53", "digitalocean", "gcloud", "schedule install", "acme daemon", "rollback", "revoke")),
+        ("cert-generation", ("peep gen", "gen key", "gen csr", "gen self-signed", "gen ca", "gen sign", "gen bundle", "gen trust", "pkcs#10", "pkcs#12", "pkcs#8", "pbes2", "mini-pki", "name constraints", "pathlen", "csr", "haproxy", "p12", "pfx", "self-signed")),
         ("json-filtering", ("json", "jq ", "schema", "omitempty", "docs.json", "csv", "tsv")),
         ("scripting", ("--fail", "--min-days", "--targets", "exit code", "ci/cd", "github actions", "gitlab", "powershell", "bash", "cron", "docker", "kubernetes", "drift", "prompt")),
         ("security", ("ocsp", "crl", "ct ", "sct", "cipher", "mtls", "client cert", "revok", "sslv3", "tls 1.0", "tls 1.1", "ad cs")),
@@ -3213,7 +3601,7 @@ def do_add_version(manifest: dict, raw_ver: str, explicit_date: str | None) -> N
         prior_hl = [h for h in existing.get("highlights", []) if h not in new_hl]
         existing["highlights"] = (new_hl + prior_hl)[:5]
 
-        new_titles = ", ".join(e["title"].lower() for e in all_entries[:2])
+        new_titles = ", ".join(lowercase_preserving_acronyms(e["title"]) for e in all_entries[:2])
         base_summary = re.sub(r"\s*Updated in v\d+\.\d+\.\d+ with .*$", "", existing.get("summary", "").strip())
         existing["summary"] = (
             f"{base_summary} Updated in {rev} with {new_titles}."
@@ -3285,7 +3673,7 @@ def do_add_version(manifest: dict, raw_ver: str, explicit_date: str | None) -> N
     highlights = [f"{e['title']}." for e in all_entries[:4]]
     summary = (
         f"Release line {line} ({rev}) builds on {prev_line} with "
-        + ", ".join(e["title"].lower() for e in all_entries[:3])
+        + ", ".join(lowercase_preserving_acronyms(e["title"]) for e in all_entries[:3])
         + "."
     )
 
@@ -3547,18 +3935,18 @@ def do_check(manifest: dict) -> None:
     checked_js_cache: dict[str, str | None] = {}
 
     brag_re = re.compile(
-        r"(\b50\s+(?:(?:Field|peep)\s+)?Guides\b"
-        r"|\b50\s+TLS(?:\s+(?:&amp;|&)\s+SSL)?\s+(?:Field\s+)?Guides?\b"
-        r"|\bAll\s+50\s+Guides\b"
-        r"|\bBrowse\s+(?:all\s+)?50\b"
-        r"|Documentation Overview \(50 Guides\)"
-        r"|\b50\s+Playbooks\b"
-        r"|\bFifty\s+searchable\b"
-        r"|\bAll\s*\(50\))",
+        r"(\b(?:50|60)\s+(?:(?:Field|peep)\s+)?Guides\b"
+        r"|\b(?:50|60)\s+TLS(?:\s+(?:&amp;|&)\s+SSL)?\s+(?:Field\s+)?Guides?\b"
+        r"|\bAll\s+(?:50|60)\s+Guides\b"
+        r"|\bBrowse\s+(?:all\s+)?(?:50|60)\b"
+        r"|Documentation Overview \((?:50|60) Guides\)"
+        r"|\b(?:50|60)\s+Playbooks\b"
+        r"|\b(?:Fifty|Sixty)\s+searchable\b"
+        r"|\bAll\s*\((?:50|60)\))",
         flags=re.IGNORECASE,
     )
     seq_guide_num_re = re.compile(
-        r'(<span\s+class="guide-card-num"\b|\bGuide\s+(?:0[1-9]|[1-5][0-9])\b)',
+        r'(<span\s+class="guide-card-num"\b|\bGuide\s+(?:0[1-9]|[1-9][0-9])\b)',
         flags=re.IGNORECASE,
     )
     forbidden_re = re.compile(r"\b(TODO|FIXME|PLACE" + r"HOLDER|YOUR_DOMAIN|TBD)\b", flags=re.IGNORECASE)
@@ -3716,8 +4104,10 @@ def do_check(manifest: dict) -> None:
                     with tempfile.NamedTemporaryFile("w", suffix=".js", delete=False) as tf:
                         tf.write(js)
                         tf_path = pathlib.Path(tf.name)
-                    proc = subprocess.run(["node", "--check", str(tf_path)], stdout=subprocess.PIPE, stderr=subprocess.PIPE)
-                    tf_path.unlink(missing_ok=True)
+                    try:
+                        proc = subprocess.run(["node", "--check", str(tf_path)], stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+                    finally:
+                        tf_path.unlink(missing_ok=True)
                     checked_js_cache[js] = None if proc.returncode == 0 else proc.stderr.decode().strip()
                 if checked_js_cache[js]:
                     errors.append(f"{p}: inline JS #{idx} syntax error: {checked_js_cache[js]}")

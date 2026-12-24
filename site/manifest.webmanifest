@@ -1,7 +1,7 @@
 {
-  "name": "peep \u2014 Pure-Go TLS Certificate & Chain Diagnostics CLI",
+  "name": "peep \u2014 Pure-Go TLS Inspection, PKI & ACME Automation CLI",
   "short_name": "peep",
-  "description": "Inspect wire-order TLS certificate chains, X.509 SANs, STARTTLS/RDP/database TLS, JSON filtering, and CI expiry gates.",
+  "description": "Inspect wire-order TLS chains and 11 protocols, generate keys/CSRs/CAs/PKCS#12 bundles (peep gen), and run closed-loop ACME auto-rotation (peep acme).",
   "start_url": "./",
   "display": "standalone",
   "background_color": "#0B0B0F",

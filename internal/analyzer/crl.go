@@ -1,8 +1,10 @@
 package analyzer
 
 import (
+	"context"
 	"crypto/tls"
 	"crypto/x509"
+	"errors"
 	"fmt"
 	"io"
 	"net"
@@ -62,32 +64,128 @@ func validateRevocationEndpointURL(rawURL string) error {
 	return nil
 }
 
-func isLoopbackOrLinkLocalHost(host string) bool {
+func isLoopbackHost(host string) bool {
 	if strings.EqualFold(host, "localhost") || strings.HasSuffix(strings.ToLower(host), ".localhost") {
 		return true
 	}
 	if ip := net.ParseIP(host); ip != nil {
-		return ip.IsLoopback() || ip.IsLinkLocalUnicast() || ip.IsLinkLocalMulticast() || ip.IsUnspecified()
+		if v4 := ip.To4(); v4 != nil {
+			ip = v4
+		}
+		return ip.IsLoopback()
 	}
 	return false
 }
 
-// newRevocationHTTPClient builds an HTTP client bounded by timeout that caps
-// redirects and prevents open-redirect SSRF from remote endpoints to loopback/link-local hosts.
-func newRevocationHTTPClient(timeout time.Duration, skipTLSVerify bool, initialURL string) *http.Client {
-	initParsed, _ := url.Parse(initialURL)
-	initialIsLoopback := initParsed != nil && isLoopbackOrLinkLocalHost(initParsed.Hostname())
-
-	var transport http.RoundTripper
-	if skipTLSVerify {
-		transport = &http.Transport{
-			TLSClientConfig: &tls.Config{InsecureSkipVerify: true},
+func isLoopbackOrLinkLocalHost(host string) bool {
+	if isLoopbackHost(host) {
+		return true
+	}
+	if ip := net.ParseIP(host); ip != nil {
+		if v4 := ip.To4(); v4 != nil {
+			ip = v4
 		}
+		return ip.IsLinkLocalUnicast() || ip.IsLinkLocalMulticast() || ip.IsUnspecified() || ip.IsMulticast()
+	}
+	return false
+}
+
+type ipLookupFunc func(ctx context.Context, host string) ([]net.IPAddr, error)
+
+func validateResolvedRevocationIP(ip net.IP, allowLoopback bool) error {
+	if ip == nil {
+		return fmt.Errorf("empty resolved IP address")
+	}
+	if v4 := ip.To4(); v4 != nil {
+		ip = v4
+	}
+	if ip.IsLinkLocalUnicast() || ip.IsLinkLocalMulticast() || ip.IsUnspecified() || ip.IsMulticast() {
+		return fmt.Errorf("refusing revocation connection to link-local/unspecified address %s", ip)
+	}
+	if !allowLoopback && ip.IsLoopback() {
+		return fmt.Errorf("refusing revocation connection to loopback address %s", ip)
+	}
+	return nil
+}
+
+func makeRevocationDialContext(dialer *net.Dialer, allowLoopback bool, lookup ipLookupFunc) func(ctx context.Context, network, addr string) (net.Conn, error) {
+	if lookup == nil {
+		lookup = net.DefaultResolver.LookupIPAddr
+	}
+	return func(ctx context.Context, network, addr string) (net.Conn, error) {
+		host, port, err := net.SplitHostPort(addr)
+		if err != nil {
+			return nil, fmt.Errorf("invalid revocation dial address %q: %w", addr, err)
+		}
+		if ip := net.ParseIP(host); ip != nil {
+			if err := validateResolvedRevocationIP(ip, allowLoopback); err != nil {
+				return nil, err
+			}
+			return dialer.DialContext(ctx, network, net.JoinHostPort(ip.String(), port))
+		}
+
+		addrs, err := lookup(ctx, host)
+		if err != nil {
+			return nil, err
+		}
+		if len(addrs) == 0 {
+			return nil, fmt.Errorf("no IP addresses resolved for revocation host %q", host)
+		}
+
+		// Validate every resolved IP before dialing to prevent DNS-rebinding SSRF.
+		for _, ipAddr := range addrs {
+			if err := validateResolvedRevocationIP(ipAddr.IP, allowLoopback); err != nil {
+				return nil, fmt.Errorf("revocation host %q resolved to blocked address: %w", host, err)
+			}
+		}
+
+		var lastErr error
+		for _, ipAddr := range addrs {
+			targetHost := ipAddr.IP.String()
+			if ipAddr.Zone != "" {
+				targetHost += "%" + ipAddr.Zone
+			}
+			conn, dialErr := dialer.DialContext(ctx, network, net.JoinHostPort(targetHost, port))
+			if dialErr == nil {
+				return conn, nil
+			}
+			lastErr = dialErr
+		}
+		return nil, lastErr
+	}
+}
+
+// newRevocationHTTPClient builds an HTTP client bounded by timeout that caps
+// redirects and enforces SSRF IP checks on both redirect URLs and actual DNS-resolved
+// target IPs inside DialContext (blocking DNS rebinding to link-local/loopback hosts).
+func newRevocationHTTPClient(timeout time.Duration, skipTLSVerify bool, initialURL string) *http.Client {
+	return newRevocationHTTPClientWithLookup(timeout, skipTLSVerify, initialURL, nil)
+}
+
+func newRevocationHTTPClientWithLookup(timeout time.Duration, skipTLSVerify bool, initialURL string, lookup ipLookupFunc) *http.Client {
+	initParsed, _ := url.Parse(initialURL)
+	initialIsLoopback := initParsed != nil && isLoopbackHost(initParsed.Hostname())
+
+	dialer := &net.Dialer{
+		Timeout:   timeout,
+		KeepAlive: 30 * time.Second,
+	}
+	tr := &http.Transport{
+		Proxy:                 http.ProxyFromEnvironment,
+		DialContext:           makeRevocationDialContext(dialer, initialIsLoopback, lookup),
+		ForceAttemptHTTP2:     true,
+		MaxIdleConns:          10,
+		IdleConnTimeout:       30 * time.Second,
+		TLSHandshakeTimeout:   timeout,
+		ExpectContinueTimeout: 1 * time.Second,
+	}
+	if skipTLSVerify {
+		tr.TLSClientConfig = &tls.Config{InsecureSkipVerify: true}
 	}
 
 	return &http.Client{
 		Timeout:   timeout,
-		Transport: transport,
+		Transport: tr,
 		CheckRedirect: func(req *http.Request, via []*http.Request) error {
 			if len(via) >= maxRevocationRedirs {
 				return fmt.Errorf("stopped after %d redirects", maxRevocationRedirs)
@@ -101,6 +199,26 @@ func newRevocationHTTPClient(timeout time.Duration, skipTLSVerify bool, initialU
 			return nil
 		},
 	}
+}
+
+func isTLSVerifyError(err error) bool {
+	if err == nil {
+		return false
+	}
+	var (
+		certVerifyErr *tls.CertificateVerificationError
+		unknownAuth   x509.UnknownAuthorityError
+		hostErr       x509.HostnameError
+		certInvErr    x509.CertificateInvalidError
+		sysRootsErr   x509.SystemRootsError
+		unhandledExt  x509.UnhandledCriticalExtension
+	)
+	return errors.As(err, &certVerifyErr) ||
+		errors.As(err, &unknownAuth) ||
+		errors.As(err, &hostErr) ||
+		errors.As(err, &certInvErr) ||
+		errors.As(err, &sysRootsErr) ||
+		errors.As(err, &unhandledExt)
 }
 
 // CheckCRL performs a CRL revocation check for the given certificate.
@@ -171,9 +289,13 @@ func fetchAndCheckCRL(cert *x509.Certificate, issuer *x509.Certificate, endpoint
 	}
 
 	client := newRevocationHTTPClient(timeout, false, endpoint)
+	defer client.CloseIdleConnections()
+
 	resp, err := client.Get(endpoint)
-	if err != nil && isHTTPS(endpoint) {
+	if err != nil && isHTTPS(endpoint) && isTLSVerifyError(err) {
 		insecureClient := newRevocationHTTPClient(timeout, true, endpoint)
+		defer insecureClient.CloseIdleConnections()
+
 		resp, err = insecureClient.Get(endpoint)
 		if err == nil {
 			result.TLSWarning = "CRL endpoint has a TLS error (e.g., certificate mismatch). " +
@@ -183,7 +305,7 @@ func fetchAndCheckCRL(cert *x509.Certificate, issuer *x509.Certificate, endpoint
 	}
 	if err != nil {
 		errMsg := err.Error()
-		if isHTTPS(endpoint) {
+		if isHTTPS(endpoint) && isTLSVerifyError(err) {
 			result.FetchError = fmt.Sprintf("CRL endpoint TLS error: %s", errMsg)
 		} else {
 			result.FetchError = errMsg

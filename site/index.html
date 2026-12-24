@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Check TLS Certs, SANs &amp; Chain Order in Terminal | peep</title>
-  <meta name="description" content="Check TLS/SSL certificates from your terminal with peep—a pure-Go alternative to openssl s_client to inspect X.509 SANs, expiration, and wire-order chains.">
+  <title>TLS Cert Inspection, Generation &amp; ACME Automation CLI | peep</title>
+  <meta name="description" content="Inspect TLS chains &amp; SANs, generate keys, CSRs, CAs &amp; PKCS#12 bundles, and automate closed-loop ACME rotation (Vault, Infoblox, AD DNS) in one pure-Go CLI.">
   <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
   <meta name="color-scheme" content="dark">
   <meta name="theme-color" content="#0B0B0F">
@@ -18,22 +18,22 @@
   <!-- Open Graph -->
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="peep">
-  <meta property="og:title" content="Check TLS Certs, SANs &amp; Chain Order in Terminal | peep">
-  <meta property="og:description" content="Check TLS/SSL certificates from your terminal with peep—a pure-Go alternative to openssl s_client to inspect X.509 SANs, expiration, and wire-order chains.">
+  <meta property="og:title" content="TLS Cert Inspection, Generation &amp; ACME Automation CLI | peep">
+  <meta property="og:description" content="Inspect TLS chains &amp; SANs, generate keys, CSRs, CAs &amp; PKCS#12 bundles, and automate closed-loop ACME rotation (Vault, Infoblox, AD DNS) in one pure-Go CLI.">
   <meta property="og:url" content="https://peepcli.com/">
   <meta property="og:locale" content="en_US">
   <meta property="og:image" content="https://peepcli.com/og-card.png">
   <meta property="og:image:type" content="image/png">
-  <meta property="og:image:alt" content="peep v0.10.1 — Check TLS certificates, X.509 SANs, and wire-order certificate chains from your terminal in one pure-Go command">
+  <meta property="og:image:alt" content="peep v1.0.0 — Pure-Go TLS CLI to inspect chains and SANs, generate keys, CSRs, CAs, and PKCS#12 bundles, and automate closed-loop ACME rotation">
   <meta property="og:image:width" content="1280">
   <meta property="og:image:height" content="640">
 
   <!-- X / Twitter Card -->
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Check TLS Certs, SANs &amp; Chain Order in Terminal | peep">
-  <meta name="twitter:description" content="Check TLS/SSL certificates from your terminal with peep—a pure-Go alternative to openssl s_client to inspect X.509 SANs, expiration, and wire-order chains.">
+  <meta name="twitter:title" content="TLS Cert Inspection, Generation &amp; ACME Automation CLI | peep">
+  <meta name="twitter:description" content="Inspect TLS chains &amp; SANs, generate keys, CSRs, CAs &amp; PKCS#12 bundles, and automate closed-loop ACME rotation (Vault, Infoblox, AD DNS) in one pure-Go CLI.">
   <meta name="twitter:image" content="https://peepcli.com/og-card.png">
-  <meta name="twitter:image:alt" content="peep v0.10.1 — Check TLS certificates, X.509 SANs, and wire-order certificate chains from your terminal in one pure-Go command">
+  <meta name="twitter:image:alt" content="peep v1.0.0 — Pure-Go TLS CLI to inspect chains and SANs, generate keys, CSRs, CAs, and PKCS#12 bundles, and automate closed-loop ACME rotation">
 
   <!-- Structured Data: SoftwareApplication -->
   <script type="application/ld+json">
@@ -41,13 +41,13 @@
     "@context": "https://schema.org",
     "@type": "SoftwareApplication",
     "name": "peep",
-    "description": "Pure-Go TLS diagnostic CLI that inspects live TLS handshakes and offline PEM/DER bundles, X.509 Subject Alternative Names (SANs), wire-complete certificate chains, private-key matches, SNI/backend overrides, ALPN, mTLS, STARTTLS, RDP X.224, OCSP, CRL, Certificate Transparency SCTs, and multi-host fleet drift in plain English or JSON.",
+    "description": "Pure-Go full-lifecycle TLS CLI that inspects live handshakes and offline PEM/DER/CSR bundles, generates private keys, PKCS#10 CSRs, self-signed certs, name-constrained internal CAs, and PKCS#12/HAProxy bundles (peep gen, beta), and automates closed-loop enterprise ACME rotation with HashiCorp Vault, Infoblox, Active Directory DNS, cloud DNS-01, live wire verification, and automatic rollback (peep acme, beta).",
     "url": "https://peepcli.com/",
     "logo": "https://peepcli.com/icon-512.png",
     "downloadUrl": "https://github.com/thexsa/peep/releases",
     "codeRepository": "https://github.com/thexsa/peep",
     "screenshot": "https://peepcli.com/demo.gif",
-    "softwareVersion": "0.10.1",
+    "softwareVersion": "1.0.0",
     "applicationCategory": "DeveloperApplication",
     "operatingSystem": "macOS, Linux, Windows, IBM AIX, FreeBSD",
     "programmingLanguage": "Go",
@@ -68,10 +68,10 @@
     "@context": "https://schema.org",
     "@type": "SoftwareSourceCode",
     "name": "peep",
-    "description": "Pure-Go command-line tool for TLS handshake diagnostics, offline PEM/DER bundle and private-key pre-flight checks, deterministic X.509 SAN validation, wire-complete certificate chain verification, multi-host certificate drift detection, and multi-protocol STARTTLS/RDP probing without OpenSSL or CGO.",
+    "description": "Pure-Go command-line tool for the full TLS certificate lifecycle: wire-order chain and X.509 SAN diagnostics across 11 protocols, offline PEM/DER/CSR and private-key pre-flight checks, pure-Go certificate/CSR/CA/PKCS#12 generation (peep gen, beta), and closed-loop enterprise ACME automation with Vault, Infoblox, Microsoft AD DNS, and cloud DNS-01 (peep acme, beta) without OpenSSL or CGO.",
     "url": "https://peepcli.com/",
     "codeRepository": "https://github.com/thexsa/peep",
-    "version": "0.10.1",
+    "version": "1.0.0",
     "programmingLanguage": "Go",
     "runtimePlatform": "Go 1.23.4+",
     "targetProduct": {
@@ -134,6 +134,22 @@
           "@type": "Answer",
           "text": "peep completes the TLS handshake even on broken or expired endpoints so you always see the exact certificates presented on the wire, then reports structured findings (CERT_EXPIRED, CERT_NOT_YET_VALID, CERT_MISSING_SANS, CERT_CN_ONLY, CHAIN_LEAF_ONLY, CHAIN_WRONG_ORDER, CHAIN_WRONG_INTERMEDIATE) with dual Browser vs. Service/API verdicts. Use --explain for fix commands, --ca-bundle or SSL_CERT_FILE / SSL_CERT_DIR for private roots, --internal-ca for enterprise PKI grading, or -i (--insecure) to skip trust-store verification while still enforcing X.509 SAN checks."
         }
+      },
+      {
+        "@type": "Question",
+        "name": "Can peep generate private keys, CSRs, internal CAs, and PKCS#12 bundles without OpenSSL?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Yes. peep gen (beta) provides peep gen key (ECDSA, Ed25519, or RSA; PKCS#8, legacy PKCS#1/SEC1, or PBES2 encrypted), peep gen csr (auto-classified DNS/IP/URI/email SANs or --from-cert cloning), peep gen self-signed, peep gen ca (Root and name-constrained Intermediate CAs), peep gen sign (strictly enforcing CA:FALSE and writing wire-order fullchains), peep gen bundle (fullchain, haproxy, der, Modern AES-256 or --legacy 3DES p12), and peep gen trust install --dry-run. Validate generated artifacts with peep <file> in staging before production rollout."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "How does peep acme automate certificates with HashiCorp Vault, Infoblox, and Active Directory DNS?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "peep acme (beta) replaces multi-script Certbot and plaintext .ini credential files with one declarative YAML or JSON config. Run peep acme init --preset vault-infoblox-tsig (or vault-infoblox-wapi, vault-msdns, letsencrypt-cloudflare, letsencrypt-route53), validate connectivity with peep acme test, and test against --staging or --dry-run before running peep acme issue to execute the 7-stage closed-loop pipeline: offline pre-audit, atomic swap, reload hook, live TLS serial verification, and automatic rollback on failure—resolving all vault:// secrets strictly in memory."
+        }
       }
     ]
   }
@@ -167,7 +183,7 @@
       <a class="brand" href="./">
         <img src="./logo.svg" width="26" height="26" alt="">
         <span>peep</span>
-        <span class="version-pill">v0.10.1</span>
+        <span class="version-pill">v1.0.0</span>
       </a>
       <nav class="site-nav" aria-label="Primary">
         <a href="#why-peep">Why peep</a>
@@ -192,11 +208,11 @@
         <div class="hero-top">
           <p class="eyebrow">
             <img class="eyebrow-logo" src="./logo.svg" width="16" height="16" alt="">
-            <span>Pure-Go TLS Diagnostics &middot; v0.10.1</span>
+            <span>Pure-Go TLS Lifecycle CLI &middot; Inspect &middot; Generate (Beta) &middot; ACME (Beta)</span>
           </p>
-          <h1>See the real TLS chain on the wire—<span class="h1-accent">without wrestling <code>openssl s_client</code>.</span></h1>
+          <h1>Inspect, generate, and auto-rotate TLS certificates—<span class="h1-accent">in one pure-Go CLI.</span></h1>
           <p class="hero-lead">
-            <code>peep</code> is a pure-Go TLS certificate CLI and X.509 SAN inspector for live endpoints and local PEM/DER bundles. Inspect wire-order chains, private-key matches, SNI/backend overrides, ALPN, mTLS, STARTTLS, RDP, OCSP, CRL, and multi-host fleet drift in one command—with plain-English fixes or script-ready JSON.
+            <code>peep</code> is a single pure-Go binary for the full TLS lifecycle: audit live handshakes and local PEM/DER/CSR bundles, mint keys, CSRs, internal CAs, and PKCS#12 bundles with <code>peep gen</code> (beta), and run closed-loop enterprise ACME automation (HashiCorp Vault, Infoblox, Microsoft AD DNS, cloud DNS-01, live wire verification, and auto-rollback) with <code>peep acme</code> (beta).
           </p>
 
           <div class="hero-cta-row">
@@ -264,42 +280,42 @@
       <div class="container">
         <div class="section-header">
           <p class="section-kicker">Why peep</p>
-          <h2>Built for what strict TLS clients actually receive</h2>
+          <h2>One pure-Go binary for the entire TLS certificate lifecycle <a class="heading-anchor" href="#why-peep" aria-label="Direct link to Why peep" title="Copy link to this section"><svg class="icon-link" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.8 9.2a3.2 3.2 0 0 0 4.5 0l2-2a3.2 3.2 0 0 0-4.5-4.5L7.6 3.9"/><path d="M9.2 6.8a3.2 3.2 0 0 0-4.5 0l-2 2a3.2 3.2 0 0 0 4.5 4.5l1.2-1.2"/></svg><svg class="icon-check" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg><span class="heading-anchor-msg" aria-live="polite"></span></a></h2>
           <p class="section-intro">
-            Browsers quietly chase missing intermediates via AIA and legacy OS verifiers fall back to Common Name. <code>peep</code> audits the exact handshake bytes that break <code>curl</code>, Go, Java, and Python.
+            Consolidate <code>openssl s_client</code> pipes, <code>openssl.cnf</code> templates, ACME plugins, and reload verification scripts into one static binary. <code>peep</code> audits, generates, issues, verifies on the wire, and rolls back automatically.
           </p>
         </div>
 
         <div class="swiss-grid">
           <article class="swiss-cell">
-            <span class="feature-cue">WIRE ORDER</span>
-            <h3>True Wire &amp; Bundle Order</h3>
+            <span class="feature-cue">INSPECT &amp; VERIFY</span>
+            <h3>Wire Order, SANs &amp; 11 Protocols</h3>
             <p>
-              Verifies that every non-root intermediate CA was sent in order on the wire or in a local <code>.pem</code>/<code>.der</code> file (<code>-f</code>) and matches your private key (<code>-k</code>)—printing sanitized AIA <code>curl</code>/<code>openssl</code> download commands without hiding missing intermediates via OS AIA caching.
+              Audits exact wire-order chains (defeating silent browser AIA chasing), deterministic RFC 6125 DNS/IP SANs, offline PEM/DER/CSR &amp; private-key matches (<code>-k</code>), <code>--sni</code>/<code>--connect-to</code> origins, ALPN, mTLS, OCSP/CRL, and 11 protocols including STARTTLS, RDP <code>3389</code>, MSSQL, MySQL, and PostgreSQL.
             </p>
           </article>
 
           <article class="swiss-cell">
-            <span class="feature-cue">SAN VISIBILITY</span>
-            <h3>Complete SAN Visibility</h3>
+            <span class="feature-cue">GENERATE (PEEP GEN &middot; BETA)</span>
+            <h3>Keys, CSRs, Mini-PKI &amp; PKCS#12</h3>
             <p>
-              Enforces deterministic RFC 6125 DNS and IP Subject Alternative Name checks on every OS—flagging CN-only fallback, zero-SAN leaves (even when URI/email/<code>otherName</code> SANs exist), hostname mismatches, and future <code>NotBefore</code> dates.
+              Mint mode-<code>0600</code> ECDSA/Ed25519/RSA keys (PKCS#8, <code>--key-format legacy</code>, PBES2 <code>--encrypt</code>), SAN-rich CSRs and <code>--from-cert</code> clones, X.509 v3 self-signed certs, name-constrained Root &amp; Intermediate CAs, wire-order fullchain/HAProxy/DER/<code>.p12</code> bundles, and opt-in OS trust-store previews.
             </p>
           </article>
 
           <article class="swiss-cell">
-            <span class="feature-cue">TRUST BOUNDARIES</span>
-            <h3>Explicit Trust Boundaries</h3>
+            <span class="feature-cue">AUTOMATE (PEEP ACME &middot; BETA)</span>
+            <h3>Closed-Loop ACME &amp; Auto-Rollback</h3>
             <p>
-              Grades dual Browser vs. Service/API verdicts, routes with <code>--sni</code> and <code>--connect-to</code>, passively detects ALPN (<code>h2</code>/<code>http/1.1</code>) and optional/mandatory mTLS client-cert demands, honors <code>--ca-bundle</code> and <code>SSL_CERT_FILE</code>/<code>SSL_CERT_DIR</code>, and negotiates HTTPS, STARTTLS, RDP X.224, MSSQL, MySQL, and PostgreSQL.
+              Executes a 7-stage pipeline—offline pre-audit, atomic swap, reload hook, live TLS serial verification, and automatic rollback on failure—with strictly in-memory HashiCorp Vault <code>vault://</code> secrets, native Infoblox TSIG/WAPI, Microsoft AD DNS, Cloudflare, Route 53 SigV4, DigitalOcean, GCP, and RFC 9773 ARI.
             </p>
           </article>
 
           <article class="swiss-cell">
-            <span class="feature-cue">SCRIPT READY</span>
-            <h3>Script-Ready JSON, CI Gates &amp; Drift</h3>
+            <span class="feature-cue">SCRIPT &amp; OPERATE</span>
+            <h3>JSON, CI Gates, Schedules &amp; Metrics</h3>
             <p>
-              Emits <code>jq</code>-ready JSON and 7-bit ASCII (<code>-p</code>), audits multi-host fleets (<code>--targets</code>) for leaf serial drift across load-balancer nodes, and supports opt-in exit code <code>2</code> CI thresholds via <code>--fail</code> and <code>--min-days &lt;N&gt;</code>.
+              Emits <code>jq</code>-ready JSON and 7-bit ASCII (<code>-p</code>), audits multi-host fleets (<code>--targets</code>) for serial drift, gates CI with exit code <code>2</code> (<code>--fail --min-days</code>), installs OS-native <code>systemd</code>/<code>launchd</code>/<code>schtasks</code>/<code>cron</code> schedules, and serves Prometheus <code>/metrics</code> in daemon mode.
             </p>
           </article>
         </div>
@@ -309,22 +325,23 @@
     <section id="compare" class="section">
       <div class="container">
         <div class="section-header">
-          <p class="section-kicker">openssl &amp; nmap &rarr; peep</p>
-          <h2>Skip the pipe gymnastics for terminal TLS checks</h2>
+          <p class="section-kicker">openssl, nmap &amp; certbot &rarr; peep</p>
+          <h2>Side-by-side workflow comparison <a class="heading-anchor" href="#compare" aria-label="Direct link to Compare" title="Copy link to this section"><svg class="icon-link" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.8 9.2a3.2 3.2 0 0 0 4.5 0l2-2a3.2 3.2 0 0 0-4.5-4.5L7.6 3.9"/><path d="M9.2 6.8a3.2 3.2 0 0 0-4.5 0l-2 2a3.2 3.2 0 0 0 4.5 4.5l1.2-1.2"/></svg><svg class="icon-check" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg><span class="heading-anchor-msg" aria-live="polite"></span></a></h2>
           <p class="section-intro">
-            Compare familiar <code>openssl s_client</code> and <code>nmap --script ssl-cert</code> invocations against the equivalent verified <code>peep</code> command.
+            Compare multi-step <code>openssl</code>, <code>nmap</code>, and <code>certbot</code> workflows alongside their single-binary <code>peep</code>, <code>peep gen</code> (beta), and <code>peep acme</code> (beta) equivalents.
           </p>
         </div>
 
         <div class="rosetta-card" data-tabs-root>
           <div class="terminal-tabs-bar">
-            <div class="tablist" role="tablist" focusgroup="tablist nomemory" aria-label="Compare openssl and nmap commands with peep">
+            <div class="tablist" role="tablist" focusgroup="tablist nomemory" aria-label="Compare openssl, nmap, and certbot commands with peep">
               <button
                 type="button"
                 class="tab-btn"
                 role="tab"
                 id="tab-openssl"
                 aria-selected="true"
+                aria-controls="panel-openssl"
                 tabindex="0"
                 focusgroupstart
                 data-tab-target="panel-openssl"
@@ -338,11 +355,38 @@
                 role="tab"
                 id="tab-nmap"
                 aria-selected="false"
+                aria-controls="panel-nmap"
                 tabindex="-1"
                 data-tab-target="panel-nmap"
               >
                 <span class="tab-dot tab-dot-json" aria-hidden="true"></span>
                 <span>nmap ssl-cert &rarr; peep</span>
+              </button>
+              <button
+                type="button"
+                class="tab-btn"
+                role="tab"
+                id="tab-gen"
+                aria-selected="false"
+                aria-controls="panel-gen"
+                tabindex="-1"
+                data-tab-target="panel-gen"
+              >
+                <span class="tab-dot tab-dot-pass" aria-hidden="true"></span>
+                <span>openssl gen / pkcs12 &rarr; peep gen (beta)</span>
+              </button>
+              <button
+                type="button"
+                class="tab-btn"
+                role="tab"
+                id="tab-acme"
+                aria-selected="false"
+                aria-controls="panel-acme"
+                tabindex="-1"
+                data-tab-target="panel-acme"
+              >
+                <span class="tab-dot tab-dot-json" aria-hidden="true"></span>
+                <span>certbot + hooks &rarr; peep acme (beta)</span>
               </button>
             </div>
           </div>
@@ -788,6 +832,514 @@
                 </div>
               </div>
             </div>
+
+            <div class="tab-panel" role="tabpanel" id="panel-gen" aria-labelledby="tab-gen" hidden="until-found">
+              <div class="rosetta-panel-inner">
+                <div class="rosetta-list">
+                  <div class="rosetta-case">
+                    <div class="rosetta-case-head">
+                      <h3 class="rosetta-case-title">Generate a SAN-rich PKCS#10 CSR &amp; private key</h3>
+                      <a class="rosetta-case-guide" href="./guides/generate-private-keys-and-csrs.html">Guide &rarr;</a>
+                    </div>
+                    <div class="rosetta-grid">
+                      <div class="rosetta-pane">
+                        <div class="rosetta-pane-head">
+                          <span class="rosetta-label">Before &middot; openssl genpkey + req -addext</span>
+                        </div>
+                        <pre><code>openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-256 -out api.key &amp;&amp; chmod 600 api.key &amp;&amp; openssl req -new -key api.key -subj "/CN=api.example.com" -addext "subjectAltName=DNS:api.example.com,DNS:*.api.example.com,IP:192.0.2.10" -out api.csr</code></pre>
+                      </div>
+                      <div class="rosetta-pane rosetta-pane-peep">
+                        <div class="rosetta-pane-head">
+                          <span class="rosetta-label">With peep gen</span>
+                          <span class="copy-wrap">
+                            <button type="button" class="copy-btn copy-btn-subtle" command="--copy" commandfor="rosetta-peep-gen-csr">
+                              <svg class="icon-copy" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg>
+                              <svg class="icon-check" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>
+                              <span class="copy-label">Copy</span>
+                              <span class="sr-only"> peep gen csr command</span>
+                            </button>
+                            <span class="sr-only" role="status"></span>
+                          </span>
+                        </div>
+                        <pre><code id="rosetta-peep-gen-csr">peep gen csr api.example.com '*.api.example.com' 192.0.2.10 --org "Example Corp"</code></pre>
+                      </div>
+                    </div>
+                    <p class="rosetta-takeaway">
+                      <strong>Why it&rsquo;s simpler:</strong> Auto-generates a mode-<code>0600</code> private key, auto-classifies DNS, wildcard, IP, SPIFFE URI, and email SANs without <code>openssl.cnf</code> templates, and self-audits Proof-of-Possession and key match immediately.
+                    </p>
+                  </div>
+
+                  <div class="rosetta-case">
+                    <div class="rosetta-case-head">
+                      <h3 class="rosetta-case-title">Clone Subject &amp; SANs from a local cert with team OU defaults &amp; AD CS output</h3>
+                      <a class="rosetta-case-guide" href="./guides/generate-private-keys-and-csrs.html">Guide &rarr;</a>
+                    </div>
+                    <div class="rosetta-grid">
+                      <div class="rosetta-pane">
+                        <div class="rosetta-pane-head">
+                          <span class="rosetta-label">Before &middot; openssl x509 | sed | req</span>
+                        </div>
+                        <pre><code>SANS=$(openssl x509 -in expiring.cer -noout -ext subjectAltName | sed -n '2,$s/^ *//p' | paste -sd, -) &amp;&amp; openssl req -new -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -keyout renewal.key -subj "/CN=apps.cluster.example.com/OU=Platform Operations/O=Example Corp" -addext "subjectAltName=$SANS" -out renewal.csr</code></pre>
+                      </div>
+                      <div class="rosetta-pane rosetta-pane-peep">
+                        <div class="rosetta-pane-head">
+                          <span class="rosetta-label">With peep gen</span>
+                          <span class="copy-wrap">
+                            <button type="button" class="copy-btn copy-btn-subtle" command="--copy" commandfor="rosetta-peep-gen-clone">
+                              <svg class="icon-copy" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg>
+                              <svg class="icon-check" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>
+                              <span class="copy-label">Copy</span>
+                              <span class="sr-only"> peep gen csr from-cert command</span>
+                            </button>
+                            <span class="sr-only" role="status"></span>
+                          </span>
+                        </div>
+                        <pre><code id="rosetta-peep-gen-clone">peep gen csr --from-cert ./expiring.cer --team platform --adcs -o ./renewal.csr</code></pre>
+                      </div>
+                    </div>
+                    <p class="rosetta-takeaway">
+                      <strong>Why it&rsquo;s simpler:</strong> Copies Subject DNs, key algorithm (auto-upgrading weak RSA &lt;2048 or weak ECDSA curves), and every DNS, IP, URI, and email SAN directly from local PEM, DER, or PKCS#7 (<code>.p7b</code>) certificates into a fresh mode-<code>0600</code> key and CSR, applies saved <code>~/.config/peep/gen.yaml</code> org defaults and <code>--team</code> OU profiles, and prints the AD CS <code>san:...</code> string plus inline CSR PEM.
+                    </p>
+                  </div>
+
+                  <div class="rosetta-case">
+                    <div class="rosetta-case-head">
+                      <h3 class="rosetta-case-title">Clone Subject &amp; SANs straight from a live TLS port with team OU &amp; AD CS attributes</h3>
+                      <a class="rosetta-case-guide" href="./guides/generate-private-keys-and-csrs.html">Guide &rarr;</a>
+                    </div>
+                    <div class="rosetta-grid">
+                      <div class="rosetta-pane">
+                        <div class="rosetta-pane-head">
+                          <span class="rosetta-label">Before &middot; openssl s_client + x509 -x509toreq</span>
+                        </div>
+                        <pre><code># OpenSSL has no single --from-live command; x509 -x509toreq reuses the existing key and requires -copy_extensions copy to retain SANs:
+openssl s_client -connect apps.cluster.example.com:443 -servername apps.cluster.example.com &lt;/dev/null 2&gt;/dev/null | openssl x509 -out live.pem &amp;&amp; openssl x509 -x509toreq -in live.pem -signkey old.key -copy_extensions copy -out renewal.csr</code></pre>
+                      </div>
+                      <div class="rosetta-pane rosetta-pane-peep">
+                        <div class="rosetta-pane-head">
+                          <span class="rosetta-label">With peep gen</span>
+                          <span class="copy-wrap">
+                            <button type="button" class="copy-btn copy-btn-subtle" command="--copy" commandfor="rosetta-peep-gen-live">
+                              <svg class="icon-copy" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg>
+                              <svg class="icon-check" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>
+                              <span class="copy-label">Copy</span>
+                              <span class="sr-only"> peep gen csr from-live team adcs command</span>
+                            </button>
+                            <span class="sr-only" role="status"></span>
+                          </span>
+                        </div>
+                        <pre><code id="rosetta-peep-gen-live">peep gen csr --from-live apps.cluster.example.com --team web --adcs</code></pre>
+                      </div>
+                    </div>
+                    <p class="rosetta-takeaway">
+                      <strong>Why it&rsquo;s simpler:</strong> Clones Subject, SANs, and key algorithm directly from any live TLS port into a brand-new mode-<code>0600</code> key and CSR (instead of reusing the old key with <code>-x509toreq</code>), applies saved <code>gen.yaml</code> defaults plus <code>--team web</code>, and prints the ready-to-paste MS AD CS <code>san:dns=...</code> string and CSR PEM.
+                    </p>
+                  </div>
+
+                  <div class="rosetta-case">
+                    <div class="rosetta-case-head">
+                      <h3 class="rosetta-case-title">Mint a modern X.509 v3 self-signed certificate with SANs</h3>
+                      <a class="rosetta-case-guide" href="./guides/generate-self-signed-certificates.html">Guide &rarr;</a>
+                    </div>
+                    <div class="rosetta-grid">
+                      <div class="rosetta-pane">
+                        <div class="rosetta-pane-head">
+                          <span class="rosetta-label">Before &middot; openssl req -x509</span>
+                        </div>
+                        <pre><code>openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -keyout localhost.key -out localhost.pem -days 365 -subj "/CN=localhost" -addext "subjectAltName=DNS:localhost,IP:127.0.0.1,IP:::1" -addext "basicConstraints=critical,CA:FALSE" -addext "extendedKeyUsage=serverAuth"</code></pre>
+                      </div>
+                      <div class="rosetta-pane rosetta-pane-peep">
+                        <div class="rosetta-pane-head">
+                          <span class="rosetta-label">With peep gen</span>
+                          <span class="copy-wrap">
+                            <button type="button" class="copy-btn copy-btn-subtle" command="--copy" commandfor="rosetta-peep-gen-ss">
+                              <svg class="icon-copy" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg>
+                              <svg class="icon-check" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>
+                              <span class="copy-label">Copy</span>
+                              <span class="sr-only"> peep gen self-signed command</span>
+                            </button>
+                            <span class="sr-only" role="status"></span>
+                          </span>
+                        </div>
+                        <pre><code id="rosetta-peep-gen-ss">peep gen self-signed localhost 127.0.0.1 ::1 --days 365</code></pre>
+                      </div>
+                    </div>
+                    <p class="rosetta-takeaway">
+                      <strong>Why it&rsquo;s simpler:</strong> Supports <code>server</code>, <code>client</code>, <code>mtls</code>, and <code>code-signing</code> profiles, refuses CN-only leaves, sets proper Key Usage &amp; EKU extensions, and runs offline self-audit automatically.
+                    </p>
+                  </div>
+
+                  <div class="rosetta-case">
+                    <div class="rosetta-case-head">
+                      <h3 class="rosetta-case-title">Package PKCS#12 (<code>.p12</code>/<code>.pfx</code>), HAProxy &amp; unpack MS AD CS <code>.p7b</code> chains</h3>
+                      <a class="rosetta-case-guide" href="./guides/convert-and-package-pkcs12-haproxy-bundles.html">Guide &rarr;</a>
+                    </div>
+                    <div class="rosetta-grid">
+                      <div class="rosetta-pane">
+                        <div class="rosetta-pane-head">
+                          <span class="rosetta-label">Before &middot; openssl pkcs7 + pkcs12 -export -legacy</span>
+                        </div>
+                        <pre><code>openssl pkcs12 -export -legacy -inkey api.key -in api.pem -certfile intermediate.pem -passout env:P12_PASS -out api.pfx &amp;&amp; chmod 600 api.pfx</code></pre>
+                      </div>
+                      <div class="rosetta-pane rosetta-pane-peep">
+                        <div class="rosetta-pane-head">
+                          <span class="rosetta-label">With peep gen bundle</span>
+                          <span class="copy-wrap">
+                            <button type="button" class="copy-btn copy-btn-subtle" command="--copy" commandfor="rosetta-peep-gen-p12">
+                              <svg class="icon-copy" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg>
+                              <svg class="icon-check" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>
+                              <span class="copy-label">Copy</span>
+                              <span class="sr-only"> peep gen bundle p12 command</span>
+                            </button>
+                            <span class="sr-only" role="status"></span>
+                          </span>
+                        </div>
+                        <pre><code id="rosetta-peep-gen-p12">peep gen bundle --cert api.pem --chain intermediate.pem -k api.key --format p12 --legacy --p12-password-env P12_PASS -o api.pfx</code></pre>
+                      </div>
+                    </div>
+                    <p class="rosetta-takeaway">
+                      <strong>Why it&rsquo;s simpler:</strong> Avoids OpenSSL 3.x legacy provider errors, unpacks Microsoft AD CS <code>.p7b</code>/<code>.p7c</code> PKCS#7 chains directly (DER, BER indefinite-length, or PEM) into wire-order <code>fullchain</code>, mode-<code>0600</code> <code>haproxy</code> combined PEM, raw <code>der</code>, and Modern AES-256 / <code>--legacy</code> 3DES / <code>--p12-passwordless</code> archives while verifying key match and chain order first.
+                    </p>
+                  </div>
+
+                  <div class="rosetta-case">
+                    <div class="rosetta-case-head">
+                      <h3 class="rosetta-case-title">Offline CSR Proof-of-Possession verification &amp; private-key match</h3>
+                      <a class="rosetta-case-guide" href="./guides/inspect-and-verify-csr-files-offline.html">Guide &rarr;</a>
+                    </div>
+                    <div class="rosetta-grid">
+                      <div class="rosetta-pane">
+                        <div class="rosetta-pane-head">
+                          <span class="rosetta-label">Before &middot; openssl req -verify + pubkey diff</span>
+                        </div>
+                        <pre><code>openssl req -in api.csr -noout -text -verify &amp;&amp; diff &lt;(openssl req -in api.csr -pubkey -noout) &lt;(openssl pkey -in api.key -pubout)</code></pre>
+                      </div>
+                      <div class="rosetta-pane rosetta-pane-peep">
+                        <div class="rosetta-pane-head">
+                          <span class="rosetta-label">With peep</span>
+                          <span class="copy-wrap">
+                            <button type="button" class="copy-btn copy-btn-subtle" command="--copy" commandfor="rosetta-peep-gen-verify-csr">
+                              <svg class="icon-copy" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg>
+                              <svg class="icon-check" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>
+                              <span class="copy-label">Copy</span>
+                              <span class="sr-only"> peep offline CSR verify command</span>
+                            </button>
+                            <span class="sr-only" role="status"></span>
+                          </span>
+                        </div>
+                        <pre><code id="rosetta-peep-gen-verify-csr">peep ./api.csr -k ./api.key --fail</code></pre>
+                      </div>
+                    </div>
+                    <p class="rosetta-takeaway">
+                      <strong>Why it&rsquo;s simpler:</strong> Auto-detects PEM/DER PKCS#10 CSRs offline, validates Proof-of-Possession and RSA/ECDSA/Ed25519 key match, emits SPKI SHA-256 pins, warns on missing SANs or injected <code>CA:TRUE</code> requests, and gates CI with <code>--json</code> + exit code <code>2</code>.
+                    </p>
+                  </div>
+
+                  <div class="rosetta-case">
+                    <div class="rosetta-case-head">
+                      <h3 class="rosetta-case-title">Build a 2-tier/3-tier name-constrained CA &amp; sign CSRs with wire-order chains</h3>
+                      <a class="rosetta-case-guide" href="./guides/build-internal-root-and-intermediate-ca.html">Guide &rarr;</a>
+                    </div>
+                    <div class="rosetta-grid">
+                      <div class="rosetta-pane">
+                        <div class="rosetta-pane-head">
+                          <span class="rosetta-label">Before &middot; openssl.cnf + index.txt + openssl ca</span>
+                        </div>
+                        <pre><code>touch index.txt &amp;&amp; echo 1000 &gt; serial &amp;&amp; openssl ca -config intermediate.cnf -extensions server_cert -days 90 -in api.csr -out api.pem &amp;&amp; cat api.pem intermediate.pem &gt; api-fullchain.pem</code></pre>
+                      </div>
+                      <div class="rosetta-pane rosetta-pane-peep">
+                        <div class="rosetta-pane-head">
+                          <span class="rosetta-label">With peep gen</span>
+                          <span class="copy-wrap">
+                            <button type="button" class="copy-btn copy-btn-subtle" command="--copy" commandfor="rosetta-peep-gen-ca">
+                              <svg class="icon-copy" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg>
+                              <svg class="icon-check" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>
+                              <span class="copy-label">Copy</span>
+                              <span class="sr-only"> peep gen ca and sign command</span>
+                            </button>
+                            <span class="sr-only" role="status"></span>
+                          </span>
+                        </div>
+                        <pre><code id="rosetta-peep-gen-ca">peep gen ca "Dev Issuing CA" --ca root-ca.pem --ca-key root-ca.key --permitted-domain corp.example.com &amp;&amp; peep gen sign api.corp.example.com --ca intermediate-ca.pem --ca-key intermediate-ca.key --days 90</code></pre>
+                      </div>
+                    </div>
+                    <p class="rosetta-takeaway">
+                      <strong>Why it&rsquo;s simpler:</strong> Zero flat-file CA databases; supports <code>--pathlen</code>, critical Name Constraints (<code>--permitted-domain</code>/<code>--excluded-domain</code>), strict <code>CA:FALSE</code> enforcement blocking malicious CSR injection, automatic wire-order <code>fullchain.pem</code>, and <code>peep gen trust install --dry-run</code>.
+                    </p>
+                  </div>
+
+                  <div class="rosetta-case">
+                    <div class="rosetta-case-head">
+                      <h3 class="rosetta-case-title">Generate a standalone private key (PKCS#8, PBES2 encrypted, or legacy)</h3>
+                      <a class="rosetta-case-guide" href="./guides/generate-private-keys-and-csrs.html">Guide &rarr;</a>
+                    </div>
+                    <div class="rosetta-grid">
+                      <div class="rosetta-pane">
+                        <div class="rosetta-pane-head">
+                          <span class="rosetta-label">Before &middot; openssl genpkey + chmod</span>
+                        </div>
+                        <pre><code>openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-256 -aes-256-cbc -pass env:KEY_PASS -out server.key &amp;&amp; chmod 600 server.key</code></pre>
+                      </div>
+                      <div class="rosetta-pane rosetta-pane-peep">
+                        <div class="rosetta-pane-head">
+                          <span class="rosetta-label">With peep gen</span>
+                          <span class="copy-wrap">
+                            <button type="button" class="copy-btn copy-btn-subtle" command="--copy" commandfor="rosetta-peep-gen-key">
+                              <svg class="icon-copy" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg>
+                              <svg class="icon-check" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>
+                              <span class="copy-label">Copy</span>
+                              <span class="sr-only"> peep gen key command</span>
+                            </button>
+                            <span class="sr-only" role="status"></span>
+                          </span>
+                        </div>
+                        <pre><code id="rosetta-peep-gen-key">peep gen key --alg ecdsa-p256 --encrypt --passphrase-env KEY_PASS -o server.key</code></pre>
+                      </div>
+                    </div>
+                    <p class="rosetta-takeaway">
+                      <strong>Why it&rsquo;s simpler:</strong> Writes mode-<code>0600</code> keys atomically across <code>ecdsa-p256</code>/<code>p384</code>/<code>p521</code>, <code>ed25519</code>, and <code>rsa-2048</code>/<code>3072</code>/<code>4096</code> with PKCS#8 PBES2 <code>--encrypt</code>, <code>--key-format legacy</code> (PKCS#1/SEC1), <code>--pub-out</code>, and secret-free JSON metadata.
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="tab-panel" role="tabpanel" id="panel-acme" aria-labelledby="tab-acme" hidden="until-found">
+              <div class="rosetta-panel-inner">
+                <div class="rosetta-list">
+                  <div class="rosetta-case">
+                    <div class="rosetta-case-head">
+                      <h3 class="rosetta-case-title">HashiCorp Vault PKI ACME + Infoblox RFC 2136 TSIG (zero temp <code>.ini</code> files)</h3>
+                      <a class="rosetta-case-guide" href="./guides/hashicorp-vault-acme-infoblox-dns.html">Guide &rarr;</a>
+                    </div>
+                    <div class="rosetta-grid">
+                      <div class="rosetta-pane">
+                        <div class="rosetta-pane-head">
+                          <span class="rosetta-label">Before &middot; vault-fetch.sh + temp .ini + certbot</span>
+                        </div>
+                        <pre><code>TSIG=$(vault kv get -field=tsig_secret secret/dns/infoblox) &amp;&amp; printf "dns_rfc2136_secret=%s\n" "$TSIG" &gt; /tmp/rfc2136.ini &amp;&amp; certbot certonly --server https://vault.corp.example.com:8200/v1/pki_int/acme/directory --dns-rfc2136 --dns-rfc2136-credentials /tmp/rfc2136.ini -d app.corp.example.com &amp;&amp; rm -f /tmp/rfc2136.ini</code></pre>
+                      </div>
+                      <div class="rosetta-pane rosetta-pane-peep">
+                        <div class="rosetta-pane-head">
+                          <span class="rosetta-label">With peep acme</span>
+                          <span class="copy-wrap">
+                            <button type="button" class="copy-btn copy-btn-subtle" command="--copy" commandfor="rosetta-peep-acme-vault">
+                              <svg class="icon-copy" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg>
+                              <svg class="icon-check" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>
+                              <span class="copy-label">Copy</span>
+                              <span class="sr-only"> peep acme vault infoblox tsig init command</span>
+                            </button>
+                            <span class="sr-only" role="status"></span>
+                          </span>
+                        </div>
+                        <pre><code id="rosetta-peep-acme-vault">peep acme init --preset vault-infoblox-tsig --domain app.corp.example.com -o ./acme.yaml</code></pre>
+                      </div>
+                    </div>
+                    <p class="rosetta-takeaway">
+                      <strong>Why it&rsquo;s simpler:</strong> Eliminates <code>vault-fetch.sh</code>, <code>vault-cleanup.sh</code>, and plaintext temp <code>.ini</code> files—resolving <code>vault://</code> AppRole/Kubernetes/Token secrets strictly in memory and signing Infoblox RFC 2136 updates with pure-Go RFC 8945 TSIG.
+                    </p>
+                  </div>
+
+                  <div class="rosetta-case">
+                    <div class="rosetta-case-head">
+                      <h3 class="rosetta-case-title">Infoblox NIOS WAPI REST API with split-horizon DNS views &amp; custom CA</h3>
+                      <a class="rosetta-case-guide" href="./guides/hashicorp-vault-acme-infoblox-dns.html">Guide &rarr;</a>
+                    </div>
+                    <div class="rosetta-grid">
+                      <div class="rosetta-pane">
+                        <div class="rosetta-pane-head">
+                          <span class="rosetta-label">Before &middot; certbot --manual + WAPI curl hooks</span>
+                        </div>
+                        <pre><code>certbot certonly --manual --preferred-challenges dns --manual-auth-hook /usr/local/bin/infoblox-wapi-auth.sh --manual-cleanup-hook /usr/local/bin/infoblox-wapi-cleanup.sh -d '*.corp.example.com'</code></pre>
+                      </div>
+                      <div class="rosetta-pane rosetta-pane-peep">
+                        <div class="rosetta-pane-head">
+                          <span class="rosetta-label">With peep acme</span>
+                          <span class="copy-wrap">
+                            <button type="button" class="copy-btn copy-btn-subtle" command="--copy" commandfor="rosetta-peep-acme-wapi">
+                              <svg class="icon-copy" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg>
+                              <svg class="icon-check" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>
+                              <span class="copy-label">Copy</span>
+                              <span class="sr-only"> peep acme vault infoblox wapi init command</span>
+                            </button>
+                            <span class="sr-only" role="status"></span>
+                          </span>
+                        </div>
+                        <pre><code id="rosetta-peep-acme-wapi">peep acme init --preset vault-infoblox-wapi --domain '*.corp.example.com' --dns-host infoblox-gm.corp.example.com --ca-bundle /etc/pki/corp-root-ca.pem -o ./acme-wapi.yaml</code></pre>
+                      </div>
+                    </div>
+                    <p class="rosetta-takeaway">
+                      <strong>Why it&rsquo;s simpler:</strong> Native pure-Go Infoblox NIOS WAPI REST client (<code>api_version: v2.12</code>, configurable DNS <code>view</code>, corporate <code>ca_bundle</code>, and <code>vault://</code> credentials) replaces bespoke <code>curl</code>/<code>jq</code> auth and cleanup hooks.
+                    </p>
+                  </div>
+
+                  <div class="rosetta-case">
+                    <div class="rosetta-case-head">
+                      <h3 class="rosetta-case-title">Microsoft Active Directory DNS-01 (Kerberos PowerShell, WinRM HTTPS &amp; CNAME)</h3>
+                      <a class="rosetta-case-guide" href="./guides/microsoft-ad-dns-acme-automation.html">Guide &rarr;</a>
+                    </div>
+                    <div class="rosetta-grid">
+                      <div class="rosetta-pane">
+                        <div class="rosetta-pane-head">
+                          <span class="rosetta-label">Before &middot; custom PowerShell / SSH jump scripts</span>
+                        </div>
+                        <pre><code>Add-DnsServerResourceRecordTxt -ComputerName dc01.corp.example.com -ZoneName corp.example.com -Name _acme-challenge.app -DescriptiveText "&lt;token&gt;"</code></pre>
+                      </div>
+                      <div class="rosetta-pane rosetta-pane-peep">
+                        <div class="rosetta-pane-head">
+                          <span class="rosetta-label">With peep acme</span>
+                          <span class="copy-wrap">
+                            <button type="button" class="copy-btn copy-btn-subtle" command="--copy" commandfor="rosetta-peep-acme-msdns">
+                              <svg class="icon-copy" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg>
+                              <svg class="icon-check" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>
+                              <span class="copy-label">Copy</span>
+                              <span class="sr-only"> peep acme vault-msdns command</span>
+                            </button>
+                            <span class="sr-only" role="status"></span>
+                          </span>
+                        </div>
+                        <pre><code id="rosetta-peep-acme-msdns">peep acme init --preset vault-msdns --domain app.corp.example.com --dns-host dc01.corp.example.com -o ./acme-ad.yaml</code></pre>
+                      </div>
+                    </div>
+                    <p class="rosetta-takeaway">
+                      <strong>Why it&rsquo;s simpler:</strong> Zero-password ambient Kerberos PowerShell on Windows, pure-Go WinRM HTTPS (<code>:5986</code>) SOAP client from Linux/macOS/AIX, optional RFC 2136 updates, and least-privilege <code>cname_alias</code> delegation.
+                    </p>
+                  </div>
+
+                  <div class="rosetta-case">
+                    <div class="rosetta-case-head">
+                      <h3 class="rosetta-case-title">Pre-flight Vault auth, ACME directory &amp; DNS doctor before burning rate limits</h3>
+                      <a class="rosetta-case-guide" href="./guides/acme-yaml-json-config-and-vault-secrets-reference.html">Guide &rarr;</a>
+                    </div>
+                    <div class="rosetta-grid">
+                      <div class="rosetta-pane">
+                        <div class="rosetta-pane-head">
+                          <span class="rosetta-label">Before &middot; manual vault + curl + certbot --dry-run</span>
+                        </div>
+                        <pre><code>vault token lookup &amp;&amp; curl -fsS https://vault.corp.example.com:8200/v1/pki_int/acme/directory &amp;&amp; certbot certonly --dry-run -d app.corp.example.com</code></pre>
+                      </div>
+                      <div class="rosetta-pane rosetta-pane-peep">
+                        <div class="rosetta-pane-head">
+                          <span class="rosetta-label">With peep acme</span>
+                          <span class="copy-wrap">
+                            <button type="button" class="copy-btn copy-btn-subtle" command="--copy" commandfor="rosetta-peep-acme-test">
+                              <svg class="icon-copy" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg>
+                              <svg class="icon-check" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>
+                              <span class="copy-label">Copy</span>
+                              <span class="sr-only"> peep acme test command</span>
+                            </button>
+                            <span class="sr-only" role="status"></span>
+                          </span>
+                        </div>
+                        <pre><code id="rosetta-peep-acme-test">peep acme test -c ./acme.yaml</code></pre>
+                      </div>
+                    </div>
+                    <p class="rosetta-takeaway">
+                      <strong>Why it&rsquo;s simpler:</strong> Validates YAML/JSON schema, Vault auth and token TTL, ACME directory + ARI capability, every <code>vault://</code>/<code>env://</code>/<code>file://</code> ref (zero secrets printed), DNS connectivity, deploy dir permissions, and hook executability before placing an order.
+                    </p>
+                  </div>
+
+                  <div class="rosetta-case">
+                    <div class="rosetta-case-head">
+                      <h3 class="rosetta-case-title">Closed-loop reload, live wire-serial verification (11 protocols) &amp; auto-rollback</h3>
+                      <a class="rosetta-case-guide" href="./guides/acme-closed-loop-verify-and-rollback.html">Guide &rarr;</a>
+                    </div>
+                    <div class="rosetta-grid">
+                      <div class="rosetta-pane">
+                        <div class="rosetta-pane-head">
+                          <span class="rosetta-label">Before &middot; certbot reload + manual s_client check</span>
+                        </div>
+                        <pre><code>certbot renew --deploy-hook "nginx -t &amp;&amp; systemctl reload nginx" &amp;&amp; openssl s_client -connect 127.0.0.1:443 -servername app.corp.example.com &lt;/dev/null 2&gt;/dev/null | openssl x509 -noout -serial</code></pre>
+                      </div>
+                      <div class="rosetta-pane rosetta-pane-peep">
+                        <div class="rosetta-pane-head">
+                          <span class="rosetta-label">With peep acme</span>
+                          <span class="copy-wrap">
+                            <button type="button" class="copy-btn copy-btn-subtle" command="--copy" commandfor="rosetta-peep-acme-verify">
+                              <svg class="icon-copy" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg>
+                              <svg class="icon-check" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>
+                              <span class="copy-label">Copy</span>
+                              <span class="sr-only"> peep acme issue and rollback command</span>
+                            </button>
+                            <span class="sr-only" role="status"></span>
+                          </span>
+                        </div>
+                        <pre><code id="rosetta-peep-acme-verify">peep acme issue -c ./acme.yaml &amp;&amp; peep acme rollback app.corp.example.com -c ./acme.yaml</code></pre>
+                      </div>
+                    </div>
+                    <p class="rosetta-takeaway">
+                      <strong>Why it&rsquo;s simpler:</strong> Runs offline chain/key pre-audit, deploys PEM/HAProxy/<code>.pfx</code> atomically, passes <code>PEEP_*</code> hook env vars, probes <code>verify_target</code> across 11 protocols (HTTPS, SMTP, PostgreSQL, RDP, LDAP), and auto-rolls back if reload or live verification fails.
+                    </p>
+                  </div>
+
+                  <div class="rosetta-case">
+                    <div class="rosetta-case-head">
+                      <h3 class="rosetta-case-title">Cloud wildcard DNS-01 (Cloudflare, Route 53 SigV4, DO, GCP) &amp; RFC 9773 ARI</h3>
+                      <a class="rosetta-case-guide" href="./guides/acme-dns01-wildcards-cloud-providers.html">Guide &rarr;</a>
+                    </div>
+                    <div class="rosetta-grid">
+                      <div class="rosetta-pane">
+                        <div class="rosetta-pane-head">
+                          <span class="rosetta-label">Before &middot; certbot + pip DNS plugins</span>
+                        </div>
+                        <pre><code>pip install certbot-dns-cloudflare &amp;&amp; certbot certonly --dns-cloudflare --dns-cloudflare-credentials /etc/secrets/cf.ini -d example.com -d '*.example.com'</code></pre>
+                      </div>
+                      <div class="rosetta-pane rosetta-pane-peep">
+                        <div class="rosetta-pane-head">
+                          <span class="rosetta-label">With peep acme</span>
+                          <span class="copy-wrap">
+                            <button type="button" class="copy-btn copy-btn-subtle" command="--copy" commandfor="rosetta-peep-acme-cloud">
+                              <svg class="icon-copy" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg>
+                              <svg class="icon-check" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>
+                              <span class="copy-label">Copy</span>
+                              <span class="sr-only"> peep acme cloudflare init command</span>
+                            </button>
+                            <span class="sr-only" role="status"></span>
+                          </span>
+                        </div>
+                        <pre><code id="rosetta-peep-acme-cloud">peep acme init --preset letsencrypt-cloudflare --domain example.com --domain '*.example.com' -o ./acme.json</code></pre>
+                      </div>
+                    </div>
+                    <p class="rosetta-takeaway">
+                      <strong>Why it&rsquo;s simpler:</strong> Built-in zero-SDK providers for Cloudflare, AWS Route 53 (SigV4), DigitalOcean, Google Cloud DNS, <code>--dns-hook</code>, and <code>manual</code>—with RFC 9773 ARI early-revocation protection and ZeroSSL/Google EAB built in.
+                    </p>
+                  </div>
+
+                  <div class="rosetta-case">
+                    <div class="rosetta-case-head">
+                      <h3 class="rosetta-case-title">Live-vs-disk drift audit, OS-native renewal timers &amp; Prometheus daemon</h3>
+                      <a class="rosetta-case-guide" href="./guides/acme-daemon-systemd-launchd-windows-schedules.html">Guide &rarr;</a>
+                    </div>
+                    <div class="rosetta-grid">
+                      <div class="rosetta-pane">
+                        <div class="rosetta-pane-head">
+                          <span class="rosetta-label">Before &middot; hand-written cron/systemd + exporter</span>
+                        </div>
+                        <pre><code>0 3,15 * * * certbot renew --quiet --deploy-hook "systemctl reload nginx"</code></pre>
+                      </div>
+                      <div class="rosetta-pane rosetta-pane-peep">
+                        <div class="rosetta-pane-head">
+                          <span class="rosetta-label">With peep acme</span>
+                          <span class="copy-wrap">
+                            <button type="button" class="copy-btn copy-btn-subtle" command="--copy" commandfor="rosetta-peep-acme-sched">
+                              <svg class="icon-copy" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg>
+                              <svg class="icon-check" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>
+                              <span class="copy-label">Copy</span>
+                              <span class="sr-only"> peep acme status live and schedule dry-run command</span>
+                            </button>
+                            <span class="sr-only" role="status"></span>
+                          </span>
+                        </div>
+                        <pre><code id="rosetta-peep-acme-sched">peep acme status -c ./acme.yaml --live &amp;&amp; peep acme schedule install -c ./acme.yaml --dry-run</code></pre>
+                      </div>
+                    </div>
+                    <p class="rosetta-takeaway">
+                      <strong>Why it&rsquo;s simpler:</strong> Catches <code>[DRIFT]</code> between disk and live sockets (<code>status --live --fail</code>), generates hardened <code>systemd</code> timers, macOS <code>launchd</code> plists, Windows <code>schtasks</code> jobs, or POSIX <code>crontab</code> entries, and runs foreground <code>peep acme daemon</code> with webhooks and Prometheus <code>/metrics</code>.
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       </div>
@@ -797,9 +1349,9 @@
       <div class="container">
         <div class="section-header">
           <p class="section-kicker">Interactive Output Explorer</p>
-          <h2>Readable for humans. Structured for pipelines.</h2>
+          <h2>Readable for humans. Structured for pipelines. <a class="heading-anchor" href="#output" aria-label="Direct link to Output Explorer" title="Copy link to this section"><svg class="icon-link" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.8 9.2a3.2 3.2 0 0 0 4.5 0l2-2a3.2 3.2 0 0 0-4.5-4.5L7.6 3.9"/><path d="M9.2 6.8a3.2 3.2 0 0 0-4.5 0l-2 2a3.2 3.2 0 0 0 4.5 4.5l1.2-1.2"/></svg><svg class="icon-check" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg><span class="heading-anchor-msg" aria-live="polite"></span></a></h2>
           <p class="section-intro">
-            Switch between verbatim CLI, structured JSON, and remediation outputs rendered against RFC 2606 (<code>example.com</code>) domains and RFC 5737 documentation IPs.
+            Switch between verbatim CLI, structured JSON, diagnostic remediation, pure-Go certificate generation (<code>peep gen</code>), and closed-loop ACME pipeline (<code>peep acme</code>) outputs rendered against RFC 2606 (<code>example.com</code>) domains and RFC 5737 documentation IPs.
           </p>
         </div>
 
@@ -812,6 +1364,7 @@
                 role="tab"
                 id="tab-cli"
                 aria-selected="true"
+                aria-controls="panel-cli"
                 tabindex="0"
                 focusgroupstart
                 data-tab-target="panel-cli"
@@ -825,6 +1378,7 @@
                 role="tab"
                 id="tab-json"
                 aria-selected="false"
+                aria-controls="panel-json"
                 tabindex="-1"
                 data-tab-target="panel-json"
               >
@@ -837,11 +1391,38 @@
                 role="tab"
                 id="tab-diagnostic"
                 aria-selected="false"
+                aria-controls="panel-diagnostic"
                 tabindex="-1"
                 data-tab-target="panel-diagnostic"
               >
                 <span class="tab-dot tab-dot-fail" aria-hidden="true"></span>
                 <span>Untrusted / Diagnostic Case</span>
+              </button>
+              <button
+                type="button"
+                class="tab-btn"
+                role="tab"
+                id="tab-gen-output"
+                aria-selected="false"
+                aria-controls="panel-gen-output"
+                tabindex="-1"
+                data-tab-target="panel-gen-output"
+              >
+                <span class="tab-dot tab-dot-pass" aria-hidden="true"></span>
+                <span>Cert Gen (Beta)</span>
+              </button>
+              <button
+                type="button"
+                class="tab-btn"
+                role="tab"
+                id="tab-acme-output"
+                aria-selected="false"
+                aria-controls="panel-acme-output"
+                tabindex="-1"
+                data-tab-target="panel-acme-output"
+              >
+                <span class="tab-dot tab-dot-json" aria-hidden="true"></span>
+                <span>ACME Pipeline (Beta)</span>
               </button>
             </div>
           </div>
@@ -1137,7 +1718,163 @@
 
        Learn more:  peep docs troubleshooting
 
-  Scan completed in 38ms — Faster than reading the man page for openssl s_client.</code></pre>
+  Scan completed in 38ms — Done before your coffee got cold. You're welcome.</code></pre>
+                </div>
+              </div>
+            </div>
+
+            <div class="tab-panel" role="tabpanel" id="panel-gen-output" aria-labelledby="tab-gen-output" hidden="until-found">
+              <div class="panel-inner">
+                <div class="panel-subbar">
+                  <span class="panel-cmd">
+                    <span class="panel-cmd-prompt" aria-hidden="true">$</span>
+                    <span>peep gen csr &rarr; peep ./app.example.com.csr -k &rarr; peep gen sign</span>
+                  </span>
+                  <div class="panel-actions">
+                    <span class="badge badge-pass">Pure-Go PKI &middot; Beta &middot; Exit 0</span>
+                    <span class="copy-wrap">
+                      <button
+                        type="button"
+                        class="copy-btn copy-btn-subtle"
+                        command="--copy"
+                        commandfor="code-gen-output"
+                      >
+                        <svg class="icon-copy" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                          <rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/>
+                          <path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/>
+                        </svg>
+                        <svg class="icon-check" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                          <path d="M3 8.5 6.5 12 13 4.5"/>
+                        </svg>
+                        <span class="copy-label">Copy</span>
+                        <span class="sr-only"> peep gen output</span>
+                      </button>
+                      <span class="sr-only" role="status"></span>
+                    </span>
+                  </div>
+                </div>
+                <div class="terminal-viewport" tabindex="0" aria-label="Pure-Go CSR generation, offline CSR inspection, and CA signing output">
+                  <pre><code id="code-gen-output">$ peep gen csr app.example.com '*.app.example.com' 192.0.2.10 --org "Example Inc"
+CSR GENERATED
+
+  [PASS] CSR         -&gt; app.example.com.csr (mode 0644)
+  [PASS] Private Key -&gt; app.example.com.key (mode 0600)
+
+Subject:       CN=app.example.com,O=Example Inc
+DNS SANs:      app.example.com, *.app.example.com
+IP SANs:       192.0.2.10
+Key:           ECDSA P-256 (256 bits)
+SPKI SHA-256:  3E90:B4A1:77C2:55D8:1209:FA4C:68E1:30B5:9D24:88E7:41C0:62A9:11F8:7E03:54D2:9A1B
+PoP Signature: [PASS] Valid
+Key Match:     [PASS] Private key (ECDSA P-256, 256-bit) matches CSR public key
+
+$ peep ./app.example.com.csr -k ./app.example.com.key --fail
+  Peeping at local CSR ./app.example.com.csr
+  Format: Local PKCS#10 Certificate Signing Request
+  Status: [PASS]
+
+CSR DETAILS
+
+Subject:          CN=app.example.com,O=Example Inc
+Common Name:      app.example.com
+DNS SANs:         app.example.com, *.app.example.com
+IP SANs:          192.0.2.10
+AD CS Attributes: san:dns=app.example.com&amp;dns=*.app.example.com&amp;ipaddress=192.0.2.10
+Key:              ECDSA P-256 (256 bits)
+SPKI SHA-256:     3E90:B4A1:77C2:55D8:1209:FA4C:68E1:30B5:9D24:88E7:41C0:62A9:11F8:7E03:54D2:9A1B
+SPKI Pin:         pin-sha256=PpC0oXfCVdgSCfpMaOEwtZ0kiOdBwGKpEfh+A1TSmhs=
+Signature Alg:    ECDSA-SHA256
+PoP Signature:    [PASS] Valid proof-of-possession signature
+Key Match:        [PASS] Private key (ECDSA P-256) matches CSR public key
+
+$ peep gen sign ./app.example.com.csr --ca ./pki/intermediate-ca.pem --ca-key ./pki/intermediate-ca.key --days 90
+CERTIFICATE SIGNED
+
+  [PASS] Leaf Cert   -&gt; app.example.com.pem (mode 0644)
+  [PASS] Fullchain   -&gt; app.example.com-fullchain.pem (2 cert(s), wire order, root excluded)
+
+Subject:     CN=app.example.com,O=Example Inc
+Issuer:      CN=Example Issuing CA,O=Example Corp
+Profile:     server
+DNS SANs:    app.example.com, *.app.example.com
+IP SANs:     192.0.2.10
+Serial:      90A14E2F8C3B7712D504E9A16B83C2F7
+Valid Until: 2027-03-24 05:40 UTC (90 days)
+SHA-256:     44E2:81C0:9F3A:5B74:2D18:A609:C3E5:71B4:80D2:4F9A:1E63:B8C7:52A1:90E4:6D3B:7F12
+Chain Order: [PASS] Wire order verified (root excluded)
+CA Trust:    [PASS] Verified against signing CA</code></pre>
+                </div>
+              </div>
+            </div>
+
+            <div class="tab-panel" role="tabpanel" id="panel-acme-output" aria-labelledby="tab-acme-output" hidden="until-found">
+              <div class="panel-inner">
+                <div class="panel-subbar">
+                  <span class="panel-cmd">
+                    <span class="panel-cmd-prompt" aria-hidden="true">$</span>
+                    <span>peep acme test -c ./acme.yaml &amp;&amp; peep acme issue -c ./acme.yaml</span>
+                  </span>
+                  <div class="panel-actions">
+                    <span class="badge badge-info">7-Stage Closed-Loop &middot; Beta &middot; Exit 0</span>
+                    <span class="copy-wrap">
+                      <button
+                        type="button"
+                        class="copy-btn copy-btn-subtle"
+                        command="--copy"
+                        commandfor="code-acme-output"
+                      >
+                        <svg class="icon-copy" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                          <rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/>
+                          <path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/>
+                        </svg>
+                        <svg class="icon-check" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                          <path d="M3 8.5 6.5 12 13 4.5"/>
+                        </svg>
+                        <span class="copy-label">Copy</span>
+                        <span class="sr-only"> peep acme pipeline output</span>
+                      </button>
+                      <span class="sr-only" role="status"></span>
+                    </span>
+                  </div>
+                </div>
+                <div class="terminal-viewport" tabindex="0" aria-label="Vault PKI ACME pre-flight test and 7-stage closed-loop issuance output">
+                  <pre><code id="code-acme-output">$ peep acme test -c ./acme.yaml
+ACME PRE-FLIGHT DIAGNOSTICS
+Config: ./acme.yaml
+
+STATUS  COMPONENT  CHECK                      DETAIL
+------------------------------------------------------------------------------------------------
+[PASS]  vault      auth                       authenticated to https://vault.corp.example.com:8200 via approle (token TTL 3600s)
+[PASS]  config     validation                 valid v1 config with 1 certificate(s)
+[PASS]  ca         directory                  reachable in 24ms (ARI not advertised)
+[PASS]  dns        app.corp.example.com (r... DNS provider credentials and zone configuration verified
+[PASS]  logging    audit_log                  writable (/etc/peep/acme/peep_acme.log, format=text)
+[PASS]  storage    state_dir                  writable (/etc/peep/acme)
+[PASS]  deploy     app.corp.example.com (/... writable (/etc/ssl/peep)
+[PASS]  hook       app.corp.example.com       executable verified (nginx, systemctl)
+
+[PASS] Summary: 8 passed, 0 warned, 0 failed
+Audit Log: /etc/peep/acme/peep_acme.log
+
+$ peep acme issue -c ./acme.yaml
+ACME PIPELINE: app.corp.example.com
+Domains:  app.corp.example.com
+Outcome:  [PASS] issued
+Reason:   no existing certificate found
+New Ser:  7A1C4E90B25F8831D0446A9E2B7C1150
+Expires:  2027-01-23 05:45 UTC (30 days remaining)
+Live:     [PASS] verified serial match on 127.0.0.1:443
+
+STAGE NAME          STATUS     TIME     DETAIL
+--------------------------------------------------------------------------------------------
+1     preflight     [OK]       18ms     no existing certificate found
+2     acquire       [OK]       6420ms   issued serial 7A1C4E90B25F8831D0446A9E2B7C1150 (chain length 2)
+3     pre_audit     [OK]       11ms     staged chain order, trust, SAN coverage, and private key match verified
+4     swap_deploy   [OK]       5ms      activated generation 20261224T054500.104821000Z-a9f3c210
+5     reload_hook   [OK]       158ms    reload hook succeeded
+6     live_verify   [OK]       41ms     confirmed live endpoint 127.0.0.1:443 serving exact serial 7A1C4E90B25F8831D0446A9E2B7C1150
+7     commit        [OK]       3ms      committed issued and pruned backups (keep=5)
+Audit Log: /etc/peep/acme/peep_acme.log</code></pre>
                 </div>
               </div>
             </div>
@@ -1150,7 +1887,7 @@
       <div class="container">
         <div class="section-header">
           <p class="section-kicker">Quick Start</p>
-          <h2>Common commands &amp; everyday flags</h2>
+          <h2>Common commands &amp; everyday flags <a class="heading-anchor" href="#quick-start" aria-label="Direct link to Quick Start" title="Copy link to this section"><svg class="icon-link" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.8 9.2a3.2 3.2 0 0 0 4.5 0l2-2a3.2 3.2 0 0 0-4.5-4.5L7.6 3.9"/><path d="M9.2 6.8a3.2 3.2 0 0 0-4.5 0l-2 2a3.2 3.2 0 0 0 4.5 4.5l1.2-1.2"/></svg><svg class="icon-check" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg><span class="heading-anchor-msg" aria-live="polite"></span></a></h2>
           <p class="section-intro">
             Give <code>peep</code> a host and port—it auto-detects the pre-TLS negotiation and validates wire-order chains immediately. Expand the reference drawers below for the full specification.
           </p>
@@ -1267,6 +2004,32 @@
                 </div>
                 <span>Multi-host certificate drift check with CI exit-code <code>2</code> renewal gate</span>
               </li>
+              <li class="cmd-row">
+                <div class="cmd-row-top">
+                  <code id="qs-cmd-9">peep gen csr api.example.com '*.api.example.com' 192.0.2.10</code>
+                  <span class="copy-wrap">
+                    <button type="button" class="copy-btn copy-btn-subtle copy-btn-icon" command="--copy" commandfor="qs-cmd-9" aria-label="Copy command: peep gen csr api.example.com '*.api.example.com' 192.0.2.10">
+                      <svg class="icon-copy" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg>
+                      <svg class="icon-check" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>
+                    </button>
+                    <span class="sr-only" role="status"></span>
+                  </span>
+                </div>
+                <span>Generate mode-<code>0600</code> key &amp; SAN-rich CSR (beta &middot; plus <code>gen self-signed</code>, <code>ca</code>, <code>sign</code>, <code>bundle</code>)</span>
+              </li>
+              <li class="cmd-row">
+                <div class="cmd-row-top">
+                  <code id="qs-cmd-10">peep acme init --preset vault-infoblox-tsig -o ./acme.yaml</code>
+                  <span class="copy-wrap">
+                    <button type="button" class="copy-btn copy-btn-subtle copy-btn-icon" command="--copy" commandfor="qs-cmd-10" aria-label="Copy command: peep acme init --preset vault-infoblox-tsig -o ./acme.yaml">
+                      <svg class="icon-copy" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg>
+                      <svg class="icon-check" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>
+                    </button>
+                    <span class="sr-only" role="status"></span>
+                  </span>
+                </div>
+                <span>Scaffold Vault PKI ACME + Infoblox/AD/cloud DNS-01 closed-loop rotation config (beta)</span>
+              </li>
             </ul>
           </article>
 
@@ -1339,11 +2102,11 @@
             <details class="drawer" id="cli-reference">
               <summary>
                 <span>Full CLI Flags, Subcommands &amp; Target Syntax</span>
-                <span class="summary-meta">9 commands &middot; 22 flags</span>
+                <span class="summary-meta">11 commands &middot; 22 global flags</span>
               </summary>
               <div class="drawer-body">
                 <p>
-                  Every subcommand and flag below is verified directly against <code>internal/cli/</code> in <code>peep v0.10.1</code>. Persistent flags combine freely in any order. Run <code>peep man</code> (or install the man page via <code>peep man --install</code> to use <code>man peep</code>) for the complete offline manual.
+                  Every subcommand and flag below is verified directly against <code>internal/cli/</code> in <code>peep v1.0.0</code>. Persistent flags combine freely in any order. Run <code>peep man</code> (or install the man page via <code>peep man --install</code> to use <code>man peep</code>) for the complete offline manual.
                 </p>
 
                 <h4>Commands &amp; Subcommands</h4>
@@ -1378,9 +2141,19 @@
                         <td>Protocol-aware certificate discovery across the top 50 ports (or all 65,535 with <code>--full</code>), flagging <code>valid</code>, <code>expiring</code>, <code>expired</code>, <code>not-yet-valid</code>, <code>missing-sans</code>, <code>cn-only</code>, and <code>hostname-mismatch</code>.</td>
                       </tr>
                       <tr>
+                        <td><code>peep gen &lt;subcommand&gt;</code> (beta)</td>
+                        <td><code>init</code>, <code>key</code>, <code>csr</code>, <code>self-signed</code>, <code>ca</code>, <code>sign</code>, <code>bundle</code>, <code>trust</code></td>
+                        <td>Pure-Go certificate &amp; mini-PKI generator (beta): saved org/team OU profiles (<code>gen.yaml</code>/<code>gen.json</code> via <code>--team</code>), ECDSA/Ed25519/RSA keys (PKCS#8, <code>--key-format legacy</code>, PBES2 <code>--encrypt</code>), SAN-rich CSRs with <code>--from-cert</code>/<code>--from-live</code> cloning and MS AD CS <code>--adcs</code>/<code>--print-csr</code> output, self-signed profiles, name-constrained CAs, CSR/leaf signing, <code>.p7b</code> PKCS#7 unpacking plus fullchain/HAProxy/DER/PKCS#12 bundles, and opt-in OS trust-store management.</td>
+                      </tr>
+                      <tr>
+                        <td><code>peep acme &lt;subcommand&gt;</code> (beta)</td>
+                        <td><code>init</code>, <code>test</code>, <code>register</code>, <code>issue</code>, <code>renew</code>, <code>status</code>, <code>rollback</code>, <code>revoke</code>, <code>daemon</code>, <code>schedule</code></td>
+                        <td>Closed-loop enterprise ACME automation (beta; YAML &amp; JSON): HashiCorp Vault <code>vault://</code> AppRole/K8s/Token secrets, native Infoblox RFC 2136 TSIG &amp; WAPI, Microsoft AD DNS (PowerShell/WinRM/RFC 2136), Cloudflare, Route 53 SigV4, DigitalOcean, GCP, RFC 9773 ARI, live TLS serial verification, auto-rollback, OS schedules, and Prometheus <code>/metrics</code>.</td>
+                      </tr>
+                      <tr>
                         <td><code>peep docs [topic]</code></td>
                         <td><code>--search &lt;term&gt;</code>, <code>--all</code></td>
-                        <td>Offline 12-topic TLS guide: <code>tls</code>, <code>tls-handshake</code>, <code>certs</code>, <code>chain</code>, <code>ciphers</code>, <code>crl</code>, <code>ocsp</code>, <code>aia</code>, <code>verdicts</code>, <code>starttls</code>, <code>rdp</code>, <code>troubleshooting</code> (supports <code>--json</code>).</td>
+                        <td>Offline 14-topic TLS guide: <code>tls</code>, <code>tls-handshake</code>, <code>certs</code>, <code>chain</code>, <code>ciphers</code>, <code>crl</code>, <code>ocsp</code>, <code>aia</code>, <code>verdicts</code>, <code>starttls</code>, <code>rdp</code>, <code>troubleshooting</code>, <code>gen</code>, <code>acme</code> (supports <code>--json</code>).</td>
                       </tr>
                       <tr>
                         <td><code>peep man</code></td>
@@ -1440,7 +2213,7 @@
                         <td><code>-f</code></td>
                         <td><code>--file &lt;path&gt;</code></td>
                         <td><code>""</code></td>
-                        <td>Inspect a local PEM bundle or DER certificate file offline (also auto-detected for existing <code>.pem</code>, <code>.crt</code>, <code>.cer</code>, <code>.der</code> paths), preserving exact file certificate order.</td>
+                        <td>Inspect a local PEM, DER, PKCS#7, or CSR file offline (also auto-detected for existing <code>.pem</code>, <code>.crt</code>, <code>.cer</code>, <code>.der</code>, <code>.csr</code>, <code>.req</code>, <code>.p7b</code>, <code>.p7c</code> paths), preserving exact file certificate order.</td>
                       </tr>
                       <tr>
                         <td><code>-i</code></td>
@@ -1560,7 +2333,7 @@
                   <li><code>example.com:8443</code> or <code>https://example.com:8443/health</code></li>
                   <li>IPv4: <code>192.0.2.10</code> or <code>192.0.2.10:636</code> (combine with <code>--sni api.example.com</code> or <code>--connect-to 192.0.2.10</code>)</li>
                   <li>IPv6: <code>[2001:db8::1]:443</code>, <code>[2001:db8::1]</code>, or <code>2001:db8::1</code></li>
-                  <li>Local certificates: <code>./fullchain.pem</code>, <code>/etc/ssl/cert.der</code>, or <code>-f bundle.pem</code> (optional <code>-k privkey.pem</code>)</li>
+                  <li>Local certificates &amp; CSRs: <code>./fullchain.pem</code>, <code>./app.csr</code>, <code>/etc/ssl/cert.der</code>, or <code>-f bundle.pem</code> (optional <code>-k privkey.pem</code>)</li>
                   <li>Multi-host batches: <code>peep web1.example.com web2.example.com</code> or <code>--targets hosts.txt</code> (or <code>-</code> for stdin)</li>
                   <li>IDN domains: pass Punycode A-labels (<code>xn--...</code>)</li>
                 </ul>
@@ -1672,19 +2445,19 @@
                   <div class="sub-box">
                     <h4>Exit Codes</h4>
                     <ul>
-                      <li><span class="badge badge-pass">0</span> Completed TLS diagnostic inspection (default behavior even when <code>overall_status: "fail"</code>, keeping <code>peep -j host | jq</code> pipelines intact, or when <code>--fail</code> / <code>--min-days</code> gates pass), reachable <code>-c</code> check, or help/docs output.</li>
-                      <li><span class="badge badge-fail">1</span> Operational, connection, file/key read/parse, or CLI validation error: unreachable host/probe failure, failed <code>-c</code> check, invalid target/port/flag, missing or encrypted <code>--key</code>/<code>--file</code>, <code>--save</code> write failure, <code>update</code> failure, unknown <code>docs</code> topic, or any unreachable host in a multi-target batch.</li>
-                      <li><span class="badge badge-info">2</span> Opt-in CI/monitoring threshold tripped via <code>--fail</code> (<code>overall_status: "fail"</code>) and/or <code>--min-days &lt;N&gt;</code> (<code>CERT_EXPIRING_THRESHOLD</code>). Full human or <code>--json</code> output is emitted to stdout before exiting <code>2</code>.</li>
+                      <li><span class="badge badge-pass">0</span> Completed TLS diagnostic inspection (default behavior even when <code>overall_status: "fail"</code>, keeping <code>peep -j host | jq</code> pipelines intact, or when <code>--fail</code> / <code>--min-days</code> gates pass), reachable <code>-c</code> check, passing <code>peep gen</code> / <code>peep acme</code> run, or help/docs output.</li>
+                      <li><span class="badge badge-fail">1</span> Operational, connection, file/key read/parse, or CLI validation error: unreachable host/probe failure, failed <code>-c</code> check, invalid target/port/flag/config, missing or encrypted <code>--key</code>/<code>--file</code>, <code>--save</code> write failure, Vault/ACME network or challenge error, <code>update</code> failure, unknown <code>docs</code> topic, or any unreachable host in a multi-target batch.</li>
+                      <li><span class="badge badge-info">2</span> Opt-in CI/monitoring gate or ACME verification failure: <code>--fail</code> (<code>overall_status: "fail"</code>) or <code>--min-days &lt;N&gt;</code> (<code>CERT_EXPIRING_THRESHOLD</code>); failed <code>peep acme test</code> pre-flight check; <code>peep acme issue</code> / <code>renew</code> / <code>daemon --run-once</code> pipeline, reload, live-verify, or rollback failure; <code>peep acme rollback</code> post-rollback verification error; or <code>peep acme status --fail</code> / <code>--min-days</code> drift/expiry failure. Full human or <code>--json</code> output is emitted to stdout before exiting <code>2</code>.</li>
                     </ul>
                   </div>
 
                   <div class="sub-box">
                     <h4>Trust Store &amp; Runtime Env Vars</h4>
                     <ul>
-                      <li><code>SSL_CERT_FILE</code>: Custom root CA PEM/DER file honored on all OSes (including macOS &amp; Windows).</li>
-                      <li><code>SSL_CERT_DIR</code>: Custom root CA directory list honored on all OSes.</li>
-                      <li><code>PEEP_NO_UPDATE_CHECK=1</code>: Disable the 24-hour GitHub Releases version check.</li>
-                      <li><code>PEEP_NO_INSTALL_PROMPT=1</code>: Suppress the interactive Windows user <code>PATH</code> prompt.</li>
+                      <li><code>SSL_CERT_FILE</code> / <code>SSL_CERT_DIR</code>: Custom root CA file or directory list honored on all OSes (including macOS &amp; Windows).</li>
+                      <li><code>PEEP_NO_UPDATE_CHECK=1</code> / <code>PEEP_NO_INSTALL_PROMPT=1</code>: Disable the 24-hour GitHub Releases check and interactive Windows <code>PATH</code> prompt.</li>
+                      <li><code>PEEP_GEN_CONFIG</code>: Override default <code>gen.yaml</code>/<code>gen.json</code> path for <code>peep gen</code> org/team defaults.</li>
+                      <li><code>PEEP_ACME_CONFIG</code>, <code>PEEP_ACME_DIR</code>, <code>PEEP_ACME_LOG_FILE</code>: Override <code>peep acme</code> config, state directory, and audit log paths (plus <code>PEEP_VAULT_*</code>, <code>PEEP_DNS_*</code>, and outbound hook <code>PEEP_*</code> vars).</li>
                     </ul>
                   </div>
                 </div>
@@ -1855,7 +2628,7 @@ go test ./...</code></pre>
         <div id="faq" class="faq-block">
           <div class="section-header">
             <p class="section-kicker">FAQ</p>
-            <h2>Common TLS &amp; Certificate Check Questions</h2>
+            <h2>Common TLS &amp; Certificate Check Questions <a class="heading-anchor" href="#faq" aria-label="Direct link to FAQ" title="Copy link to this section"><svg class="icon-link" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.8 9.2a3.2 3.2 0 0 0 4.5 0l2-2a3.2 3.2 0 0 0-4.5-4.5L7.6 3.9"/><path d="M9.2 6.8a3.2 3.2 0 0 0-4.5 0l-2 2a3.2 3.2 0 0 0 4.5 4.5l1.2-1.2"/></svg><svg class="icon-check" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg><span class="heading-anchor-msg" aria-live="polite"></span></a></h2>
             <p class="section-intro">
               Direct answers for everyday terminal TLS checks, custom ports, SAN extraction, and broken certificate chains.
             </p>
@@ -2066,6 +2839,88 @@ go test ./...</code></pre>
                 </div>
               </div>
             </details>
+
+            <details class="drawer">
+              <summary>
+                <span>Can peep generate private keys, CSRs, internal CAs, and PKCS#12 bundles without OpenSSL?</span>
+              </summary>
+              <div class="drawer-body faq-body">
+                <p>
+                  Yes. <code>peep gen</code> (beta) provides <code>peep gen key</code> (ECDSA, Ed25519, or RSA; PKCS#8, <code>--key-format legacy</code>, or PBES2 <code>--encrypt</code>), <code>peep gen csr</code> (auto-classified DNS/IP/URI/email SANs or <code>--from-cert</code> cloning), <code>peep gen self-signed</code>, <code>peep gen ca</code> (Root and name-constrained Intermediate CAs), <code>peep gen sign</code> (strictly enforcing <code>CA:FALSE</code> and writing wire-order fullchains), <code>peep gen bundle</code> (<code>fullchain</code>, <code>haproxy</code>, <code>der</code>, Modern AES-256 or <code>--legacy</code> 3DES <code>p12</code>), and <code>peep gen trust install --dry-run</code>. Validate generated artifacts with <code>peep &lt;file&gt;</code> in staging before production rollout.
+                </p>
+                <div class="cmd-example">
+                  <p class="cmd-caption">Generate a fresh key and SAN-rich CSR in one step:</p>
+                  <div class="guide-cmd">
+                    <pre><code id="faq-cmd-6a">peep gen csr api.example.com '*.api.example.com' 192.0.2.10 --org "Example Inc"</code></pre>
+                    <span class="copy-wrap">
+                      <button type="button" class="copy-btn copy-btn-subtle" command="--copy" commandfor="faq-cmd-6a">
+                        <svg class="icon-copy" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg>
+                        <svg class="icon-check" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>
+                        <span class="copy-label">Copy</span>
+                        <span class="sr-only"> peep gen csr command</span>
+                      </button>
+                      <span class="sr-only" role="status"></span>
+                    </span>
+                  </div>
+                </div>
+                <div class="cmd-example">
+                  <p class="cmd-caption">Package a wire-order bundle and private key into a Modern AES-256 PKCS#12 archive:</p>
+                  <div class="guide-cmd">
+                    <pre><code id="faq-cmd-6b">peep gen bundle --cert ./fullchain.pem -k ./app.key --format p12 --p12-password-env P12_PASS -o ./app.p12</code></pre>
+                    <span class="copy-wrap">
+                      <button type="button" class="copy-btn copy-btn-subtle" command="--copy" commandfor="faq-cmd-6b">
+                        <svg class="icon-copy" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg>
+                        <svg class="icon-check" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>
+                        <span class="copy-label">Copy</span>
+                        <span class="sr-only"> peep gen bundle command</span>
+                      </button>
+                      <span class="sr-only" role="status"></span>
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </details>
+
+            <details class="drawer">
+              <summary>
+                <span>How does peep acme automate certificates with HashiCorp Vault, Infoblox, and Active Directory DNS?</span>
+              </summary>
+              <div class="drawer-body faq-body">
+                <p>
+                  <code>peep acme</code> (beta) replaces multi-script Certbot and plaintext <code>.ini</code> credential files with one declarative YAML or JSON config. Run <code>peep acme init --preset vault-infoblox-tsig</code> (or <code>vault-infoblox-wapi</code>, <code>vault-msdns</code>, <code>letsencrypt-cloudflare</code>, <code>letsencrypt-route53</code>), validate connectivity with <code>peep acme test</code>, and test against <code>--staging</code> or <code>--dry-run</code> before running <code>peep acme issue</code> to execute the 7-stage closed-loop pipeline: offline pre-audit, atomic swap, reload hook, live TLS serial verification, and automatic rollback on failure—resolving all <code>vault://</code> secrets strictly in memory.
+                </p>
+                <div class="cmd-example">
+                  <p class="cmd-caption">Scaffold a Vault PKI ACME + Infoblox RFC 2136 TSIG config:</p>
+                  <div class="guide-cmd">
+                    <pre><code id="faq-cmd-7a">peep acme init --preset vault-infoblox-tsig --domain app.corp.example.com -o ./acme.yaml</code></pre>
+                    <span class="copy-wrap">
+                      <button type="button" class="copy-btn copy-btn-subtle" command="--copy" commandfor="faq-cmd-7a">
+                        <svg class="icon-copy" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg>
+                        <svg class="icon-check" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>
+                        <span class="copy-label">Copy</span>
+                        <span class="sr-only"> peep acme init command</span>
+                      </button>
+                      <span class="sr-only" role="status"></span>
+                    </span>
+                  </div>
+                </div>
+                <div class="cmd-example">
+                  <p class="cmd-caption">Pre-flight Vault auth, ACME directory, DNS credentials, and deploy hooks before issuing:</p>
+                  <div class="guide-cmd">
+                    <pre><code id="faq-cmd-7b">peep acme test -c ./acme.yaml</code></pre>
+                    <span class="copy-wrap">
+                      <button type="button" class="copy-btn copy-btn-subtle" command="--copy" commandfor="faq-cmd-7b">
+                        <svg class="icon-copy" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg>
+                        <svg class="icon-check" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>
+                        <span class="copy-label">Copy</span>
+                        <span class="sr-only"> peep acme test command</span>
+                      </button>
+                      <span class="sr-only" role="status"></span>
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </details>
           </div>
         </div>
 
@@ -2073,9 +2928,9 @@ go test ./...</code></pre>
           <div class="section-header-row">
             <div class="section-header">
               <p class="section-kicker">Documentation &amp; Field Guides &middot; Versioned Docs</p>
-              <h2>2 AM TLS, JSON &amp; Scripting Playbooks</h2>
+              <h2>TLS Inspection, PKI Generation &amp; ACME Playbooks <a class="heading-anchor" href="#guides" aria-label="Direct link to Guides" title="Copy link to this section"><svg class="icon-link" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.8 9.2a3.2 3.2 0 0 0 4.5 0l2-2a3.2 3.2 0 0 0-4.5-4.5L7.6 3.9"/><path d="M9.2 6.8a3.2 3.2 0 0 0-4.5 0l-2 2a3.2 3.2 0 0 0 4.5 4.5l1.2-1.2"/></svg><svg class="icon-check" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg><span class="heading-anchor-msg" aria-live="polite"></span></a></h2>
               <p class="section-intro">
-                Searchable field guides and versioned documentation covering TLS handshakes, broken chains, 11 protocols, dedicated <strong>JSON Filtering</strong> (<code>jq</code>) recipes, and <strong>Scripting with <code>peep</code></strong> tracks.
+                Searchable field guides and versioned documentation covering TLS handshakes, broken chains, 11 protocols, <strong>Certificate Generation</strong> (<code>peep gen</code>, beta), <strong>Enterprise ACME Automation</strong> (<code>peep acme</code>, beta), <strong>JSON Filtering</strong> (<code>jq</code>), and <strong>Scripting</strong>.
               </p>
             </div>
             <a class="btn btn-secondary" href="./guides/">Browse Documentation &rarr;</a>
@@ -2086,6 +2941,16 @@ go test ./...</code></pre>
               <span class="index-row-desc">Inspect leaf expiry, DNS/IP SANs, cipher suite, and trust status in one command without piping <code>openssl x509</code>.</span>
               <span class="index-row-meta"><span>TLS &amp; Cert Inspection</span><span class="index-row-arrow" aria-hidden="true">&rarr;</span></span>
             </a>
+            <a class="index-row" href="./guides/generate-private-keys-and-csrs.html">
+              <span class="index-row-title">Generate Private Keys, CSRs &amp; Mini-PKIs (<code>peep gen</code>, Beta)</span>
+              <span class="index-row-desc">Mint ECDSA/Ed25519/RSA keys, SAN-rich CSRs, self-signed certs, internal CAs, and PKCS#12/HAProxy bundles in pure Go.</span>
+              <span class="index-row-meta"><span>Cert Generation (Beta)</span><span class="index-row-arrow" aria-hidden="true">&rarr;</span></span>
+            </a>
+            <a class="index-row" href="./guides/hashicorp-vault-acme-infoblox-dns.html">
+              <span class="index-row-title">HashiCorp Vault PKI ACME &amp; Infoblox DNS (<code>peep acme</code>, Beta)</span>
+              <span class="index-row-desc">Replace multi-script Certbot and temp <code>.ini</code> files with in-memory <code>vault://</code> secrets, native Infoblox TSIG/WAPI, live wire verify, and auto-rollback.</span>
+              <span class="index-row-meta"><span>ACME Automation (Beta)</span><span class="index-row-arrow" aria-hidden="true">&rarr;</span></span>
+            </a>
             <a class="index-row" href="./guides/missing-intermediate-aia.html">
               <span class="index-row-title">Missing Intermediates &amp; AIA Chasing</span>
               <span class="index-row-desc">Catch missing or misordered intermediates hidden by browser AIA chasing and OS caches, with sanitized AIA fetch hints.</span>
@@ -2093,7 +2958,7 @@ go test ./...</code></pre>
             </a>
             <a class="index-row" href="./guides/rdp-mssql-tls-cert-cli.html">
               <span class="index-row-title">RDP (<code>3389</code>) &amp; MSSQL (<code>1433</code>) TLS Certs</span>
-              <span class="index-row-desc">Negotiate X.224 and MS-TDS framing where <code>openssl s_client</code> fails, plus Active Directory CS CRL checks.</span>
+              <span class="index-row-desc">Negotiate RDP X.224 and SQL Server MS-TDS framing natively from macOS or Linux, plus Active Directory CS CRL checks.</span>
               <span class="index-row-meta"><span>Protocols &amp; Databases</span><span class="index-row-arrow" aria-hidden="true">&rarr;</span></span>
             </a>
             <a class="index-row" href="./guides/audit-ciphers-ocsp-crl-and-mtls.html">
@@ -2168,7 +3033,7 @@ go test ./...</code></pre>
     <div class="container footer-inner">
       <p class="footer-brand-lockup">
         <img class="footer-brand-logo" src="./logo.svg" width="20" height="20" alt="">
-        <span><strong>peep</strong> v0.10.1 &mdash; Pure-Go TLS diagnostics in plain English. Built by <a href="https://github.com/thexsa">thexsa</a>.</span>
+        <span><strong>peep</strong> v1.0.0 &mdash; Pure-Go TLS diagnostics in plain English. Built by <a href="https://github.com/thexsa">thexsa</a>.</span>
       </p>
       <ul class="footer-links">
         <li><a href="./guides/">Guides</a></li>
@@ -2368,6 +3233,158 @@ go test ./...</code></pre>
           const tab = tabs.find((t) => t.getAttribute("data-tab-target") === panel.id);
           if (tab) selectTab(tab, false);
         });
+      }
+
+      // Shareable heading chain-link anchors (native hash jump + clipboard URL copy)
+      const anchorTimers = new WeakMap();
+      document.addEventListener("click", async (event) => {
+        const anchor = event.target.closest("a.heading-anchor[href^='#']");
+        if (!anchor || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        const hash = anchor.getAttribute("href");
+        if (!hash || hash.length < 2) return;
+        const url = `${window.location.origin}${window.location.pathname}${window.location.search}${hash}`;
+        let ok = false;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          try {
+            await navigator.clipboard.writeText(url);
+            ok = true;
+          } catch {
+            ok = legacyCopy(url);
+          }
+        } else {
+          ok = legacyCopy(url);
+        }
+        if (ok) {
+          const msg = anchor.querySelector(".heading-anchor-msg");
+          clearTimeout(anchorTimers.get(anchor));
+          anchor.setAttribute("data-copied", "");
+          if (msg) msg.textContent = "Copied";
+          anchorTimers.set(anchor, setTimeout(() => {
+            anchor.removeAttribute("data-copied");
+            if (msg) msg.textContent = "";
+          }, 1800));
+        }
+      });
+
+      // Pure-DOM zero-CDN syntax highlighting (preserves exact textContent for copy)
+      function appendTok(frag, cls, text) {
+        if (!text) return;
+        if (!cls) {
+          frag.append(document.createTextNode(text));
+          return;
+        }
+        const span = document.createElement("span");
+        span.className = cls;
+        span.textContent = text;
+        frag.append(span);
+      }
+
+      function paintRegex(text, re, classify) {
+        const frag = document.createDocumentFragment();
+        let last = 0;
+        re.lastIndex = 0;
+        let m;
+        while ((m = re.exec(text)) !== null) {
+          if (m.index > last) appendTok(frag, "", text.slice(last, m.index));
+          const res = classify(m);
+          if (Array.isArray(res)) {
+            for (const pair of res) appendTok(frag, pair[0], pair[1]);
+          } else {
+            appendTok(frag, res, m[0]);
+          }
+          last = m.index + m[0].length;
+          if (m[0].length === 0) re.lastIndex += 1;
+        }
+        if (last < text.length) appendTok(frag, "", text.slice(last));
+        return frag;
+      }
+
+      function detectLang(codeEl, text) {
+        const trimmed = text.trim();
+        if (!trimmed) return "none";
+        const isOutput = Boolean(codeEl.closest(".cmd-output, .terminal-viewport"));
+        const lines = trimmed.split("\n");
+        const looksJSON =
+          (trimmed.startsWith("{") && (trimmed.endsWith("}") || trimmed.includes('":'))) ||
+          (trimmed.startsWith("[") && trimmed.includes('":')) ||
+          (lines.length > 1 && lines.every((l) => !l.trim() || l.trim().startsWith("{")));
+        if (looksJSON) return "json";
+        if (isOutput) return "output";
+        const yamlKeyLines = lines.filter((l) => /^\s*[a-zA-Z0-9_.-]+:\s*(?:$|\S)/.test(l)).length;
+        const hasIniHeader = /^\s*\[(?:Unit|Service|Timer|Install)\]/m.test(trimmed);
+        const hasDockerfile = /^FROM\s+\S+/m.test(trimmed);
+        if (hasIniHeader || hasDockerfile || (lines.length >= 3 && yamlKeyLines >= 3 && !/^\s*(?:peep|openssl|nmap|certbot|curl|jq|set\s+-|#!\/)/m.test(trimmed))) {
+          return "yaml";
+        }
+        return "shell";
+      }
+
+      const RE_JSON = /("(?:\\.|[^"\\])*")(\s*:)|("(?:\\.|[^"\\])*")|\b(true|false|null)\b|(-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)/g;
+      const RE_YAML = /(#[^\n]*)|^(\s*\[[^\]]+\])|^(\s*(?:-\s+)?)([a-zA-Z0-9_.-]+)(:)|((?:vault|env|file):\/\/[^\s"'#]+(?:#[^\s"']+)?)|("(?:\\.|[^"\\]*)?"|'(?:\\.|[^'\\]*)?')|\b(true|false|null)\b|\b(\d+(?:[smhd%]|ms)?)\b/gm;
+      const RE_OUT = /(-----BEGIN [A-Z0-9 ]+-----|-----END [A-Z0-9 ]+-----)|(\[(?:PASS|OK)\]|Main Character Energy)|(\[(?:WARN|DRIFT)\]|Proceed With Side-Eye)|(\[(?:FAIL|ROLLBACK)\]|Written in Crayon|\bERROR:)|((?:vault|env|file):\/\/[^\s"'()]+)|(https?:\/\/[^\s"'()]+)|^(\s*[A-Za-z][A-Za-z0-9 _./-]{1,22}:)(?=\s)|\b(level=(?:INFO|WARN|ERROR)|outcome=[a-z_]+|status=[a-z_]+)\b/gm;
+      const RE_SHELL = /(#[^\n]*)|("(?:\\.|[^"\\])*")|('(?:\\.|[^'\\])*')|((?:vault|env|file):\/\/[^\s"'|&;]+)|(\$(?:\{[A-Za-z0-9_:-]+\}|env:[A-Za-z0-9_]+|[A-Za-z_][A-Za-z0-9_]*))|(^|[ \t|&;(])(peep(?:\.exe)?|openssl|nmap|certbot|jq|curl|vault|systemctl|nginx|haproxy|docker|kubectl|oc|git|go|brew|python3|powershell(?:\.exe)?|pwsh|tail|export|chmod|sudo|schtasks(?:\.exe)?|launchctl|crontab|certutil(?:\.exe)?|security|Add-DnsServerResourceRecordTxt|Remove-DnsServerResourceRecord)(?=$|[\s;|&)])|(^|[\s(])(--?[a-zA-Z][a-zA-Z0-9-]*)(?==|\s|$|[|&;)])|(\|\||&&|\||\\$)/gm;
+
+      function highlightBlock(codeEl) {
+        if (!codeEl || codeEl.dataset.hl === "1") return;
+        const text = codeEl.textContent || "";
+        if (!text || text.length > 65536) return;
+        const lang = detectLang(codeEl, text);
+        let frag = null;
+        if (lang === "json") {
+          frag = paintRegex(text, RE_JSON, (m) => {
+            if (m[1]) return [["hl-key", m[1]], ["hl-op", m[2]]];
+            if (m[3]) return /^(?:"(?:vault|env|file):\/\/)/.test(m[3]) ? "hl-var" : "hl-str";
+            if (m[4]) return "hl-bool";
+            return "hl-num";
+          });
+        } else if (lang === "yaml") {
+          frag = paintRegex(text, RE_YAML, (m) => {
+            if (m[1]) return "hl-comment";
+            if (m[2]) return "hl-cmd";
+            if (m[4]) return [["hl-op", m[3] || ""], ["hl-key", m[4]], ["hl-op", m[5]]];
+            if (m[6]) return "hl-var";
+            if (m[7]) return "hl-str";
+            if (m[8]) return "hl-bool";
+            return "hl-num";
+          });
+        } else if (lang === "output") {
+          frag = paintRegex(text, RE_OUT, (m) => {
+            if (m[1]) return "hl-pem";
+            if (m[2]) return "hl-pass";
+            if (m[3]) return "hl-warn";
+            if (m[4]) return "hl-fail";
+            if (m[5]) return "hl-var";
+            if (m[6]) return "hl-info";
+            if (m[7]) return "hl-key";
+            if (m[8]) {
+              if (m[8].includes("ERROR") || m[8].includes("failed") || m[8].includes("rolled_back")) return "hl-fail";
+              if (m[8].includes("WARN")) return "hl-warn";
+              return "hl-pass";
+            }
+            return "";
+          });
+        } else if (lang === "shell") {
+          frag = paintRegex(text, RE_SHELL, (m) => {
+            if (m[1]) return "hl-comment";
+            if (m[2] || m[3]) {
+              const s = m[2] || m[3];
+              return /^(?:["'](?:vault|env|file):\/\/)/.test(s) ? "hl-var" : "hl-str";
+            }
+            if (m[4] || m[5]) return "hl-var";
+            if (m[7]) return [["", m[6]], ["hl-cmd", m[7]]];
+            if (m[9]) return [["", m[8]], ["hl-flag", m[9]]];
+            if (m[10]) return "hl-op";
+            return "";
+          });
+        }
+        if (frag) {
+          codeEl.replaceChildren(frag);
+          codeEl.dataset.hl = "1";
+        }
+      }
+
+      for (const el of document.querySelectorAll("pre > code")) {
+        highlightBlock(el);
       }
     })();
   </script>

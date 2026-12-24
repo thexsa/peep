@@ -40,6 +40,8 @@ Available topics:
   starttls         What STARTTLS is
   rdp              Why RDP certs are special
   troubleshooting  Common issues & what to check
+  gen              Generating keys, CSRs, self-signed certs, CAs & bundles (beta)
+  acme             ACME auto-rotation, Vault secrets, Infoblox & AD DNS (beta)
 
 Flags:
       --search <term>      Search all topics for a keyword

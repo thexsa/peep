@@ -4,11 +4,17 @@
 *.exe
 *.old
 dist/
+bin/
+cmd/peep/peep
 
 # Go
 vendor/
 go.work
 go.work.sum
+
+# Python (docs tooling)
+__pycache__/
+*.pyc
 
 # IDE / tools
 .idea/
@@ -19,11 +25,14 @@ go.work.sum
 *.swp
 *.swo
 *~
+*.orig
+*.bak
 
 # OS
 .DS_Store
 ._*
 Thumbs.db
+Desktop.ini
 
 # Debug & coverage
 debug
@@ -34,7 +43,7 @@ __debug_bin*
 *.coverprofile
 coverage*
 
-# Certificates & keys (from --save/--polaroid or local --ca-bundle testing)
+# Certificates, keys, CSRs & keystores (from --save/--polaroid, peep gen, or local testing)
 *.pem
 *.crt
 *.cer
@@ -42,7 +51,30 @@ coverage*
 *.key
 *.p12
 *.pfx
+*.p7b
+*.p7c
 *.csr
+*.req
+*.jks
+*.keystore
+*.truststore
+*.srl
+*.crl
+
+# Local ACME & PKI configs, state, audit logs, and locks
+acme.yaml
+acme.yml
+acme.json
+gen.yaml
+gen.yml
+gen.json
+peep_acme.log
+peep_acme.log.*
+.peep-acme/
+peep-acme/
+.peep/
+acme-state/
+.peep-acme.lock
 
 # Environment
 .env

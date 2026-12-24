@@ -112,12 +112,12 @@ func promptYesNoDefaultYes(in io.Reader, out io.Writer, prompt string) (accepted
 
 // offerWindowsInstallSetup prompts the Windows user (or runs immediately when
 // autoConfirm is true) to execute the user-scope Windows installer.
-func offerWindowsInstallSetup(targetVersion, sourceExecPath string, allowReuseSourceExe, fromUpdate, autoConfirm bool) {
+func offerWindowsInstallSetup(targetVersion, sourceExecPath string, allowReuseSourceExe, fromUpdate, autoConfirm bool) error {
 	execPath := strings.TrimSpace(sourceExecPath)
 	if execPath == "" {
 		execPath = updater.CurrentExecutablePath()
 	}
-	offerWindowsInstallSetupIO(
+	return offerWindowsInstallSetupIO(
 		os.Stdin,
 		os.Stdout,
 		execPath,
@@ -142,7 +142,7 @@ func offerWindowsInstallSetupIO(
 	autoConfirm bool,
 	runInstall func(targetVersion, sourceExecPath string, allowReuseSourceExe bool, out io.Writer) (string, error),
 	dismissFirstRun func() error,
-) {
+) error {
 	windowsInstallPromptShown = true
 
 	if !autoConfirm {
@@ -159,7 +159,7 @@ func offerWindowsInstallSetupIO(
 				"  Skipped. You can run this setup anytime later with: peep update --install",
 			)))
 			fmt.Fprintln(out)
-			return
+			return nil
 		}
 		fmt.Fprintln(out)
 	} else {
@@ -173,7 +173,7 @@ func offerWindowsInstallSetupIO(
 	if err != nil {
 		fmt.Fprintln(out)
 		fmt.Fprintln(out, ui.StripEmoji(ui.Theme.ErrorStyle.Render(
-			fmt.Sprintf("  [FAIL] Windows setup failed: %s", err),
+			fmt.Sprintf("  [FAIL] Windows setup failed: %s", ui.SanitizeUntrusted(err.Error())),
 		)))
 		fmt.Fprintln(out, ui.StripEmoji(ui.Theme.MutedStyle.Render(
 			"  You can also run it directly in PowerShell:",
@@ -182,7 +182,7 @@ func offerWindowsInstallSetupIO(
 			"    irm https://raw.githubusercontent.com/thexsa/peep/main/install.ps1 | iex",
 		)))
 		fmt.Fprintln(out)
-		return
+		return err
 	}
 
 	fmt.Fprintln(out)
@@ -199,15 +199,16 @@ func offerWindowsInstallSetupIO(
 	installedExe := filepath.Join(installedDir, "peep.exe")
 	if strings.TrimSpace(execPath) != "" && !sameFilePathLoose(execPath, installedExe) {
 		fmt.Fprintln(out, ui.StripEmoji(ui.Theme.MutedStyle.Render(
-			fmt.Sprintf("  Tip: Once in a new terminal, you no longer need %s", execPath),
+			fmt.Sprintf("  Tip: Once in a new terminal, you no longer need %s", ui.SanitizeUntrusted(execPath)),
 		)))
 	}
 	fmt.Fprintln(out)
+	return nil
 }
 
 // maybeOfferFirstRunWindowsInstall checks on Windows after normal CLI execution
 // (e.g., on the first run after updating from v0.7.0 or older) whether peep has
-// been set up on the user's PATH yet, and offers to run install.ps1 once.
+// been set up on the user's PATH yet, and offers to run the user-scope setup once.
 func maybeOfferFirstRunWindowsInstall() {
 	if windowsInstallPromptShown || flagJSON {
 		return
@@ -218,5 +219,5 @@ func maybeOfferFirstRunWindowsInstall() {
 	if !ui.CanPromptInteractively() {
 		return
 	}
-	offerWindowsInstallSetup(Version, updater.CurrentExecutablePath(), true, false, false)
+	_ = offerWindowsInstallSetup(Version, updater.CurrentExecutablePath(), true, false, false)
 }

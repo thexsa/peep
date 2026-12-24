@@ -80,6 +80,7 @@ func CheckOCSP(cert *x509.Certificate, issuer *x509.Certificate, timeout time.Du
 	}
 
 	client := newRevocationHTTPClient(timeout, false, ocspURL)
+	defer client.CloseIdleConnections()
 
 	// RFC 6960 Appendix A.1.1: GET {url}/{url-encoding of base-64 of DER OCSPRequest}
 	encodedReq := base64.StdEncoding.EncodeToString(ocspReq)

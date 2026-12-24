@@ -246,8 +246,8 @@ func RandomScanComment() string {
 
 var scanDurationSayings = []string{
 	"That's faster than your last DNS lookup.",
-	"Faster than reading the man page for openssl s_client.",
-	"You're welcome. That would've taken 20 minutes with openssl.",
+	"Faster than finding which terminal tab you left that SSH session in.",
+	"Blink and you missed the entire TLS handshake.",
 	"And that's without the existential dread of reading ASN.1.",
 	"Quicker than a standup meeting, and actually useful.",
 	"That's less time than it takes to google 'how to check TLS cert.'",

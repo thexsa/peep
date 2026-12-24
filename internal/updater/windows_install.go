@@ -238,20 +238,43 @@ func RunWindowsInstall(targetVersion, sourceExecPath string, allowReuseSourceExe
 	return installDir, nil
 }
 
-func findPowerShellExecutable() string {
-	if p, err := exec.LookPath("powershell.exe"); err == nil {
-		return p
-	}
+func windowsSystemRoot() string {
 	if sysRoot := strings.TrimSpace(os.Getenv("SystemRoot")); sysRoot != "" {
+		return sysRoot
+	}
+	if winDir := strings.TrimSpace(os.Getenv("WINDIR")); winDir != "" {
+		return winDir
+	}
+	return ""
+}
+
+func findPowerShellExecutable() string {
+	if sysRoot := windowsSystemRoot(); sysRoot != "" {
 		candidate := filepath.Join(sysRoot, "System32", "WindowsPowerShell", "v1.0", "powershell.exe")
 		if info, err := os.Stat(candidate); err == nil && !info.IsDir() {
 			return candidate
 		}
 	}
+	if p, err := exec.LookPath("powershell.exe"); err == nil {
+		return p
+	}
 	if p, err := exec.LookPath("pwsh.exe"); err == nil {
 		return p
 	}
 	return ""
+}
+
+func findRegExecutable() string {
+	if sysRoot := windowsSystemRoot(); sysRoot != "" {
+		candidate := filepath.Join(sysRoot, "System32", "reg.exe")
+		if info, err := os.Stat(candidate); err == nil && !info.IsDir() {
+			return candidate
+		}
+	}
+	if p, err := exec.LookPath("reg.exe"); err == nil {
+		return p
+	}
+	return "reg.exe"
 }
 
 func installWindowsUserLocal(execPath, installDir, normVer string, useCurrentExe bool, out io.Writer) error {
@@ -320,18 +343,22 @@ func installWindowsUserLocal(execPath, installDir, normVer string, useCurrentExe
 
 	oldExe := destExe + ".old"
 	_ = os.Remove(oldExe)
+	hadExisting := false
 	if _, err := os.Stat(destExe); err == nil {
-		if rmErr := os.Remove(destExe); rmErr != nil {
-			if renErr := os.Rename(destExe, oldExe); renErr != nil {
-				return fmt.Errorf("cannot replace existing %q: %w", destExe, renErr)
-			}
+		if renErr := os.Rename(destExe, oldExe); renErr != nil {
+			return fmt.Errorf("cannot replace existing %q: %w", destExe, renErr)
 		}
+		hadExisting = true
 	}
 	if err := os.Rename(tmpPath, destExe); err != nil {
-		_ = os.Rename(oldExe, destExe)
+		if hadExisting {
+			_ = os.Rename(oldExe, destExe)
+		}
 		return fmt.Errorf("cannot install %q: %w", destExe, err)
 	}
-	_ = os.Remove(oldExe)
+	if hadExisting {
+		_ = os.Remove(oldExe)
+	}
 
 	// Best-effort removal of Mark-of-the-Web NTFS Alternate Data Stream.
 	_ = os.Remove(destExe + ":Zone.Identifier")
@@ -352,22 +379,40 @@ func installWindowsUserLocal(execPath, installDir, normVer string, useCurrentExe
 	return nil
 }
 
+// windowsUserPathPSCommand updates HKCU\Environment\Path via .NET Registry API
+// with DoNotExpandEnvironmentNames and RegistryValueKind.ExpandString so existing
+// REG_EXPAND_SZ entries (such as %USERPROFILE% or %LOCALAPPDATA%) are preserved.
+const windowsUserPathPSCommand = `$target = $env:PEEP_TARGET_DIR.TrimEnd('\'); ` +
+	`$key = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey('Environment', $true); ` +
+	`if ($null -eq $key) { $key = [Microsoft.Win32.Registry]::CurrentUser.CreateSubKey('Environment') }; ` +
+	`try { ` +
+	`$cur = $key.GetValue('Path', '', [Microsoft.Win32.RegistryValueOptions]::DoNotExpandEnvironmentNames); ` +
+	`$parts = @(); if (-not [string]::IsNullOrWhiteSpace($cur)) { $parts = ($cur -split ';') | Where-Object { -not [string]::IsNullOrWhiteSpace($_) } }; ` +
+	`$exists = $false; foreach ($p in $parts) { ` +
+	`$raw = $p.Trim().TrimEnd('\'); $exp = [Environment]::ExpandEnvironmentVariables($p).Trim().TrimEnd('\'); ` +
+	`if ($raw.Equals($target, [StringComparison]::OrdinalIgnoreCase) -or $exp.Equals($target, [StringComparison]::OrdinalIgnoreCase)) { $exists = $true; break } ` +
+	`}; ` +
+	`if (-not $exists) { ` +
+	`$next = if ($parts.Count -eq 0) { $env:PEEP_TARGET_DIR } else { ($parts + $env:PEEP_TARGET_DIR) -join ';' }; ` +
+	`$key.SetValue('Path', $next, [Microsoft.Win32.RegistryValueKind]::ExpandString); ` +
+	`try { $sig = '[DllImport("user32.dll", SetLastError=true, CharSet=CharSet.Auto)] public static extern IntPtr SendMessageTimeout(IntPtr hWnd, uint Msg, UIntPtr wParam, string lParam, uint fuFlags, uint uTimeout, out UIntPtr lpdwResult);'; ` +
+	`$w32 = Add-Type -MemberDefinition $sig -Name 'PeepEnvBroadcast' -Namespace 'Win32' -PassThru -ErrorAction Stop; ` +
+	`$r = [UIntPtr]::Zero; [void]$w32::SendMessageTimeout([IntPtr]0xffff, 0x001A, [UIntPtr]::Zero, 'Environment', 2, 1000, [ref]$r) } catch {} ` +
+	`} ` +
+	`} finally { $key.Dispose() }`
+
 func ensureWindowsUserPath(installDir string) error {
 	if psExe := findPowerShellExecutable(); psExe != "" {
-		psOneLiner := `$target = $env:PEEP_TARGET_DIR.TrimEnd('\'); ` +
-			`$cur = [Environment]::GetEnvironmentVariable('Path', 'User'); ` +
-			`$parts = @(); if (-not [string]::IsNullOrWhiteSpace($cur)) { $parts = ($cur -split ';') | Where-Object { -not [string]::IsNullOrWhiteSpace($_) } }; ` +
-			`$exists = $false; foreach ($p in $parts) { if ($p.Trim().TrimEnd('\').Equals($target, [StringComparison]::OrdinalIgnoreCase)) { $exists = $true; break } }; ` +
-			`if (-not $exists) { $next = if ($parts.Count -eq 0) { $env:PEEP_TARGET_DIR } else { ($parts + $env:PEEP_TARGET_DIR) -join ';' }; [Environment]::SetEnvironmentVariable('Path', $next, 'User') }`
-		cmd := execCommand(psExe, "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", psOneLiner)
+		cmd := execCommand(psExe, "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", windowsUserPathPSCommand)
 		cmd.Env = append(append([]string{}, os.Environ()...), "PEEP_TARGET_DIR="+installDir)
 		if err := cmd.Run(); err == nil {
 			return nil
 		}
 	}
 
+	regExe := findRegExecutable()
 	var existing string
-	outBytes, err := execCommand("reg.exe", "query", `HKCU\Environment`, "/v", "Path").Output()
+	outBytes, err := execCommand(regExe, "query", `HKCU\Environment`, "/v", "Path").Output()
 	if err == nil {
 		existing = parseRegQueryPathOutput(string(outBytes))
 	}
@@ -375,7 +420,7 @@ func ensureWindowsUserPath(installDir string) error {
 	if !changed {
 		return nil
 	}
-	addCmd := execCommand("reg.exe", "add", `HKCU\Environment`, "/v", "Path", "/t", "REG_EXPAND_SZ", "/d", merged, "/f")
+	addCmd := execCommand(regExe, "add", `HKCU\Environment`, "/v", "Path", "/t", "REG_EXPAND_SZ", "/d", merged, "/f")
 	if out, addErr := addCmd.CombinedOutput(); addErr != nil {
 		return fmt.Errorf("%w (%s)", addErr, strings.TrimSpace(string(out)))
 	}

@@ -213,7 +213,6 @@ func runMultiTargetBatch(targets []string) error {
 		if out.operationalFail {
 			anyOperationalError = true
 			connErrors++
-			failed++
 			continue
 		}
 		if out.minDaysTripped {

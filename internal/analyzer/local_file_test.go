@@ -9,6 +9,7 @@ import (
 	"crypto/tls"
 	"crypto/x509"
 	"crypto/x509/pkix"
+	"encoding/asn1"
 	"encoding/json"
 	"encoding/pem"
 	"math/big"
@@ -146,6 +147,90 @@ func TestV090_LoadLocalCertificates_Ordered_Reversed_AndDER(t *testing.T) {
 		}
 		if format != "DER" || len(certs) != 1 || certs[0].Subject.CommonName != "app.example.com" {
 			t.Fatalf("unexpected DER load result: format=%q len=%d", format, len(certs))
+		}
+	})
+
+	t.Run("PKCS#7 .p7b chain (DER, PEM PKCS7, and BER indefinite-length) loads as PKCS7", func(t *testing.T) {
+		oidData := asn1.ObjectIdentifier{1, 2, 840, 113549, 1, 7, 1}
+		oidSignedDataDER, _ := asn1.Marshal(oidPKCS7SignedData)
+		oidDataDER, _ := asn1.Marshal(oidData)
+
+		// Build DER PKCS#7 containing [leaf, inter]
+		var certConcat []byte
+		certConcat = append(certConcat, leaf.Raw...)
+		certConcat = append(certConcat, inter.Raw...)
+		emptySet := asn1.RawValue{Class: asn1.ClassUniversal, Tag: asn1.TagSet, IsCompound: true, Bytes: []byte{}}
+		encapDER, _ := asn1.Marshal(struct{ ContentType asn1.ObjectIdentifier }{oidData})
+		sdDER, err := asn1.Marshal(pkcs7SignedData{
+			Version:          1,
+			DigestAlgorithms: emptySet,
+			ContentInfo:      asn1.RawValue{FullBytes: encapDER},
+			Certificates:     asn1.RawValue{Class: asn1.ClassContextSpecific, Tag: 0, IsCompound: true, Bytes: certConcat},
+			SignerInfos:      emptySet,
+		})
+		if err != nil {
+			t.Fatalf("marshal SignedData: %v", err)
+		}
+		derP7B, err := asn1.Marshal(pkcs7ContentInfo{
+			ContentType: oidPKCS7SignedData,
+			Content:     asn1.RawValue{Class: asn1.ClassContextSpecific, Tag: 0, IsCompound: true, Bytes: sdDER},
+		})
+		if err != nil {
+			t.Fatalf("marshal ContentInfo: %v", err)
+		}
+
+		// Build BER indefinite-length .p7b (Microsoft AD CS certnew.p7b style)
+		var berP7B []byte
+		berP7B = append(berP7B, 0x30, 0x80)
+		berP7B = append(berP7B, oidSignedDataDER...)
+		berP7B = append(berP7B, 0xa0, 0x80, 0x30, 0x80, 0x02, 0x01, 0x01, 0x31, 0x00, 0x30, 0x80)
+		berP7B = append(berP7B, oidDataDER...)
+		berP7B = append(berP7B, 0x00, 0x00, 0xa0, 0x80)
+		berP7B = append(berP7B, certConcat...)
+		berP7B = append(berP7B, 0x00, 0x00, 0x31, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00)
+
+		samples := []struct {
+			name string
+			data []byte
+		}{
+			{"chain-der.p7b", derP7B},
+			{"chain-pem.p7b", pem.EncodeToMemory(&pem.Block{Type: "PKCS7", Bytes: derP7B})},
+			{"chain-ber.p7b", berP7B},
+		}
+
+		for _, tc := range samples {
+			p := filepath.Join(dir, tc.name)
+			if err := os.WriteFile(p, tc.data, 0o600); err != nil {
+				t.Fatalf("WriteFile(%s): %v", tc.name, err)
+			}
+			certs, format, err := LoadLocalCertificates(p)
+			if err != nil {
+				t.Fatalf("LoadLocalCertificates(%s): %v", tc.name, err)
+			}
+			if format != "PKCS7" || len(certs) != 2 {
+				t.Fatalf("%s: format=%q len=%d, want PKCS7 and 2", tc.name, format, len(certs))
+			}
+			if certs[0].Subject.CommonName != "app.example.com" || certs[1].Subject.CommonName != "Offline Issuing CA" {
+				t.Fatalf("%s: unexpected certs: [0]=%q [1]=%q", tc.name, certs[0].Subject.CommonName, certs[1].Subject.CommonName)
+			}
+			chain := AnalyzeChain(&tls.ConnectionState{PeerCertificates: certs}, "app.example.com", false, rootPath)
+			if !chain.TrustStoreVerified || !chain.ChainOrderCorrect || chain.OverallGrade != MainCharacterEnergy {
+				t.Fatalf("%s: chain verification failed: verified=%v order=%v grade=%v err=%q",
+					tc.name, chain.TrustStoreVerified, chain.ChainOrderCorrect, chain.OverallGrade, chain.VerificationError)
+			}
+		}
+
+		// Corrupted .p7b must surface both DER and PKCS#7 parse errors.
+		corruptP7B := filepath.Join(dir, "corrupt.p7b")
+		if err := os.WriteFile(corruptP7B, berP7B[:len(berP7B)-4], 0o600); err != nil {
+			t.Fatalf("WriteFile(corrupt.p7b): %v", err)
+		}
+		_, _, corruptErr := LoadLocalCertificates(corruptP7B)
+		if corruptErr == nil {
+			t.Fatal("expected error loading corrupted .p7b")
+		}
+		if !strings.Contains(corruptErr.Error(), "DER:") || !strings.Contains(corruptErr.Error(), "PKCS#7:") {
+			t.Errorf("expected both DER and PKCS#7 errors surfaced, got: %v", corruptErr)
 		}
 	})
 }

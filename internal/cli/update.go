@@ -32,13 +32,13 @@ Automatically detects your install method:
   - Dev build: tells you to git pull && make build
 
 On Windows, if peep has not yet been installed as peep.exe on your user PATH,
-peep update will offer to run the non-admin Windows setup script (install.ps1)
+peep update will offer to run peep's built-in non-admin Windows setup
 so you can run 'peep <endpoint>' from any directory.
 
 Examples:
   peep update              Update to latest
   peep update --check      Just check, don't install
-  peep update --install    Run Windows user-scope PATH setup (no admin required)`,
+  peep update --install    Run built-in Windows user-scope PATH setup (no admin required)`,
 	Aliases: []string{"upgrade"},
 	RunE:    runUpdate,
 }
@@ -46,7 +46,7 @@ Examples:
 func init() {
 	updateCmd.Flags().BoolVar(&flagUpdateCheck, "check", false, "Just check for updates, don't install")
 	updateCmd.Flags().BoolVar(&flagUpdateForce, "force", false, "Force update even if already on latest")
-	updateCmd.Flags().BoolVar(&flagUpdateInstall, "install", false, "Run Windows user-scope PATH setup (install.ps1 — no admin required)")
+	updateCmd.Flags().BoolVar(&flagUpdateInstall, "install", false, "Run built-in Windows user-scope PATH setup (no admin required)")
 	rootCmd.AddCommand(updateCmd)
 }
 
@@ -92,7 +92,7 @@ func runUpdate(cmd *cobra.Command, args []string) error {
 
 	if flagUpdateInstall && runtime.GOOS != "windows" {
 		fmt.Println()
-		printUpdateLine(ui.Theme.InfoStyle.Render("  --install runs the Windows user-scope PATH setup (install.ps1)."))
+		printUpdateLine(ui.Theme.InfoStyle.Render("  --install runs peep's built-in Windows user-scope PATH setup."))
 		printUpdateLine(ui.Theme.MutedStyle.Render("  On macOS, Linux, or AIX, install with:"))
 		printUpdateLine(ui.Theme.InfoStyle.Render("    curl -sSfL https://raw.githubusercontent.com/thexsa/peep/main/install.sh | sh"))
 		fmt.Println()
@@ -108,7 +108,9 @@ func runUpdate(cmd *cobra.Command, args []string) error {
 		printUpdateLine(ui.Theme.ErrorStyle.Render(fmt.Sprintf("  [FAIL] Could not check for updates: %s", ui.SanitizeUntrusted(err.Error()))))
 		if flagUpdateInstall && runtime.GOOS == "windows" {
 			fmt.Println()
-			offerWindowsInstallSetup(Version, updater.CurrentExecutablePath(), true, true, true)
+			if setupErr := offerWindowsInstallSetup(Version, updater.CurrentExecutablePath(), true, true, true); setupErr != nil {
+				return newSilentExitError(setupErr.Error())
+			}
 			return nil
 		}
 		return newSilentExitError(err.Error())
@@ -139,7 +141,9 @@ func runUpdate(cmd *cobra.Command, args []string) error {
 		))
 		if shouldOfferWindowsSetupInUpdate() {
 			allowReuse := Version != "" && Version != "dev"
-			offerWindowsInstallSetup(info.LatestVersion, updater.CurrentExecutablePath(), allowReuse, true, flagUpdateInstall)
+			if setupErr := offerWindowsInstallSetup(info.LatestVersion, updater.CurrentExecutablePath(), allowReuse, true, flagUpdateInstall); setupErr != nil {
+				return newSilentExitError(setupErr.Error())
+			}
 			return nil
 		}
 		printUpdateLine(ui.Theme.MutedStyle.Render("  Your TLS game remains strong."))
@@ -157,7 +161,9 @@ func runUpdate(cmd *cobra.Command, args []string) error {
 
 	if method == updater.InstallDevBuild {
 		if flagUpdateInstall && runtime.GOOS == "windows" {
-			offerWindowsInstallSetup(info.LatestVersion, "", false, true, true)
+			if setupErr := offerWindowsInstallSetup(info.LatestVersion, "", false, true, true); setupErr != nil {
+				return newSilentExitError(setupErr.Error())
+			}
 			return nil
 		}
 		printUpdateLine(ui.Theme.WarningStyle.Render("  Dev build detected — can't self-update."))
@@ -187,7 +193,9 @@ func runUpdate(cmd *cobra.Command, args []string) error {
 					printUpdateLine(ui.Theme.WarningStyle.Render(
 						"  Tip: Current folder is read-only — peep can install the latest version into your user folder instead (no admin required).",
 					))
-					offerWindowsInstallSetup(info.LatestVersion, "", false, true, flagUpdateInstall)
+					if setupErr := offerWindowsInstallSetup(info.LatestVersion, "", false, true, flagUpdateInstall); setupErr != nil {
+						return newSilentExitError(setupErr.Error())
+					}
 					return nil
 				}
 				printUpdateLine(ui.Theme.WarningStyle.Render("  Tip: Open PowerShell or Command Prompt as Administrator, then run: peep update"))
@@ -222,10 +230,11 @@ func runUpdate(cmd *cobra.Command, args []string) error {
 		}
 	}
 	if binPath != "" {
-		wnArgs := []string{"whatsnew", info.LatestVersion}
+		wnArgs := []string{"whatsnew"}
 		if flagPlainText {
 			wnArgs = append(wnArgs, "--plain-text")
 		}
+		wnArgs = append(wnArgs, "--", info.LatestVersion)
 		whatsNew := exec.Command(binPath, wnArgs...)
 		whatsNew.Stdin = os.Stdin
 		whatsNew.Stdout = os.Stdout
@@ -234,7 +243,9 @@ func runUpdate(cmd *cobra.Command, args []string) error {
 	}
 
 	if shouldOfferWindowsSetupInUpdate() {
-		offerWindowsInstallSetup(info.LatestVersion, binPath, true, true, flagUpdateInstall)
+		if setupErr := offerWindowsInstallSetup(info.LatestVersion, binPath, true, true, flagUpdateInstall); setupErr != nil {
+			return newSilentExitError(setupErr.Error())
+		}
 	}
 
 	return nil

@@ -116,6 +116,22 @@ func runDiscover(cmd *cobra.Command, args []string) error {
 		return newSilentExitError(targetErr.Error())
 	}
 
+	sniHost := host
+	verifyHost := host
+	if strings.TrimSpace(flagSNI) != "" {
+		cleanSNI, sniErr := validateSNIOverride(flagSNI)
+		if sniErr != nil {
+			if flagJSON {
+				printJSONError(sniErr.Error())
+			} else {
+				fmt.Println(ui.StripEmoji(ui.Theme.ErrorStyle.Render(fmt.Sprintf("\n[FAIL] %s", ui.SanitizeUntrusted(sniErr.Error())))))
+			}
+			return newSilentExitError(sniErr.Error())
+		}
+		sniHost = cleanSNI
+		verifyHost = cleanSNI
+	}
+
 	timeout := time.Duration(flagTimeout) * time.Second
 
 	var ports []int
@@ -172,6 +188,7 @@ func runDiscover(cmd *cobra.Command, args []string) error {
 					probeResult, probeErr = probe.Probe(probe.ProbeOptions{
 						Host:    host,
 						Port:    portStr,
+						SNI:     sniHost,
 						Timeout: probeTimeout,
 					})
 					if !isTransientSocketError(probeErr) {
@@ -183,8 +200,11 @@ func runDiscover(cmd *cobra.Command, args []string) error {
 				if probeErr == nil && probeResult.ConnState != nil &&
 					len(probeResult.ConnState.PeerCertificates) > 0 {
 
-					cert := probeResult.ConnState.PeerCertificates[0]
-					certAnalysis := analyzer.AnalyzeCert(cert, 0, len(probeResult.ConnState.PeerCertificates), host)
+					cert := analyzer.FindLeafCert(probeResult.ConnState.PeerCertificates)
+					if cert == nil {
+						cert = probeResult.ConnState.PeerCertificates[0]
+					}
+					certAnalysis := analyzer.AnalyzeCert(cert, 0, len(probeResult.ConnState.PeerCertificates), verifyHost)
 					status := classifyDiscoveredCertStatus(certAnalysis)
 
 					subj := cert.Subject.CommonName
