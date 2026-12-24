@@ -522,7 +522,7 @@
             <article class="section guide-article">
                   <div class="container guide-container">
                     <header class="guide-header">
-                      <p class="section-kicker">Guide 24 &middot; Networking &amp; Offline Pre-Flight &middot; CDNs, Proxies &amp; SNI Routing</p>
+                      <p class="section-kicker">Networking &amp; Offline Pre-Flight / CDNs, Proxies &amp; SNI Routing</p>
                       <h1>Test an Origin IP Behind a CDN or Load Balancer (<code>--connect-to</code> vs <code>--sni</code>)</h1>
                       <p class="hero-lead">
                         When DNS points to a CDN edge or anycast VIP, running a normal TLS check inspects the edge certificate—not your origin server. Use <code>--connect-to</code> or <code>--sni</code> to dial any backend IP directly while still validating SNI routing and X.509 SAN coverage, without touching <code>/etc/hosts</code>.
@@ -879,41 +879,44 @@ CERTIFICATE DRIFT SUMMARY
                       </p>
                     </section>
 
-                    <nav class="guide-pager" aria-label="Guide pagination">
-                      <a href="./categories/networking.html">
-                        <span class="guide-pager-label">&larr; Category Overview &middot; Networking &amp; Offline Pre-Flight</span>
-                        <strong>Networking &amp; Offline Pre-Flight &mdash; Overview &amp; What&rsquo;s New</strong>
-                      </a>
-                      <a class="guide-pager-next" href="./debug-reverse-proxy-load-balancer-sni-routing.html">
-                        <span class="guide-pager-label">Next &middot; Guide 25 &rarr;</span>
-                        <strong>Reverse Proxy, Load Balancer &amp; SNI Routing</strong>
-                      </a>
-                    </nav>
-
                     <section class="related-sections related-sections-compact" aria-label="Related documentation sections">
-                      <h2>Related Documentation Sections</h2>
                       <div class="related-pills-row">
-                        <a class="related-pill related-pill-next" href="./categories/networking.html">Networking &amp; Offline Pre-Flight &mdash; Overview &amp; What&rsquo;s New</a>
-                        <a class="related-pill" href="./categories/chain-trust.html">Chain &amp; Trust Diagnostics</a>
-                        <a class="related-pill" href="./categories/protocols.html">Protocols, Ports &amp; Services</a>
+                        <span class="section-footer-rel-label related-sections-label">Related sections:</span>
+                        <a class="related-pill related-pill-next" href="./categories/networking.html">Networking &amp; Offline Overview</a>
+                        <a class="related-pill" href="./categories/chain-trust.html">Chain &amp; Trust</a>
+                        <a class="related-pill" href="./categories/protocols.html">Protocols &amp; Ports</a>
                         <a class="related-pill" href="./categories/scripting.html">Scripting with peep</a>
                       </div>
                     </section>
 
+                    <nav class="guide-pager" aria-label="Guide pagination">
+                      <a href="./categories/networking.html">
+                        <span class="guide-pager-label">&larr; Category Overview</span>
+                        <strong>Networking &amp; Offline Pre-Flight &mdash; Overview &amp; What&rsquo;s New</strong>
+                      </a>
+                      <a class="guide-pager-next" href="./debug-reverse-proxy-load-balancer-sni-routing.html">
+                        <span class="guide-pager-label">Next &rarr;</span>
+                        <strong>Reverse Proxy, Load Balancer &amp; SNI Routing</strong>
+                      </a>
+                    </nav>
+
                     <aside class="guide-next">
                       <h2>Continue Exploring Guides</h2>
-                      <div class="guide-links-grid guide-links-grid-3">
-                        <a class="guide-link-card" href="./rdp-mssql-tls-cert-cli.html">
-                          <strong>&larr; Previous: RDP &amp; Database TLS</strong>
-                          <span>Inspect RDP 3389, MSSQL 1433, PostgreSQL &amp; MySQL certs.</span>
+                      <div class="index-list index-list-compact">
+                        <a class="index-row" href="./rdp-mssql-tls-cert-cli.html">
+                          <span class="index-row-title">&larr; Previous: RDP &amp; Database TLS</span>
+                          <span class="index-row-desc">Inspect RDP 3389, MSSQL 1433, PostgreSQL &amp; MySQL certs.</span>
+                          <span class="index-row-meta"><span class="index-row-arrow" aria-hidden="true">&rarr;</span></span>
                         </a>
-                        <a class="guide-link-card" href="./">
-                          <strong>All Guides</strong>
-                          <span>Browse the full openssl &amp; nmap to peep command library.</span>
+                        <a class="index-row" href="./">
+                          <span class="index-row-title">All Guides</span>
+                          <span class="index-row-desc">Browse the full openssl &amp; nmap to peep command library.</span>
+                          <span class="index-row-meta"><span class="index-row-arrow" aria-hidden="true">&rarr;</span></span>
                         </a>
-                        <a class="guide-link-card" href="./verify-local-pem-and-private-key.html">
-                          <strong>Next: Offline PEM &amp; Private Key &rarr;</strong>
-                          <span>Pre-flight fullchain.pem and privkey.pem before reload.</span>
+                        <a class="index-row" href="./verify-local-pem-and-private-key.html">
+                          <span class="index-row-title">Next: Offline PEM &amp; Private Key</span>
+                          <span class="index-row-desc">Pre-flight fullchain.pem and privkey.pem before reload.</span>
+                          <span class="index-row-meta"><span class="index-row-arrow" aria-hidden="true">&rarr;</span></span>
                         </a>
                       </div>
                       <div class="hero-cta-row" style="margin-top: 1.25rem;">
@@ -1047,7 +1050,7 @@ CERTIFICATE DRIFT SUMMARY
       const hubResetBtns = Array.from(document.querySelectorAll("[data-hub-reset]"));
       const finderChips = Array.from(document.querySelectorAll(".finder-chip"));
       const hubSections = Array.from(document.querySelectorAll(".guides-cat-section"));
-      const hubCards = Array.from(document.querySelectorAll(".guides-cat-section .guide-link-card"));
+      const hubCards = Array.from(document.querySelectorAll(".guides-cat-section .index-row, .guides-cat-section .guide-link-card"));
       const matchCountEl = document.querySelector(".tree-match-count");
       const toggleBtns = Array.from(document.querySelectorAll(".tree-toggle-btn"));
 
@@ -1145,6 +1148,7 @@ CERTIFICATE DRIFT SUMMARY
         const haystack = `${card.textContent || ""} ${card.dataset.keywords || ""} ${sectionTitle}`.toLowerCase();
         return { card, section, topics, haystack };
       });
+      const catalogSections = new Set(hubCardMeta.map((entry) => entry.section));
 
       const applyHubFilter = (rawQuery) => {
         if (!hubSections.length) return;
@@ -1170,7 +1174,11 @@ CERTIFICATE DRIFT SUMMARY
         }
 
         for (const section of hubSections) {
-          section.hidden = (sectionCounts.get(section) || 0) === 0;
+          if (catalogSections.has(section)) {
+            section.hidden = (sectionCounts.get(section) || 0) === 0;
+          } else {
+            section.hidden = hasFilter;
+          }
         }
 
         if (hubStatus) {
@@ -1244,6 +1252,44 @@ CERTIFICATE DRIFT SUMMARY
           if (hubSearchInput) hubSearchInput.focus();
         });
       }
+
+      // 2b. Global '/' keyboard shortcut to focus documentation search
+      document.addEventListener("keydown", (event) => {
+        if (event.key !== "/" || event.ctrlKey || event.metaKey || event.altKey) return;
+        const active = document.activeElement;
+        const target = (event.target instanceof Element ? event.target : null) || (active instanceof Element ? active : null);
+        if (target) {
+          const tag = target.tagName;
+          if (
+            tag === "INPUT" ||
+            tag === "TEXTAREA" ||
+            tag === "SELECT" ||
+            target.isContentEditable ||
+            target.closest("[contenteditable='true'], [contenteditable='']")
+          ) {
+            return;
+          }
+        }
+        if (hubSearchInput) {
+          event.preventDefault();
+          hubSearchInput.focus();
+          hubSearchInput.select();
+          return;
+        }
+        if (treeSearchInput) {
+          event.preventDefault();
+          if (drawer && !drawer.open) {
+            drawer.open = true;
+          }
+          if (!isNarrowViewport() && desktopSidebarCollapsed) {
+            desktopSidebarCollapsed = false;
+            writeSidebarPref("open");
+            syncResponsiveSidebar(false);
+          }
+          treeSearchInput.focus();
+          treeSearchInput.select();
+        }
+      });
 
       // 3. Copy-to-clipboard with CommandEvent + click fallback
       const timers = new WeakMap();

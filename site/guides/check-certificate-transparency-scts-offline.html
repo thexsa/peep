@@ -522,7 +522,7 @@
             <article class="section guide-article">
                   <div class="container guide-container">
                     <header class="guide-header">
-                      <p class="section-kicker">Guide 34 &middot; Revocation, Ciphers &amp; Security &middot; OCSP, CRL &amp; Transparency</p>
+                      <p class="section-kicker">Revocation, Ciphers &amp; Security / OCSP, CRL &amp; Transparency</p>
                       <h1>Inspect Embedded Certificate Transparency (CT) SCTs Offline</h1>
                       <p class="hero-lead">
                         Chrome and Safari enforce Certificate Transparency on every publicly-trusted TLS certificate, yet <code>openssl x509 -text</code> dumps anonymous hex Log IDs inside OID <code>1.3.6.1.4.1.11129.2.4.2</code>—forcing engineers onto external CT web APIs. <code>peep scan</code> parses embedded RFC 6962 SCTs completely locally with zero external API calls and zero telemetry.
@@ -867,41 +867,44 @@ Scan completed in 412ms</code></pre>
                       </div>
                     </section>
 
-                    <nav class="guide-pager" aria-label="Guide pagination">
-                      <a href="./verify-crl-and-adcs-ldap-revocation.html">
-                        <span class="guide-pager-label">&larr; Previous &middot; Guide 33</span>
-                        <strong>HTTP/HTTPS CRLs &amp; AD CS ldap:// CDPs</strong>
-                      </a>
-                      <a class="guide-pager-next" href="./categories/json-filtering.html">
-                        <span class="guide-pager-label">Next Section &middot; JSON Filtering &rarr;</span>
-                        <strong>JSON Filtering &mdash; Overview &amp; What&rsquo;s New</strong>
-                      </a>
-                    </nav>
-
                     <section class="related-sections related-sections-compact" aria-label="Related documentation sections">
-                      <h2>Related Documentation Sections</h2>
                       <div class="related-pills-row">
-                        <a class="related-pill related-pill-next" href="./categories/security.html">Revocation, Ciphers &amp; Security &mdash; Overview &amp; What&rsquo;s New</a>
-                        <a class="related-pill" href="./categories/core-tls.html">TLS &amp; Certificate Inspection</a>
-                        <a class="related-pill" href="./categories/protocols.html">Protocols, Ports &amp; Services</a>
+                        <span class="section-footer-rel-label related-sections-label">Related sections:</span>
+                        <a class="related-pill related-pill-next" href="./categories/security.html">Security &amp; Revocation Overview</a>
+                        <a class="related-pill" href="./categories/core-tls.html">TLS &amp; Certificates</a>
+                        <a class="related-pill" href="./categories/protocols.html">Protocols &amp; Ports</a>
                         <a class="related-pill" href="./categories/json-filtering.html">JSON Filtering</a>
                       </div>
                     </section>
 
+                    <nav class="guide-pager" aria-label="Guide pagination">
+                      <a href="./verify-crl-and-adcs-ldap-revocation.html">
+                        <span class="guide-pager-label">&larr; Previous</span>
+                        <strong>HTTP/HTTPS CRLs &amp; AD CS ldap:// CDPs</strong>
+                      </a>
+                      <a class="guide-pager-next" href="./categories/json-filtering.html">
+                        <span class="guide-pager-label">Next Section &rarr;</span>
+                        <strong>JSON Filtering &mdash; Overview &amp; What&rsquo;s New</strong>
+                      </a>
+                    </nav>
+
                     <aside class="guide-next">
                       <h2>Continue Exploring Guides</h2>
-                      <div class="guide-links-grid guide-links-grid-3">
-                        <a class="guide-link-card" href="./audit-ciphers-ocsp-crl-and-mtls.html">
-                          <strong>&larr; Full Security Audit</strong>
-                          <span>Audit ciphers, OCSP stapling, CRLs, CT SCTs, ALPN &amp; mTLS.</span>
+                      <div class="index-list index-list-compact">
+                        <a class="index-row" href="./audit-ciphers-ocsp-crl-and-mtls.html">
+                          <span class="index-row-title">&larr; Full Security Audit</span>
+                          <span class="index-row-desc">Audit ciphers, OCSP stapling, CRLs, CT SCTs, ALPN &amp; mTLS.</span>
+                          <span class="index-row-meta"><span class="index-row-arrow" aria-hidden="true">&rarr;</span></span>
                         </a>
-                        <a class="guide-link-card" href="./">
-                          <strong>All Guides</strong>
-                          <span>Browse the full openssl &amp; nmap to peep command library.</span>
+                        <a class="index-row" href="./">
+                          <span class="index-row-title">All Guides</span>
+                          <span class="index-row-desc">Browse the full openssl &amp; nmap to peep command library.</span>
+                          <span class="index-row-meta"><span class="index-row-arrow" aria-hidden="true">&rarr;</span></span>
                         </a>
-                        <a class="guide-link-card" href="./test-private-internal-ca-and-custom-trust-stores.html">
-                          <strong>Next: Internal PKI &amp; CA Bundles &rarr;</strong>
-                          <span>Use --ca-bundle, --internal-ca &amp; SSL_CERT_FILE across OSes.</span>
+                        <a class="index-row" href="./test-private-internal-ca-and-custom-trust-stores.html">
+                          <span class="index-row-title">Next: Internal PKI &amp; CA Bundles</span>
+                          <span class="index-row-desc">Use --ca-bundle, --internal-ca &amp; SSL_CERT_FILE across OSes.</span>
+                          <span class="index-row-meta"><span class="index-row-arrow" aria-hidden="true">&rarr;</span></span>
                         </a>
                       </div>
                       <div class="hero-cta-row" style="margin-top: 1.25rem;">
@@ -1035,7 +1038,7 @@ Scan completed in 412ms</code></pre>
       const hubResetBtns = Array.from(document.querySelectorAll("[data-hub-reset]"));
       const finderChips = Array.from(document.querySelectorAll(".finder-chip"));
       const hubSections = Array.from(document.querySelectorAll(".guides-cat-section"));
-      const hubCards = Array.from(document.querySelectorAll(".guides-cat-section .guide-link-card"));
+      const hubCards = Array.from(document.querySelectorAll(".guides-cat-section .index-row, .guides-cat-section .guide-link-card"));
       const matchCountEl = document.querySelector(".tree-match-count");
       const toggleBtns = Array.from(document.querySelectorAll(".tree-toggle-btn"));
 
@@ -1133,6 +1136,7 @@ Scan completed in 412ms</code></pre>
         const haystack = `${card.textContent || ""} ${card.dataset.keywords || ""} ${sectionTitle}`.toLowerCase();
         return { card, section, topics, haystack };
       });
+      const catalogSections = new Set(hubCardMeta.map((entry) => entry.section));
 
       const applyHubFilter = (rawQuery) => {
         if (!hubSections.length) return;
@@ -1158,7 +1162,11 @@ Scan completed in 412ms</code></pre>
         }
 
         for (const section of hubSections) {
-          section.hidden = (sectionCounts.get(section) || 0) === 0;
+          if (catalogSections.has(section)) {
+            section.hidden = (sectionCounts.get(section) || 0) === 0;
+          } else {
+            section.hidden = hasFilter;
+          }
         }
 
         if (hubStatus) {
@@ -1232,6 +1240,44 @@ Scan completed in 412ms</code></pre>
           if (hubSearchInput) hubSearchInput.focus();
         });
       }
+
+      // 2b. Global '/' keyboard shortcut to focus documentation search
+      document.addEventListener("keydown", (event) => {
+        if (event.key !== "/" || event.ctrlKey || event.metaKey || event.altKey) return;
+        const active = document.activeElement;
+        const target = (event.target instanceof Element ? event.target : null) || (active instanceof Element ? active : null);
+        if (target) {
+          const tag = target.tagName;
+          if (
+            tag === "INPUT" ||
+            tag === "TEXTAREA" ||
+            tag === "SELECT" ||
+            target.isContentEditable ||
+            target.closest("[contenteditable='true'], [contenteditable='']")
+          ) {
+            return;
+          }
+        }
+        if (hubSearchInput) {
+          event.preventDefault();
+          hubSearchInput.focus();
+          hubSearchInput.select();
+          return;
+        }
+        if (treeSearchInput) {
+          event.preventDefault();
+          if (drawer && !drawer.open) {
+            drawer.open = true;
+          }
+          if (!isNarrowViewport() && desktopSidebarCollapsed) {
+            desktopSidebarCollapsed = false;
+            writeSidebarPref("open");
+            syncResponsiveSidebar(false);
+          }
+          treeSearchInput.focus();
+          treeSearchInput.select();
+        }
+      });
 
       // 3. Copy-to-clipboard with CommandEvent + click fallback
       const timers = new WeakMap();

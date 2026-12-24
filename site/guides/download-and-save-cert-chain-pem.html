@@ -522,7 +522,7 @@
             <article class="section guide-article">
                   <div class="container guide-container">
                     <header class="guide-header">
-                      <p class="section-kicker">Guide 27 &middot; Networking &amp; Offline Pre-Flight &middot; Offline Bundles, Keys &amp; Rollouts</p>
+                      <p class="section-kicker">Networking &amp; Offline Pre-Flight / Offline Bundles, Keys &amp; Rollouts</p>
                       <h1>Download &amp; Save Leaf, Intermediate, Root, or Full-Chain PEM Files</h1>
                       <p class="hero-lead">
                         Ditch brittle <code>openssl s_client -showcerts | awk</code> scripts that break on banner text or miss STARTTLS and RDP servers. Use <code>peep -s l|i|r|c</code> (<code>--save=l|i|r|c</code>) to export leaf, intermediate, root, or full-chain PEM files directly—or stream PEM blocks to stdout with <code>-j -v</code>.
@@ -1102,41 +1102,44 @@ Scan completed in 3ms</code></pre>
                       </p>
                     </section>
 
-                    <nav class="guide-pager" aria-label="Guide pagination">
-                      <a href="./verify-local-pem-and-private-key.html">
-                        <span class="guide-pager-label">&larr; Previous &middot; Guide 26</span>
-                        <strong>Local PEM/DER &amp; Private-Key Match Offline (-k)</strong>
-                      </a>
-                      <a class="guide-pager-next" href="./verify-pem-bundle-order-before-nginx-haproxy-reload.html">
-                        <span class="guide-pager-label">Next &middot; Guide 28 &rarr;</span>
-                        <strong>Pre-Flight nginx, Apache &amp; HAProxy Bundles</strong>
-                      </a>
-                    </nav>
-
                     <section class="related-sections related-sections-compact" aria-label="Related documentation sections">
-                      <h2>Related Documentation Sections</h2>
                       <div class="related-pills-row">
-                        <a class="related-pill related-pill-next" href="./categories/networking.html">Networking &amp; Offline Pre-Flight &mdash; Overview &amp; What&rsquo;s New</a>
-                        <a class="related-pill" href="./categories/chain-trust.html">Chain &amp; Trust Diagnostics</a>
-                        <a class="related-pill" href="./categories/protocols.html">Protocols, Ports &amp; Services</a>
+                        <span class="section-footer-rel-label related-sections-label">Related sections:</span>
+                        <a class="related-pill related-pill-next" href="./categories/networking.html">Networking &amp; Offline Overview</a>
+                        <a class="related-pill" href="./categories/chain-trust.html">Chain &amp; Trust</a>
+                        <a class="related-pill" href="./categories/protocols.html">Protocols &amp; Ports</a>
                         <a class="related-pill" href="./categories/scripting.html">Scripting with peep</a>
                       </div>
                     </section>
 
+                    <nav class="guide-pager" aria-label="Guide pagination">
+                      <a href="./verify-local-pem-and-private-key.html">
+                        <span class="guide-pager-label">&larr; Previous</span>
+                        <strong>Local PEM/DER &amp; Private-Key Match Offline (-k)</strong>
+                      </a>
+                      <a class="guide-pager-next" href="./verify-pem-bundle-order-before-nginx-haproxy-reload.html">
+                        <span class="guide-pager-label">Next &rarr;</span>
+                        <strong>Pre-Flight nginx, Apache &amp; HAProxy Bundles</strong>
+                      </a>
+                    </nav>
+
                     <aside class="guide-next">
                       <h2>Continue Exploring Guides</h2>
-                      <div class="guide-links-grid guide-links-grid-3">
-                        <a class="guide-link-card" href="./verify-local-pem-and-private-key.html">
-                          <strong>&larr; Previous: Offline PEM &amp; Key Match</strong>
-                          <span>Verify fullchain.pem order and privkey.pem match on disk.</span>
+                      <div class="index-list index-list-compact">
+                        <a class="index-row" href="./verify-local-pem-and-private-key.html">
+                          <span class="index-row-title">&larr; Previous: Offline PEM &amp; Key Match</span>
+                          <span class="index-row-desc">Verify fullchain.pem order and privkey.pem match on disk.</span>
+                          <span class="index-row-meta"><span class="index-row-arrow" aria-hidden="true">&rarr;</span></span>
                         </a>
-                        <a class="guide-link-card" href="./">
-                          <strong>All Guides</strong>
-                          <span>Browse the full openssl &amp; nmap to peep command library.</span>
+                        <a class="index-row" href="./">
+                          <span class="index-row-title">All Guides</span>
+                          <span class="index-row-desc">Browse the full openssl &amp; nmap to peep command library.</span>
+                          <span class="index-row-meta"><span class="index-row-arrow" aria-hidden="true">&rarr;</span></span>
                         </a>
-                        <a class="guide-link-card" href="./cn-only-missing-sans-ci.html">
-                          <strong>Next: CN-Only &amp; CI/CD Gates &rarr;</strong>
-                          <span>Catch missing SANs &amp; expiring certs with exit code 2.</span>
+                        <a class="index-row" href="./cn-only-missing-sans-ci.html">
+                          <span class="index-row-title">Next: CN-Only &amp; CI/CD Gates</span>
+                          <span class="index-row-desc">Catch missing SANs &amp; expiring certs with exit code 2.</span>
+                          <span class="index-row-meta"><span class="index-row-arrow" aria-hidden="true">&rarr;</span></span>
                         </a>
                       </div>
                       <div class="hero-cta-row" style="margin-top: 1.25rem;">
@@ -1270,7 +1273,7 @@ Scan completed in 3ms</code></pre>
       const hubResetBtns = Array.from(document.querySelectorAll("[data-hub-reset]"));
       const finderChips = Array.from(document.querySelectorAll(".finder-chip"));
       const hubSections = Array.from(document.querySelectorAll(".guides-cat-section"));
-      const hubCards = Array.from(document.querySelectorAll(".guides-cat-section .guide-link-card"));
+      const hubCards = Array.from(document.querySelectorAll(".guides-cat-section .index-row, .guides-cat-section .guide-link-card"));
       const matchCountEl = document.querySelector(".tree-match-count");
       const toggleBtns = Array.from(document.querySelectorAll(".tree-toggle-btn"));
 
@@ -1368,6 +1371,7 @@ Scan completed in 3ms</code></pre>
         const haystack = `${card.textContent || ""} ${card.dataset.keywords || ""} ${sectionTitle}`.toLowerCase();
         return { card, section, topics, haystack };
       });
+      const catalogSections = new Set(hubCardMeta.map((entry) => entry.section));
 
       const applyHubFilter = (rawQuery) => {
         if (!hubSections.length) return;
@@ -1393,7 +1397,11 @@ Scan completed in 3ms</code></pre>
         }
 
         for (const section of hubSections) {
-          section.hidden = (sectionCounts.get(section) || 0) === 0;
+          if (catalogSections.has(section)) {
+            section.hidden = (sectionCounts.get(section) || 0) === 0;
+          } else {
+            section.hidden = hasFilter;
+          }
         }
 
         if (hubStatus) {
@@ -1467,6 +1475,44 @@ Scan completed in 3ms</code></pre>
           if (hubSearchInput) hubSearchInput.focus();
         });
       }
+
+      // 2b. Global '/' keyboard shortcut to focus documentation search
+      document.addEventListener("keydown", (event) => {
+        if (event.key !== "/" || event.ctrlKey || event.metaKey || event.altKey) return;
+        const active = document.activeElement;
+        const target = (event.target instanceof Element ? event.target : null) || (active instanceof Element ? active : null);
+        if (target) {
+          const tag = target.tagName;
+          if (
+            tag === "INPUT" ||
+            tag === "TEXTAREA" ||
+            tag === "SELECT" ||
+            target.isContentEditable ||
+            target.closest("[contenteditable='true'], [contenteditable='']")
+          ) {
+            return;
+          }
+        }
+        if (hubSearchInput) {
+          event.preventDefault();
+          hubSearchInput.focus();
+          hubSearchInput.select();
+          return;
+        }
+        if (treeSearchInput) {
+          event.preventDefault();
+          if (drawer && !drawer.open) {
+            drawer.open = true;
+          }
+          if (!isNarrowViewport() && desktopSidebarCollapsed) {
+            desktopSidebarCollapsed = false;
+            writeSidebarPref("open");
+            syncResponsiveSidebar(false);
+          }
+          treeSearchInput.focus();
+          treeSearchInput.select();
+        }
+      });
 
       // 3. Copy-to-clipboard with CommandEvent + click fallback
       const timers = new WeakMap();

@@ -522,7 +522,7 @@
             <article class="section guide-article">
                   <div class="container guide-container">
                     <header class="guide-header">
-                      <p class="section-kicker">Guide 37 &middot; JSON Filtering &middot; jq Filter Recipes</p>
+                      <p class="section-kicker">JSON Filtering / jq Filter Recipes</p>
                       <h1><code>jq</code> Recipes: Certificates, SANs, Expiry Windows &amp; PEM Extraction</h1>
                       <p class="hero-lead">
                         Fourteen battle-tested, copy-paste <code>jq</code> filters for <code>peep -j</code>. Query leaf metadata, catch the shortest-lived certificate anywhere in the wire chain, inspect every X.509 SAN type, spot CN-only violations, stream PEM blocks straight to stdout with <code>-v</code>, verify private-key matches with <code>-k</code>, and audit AIA URLs and trust-store anchors.
@@ -1049,41 +1049,44 @@ MIIE+zCCBGKgAwIBAgIQQDA0UFBgcICQoLDA0ODxMAoGCCqGSM49BAMDMDsxCzAJ
                       </div>
                     </section>
 
+                    <section class="related-sections related-sections-compact" aria-label="Related documentation sections">
+                      <div class="related-pills-row">
+                        <span class="section-footer-rel-label related-sections-label">Related sections:</span>
+                        <a class="related-pill related-pill-next" href="./categories/json-filtering.html">JSON Filtering Overview</a>
+                        <a class="related-pill" href="./categories/scripting.html">Scripting with peep</a>
+                        <a class="related-pill" href="./categories/core-tls.html">TLS &amp; Certificates</a>
+                        <a class="related-pill" href="./categories/reference.html">Reference</a>
+                      </div>
+                    </section>
+
                     <nav class="guide-pager" aria-label="Guide pagination">
                       <a href="./json-enrichment-sanitization-and-ascii-modes.html">
-                        <span class="guide-pager-label">&larr; Previous &middot; Guide 36</span>
+                        <span class="guide-pager-label">&larr; Previous</span>
                         <strong>JSON Flags (-d/-e/-v/-p) &amp; Sanitization</strong>
                       </a>
                       <a class="guide-pager-next" href="./jq-recipes-warnings-verdicts-ciphers-and-revocation.html">
-                        <span class="guide-pager-label">Next &middot; Guide 38 &rarr;</span>
+                        <span class="guide-pager-label">Next &rarr;</span>
                         <strong>jq: Warnings, Verdicts, Ciphers &amp; OCSP/CRL</strong>
                       </a>
                     </nav>
 
-                    <section class="related-sections related-sections-compact" aria-label="Related documentation sections">
-                      <h2>Related Documentation Sections</h2>
-                      <div class="related-pills-row">
-                        <a class="related-pill related-pill-next" href="./categories/json-filtering.html">JSON Filtering &mdash; Overview &amp; What&rsquo;s New</a>
-                        <a class="related-pill" href="./categories/scripting.html">Scripting with peep</a>
-                        <a class="related-pill" href="./categories/core-tls.html">TLS &amp; Certificate Inspection</a>
-                        <a class="related-pill" href="./categories/reference.html">Reference &amp; Troubleshooting</a>
-                      </div>
-                    </section>
-
                     <aside class="guide-next">
                       <h2>Continue Exploring jq Recipes</h2>
-                      <div class="guide-links-grid guide-links-grid-3">
-                        <a class="guide-link-card" href="./jq-recipes-warnings-verdicts-ciphers-and-revocation.html">
-                          <strong>Verdicts, Ciphers &amp; Revocation &rarr;</strong>
-                          <span>Filter warnings, weak TLS versions, OCSP, CRL, CT SCTs, and mTLS.</span>
+                      <div class="index-list index-list-compact">
+                        <a class="index-row" href="./jq-recipes-warnings-verdicts-ciphers-and-revocation.html">
+                          <span class="index-row-title">Verdicts, Ciphers &amp; Revocation</span>
+                          <span class="index-row-desc">Filter warnings, weak TLS versions, OCSP, CRL, CT SCTs, and mTLS.</span>
+                          <span class="index-row-meta"><span class="index-row-arrow" aria-hidden="true">&rarr;</span></span>
                         </a>
-                        <a class="guide-link-card" href="./jq-recipes-multi-host-drift-discovery-and-csv.html">
-                          <strong>Fleet Drift &amp; CSV Exports</strong>
-                          <span>Group fleet nodes by serial and export to CSV, TSV, and Markdown.</span>
+                        <a class="index-row" href="./jq-recipes-multi-host-drift-discovery-and-csv.html">
+                          <span class="index-row-title">Fleet Drift &amp; CSV Exports</span>
+                          <span class="index-row-desc">Group fleet nodes by serial and export to CSV, TSV, and Markdown.</span>
+                          <span class="index-row-meta"><span class="index-row-arrow" aria-hidden="true">&rarr;</span></span>
                         </a>
-                        <a class="guide-link-card" href="./verify-local-pem-and-private-key.html">
-                          <strong>Offline PEM &amp; Key Match</strong>
-                          <span>Pre-flight local PEM/DER bundles and private keys before reload.</span>
+                        <a class="index-row" href="./verify-local-pem-and-private-key.html">
+                          <span class="index-row-title">Offline PEM &amp; Key Match</span>
+                          <span class="index-row-desc">Pre-flight local PEM/DER bundles and private keys before reload.</span>
+                          <span class="index-row-meta"><span class="index-row-arrow" aria-hidden="true">&rarr;</span></span>
                         </a>
                       </div>
                       <div class="hero-cta-row" style="margin-top: 1.25rem;">
@@ -1217,7 +1220,7 @@ MIIE+zCCBGKgAwIBAgIQQDA0UFBgcICQoLDA0ODxMAoGCCqGSM49BAMDMDsxCzAJ
       const hubResetBtns = Array.from(document.querySelectorAll("[data-hub-reset]"));
       const finderChips = Array.from(document.querySelectorAll(".finder-chip"));
       const hubSections = Array.from(document.querySelectorAll(".guides-cat-section"));
-      const hubCards = Array.from(document.querySelectorAll(".guides-cat-section .guide-link-card"));
+      const hubCards = Array.from(document.querySelectorAll(".guides-cat-section .index-row, .guides-cat-section .guide-link-card"));
       const matchCountEl = document.querySelector(".tree-match-count");
       const toggleBtns = Array.from(document.querySelectorAll(".tree-toggle-btn"));
 
@@ -1315,6 +1318,7 @@ MIIE+zCCBGKgAwIBAgIQQDA0UFBgcICQoLDA0ODxMAoGCCqGSM49BAMDMDsxCzAJ
         const haystack = `${card.textContent || ""} ${card.dataset.keywords || ""} ${sectionTitle}`.toLowerCase();
         return { card, section, topics, haystack };
       });
+      const catalogSections = new Set(hubCardMeta.map((entry) => entry.section));
 
       const applyHubFilter = (rawQuery) => {
         if (!hubSections.length) return;
@@ -1340,7 +1344,11 @@ MIIE+zCCBGKgAwIBAgIQQDA0UFBgcICQoLDA0ODxMAoGCCqGSM49BAMDMDsxCzAJ
         }
 
         for (const section of hubSections) {
-          section.hidden = (sectionCounts.get(section) || 0) === 0;
+          if (catalogSections.has(section)) {
+            section.hidden = (sectionCounts.get(section) || 0) === 0;
+          } else {
+            section.hidden = hasFilter;
+          }
         }
 
         if (hubStatus) {
@@ -1414,6 +1422,44 @@ MIIE+zCCBGKgAwIBAgIQQDA0UFBgcICQoLDA0ODxMAoGCCqGSM49BAMDMDsxCzAJ
           if (hubSearchInput) hubSearchInput.focus();
         });
       }
+
+      // 2b. Global '/' keyboard shortcut to focus documentation search
+      document.addEventListener("keydown", (event) => {
+        if (event.key !== "/" || event.ctrlKey || event.metaKey || event.altKey) return;
+        const active = document.activeElement;
+        const target = (event.target instanceof Element ? event.target : null) || (active instanceof Element ? active : null);
+        if (target) {
+          const tag = target.tagName;
+          if (
+            tag === "INPUT" ||
+            tag === "TEXTAREA" ||
+            tag === "SELECT" ||
+            target.isContentEditable ||
+            target.closest("[contenteditable='true'], [contenteditable='']")
+          ) {
+            return;
+          }
+        }
+        if (hubSearchInput) {
+          event.preventDefault();
+          hubSearchInput.focus();
+          hubSearchInput.select();
+          return;
+        }
+        if (treeSearchInput) {
+          event.preventDefault();
+          if (drawer && !drawer.open) {
+            drawer.open = true;
+          }
+          if (!isNarrowViewport() && desktopSidebarCollapsed) {
+            desktopSidebarCollapsed = false;
+            writeSidebarPref("open");
+            syncResponsiveSidebar(false);
+          }
+          treeSearchInput.focus();
+          treeSearchInput.select();
+        }
+      });
 
       // 3. Copy-to-clipboard with CommandEvent + click fallback
       const timers = new WeakMap();

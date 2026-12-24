@@ -522,7 +522,7 @@
             <article class="section guide-article">
                   <div class="container guide-container">
                     <header class="guide-header">
-                      <p class="section-kicker">Guide 02 &middot; Getting Started &amp; CLI Essentials</p>
+                      <p class="section-kicker">Getting Started &amp; CLI Essentials</p>
                       <h1>Embedded Man Page, Offline Docs &amp; Shell Tab-Completion</h1>
                       <p class="hero-lead">
                         During an air-gapped datacenter incident or a 2 AM SSH session, you should not have to hunt external wikis to remember a flag or verify how AIA chasing works. <code>peep</code> embeds its entire <code>peep(1)</code> manual, 12 searchable TLS reference chapters, contextual <code>--examples</code>, and shell tab-completion directly inside the binary.
@@ -1579,41 +1579,44 @@ Check which TLS versions the server supports:
                       </div>
                     </section>
 
+                    <section class="related-sections related-sections-compact" aria-label="Related documentation sections">
+                      <div class="related-pills-row">
+                        <span class="section-footer-rel-label related-sections-label">Related sections:</span>
+                        <a class="related-pill related-pill-next" href="./categories/getting-started.html">Getting Started Overview</a>
+                        <a class="related-pill" href="./categories/core-tls.html">TLS &amp; Certificates</a>
+                        <a class="related-pill" href="./categories/json-filtering.html">JSON Filtering</a>
+                        <a class="related-pill" href="./categories/reference.html">Reference</a>
+                      </div>
+                    </section>
+
                     <nav class="guide-pager" aria-label="Guide pagination">
                       <a href="./install-update-and-cross-platform-setup.html">
-                        <span class="guide-pager-label">&larr; Previous &middot; Guide 01</span>
+                        <span class="guide-pager-label">&larr; Previous</span>
                         <strong>Install, Update &amp; OS Setup (macOS/Linux/Win/AIX)</strong>
                       </a>
                       <a class="guide-pager-next" href="./output-modes-details-explain-verbose-and-ascii.html">
-                        <span class="guide-pager-label">Next &middot; Guide 03 &rarr;</span>
+                        <span class="guide-pager-label">Next &rarr;</span>
                         <strong>Output Modes (-d, -e, -v, -r, -p ASCII)</strong>
                       </a>
                     </nav>
 
-                    <section class="related-sections related-sections-compact" aria-label="Related documentation sections">
-                      <h2>Related Documentation Sections</h2>
-                      <div class="related-pills-row">
-                        <a class="related-pill related-pill-next" href="./categories/getting-started.html">Getting Started &amp; CLI Essentials &mdash; Overview &amp; What&rsquo;s New</a>
-                        <a class="related-pill" href="./categories/core-tls.html">TLS &amp; Certificate Inspection</a>
-                        <a class="related-pill" href="./categories/json-filtering.html">JSON Filtering</a>
-                        <a class="related-pill" href="./categories/reference.html">Reference &amp; Troubleshooting</a>
-                      </div>
-                    </section>
-
                     <aside class="guide-next">
                       <h2>Continue Exploring Guides</h2>
-                      <div class="guide-links-grid guide-links-grid-3">
-                        <a class="guide-link-card" href="./output-modes-details-explain-verbose-and-ascii.html">
-                          <strong>Next: Output Modes (-d, -e, -v, -p, -j) &rarr;</strong>
-                          <span>Master default, detailed cards, plain-English fixes, raw X.509, ASCII, and JSON.</span>
+                      <div class="index-list index-list-compact">
+                        <a class="index-row" href="./output-modes-details-explain-verbose-and-ascii.html">
+                          <span class="index-row-title">Next: Output Modes (-d, -e, -v, -p, -j)</span>
+                          <span class="index-row-desc">Master default, detailed cards, plain-English fixes, raw X.509, ASCII, and JSON.</span>
+                          <span class="index-row-meta"><span class="index-row-arrow" aria-hidden="true">&rarr;</span></span>
                         </a>
-                        <a class="guide-link-card" href="./install-update-and-cross-platform-setup.html">
-                          <strong>Install &amp; Cross-Platform Setup</strong>
-                          <span>Homebrew, Go, POSIX install.sh, Windows install.ps1, and AIX builds.</span>
+                        <a class="index-row" href="./install-update-and-cross-platform-setup.html">
+                          <span class="index-row-title">Install &amp; Cross-Platform Setup</span>
+                          <span class="index-row-desc">Homebrew, Go, POSIX install.sh, Windows install.ps1, and AIX builds.</span>
+                          <span class="index-row-meta"><span class="index-row-arrow" aria-hidden="true">&rarr;</span></span>
                         </a>
-                        <a class="guide-link-card" href="./complete-cli-flags-env-vars-and-easter-eggs.html">
-                          <strong>Complete CLI Reference</strong>
-                          <span>Every subcommand, flag, environment variable, exit code, and hidden alias.</span>
+                        <a class="index-row" href="./complete-cli-flags-env-vars-and-easter-eggs.html">
+                          <span class="index-row-title">Complete CLI Reference</span>
+                          <span class="index-row-desc">Every subcommand, flag, environment variable, exit code, and hidden alias.</span>
+                          <span class="index-row-meta"><span class="index-row-arrow" aria-hidden="true">&rarr;</span></span>
                         </a>
                       </div>
                       <div class="hero-cta-row" style="margin-top: 1.25rem;">
@@ -1747,7 +1750,7 @@ Check which TLS versions the server supports:
       const hubResetBtns = Array.from(document.querySelectorAll("[data-hub-reset]"));
       const finderChips = Array.from(document.querySelectorAll(".finder-chip"));
       const hubSections = Array.from(document.querySelectorAll(".guides-cat-section"));
-      const hubCards = Array.from(document.querySelectorAll(".guides-cat-section .guide-link-card"));
+      const hubCards = Array.from(document.querySelectorAll(".guides-cat-section .index-row, .guides-cat-section .guide-link-card"));
       const matchCountEl = document.querySelector(".tree-match-count");
       const toggleBtns = Array.from(document.querySelectorAll(".tree-toggle-btn"));
 
@@ -1845,6 +1848,7 @@ Check which TLS versions the server supports:
         const haystack = `${card.textContent || ""} ${card.dataset.keywords || ""} ${sectionTitle}`.toLowerCase();
         return { card, section, topics, haystack };
       });
+      const catalogSections = new Set(hubCardMeta.map((entry) => entry.section));
 
       const applyHubFilter = (rawQuery) => {
         if (!hubSections.length) return;
@@ -1870,7 +1874,11 @@ Check which TLS versions the server supports:
         }
 
         for (const section of hubSections) {
-          section.hidden = (sectionCounts.get(section) || 0) === 0;
+          if (catalogSections.has(section)) {
+            section.hidden = (sectionCounts.get(section) || 0) === 0;
+          } else {
+            section.hidden = hasFilter;
+          }
         }
 
         if (hubStatus) {
@@ -1944,6 +1952,44 @@ Check which TLS versions the server supports:
           if (hubSearchInput) hubSearchInput.focus();
         });
       }
+
+      // 2b. Global '/' keyboard shortcut to focus documentation search
+      document.addEventListener("keydown", (event) => {
+        if (event.key !== "/" || event.ctrlKey || event.metaKey || event.altKey) return;
+        const active = document.activeElement;
+        const target = (event.target instanceof Element ? event.target : null) || (active instanceof Element ? active : null);
+        if (target) {
+          const tag = target.tagName;
+          if (
+            tag === "INPUT" ||
+            tag === "TEXTAREA" ||
+            tag === "SELECT" ||
+            target.isContentEditable ||
+            target.closest("[contenteditable='true'], [contenteditable='']")
+          ) {
+            return;
+          }
+        }
+        if (hubSearchInput) {
+          event.preventDefault();
+          hubSearchInput.focus();
+          hubSearchInput.select();
+          return;
+        }
+        if (treeSearchInput) {
+          event.preventDefault();
+          if (drawer && !drawer.open) {
+            drawer.open = true;
+          }
+          if (!isNarrowViewport() && desktopSidebarCollapsed) {
+            desktopSidebarCollapsed = false;
+            writeSidebarPref("open");
+            syncResponsiveSidebar(false);
+          }
+          treeSearchInput.focus();
+          treeSearchInput.select();
+        }
+      });
 
       // 3. Copy-to-clipboard with CommandEvent + click fallback
       const timers = new WeakMap();

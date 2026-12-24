@@ -522,7 +522,7 @@
             <article class="section guide-article">
                   <div class="container guide-container">
                     <header class="guide-header">
-                      <p class="section-kicker">Guide 40 &middot; Scripting with peep &middot; Shell, PowerShell &amp; Python</p>
+                      <p class="section-kicker">Scripting with peep / Shell, PowerShell &amp; Python</p>
                       <h1>Bash &amp; POSIX Shell Scripting: Exit Codes (<code>0</code>/<code>1</code>/<code>2</code>), Stdin &amp; Alerts</h1>
                       <p class="hero-lead">
                         Shell wrappers built around <code>openssl s_client</code> and <code>openssl x509 -checkend</code> break quietly under <code>set -euo pipefail</code>, conflate transient DNS hiccups with expired certificates, and discard structured diagnostics the moment a gate trips. With <code>peep --fail --min-days 30</code>, you get deterministic <code>0</code> / <code>1</code> / <code>2</code> exit codes, full JSON output on stdout even when exiting <code>2</code>, and native stdin target streaming via <code>--targets -</code>.
@@ -888,41 +888,44 @@ exit "$rc"</code></pre>
                       </p>
                     </section>
 
+                    <section class="related-sections related-sections-compact" aria-label="Related documentation sections">
+                      <div class="related-pills-row">
+                        <span class="section-footer-rel-label related-sections-label">Related sections:</span>
+                        <a class="related-pill related-pill-next" href="./categories/scripting.html">Scripting with peep Overview</a>
+                        <a class="related-pill" href="./categories/json-filtering.html">JSON Filtering</a>
+                        <a class="related-pill" href="./categories/networking.html">Networking &amp; Offline</a>
+                        <a class="related-pill" href="./categories/reference.html">Reference</a>
+                      </div>
+                    </section>
+
                     <nav class="guide-pager" aria-label="Guide pagination">
                       <a href="./categories/scripting.html">
-                        <span class="guide-pager-label">&larr; Category Overview &middot; Scripting with peep</span>
+                        <span class="guide-pager-label">&larr; Category Overview</span>
                         <strong>Scripting with peep &mdash; Overview &amp; What&rsquo;s New</strong>
                       </a>
                       <a class="guide-pager-next" href="./script-tls-checks-with-json-jq-and-plain-text.html">
-                        <span class="guide-pager-label">Next &middot; Guide 41 &rarr;</span>
+                        <span class="guide-pager-label">Next &rarr;</span>
                         <strong>Scripting Audits with --json, jq &amp; -p ASCII</strong>
                       </a>
                     </nav>
 
-                    <section class="related-sections related-sections-compact" aria-label="Related documentation sections">
-                      <h2>Related Documentation Sections</h2>
-                      <div class="related-pills-row">
-                        <a class="related-pill related-pill-next" href="./categories/scripting.html">Scripting with peep &mdash; Overview &amp; What&rsquo;s New</a>
-                        <a class="related-pill" href="./categories/json-filtering.html">JSON Filtering</a>
-                        <a class="related-pill" href="./categories/networking.html">Networking &amp; Offline Pre-Flight</a>
-                        <a class="related-pill" href="./categories/reference.html">Reference &amp; Troubleshooting</a>
-                      </div>
-                    </section>
-
                     <aside class="guide-next">
                       <h2>Continue Exploring Guides</h2>
-                      <div class="guide-links-grid guide-links-grid-3">
-                        <a class="guide-link-card" href="./batch-fleet-audits-cron-monitors-and-csv-reports.html">
-                          <strong>Batch Fleet Audits &amp; CSV &rarr;</strong>
-                          <span>Build cron/systemd fleet monitors, LB drift checks, and CSV/Markdown reports.</span>
+                      <div class="index-list index-list-compact">
+                        <a class="index-row" href="./batch-fleet-audits-cron-monitors-and-csv-reports.html">
+                          <span class="index-row-title">Batch Fleet Audits &amp; CSV</span>
+                          <span class="index-row-desc">Build cron/systemd fleet monitors, LB drift checks, and CSV/Markdown reports.</span>
+                          <span class="index-row-meta"><span class="index-row-arrow" aria-hidden="true">&rarr;</span></span>
                         </a>
-                        <a class="guide-link-card" href="./github-actions-gitlab-ci-tls-expiry-gates.html">
-                          <strong>GitHub Actions &amp; GitLab CI</strong>
-                          <span>Wire deterministic 0/1/2 exit-code TLS gates directly into CI pipelines.</span>
+                        <a class="index-row" href="./github-actions-gitlab-ci-tls-expiry-gates.html">
+                          <span class="index-row-title">GitHub Actions &amp; GitLab CI</span>
+                          <span class="index-row-desc">Wire deterministic 0/1/2 exit-code TLS gates directly into CI pipelines.</span>
+                          <span class="index-row-meta"><span class="index-row-arrow" aria-hidden="true">&rarr;</span></span>
                         </a>
-                        <a class="guide-link-card" href="./">
-                          <strong>All TLS Guides</strong>
-                          <span>Browse the full openssl &amp; nmap to peep command library.</span>
+                        <a class="index-row" href="./">
+                          <span class="index-row-title">All TLS Guides</span>
+                          <span class="index-row-desc">Browse the full openssl &amp; nmap to peep command library.</span>
+                          <span class="index-row-meta"><span class="index-row-arrow" aria-hidden="true">&rarr;</span></span>
                         </a>
                       </div>
                       <div class="hero-cta-row" style="margin-top: 1.25rem;">
@@ -1056,7 +1059,7 @@ exit "$rc"</code></pre>
       const hubResetBtns = Array.from(document.querySelectorAll("[data-hub-reset]"));
       const finderChips = Array.from(document.querySelectorAll(".finder-chip"));
       const hubSections = Array.from(document.querySelectorAll(".guides-cat-section"));
-      const hubCards = Array.from(document.querySelectorAll(".guides-cat-section .guide-link-card"));
+      const hubCards = Array.from(document.querySelectorAll(".guides-cat-section .index-row, .guides-cat-section .guide-link-card"));
       const matchCountEl = document.querySelector(".tree-match-count");
       const toggleBtns = Array.from(document.querySelectorAll(".tree-toggle-btn"));
 
@@ -1154,6 +1157,7 @@ exit "$rc"</code></pre>
         const haystack = `${card.textContent || ""} ${card.dataset.keywords || ""} ${sectionTitle}`.toLowerCase();
         return { card, section, topics, haystack };
       });
+      const catalogSections = new Set(hubCardMeta.map((entry) => entry.section));
 
       const applyHubFilter = (rawQuery) => {
         if (!hubSections.length) return;
@@ -1179,7 +1183,11 @@ exit "$rc"</code></pre>
         }
 
         for (const section of hubSections) {
-          section.hidden = (sectionCounts.get(section) || 0) === 0;
+          if (catalogSections.has(section)) {
+            section.hidden = (sectionCounts.get(section) || 0) === 0;
+          } else {
+            section.hidden = hasFilter;
+          }
         }
 
         if (hubStatus) {
@@ -1253,6 +1261,44 @@ exit "$rc"</code></pre>
           if (hubSearchInput) hubSearchInput.focus();
         });
       }
+
+      // 2b. Global '/' keyboard shortcut to focus documentation search
+      document.addEventListener("keydown", (event) => {
+        if (event.key !== "/" || event.ctrlKey || event.metaKey || event.altKey) return;
+        const active = document.activeElement;
+        const target = (event.target instanceof Element ? event.target : null) || (active instanceof Element ? active : null);
+        if (target) {
+          const tag = target.tagName;
+          if (
+            tag === "INPUT" ||
+            tag === "TEXTAREA" ||
+            tag === "SELECT" ||
+            target.isContentEditable ||
+            target.closest("[contenteditable='true'], [contenteditable='']")
+          ) {
+            return;
+          }
+        }
+        if (hubSearchInput) {
+          event.preventDefault();
+          hubSearchInput.focus();
+          hubSearchInput.select();
+          return;
+        }
+        if (treeSearchInput) {
+          event.preventDefault();
+          if (drawer && !drawer.open) {
+            drawer.open = true;
+          }
+          if (!isNarrowViewport() && desktopSidebarCollapsed) {
+            desktopSidebarCollapsed = false;
+            writeSidebarPref("open");
+            syncResponsiveSidebar(false);
+          }
+          treeSearchInput.focus();
+          treeSearchInput.select();
+        }
+      });
 
       // 3. Copy-to-clipboard with CommandEvent + click fallback
       const timers = new WeakMap();

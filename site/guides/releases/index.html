@@ -544,77 +544,89 @@
             </header>
 
             <section class="guide-section release-index-list">
-              <article class="whats-new-card">
-                <div class="whats-new-head">
-                  <span class="whats-new-badge">0.10.x &middot; Latest (v0.10.1, v0.10.0 &middot; since 0.9.x)</span>
-                  <span class="whats-new-date">2026-12-23</span>
+              <article class="editorial-wn">
+                <div class="editorial-wn-rail">
+                  <span class="editorial-wn-ver editorial-wn-version">0.10.x &middot; Latest</span>
+                  <span class="editorial-wn-meta editorial-wn-since">v0.10.1, v0.10.0 &middot; since 0.9.x</span>
+                  <span class="editorial-wn-date">Released 2026-12-23</span>
+                  <div class="editorial-wn-links">
+                    <a href="./0.10.x.html">Full release notes &rarr;</a>
+                    <a href="../">Browse 0.10.x docs &rarr;</a>
+                    <a href="https://github.com/thexsa/peep/releases/tag/v0.10.1">GitHub v0.10.1 &rarr;</a>
+                  </div>
                 </div>
-                <p class="whats-new-headline">Introduces an authoritative cross-OS manual page (man peep and embedded peep man), semantic certificate export selectors (-s l|i|r|c), aligned Chain-of-Trust expiry colors, a cleaner minimal --help output with zero emojis across the CLI, and expanded peepcli.com documentation. Updated in v0.10.1 with removed left-side vertical pipe borders for clean copy-paste output, flush-left pem output in `-v` / `--verbose` mode.</p>
-                <ul class="whats-new-list">
-                  <li>v0.10.1: Removed Left-Side Vertical Pipe Borders for Clean Copy-Paste Output.</li>
-                  <li>v0.10.1: Flush-Left PEM Output in `-v` / `--verbose` Mode.</li>
-                  <li>Read the full peep(1) manual offline on every OS via peep man, or install it into your Unix manpath with peep man --install (plus Homebrew and install.sh integration).</li>
-                  <li>Export leaf, intermediate, root, or full-chain PEM files by role using -s l|i|r|c instead of memorizing numeric chain indices.</li>
-                  <li>Fresh 90-day ACME certificates now display green in Chain of Trust output, aligned with grading thresholds (&gt;30d green, 15-30d yellow, &lt;=14d red).</li>
-                </ul>
-                <div class="whats-new-actions">
-                  <a class="whats-new-link" href="./0.10.x.html">Full 0.10.x technical release notes &rarr;</a>
-                  <a class="whats-new-link" href="../">Browse 0.10.x docs &rarr;</a>
-                  <a class="whats-new-link" href="https://github.com/thexsa/peep/releases/tag/v0.10.1">GitHub tag v0.10.1 &rarr;</a>
-                </div>
-              </article>
-              <article class="whats-new-card">
-                <div class="whats-new-head">
-                  <span class="whats-new-badge">0.9.x &middot; Previous (v0.9.0 &middot; since 0.8.x)</span>
-                  <span class="whats-new-date">2026-12-23</span>
-                </div>
-                <p class="whats-new-headline">A major SRE and CI/CD release adding --sni and --connect-to routing overrides, offline PEM/DER bundle and private-key match verification, passive ALPN and mTLS detection, exact AIA download hints, opt-in exit code 2 gates (--fail / --min-days), and concurrent multi-host drift auditing.</p>
-                <ul class="whats-new-list">
-                  <li>Pin backend IPs behind CDNs or load balancers with --connect-to, or override SNI/SAN verification against raw IPs and offline files with --sni.</li>
-                  <li>Audit local PEM/DER bundles and verify RSA, ECDSA, or Ed25519 private-key matches completely offline with -k / --key.</li>
-                  <li>Passively detect HTTP/2 ALPN negotiation and optional/mandatory mTLS client-certificate requirements (including AcceptableCAs).</li>
-                  <li>Enforce CI/CD policies with exit code 2 gates (--fail and --min-days N) and detect certificate serial drift across fleets via --targets.</li>
-                </ul>
-                <div class="whats-new-actions">
-                  <a class="whats-new-link" href="./0.9.x.html">Full 0.9.x technical release notes &rarr;</a>
-                  <a class="whats-new-link" href="../versions/0.9.x/">Browse 0.9.x docs &rarr;</a>
-                  <a class="whats-new-link" href="https://github.com/thexsa/peep/releases/tag/v0.9.0">GitHub tag v0.9.0 &rarr;</a>
+                <div class="editorial-wn-body">
+                  <p class="editorial-wn-lead">Introduces an authoritative cross-OS manual page (man peep and embedded peep man), semantic certificate export selectors (-s l|i|r|c), aligned Chain-of-Trust expiry colors, a cleaner minimal --help output with zero emojis across the CLI, and expanded peepcli.com documentation. Updated in v0.10.1 with removed left-side vertical pipe borders for clean copy-paste output, flush-left pem output in `-v` / `--verbose` mode.</p>
+                  <ul class="whats-new-list editorial-wn-list">
+                    <li>v0.10.1: Removed Left-Side Vertical Pipe Borders for Clean Copy-Paste Output.</li>
+                    <li>v0.10.1: Flush-Left PEM Output in `-v` / `--verbose` Mode.</li>
+                    <li>Read the full peep(1) manual offline on every OS via peep man, or install it into your Unix manpath with peep man --install (plus Homebrew and install.sh integration).</li>
+                    <li>Export leaf, intermediate, root, or full-chain PEM files by role using -s l|i|r|c instead of memorizing numeric chain indices.</li>
+                    <li>Fresh 90-day ACME certificates now display green in Chain of Trust output, aligned with grading thresholds (&gt;30d green, 15-30d yellow, &lt;=14d red).</li>
+                  </ul>
                 </div>
               </article>
-              <article class="whats-new-card">
-                <div class="whats-new-head">
-                  <span class="whats-new-badge">0.8.x &middot; Previous (v0.8.1, v0.8.0 &middot; since 0.7.x)</span>
-                  <span class="whats-new-date">2026-11-10</span>
+              <article class="editorial-wn">
+                <div class="editorial-wn-rail">
+                  <span class="editorial-wn-ver editorial-wn-version">0.9.x</span>
+                  <span class="editorial-wn-meta editorial-wn-since">v0.9.0 &middot; since 0.8.x</span>
+                  <span class="editorial-wn-date">Released 2026-12-23</span>
+                  <div class="editorial-wn-links">
+                    <a href="./0.9.x.html">Full release notes &rarr;</a>
+                    <a href="../versions/0.9.x/">Browse 0.9.x docs &rarr;</a>
+                    <a href="https://github.com/thexsa/peep/releases/tag/v0.9.0">GitHub v0.9.0 &rarr;</a>
+                  </div>
                 </div>
-                <p class="whats-new-headline">A landmark cross-OS parity line (v0.8.0 &amp; v0.8.1) bringing deterministic missing-SAN and CN-only detection, wire-complete intermediate verification across macOS/Windows/Linux/AIX, protocol-aware cipher enumeration across all 11 protocols, full IPv6 support, strict 7-bit ASCII plain-text output, non-admin Windows/AIX installers, and guided zero-admin Windows PATH setup.</p>
-                <ul class="whats-new-list">
-                  <li>Guided non-admin Windows setup (v0.8.1) installs peep.exe into %LOCALAPPDATA%\Programs\peep and configures user PATH automatically, with peep update --install, -SourceBinary local SHA-256 reuse, and PEEP_NO_INSTALL_PROMPT=1.</li>
-                  <li>Deterministically flags missing-SAN and CN-only fallback certificates (CERT_MISSING_SANS, CERT_CN_ONLY) and catches omitted intermediates hidden by macOS SecTrust or Windows CryptoAPI AIA caches.</li>
-                  <li>Honors SSL_CERT_FILE and SSL_CERT_DIR consistently across all operating systems, adds AIX ca-bundle fallback, native windows/arm64 builds, install.ps1, and AIX install.sh.</li>
-                  <li>Extends peep scan cipher and TLS version probing across all 11 protocols, adds full IPv6 target parsing, strict 7-bit ASCII -p output, AD CS certutil hints, and RLIMIT_NOFILE portscan resilience.</li>
-                </ul>
-                <div class="whats-new-actions">
-                  <a class="whats-new-link" href="./0.8.x.html">Full 0.8.x technical release notes &rarr;</a>
-                  <a class="whats-new-link" href="../versions/0.8.x/">Browse 0.8.x docs &rarr;</a>
-                  <a class="whats-new-link" href="https://github.com/thexsa/peep/releases/tag/v0.8.1">GitHub tag v0.8.1 &rarr;</a>
+                <div class="editorial-wn-body">
+                  <p class="editorial-wn-lead">A major SRE and CI/CD release adding --sni and --connect-to routing overrides, offline PEM/DER bundle and private-key match verification, passive ALPN and mTLS detection, exact AIA download hints, opt-in exit code 2 gates (--fail / --min-days), and concurrent multi-host drift auditing.</p>
+                  <ul class="whats-new-list editorial-wn-list">
+                    <li>Pin backend IPs behind CDNs or load balancers with --connect-to, or override SNI/SAN verification against raw IPs and offline files with --sni.</li>
+                    <li>Audit local PEM/DER bundles and verify RSA, ECDSA, or Ed25519 private-key matches completely offline with -k / --key.</li>
+                    <li>Passively detect HTTP/2 ALPN negotiation and optional/mandatory mTLS client-certificate requirements (including AcceptableCAs).</li>
+                    <li>Enforce CI/CD policies with exit code 2 gates (--fail and --min-days N) and detect certificate serial drift across fleets via --targets.</li>
+                  </ul>
                 </div>
               </article>
-              <article class="whats-new-card">
-                <div class="whats-new-head">
-                  <span class="whats-new-badge">0.7.x &middot; Previous (v0.7.0 &middot; since 0.6.x)</span>
-                  <span class="whats-new-date">2025-08-21</span>
+              <article class="editorial-wn">
+                <div class="editorial-wn-rail">
+                  <span class="editorial-wn-ver editorial-wn-version">0.8.x</span>
+                  <span class="editorial-wn-meta editorial-wn-since">v0.8.1, v0.8.0 &middot; since 0.7.x</span>
+                  <span class="editorial-wn-date">Released 2026-11-10</span>
+                  <div class="editorial-wn-links">
+                    <a href="./0.8.x.html">Full release notes &rarr;</a>
+                    <a href="../versions/0.8.x/">Browse 0.8.x docs &rarr;</a>
+                    <a href="https://github.com/thexsa/peep/releases/tag/v0.8.1">GitHub v0.8.1 &rarr;</a>
+                  </div>
                 </div>
-                <p class="whats-new-headline">Expands peep from a TLS inspector into a complete unprivileged port, protocol, and certificate discovery utility—adding TCP connectivity checks (-c), TCP connect port scanning (peep portscan), protocol-aware certificate discovery (peep find-certs), 6 new STARTTLS/database protocol probes (11 total), visible system CA store paths, and post-update What&#x27;s New summaries.</p>
-                <ul class="whats-new-list">
-                  <li>Verify raw TCP socket reachability and latency without telnet or netcat using -c / --connect (with --json support).</li>
-                  <li>Run unprivileged TCP connect scans with peep portscan (top 50 service ports by default, or all 65,535 with --full).</li>
-                  <li>Discover certificates across open ports automatically with peep find-certs using protocol-appropriate handshakes.</li>
-                  <li>Expanded Smart Protocol Detection to 11 protocols by adding POP3 (STLS), IMAP (STARTTLS), MSSQL (TDS PreLogin), MySQL (SSL), PostgreSQL (SSLRequest), and XMPP (STARTTLS), plus visible system CA store paths.</li>
-                </ul>
-                <div class="whats-new-actions">
-                  <a class="whats-new-link" href="./0.7.x.html">Full 0.7.x technical release notes &rarr;</a>
-                  <a class="whats-new-link" href="../versions/0.7.x/">Browse 0.7.x docs &rarr;</a>
-                  <a class="whats-new-link" href="https://github.com/thexsa/peep/releases/tag/v0.7.0">GitHub tag v0.7.0 &rarr;</a>
+                <div class="editorial-wn-body">
+                  <p class="editorial-wn-lead">A landmark cross-OS parity line (v0.8.0 &amp; v0.8.1) bringing deterministic missing-SAN and CN-only detection, wire-complete intermediate verification across macOS/Windows/Linux/AIX, protocol-aware cipher enumeration across all 11 protocols, full IPv6 support, strict 7-bit ASCII plain-text output, non-admin Windows/AIX installers, and guided zero-admin Windows PATH setup.</p>
+                  <ul class="whats-new-list editorial-wn-list">
+                    <li>Guided non-admin Windows setup (v0.8.1) installs peep.exe into %LOCALAPPDATA%\Programs\peep and configures user PATH automatically, with peep update --install, -SourceBinary local SHA-256 reuse, and PEEP_NO_INSTALL_PROMPT=1.</li>
+                    <li>Deterministically flags missing-SAN and CN-only fallback certificates (CERT_MISSING_SANS, CERT_CN_ONLY) and catches omitted intermediates hidden by macOS SecTrust or Windows CryptoAPI AIA caches.</li>
+                    <li>Honors SSL_CERT_FILE and SSL_CERT_DIR consistently across all operating systems, adds AIX ca-bundle fallback, native windows/arm64 builds, install.ps1, and AIX install.sh.</li>
+                    <li>Extends peep scan cipher and TLS version probing across all 11 protocols, adds full IPv6 target parsing, strict 7-bit ASCII -p output, AD CS certutil hints, and RLIMIT_NOFILE portscan resilience.</li>
+                  </ul>
+                </div>
+              </article>
+              <article class="editorial-wn">
+                <div class="editorial-wn-rail">
+                  <span class="editorial-wn-ver editorial-wn-version">0.7.x</span>
+                  <span class="editorial-wn-meta editorial-wn-since">v0.7.0 &middot; since 0.6.x</span>
+                  <span class="editorial-wn-date">Released 2025-08-21</span>
+                  <div class="editorial-wn-links">
+                    <a href="./0.7.x.html">Full release notes &rarr;</a>
+                    <a href="../versions/0.7.x/">Browse 0.7.x docs &rarr;</a>
+                    <a href="https://github.com/thexsa/peep/releases/tag/v0.7.0">GitHub v0.7.0 &rarr;</a>
+                  </div>
+                </div>
+                <div class="editorial-wn-body">
+                  <p class="editorial-wn-lead">Expands peep from a TLS inspector into a complete unprivileged port, protocol, and certificate discovery utility—adding TCP connectivity checks (-c), TCP connect port scanning (peep portscan), protocol-aware certificate discovery (peep find-certs), 6 new STARTTLS/database protocol probes (11 total), visible system CA store paths, and post-update What&#x27;s New summaries.</p>
+                  <ul class="whats-new-list editorial-wn-list">
+                    <li>Verify raw TCP socket reachability and latency without telnet or netcat using -c / --connect (with --json support).</li>
+                    <li>Run unprivileged TCP connect scans with peep portscan (top 50 service ports by default, or all 65,535 with --full).</li>
+                    <li>Discover certificates across open ports automatically with peep find-certs using protocol-appropriate handshakes.</li>
+                    <li>Expanded Smart Protocol Detection to 11 protocols by adding POP3 (STLS), IMAP (STARTTLS), MSSQL (TDS PreLogin), MySQL (SSL), PostgreSQL (SSLRequest), and XMPP (STARTTLS), plus visible system CA store paths.</li>
+                  </ul>
                 </div>
               </article>
             </section>
@@ -741,7 +753,7 @@
       const hubResetBtns = Array.from(document.querySelectorAll("[data-hub-reset]"));
       const finderChips = Array.from(document.querySelectorAll(".finder-chip"));
       const hubSections = Array.from(document.querySelectorAll(".guides-cat-section"));
-      const hubCards = Array.from(document.querySelectorAll(".guides-cat-section .guide-link-card"));
+      const hubCards = Array.from(document.querySelectorAll(".guides-cat-section .index-row, .guides-cat-section .guide-link-card"));
       const matchCountEl = document.querySelector(".tree-match-count");
       const toggleBtns = Array.from(document.querySelectorAll(".tree-toggle-btn"));
 
@@ -839,6 +851,7 @@
         const haystack = `${card.textContent || ""} ${card.dataset.keywords || ""} ${sectionTitle}`.toLowerCase();
         return { card, section, topics, haystack };
       });
+      const catalogSections = new Set(hubCardMeta.map((entry) => entry.section));
 
       const applyHubFilter = (rawQuery) => {
         if (!hubSections.length) return;
@@ -864,7 +877,11 @@
         }
 
         for (const section of hubSections) {
-          section.hidden = (sectionCounts.get(section) || 0) === 0;
+          if (catalogSections.has(section)) {
+            section.hidden = (sectionCounts.get(section) || 0) === 0;
+          } else {
+            section.hidden = hasFilter;
+          }
         }
 
         if (hubStatus) {
@@ -938,6 +955,44 @@
           if (hubSearchInput) hubSearchInput.focus();
         });
       }
+
+      // 2b. Global '/' keyboard shortcut to focus documentation search
+      document.addEventListener("keydown", (event) => {
+        if (event.key !== "/" || event.ctrlKey || event.metaKey || event.altKey) return;
+        const active = document.activeElement;
+        const target = (event.target instanceof Element ? event.target : null) || (active instanceof Element ? active : null);
+        if (target) {
+          const tag = target.tagName;
+          if (
+            tag === "INPUT" ||
+            tag === "TEXTAREA" ||
+            tag === "SELECT" ||
+            target.isContentEditable ||
+            target.closest("[contenteditable='true'], [contenteditable='']")
+          ) {
+            return;
+          }
+        }
+        if (hubSearchInput) {
+          event.preventDefault();
+          hubSearchInput.focus();
+          hubSearchInput.select();
+          return;
+        }
+        if (treeSearchInput) {
+          event.preventDefault();
+          if (drawer && !drawer.open) {
+            drawer.open = true;
+          }
+          if (!isNarrowViewport() && desktopSidebarCollapsed) {
+            desktopSidebarCollapsed = false;
+            writeSidebarPref("open");
+            syncResponsiveSidebar(false);
+          }
+          treeSearchInput.focus();
+          treeSearchInput.select();
+        }
+      });
 
       // 3. Copy-to-clipboard with CommandEvent + click fallback
       const timers = new WeakMap();

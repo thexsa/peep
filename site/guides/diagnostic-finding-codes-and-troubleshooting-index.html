@@ -522,7 +522,7 @@
             <article class="section guide-article">
                   <div class="container guide-container">
                     <header class="guide-header">
-                      <p class="section-kicker">Guide 49 &middot; Reference &amp; Troubleshooting</p>
+                      <p class="section-kicker">Reference &amp; Troubleshooting</p>
                       <h1>Diagnostic Finding Codes &amp; Troubleshooting Index (All 45 Codes)</h1>
                       <p class="hero-lead">
                         Every issue detected by <code>peep</code> v0.10.0 emits a stable, machine-readable finding code in <code>.warnings[].code</code> along with its JSON severity (<code>fail</code>, <code>warn</code>, or informational <code>pass</code>) and plain-English fix when <code>-e</code> / <code>--explain</code> is passed. Use this master index to look up all <strong>45 finding codes</strong>, see what triggers each one, and jump straight to the fix.
@@ -1076,41 +1076,44 @@
                       </div>
                     </section>
 
-                    <nav class="guide-pager" aria-label="Guide pagination">
-                      <a href="./categories/reference.html">
-                        <span class="guide-pager-label">&larr; Category Overview &middot; Reference &amp; Troubleshooting</span>
-                        <strong>Reference &amp; Troubleshooting &mdash; Overview &amp; What&rsquo;s New</strong>
-                      </a>
-                      <a class="guide-pager-next" href="./complete-cli-flags-env-vars-and-easter-eggs.html">
-                        <span class="guide-pager-label">Next &middot; Guide 50 &rarr;</span>
-                        <strong>All CLI Flags, Env Vars, Exit Codes &amp; Easter Eggs</strong>
-                      </a>
-                    </nav>
-
                     <section class="related-sections related-sections-compact" aria-label="Related documentation sections">
-                      <h2>Related Documentation Sections</h2>
                       <div class="related-pills-row">
-                        <a class="related-pill related-pill-next" href="./categories/reference.html">Reference &amp; Troubleshooting &mdash; Overview &amp; What&rsquo;s New</a>
-                        <a class="related-pill" href="./categories/getting-started.html">Getting Started &amp; CLI Essentials</a>
+                        <span class="section-footer-rel-label related-sections-label">Related sections:</span>
+                        <a class="related-pill related-pill-next" href="./categories/reference.html">Reference Overview</a>
+                        <a class="related-pill" href="./categories/getting-started.html">Getting Started</a>
                         <a class="related-pill" href="./categories/json-filtering.html">JSON Filtering</a>
                         <a class="related-pill" href="./categories/scripting.html">Scripting with peep</a>
                       </div>
                     </section>
 
+                    <nav class="guide-pager" aria-label="Guide pagination">
+                      <a href="./categories/reference.html">
+                        <span class="guide-pager-label">&larr; Category Overview</span>
+                        <strong>Reference &amp; Troubleshooting &mdash; Overview &amp; What&rsquo;s New</strong>
+                      </a>
+                      <a class="guide-pager-next" href="./complete-cli-flags-env-vars-and-easter-eggs.html">
+                        <span class="guide-pager-label">Next &rarr;</span>
+                        <strong>All CLI Flags, Env Vars, Exit Codes &amp; Easter Eggs</strong>
+                      </a>
+                    </nav>
+
                     <aside class="guide-next">
                       <h2>Continue Exploring Guides</h2>
-                      <div class="guide-links-grid guide-links-grid-3">
-                        <a class="guide-link-card" href="./browser-vs-service-api-dual-verdicts.html">
-                          <strong>Browser vs. Service/API Verdicts</strong>
-                          <span>See how browser-safe warnings create dual-verdict divergence.</span>
+                      <div class="index-list index-list-compact">
+                        <a class="index-row" href="./browser-vs-service-api-dual-verdicts.html">
+                          <span class="index-row-title">Browser vs. Service/API Verdicts</span>
+                          <span class="index-row-desc">See how browser-safe warnings create dual-verdict divergence.</span>
+                          <span class="index-row-meta"><span class="index-row-arrow" aria-hidden="true">&rarr;</span></span>
                         </a>
-                        <a class="guide-link-card" href="./script-tls-checks-with-json-jq-and-plain-text.html">
-                          <strong>JSON, jq &amp; Plain-Text Scripting</strong>
-                          <span>Build deterministic dashboards and alerts from peep -j output.</span>
+                        <a class="index-row" href="./script-tls-checks-with-json-jq-and-plain-text.html">
+                          <span class="index-row-title">JSON, jq &amp; Plain-Text Scripting</span>
+                          <span class="index-row-desc">Build deterministic dashboards and alerts from peep -j output.</span>
+                          <span class="index-row-meta"><span class="index-row-arrow" aria-hidden="true">&rarr;</span></span>
                         </a>
-                        <a class="guide-link-card" href="./certificate-rotation-and-renewal-runbook.html">
-                          <strong>Certificate Rotation Runbook &rarr;</strong>
-                          <span>Fix expiring, weak, or mismatched certificates with zero downtime.</span>
+                        <a class="index-row" href="./certificate-rotation-and-renewal-runbook.html">
+                          <span class="index-row-title">Certificate Rotation Runbook</span>
+                          <span class="index-row-desc">Fix expiring, weak, or mismatched certificates with zero downtime.</span>
+                          <span class="index-row-meta"><span class="index-row-arrow" aria-hidden="true">&rarr;</span></span>
                         </a>
                       </div>
                       <div class="hero-cta-row" style="margin-top: 1.25rem;">
@@ -1244,7 +1247,7 @@
       const hubResetBtns = Array.from(document.querySelectorAll("[data-hub-reset]"));
       const finderChips = Array.from(document.querySelectorAll(".finder-chip"));
       const hubSections = Array.from(document.querySelectorAll(".guides-cat-section"));
-      const hubCards = Array.from(document.querySelectorAll(".guides-cat-section .guide-link-card"));
+      const hubCards = Array.from(document.querySelectorAll(".guides-cat-section .index-row, .guides-cat-section .guide-link-card"));
       const matchCountEl = document.querySelector(".tree-match-count");
       const toggleBtns = Array.from(document.querySelectorAll(".tree-toggle-btn"));
 
@@ -1342,6 +1345,7 @@
         const haystack = `${card.textContent || ""} ${card.dataset.keywords || ""} ${sectionTitle}`.toLowerCase();
         return { card, section, topics, haystack };
       });
+      const catalogSections = new Set(hubCardMeta.map((entry) => entry.section));
 
       const applyHubFilter = (rawQuery) => {
         if (!hubSections.length) return;
@@ -1367,7 +1371,11 @@
         }
 
         for (const section of hubSections) {
-          section.hidden = (sectionCounts.get(section) || 0) === 0;
+          if (catalogSections.has(section)) {
+            section.hidden = (sectionCounts.get(section) || 0) === 0;
+          } else {
+            section.hidden = hasFilter;
+          }
         }
 
         if (hubStatus) {
@@ -1441,6 +1449,44 @@
           if (hubSearchInput) hubSearchInput.focus();
         });
       }
+
+      // 2b. Global '/' keyboard shortcut to focus documentation search
+      document.addEventListener("keydown", (event) => {
+        if (event.key !== "/" || event.ctrlKey || event.metaKey || event.altKey) return;
+        const active = document.activeElement;
+        const target = (event.target instanceof Element ? event.target : null) || (active instanceof Element ? active : null);
+        if (target) {
+          const tag = target.tagName;
+          if (
+            tag === "INPUT" ||
+            tag === "TEXTAREA" ||
+            tag === "SELECT" ||
+            target.isContentEditable ||
+            target.closest("[contenteditable='true'], [contenteditable='']")
+          ) {
+            return;
+          }
+        }
+        if (hubSearchInput) {
+          event.preventDefault();
+          hubSearchInput.focus();
+          hubSearchInput.select();
+          return;
+        }
+        if (treeSearchInput) {
+          event.preventDefault();
+          if (drawer && !drawer.open) {
+            drawer.open = true;
+          }
+          if (!isNarrowViewport() && desktopSidebarCollapsed) {
+            desktopSidebarCollapsed = false;
+            writeSidebarPref("open");
+            syncResponsiveSidebar(false);
+          }
+          treeSearchInput.focus();
+          treeSearchInput.select();
+        }
+      });
 
       // 3. Copy-to-clipboard with CommandEvent + click fallback
       const timers = new WeakMap();

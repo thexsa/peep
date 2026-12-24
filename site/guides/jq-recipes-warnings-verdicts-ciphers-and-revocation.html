@@ -522,7 +522,7 @@
             <article class="section guide-article">
                   <div class="container guide-container">
                     <header class="guide-header">
-                      <p class="section-kicker">Guide 38 &middot; JSON Filtering &middot; jq Filter Recipes</p>
+                      <p class="section-kicker">JSON Filtering / jq Filter Recipes</p>
                       <h1><code>jq</code> Recipes: Verdicts, Warnings, Ciphers, OCSP, CRL, CT &amp; mTLS</h1>
                       <p class="hero-lead">
                         Fourteen production <code>jq</code> recipes for <code>peep -j -e</code> and <code>peep scan -j -e</code>. Catch Browser vs. Service/API verdict splits, slice warnings by severity and code prefix, enforce TLS 1.2+/AEAD cipher policies, audit OCSP stapling, live OCSP, HTTP/LDAP CRLs, Certificate Transparency SCTs, mTLS client-cert enforcement, and private CA heuristics.
@@ -1182,41 +1182,44 @@ openssl s_client -connect example.com:443 -servername example.com -status &lt;/d
                       </div>
                     </section>
 
+                    <section class="related-sections related-sections-compact" aria-label="Related documentation sections">
+                      <div class="related-pills-row">
+                        <span class="section-footer-rel-label related-sections-label">Related sections:</span>
+                        <a class="related-pill related-pill-next" href="./categories/json-filtering.html">JSON Filtering Overview</a>
+                        <a class="related-pill" href="./categories/scripting.html">Scripting with peep</a>
+                        <a class="related-pill" href="./categories/core-tls.html">TLS &amp; Certificates</a>
+                        <a class="related-pill" href="./categories/reference.html">Reference</a>
+                      </div>
+                    </section>
+
                     <nav class="guide-pager" aria-label="Guide pagination">
                       <a href="./jq-recipes-certificates-sans-expiry-and-pems.html">
-                        <span class="guide-pager-label">&larr; Previous &middot; Guide 37</span>
+                        <span class="guide-pager-label">&larr; Previous</span>
                         <strong>jq: Certs, SANs, Expiry &amp; PEM Extraction</strong>
                       </a>
                       <a class="guide-pager-next" href="./jq-recipes-multi-host-drift-discovery-and-csv.html">
-                        <span class="guide-pager-label">Next &middot; Guide 39 &rarr;</span>
+                        <span class="guide-pager-label">Next &rarr;</span>
                         <strong>jq: Fleet Drift, find-certs, portscan &amp; CSV/TSV</strong>
                       </a>
                     </nav>
 
-                    <section class="related-sections related-sections-compact" aria-label="Related documentation sections">
-                      <h2>Related Documentation Sections</h2>
-                      <div class="related-pills-row">
-                        <a class="related-pill related-pill-next" href="./categories/json-filtering.html">JSON Filtering &mdash; Overview &amp; What&rsquo;s New</a>
-                        <a class="related-pill" href="./categories/scripting.html">Scripting with peep</a>
-                        <a class="related-pill" href="./categories/core-tls.html">TLS &amp; Certificate Inspection</a>
-                        <a class="related-pill" href="./categories/reference.html">Reference &amp; Troubleshooting</a>
-                      </div>
-                    </section>
-
                     <aside class="guide-next">
                       <h2>Continue Exploring jq Recipes</h2>
-                      <div class="guide-links-grid guide-links-grid-3">
-                        <a class="guide-link-card" href="./jq-recipes-multi-host-drift-discovery-and-csv.html">
-                          <strong>Fleet Drift &amp; CSV Exports &rarr;</strong>
-                          <span>Group multi-host fleets by serial and export CSV, TSV, and Markdown.</span>
+                      <div class="index-list index-list-compact">
+                        <a class="index-row" href="./jq-recipes-multi-host-drift-discovery-and-csv.html">
+                          <span class="index-row-title">Fleet Drift &amp; CSV Exports</span>
+                          <span class="index-row-desc">Group multi-host fleets by serial and export CSV, TSV, and Markdown.</span>
+                          <span class="index-row-meta"><span class="index-row-arrow" aria-hidden="true">&rarr;</span></span>
                         </a>
-                        <a class="guide-link-card" href="./jq-recipes-certificates-sans-expiry-and-pems.html">
-                          <strong>&larr; Certs, SANs &amp; PEMs</strong>
-                          <span>Extract SAN types, shortest-lived certs, PEMs, and trust anchors.</span>
+                        <a class="index-row" href="./jq-recipes-certificates-sans-expiry-and-pems.html">
+                          <span class="index-row-title">&larr; Certs, SANs &amp; PEMs</span>
+                          <span class="index-row-desc">Extract SAN types, shortest-lived certs, PEMs, and trust anchors.</span>
+                          <span class="index-row-meta"><span class="index-row-arrow" aria-hidden="true">&rarr;</span></span>
                         </a>
-                        <a class="guide-link-card" href="./audit-ciphers-ocsp-crl-and-mtls.html">
-                          <strong>Deep Security Audit Guide</strong>
-                          <span>Understand how peep scan checks ciphers, OCSP, CRL, CT, and mTLS.</span>
+                        <a class="index-row" href="./audit-ciphers-ocsp-crl-and-mtls.html">
+                          <span class="index-row-title">Deep Security Audit Guide</span>
+                          <span class="index-row-desc">Understand how peep scan checks ciphers, OCSP, CRL, CT, and mTLS.</span>
+                          <span class="index-row-meta"><span class="index-row-arrow" aria-hidden="true">&rarr;</span></span>
                         </a>
                       </div>
                       <div class="hero-cta-row" style="margin-top: 1.25rem;">
@@ -1350,7 +1353,7 @@ openssl s_client -connect example.com:443 -servername example.com -status &lt;/d
       const hubResetBtns = Array.from(document.querySelectorAll("[data-hub-reset]"));
       const finderChips = Array.from(document.querySelectorAll(".finder-chip"));
       const hubSections = Array.from(document.querySelectorAll(".guides-cat-section"));
-      const hubCards = Array.from(document.querySelectorAll(".guides-cat-section .guide-link-card"));
+      const hubCards = Array.from(document.querySelectorAll(".guides-cat-section .index-row, .guides-cat-section .guide-link-card"));
       const matchCountEl = document.querySelector(".tree-match-count");
       const toggleBtns = Array.from(document.querySelectorAll(".tree-toggle-btn"));
 
@@ -1448,6 +1451,7 @@ openssl s_client -connect example.com:443 -servername example.com -status &lt;/d
         const haystack = `${card.textContent || ""} ${card.dataset.keywords || ""} ${sectionTitle}`.toLowerCase();
         return { card, section, topics, haystack };
       });
+      const catalogSections = new Set(hubCardMeta.map((entry) => entry.section));
 
       const applyHubFilter = (rawQuery) => {
         if (!hubSections.length) return;
@@ -1473,7 +1477,11 @@ openssl s_client -connect example.com:443 -servername example.com -status &lt;/d
         }
 
         for (const section of hubSections) {
-          section.hidden = (sectionCounts.get(section) || 0) === 0;
+          if (catalogSections.has(section)) {
+            section.hidden = (sectionCounts.get(section) || 0) === 0;
+          } else {
+            section.hidden = hasFilter;
+          }
         }
 
         if (hubStatus) {
@@ -1547,6 +1555,44 @@ openssl s_client -connect example.com:443 -servername example.com -status &lt;/d
           if (hubSearchInput) hubSearchInput.focus();
         });
       }
+
+      // 2b. Global '/' keyboard shortcut to focus documentation search
+      document.addEventListener("keydown", (event) => {
+        if (event.key !== "/" || event.ctrlKey || event.metaKey || event.altKey) return;
+        const active = document.activeElement;
+        const target = (event.target instanceof Element ? event.target : null) || (active instanceof Element ? active : null);
+        if (target) {
+          const tag = target.tagName;
+          if (
+            tag === "INPUT" ||
+            tag === "TEXTAREA" ||
+            tag === "SELECT" ||
+            target.isContentEditable ||
+            target.closest("[contenteditable='true'], [contenteditable='']")
+          ) {
+            return;
+          }
+        }
+        if (hubSearchInput) {
+          event.preventDefault();
+          hubSearchInput.focus();
+          hubSearchInput.select();
+          return;
+        }
+        if (treeSearchInput) {
+          event.preventDefault();
+          if (drawer && !drawer.open) {
+            drawer.open = true;
+          }
+          if (!isNarrowViewport() && desktopSidebarCollapsed) {
+            desktopSidebarCollapsed = false;
+            writeSidebarPref("open");
+            syncResponsiveSidebar(false);
+          }
+          treeSearchInput.focus();
+          treeSearchInput.select();
+        }
+      });
 
       // 3. Copy-to-clipboard with CommandEvent + click fallback
       const timers = new WeakMap();

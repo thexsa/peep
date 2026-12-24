@@ -522,7 +522,7 @@
             <article class="section guide-article">
                   <div class="container guide-container">
                     <header class="guide-header">
-                      <p class="section-kicker">Guide 01 &middot; Getting Started &amp; CLI Essentials</p>
+                      <p class="section-kicker">Getting Started &amp; CLI Essentials</p>
                       <h1>Install, Update &amp; Cross-Platform Setup (macOS, Linux, Windows &amp; AIX)</h1>
                       <p class="hero-lead">
                         OpenSSL flags, default trust stores, and output formatting drift wildly between macOS LibreSSL, Linux OpenSSL 1.1/3.x, Windows jump boxes, and IBM AIX hosts. <code>peep</code> compiles to a single static, zero-dependency pure-Go binary (<code>CGO_ENABLED=0</code>) with identical behavior and SHA-256 verified installs across every platform.
@@ -1202,41 +1202,44 @@ Updated peep to v0.10.0!</code></pre>
                       </p>
                     </section>
 
+                    <section class="related-sections related-sections-compact" aria-label="Related documentation sections">
+                      <div class="related-pills-row">
+                        <span class="section-footer-rel-label related-sections-label">Related sections:</span>
+                        <a class="related-pill related-pill-next" href="./categories/getting-started.html">Getting Started Overview</a>
+                        <a class="related-pill" href="./categories/core-tls.html">TLS &amp; Certificates</a>
+                        <a class="related-pill" href="./categories/json-filtering.html">JSON Filtering</a>
+                        <a class="related-pill" href="./categories/reference.html">Reference</a>
+                      </div>
+                    </section>
+
                     <nav class="guide-pager" aria-label="Guide pagination">
                       <a href="./categories/getting-started.html">
-                        <span class="guide-pager-label">&larr; Category Overview &middot; Getting Started &amp; CLI Essentials</span>
+                        <span class="guide-pager-label">&larr; Category Overview</span>
                         <strong>Getting Started &amp; CLI Essentials &mdash; Overview &amp; What&rsquo;s New</strong>
                       </a>
                       <a class="guide-pager-next" href="./manual-offline-docs-and-shell-completion.html">
-                        <span class="guide-pager-label">Next &middot; Guide 02 &rarr;</span>
+                        <span class="guide-pager-label">Next &rarr;</span>
                         <strong>Built-In Manual (peep man), peep docs &amp; Completions</strong>
                       </a>
                     </nav>
 
-                    <section class="related-sections related-sections-compact" aria-label="Related documentation sections">
-                      <h2>Related Documentation Sections</h2>
-                      <div class="related-pills-row">
-                        <a class="related-pill related-pill-next" href="./categories/getting-started.html">Getting Started &amp; CLI Essentials &mdash; Overview &amp; What&rsquo;s New</a>
-                        <a class="related-pill" href="./categories/core-tls.html">TLS &amp; Certificate Inspection</a>
-                        <a class="related-pill" href="./categories/json-filtering.html">JSON Filtering</a>
-                        <a class="related-pill" href="./categories/reference.html">Reference &amp; Troubleshooting</a>
-                      </div>
-                    </section>
-
                     <aside class="guide-next">
                       <h2>Continue Exploring Guides</h2>
-                      <div class="guide-links-grid guide-links-grid-3">
-                        <a class="guide-link-card" href="./manual-offline-docs-and-shell-completion.html">
-                          <strong>Next: Man Page, Docs &amp; Completions &rarr;</strong>
-                          <span>Install <code>man peep</code>, search 12 built-in offline docs, and enable tab-completion.</span>
+                      <div class="index-list index-list-compact">
+                        <a class="index-row" href="./manual-offline-docs-and-shell-completion.html">
+                          <span class="index-row-title">Next: Man Page, Docs &amp; Completions</span>
+                          <span class="index-row-desc">Install <code>man peep</code>, search 12 built-in offline docs, and enable tab-completion.</span>
+                          <span class="index-row-meta"><span class="index-row-arrow" aria-hidden="true">&rarr;</span></span>
                         </a>
-                        <a class="guide-link-card" href="./output-modes-details-explain-verbose-and-ascii.html">
-                          <strong>Output Modes (-d, -e, -v, -p, -j)</strong>
-                          <span>Choose the right verbosity level for terminals, tickets, CI logs, and jq scripts.</span>
+                        <a class="index-row" href="./output-modes-details-explain-verbose-and-ascii.html">
+                          <span class="index-row-title">Output Modes (-d, -e, -v, -p, -j)</span>
+                          <span class="index-row-desc">Choose the right verbosity level for terminals, tickets, CI logs, and jq scripts.</span>
+                          <span class="index-row-meta"><span class="index-row-arrow" aria-hidden="true">&rarr;</span></span>
                         </a>
-                        <a class="guide-link-card" href="./complete-cli-flags-env-vars-and-easter-eggs.html">
-                          <strong>Complete CLI Reference</strong>
-                          <span>Every subcommand, flag, environment variable, exit code, and hidden alias.</span>
+                        <a class="index-row" href="./complete-cli-flags-env-vars-and-easter-eggs.html">
+                          <span class="index-row-title">Complete CLI Reference</span>
+                          <span class="index-row-desc">Every subcommand, flag, environment variable, exit code, and hidden alias.</span>
+                          <span class="index-row-meta"><span class="index-row-arrow" aria-hidden="true">&rarr;</span></span>
                         </a>
                       </div>
                       <div class="hero-cta-row" style="margin-top: 1.25rem;">
@@ -1370,7 +1373,7 @@ Updated peep to v0.10.0!</code></pre>
       const hubResetBtns = Array.from(document.querySelectorAll("[data-hub-reset]"));
       const finderChips = Array.from(document.querySelectorAll(".finder-chip"));
       const hubSections = Array.from(document.querySelectorAll(".guides-cat-section"));
-      const hubCards = Array.from(document.querySelectorAll(".guides-cat-section .guide-link-card"));
+      const hubCards = Array.from(document.querySelectorAll(".guides-cat-section .index-row, .guides-cat-section .guide-link-card"));
       const matchCountEl = document.querySelector(".tree-match-count");
       const toggleBtns = Array.from(document.querySelectorAll(".tree-toggle-btn"));
 
@@ -1468,6 +1471,7 @@ Updated peep to v0.10.0!</code></pre>
         const haystack = `${card.textContent || ""} ${card.dataset.keywords || ""} ${sectionTitle}`.toLowerCase();
         return { card, section, topics, haystack };
       });
+      const catalogSections = new Set(hubCardMeta.map((entry) => entry.section));
 
       const applyHubFilter = (rawQuery) => {
         if (!hubSections.length) return;
@@ -1493,7 +1497,11 @@ Updated peep to v0.10.0!</code></pre>
         }
 
         for (const section of hubSections) {
-          section.hidden = (sectionCounts.get(section) || 0) === 0;
+          if (catalogSections.has(section)) {
+            section.hidden = (sectionCounts.get(section) || 0) === 0;
+          } else {
+            section.hidden = hasFilter;
+          }
         }
 
         if (hubStatus) {
@@ -1567,6 +1575,44 @@ Updated peep to v0.10.0!</code></pre>
           if (hubSearchInput) hubSearchInput.focus();
         });
       }
+
+      // 2b. Global '/' keyboard shortcut to focus documentation search
+      document.addEventListener("keydown", (event) => {
+        if (event.key !== "/" || event.ctrlKey || event.metaKey || event.altKey) return;
+        const active = document.activeElement;
+        const target = (event.target instanceof Element ? event.target : null) || (active instanceof Element ? active : null);
+        if (target) {
+          const tag = target.tagName;
+          if (
+            tag === "INPUT" ||
+            tag === "TEXTAREA" ||
+            tag === "SELECT" ||
+            target.isContentEditable ||
+            target.closest("[contenteditable='true'], [contenteditable='']")
+          ) {
+            return;
+          }
+        }
+        if (hubSearchInput) {
+          event.preventDefault();
+          hubSearchInput.focus();
+          hubSearchInput.select();
+          return;
+        }
+        if (treeSearchInput) {
+          event.preventDefault();
+          if (drawer && !drawer.open) {
+            drawer.open = true;
+          }
+          if (!isNarrowViewport() && desktopSidebarCollapsed) {
+            desktopSidebarCollapsed = false;
+            writeSidebarPref("open");
+            syncResponsiveSidebar(false);
+          }
+          treeSearchInput.focus();
+          treeSearchInput.select();
+        }
+      });
 
       // 3. Copy-to-clipboard with CommandEvent + click fallback
       const timers = new WeakMap();

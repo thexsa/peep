@@ -522,7 +522,7 @@
             <article class="section guide-article">
                   <div class="container guide-container">
                     <header class="guide-header">
-                      <p class="section-kicker">Guide 21 &middot; Protocols, Ports &amp; Services &middot; Databases &amp; Remote Desktop</p>
+                      <p class="section-kicker">Protocols, Ports &amp; Services / Databases &amp; Remote Desktop</p>
                       <h1>Inspect PostgreSQL (<code>5432</code>), MySQL (<code>3306</code>), FTP (<code>21</code>) &amp; XMPP (<code>5222</code>) TLS Certificates</h1>
                       <p class="hero-lead">
                         OpenSSL's <code>-starttls</code> support varies wildly across builds—macOS LibreSSL and older Linux hosts lack <code>-starttls postgres</code> and <code>-starttls mysql</code>, while XMPP requires extra <code>-xmpphost</code> flags. <code>peep</code> speaks all four wire negotiations natively in pure Go, auto-detects standard ports, and enumerates ciphers over every upgrade.
@@ -1437,41 +1437,44 @@ CERTIFICATE DRIFT SUMMARY
                       </p>
                     </section>
 
-                    <nav class="guide-pager" aria-label="Guide pagination">
-                      <a href="./rdp-mssql-tls-cert-cli.html">
-                        <span class="guide-pager-label">&larr; Previous &middot; Guide 20</span>
-                        <strong>RDP (3389) &amp; MSSQL (1433) TLS Certs</strong>
-                      </a>
-                      <a class="guide-pager-next" href="./test-tcp-reachability-without-telnet-or-nc.html">
-                        <span class="guide-pager-label">Next &middot; Guide 22 &rarr;</span>
-                        <strong>TCP Reachability Without telnet/nc (-c)</strong>
-                      </a>
-                    </nav>
-
                     <section class="related-sections related-sections-compact" aria-label="Related documentation sections">
-                      <h2>Related Documentation Sections</h2>
                       <div class="related-pills-row">
-                        <a class="related-pill related-pill-next" href="./categories/protocols.html">Protocols, Ports &amp; Services &mdash; Overview &amp; What&rsquo;s New</a>
-                        <a class="related-pill" href="./categories/networking.html">Networking &amp; Offline Pre-Flight</a>
-                        <a class="related-pill" href="./categories/security.html">Revocation, Ciphers &amp; Security</a>
+                        <span class="section-footer-rel-label related-sections-label">Related sections:</span>
+                        <a class="related-pill related-pill-next" href="./categories/protocols.html">Protocols &amp; Ports Overview</a>
+                        <a class="related-pill" href="./categories/networking.html">Networking &amp; Offline</a>
+                        <a class="related-pill" href="./categories/security.html">Security &amp; Revocation</a>
                         <a class="related-pill" href="./categories/scripting.html">Scripting with peep</a>
                       </div>
                     </section>
 
+                    <nav class="guide-pager" aria-label="Guide pagination">
+                      <a href="./rdp-mssql-tls-cert-cli.html">
+                        <span class="guide-pager-label">&larr; Previous</span>
+                        <strong>RDP (3389) &amp; MSSQL (1433) TLS Certs</strong>
+                      </a>
+                      <a class="guide-pager-next" href="./test-tcp-reachability-without-telnet-or-nc.html">
+                        <span class="guide-pager-label">Next &rarr;</span>
+                        <strong>TCP Reachability Without telnet/nc (-c)</strong>
+                      </a>
+                    </nav>
+
                     <aside class="guide-next">
                       <h2>Continue Exploring Guides</h2>
-                      <div class="guide-links-grid guide-links-grid-3">
-                        <a class="guide-link-card" href="./rdp-mssql-tls-cert-cli.html">
-                          <strong>Related: RDP (3389) &amp; MSSQL (1433)</strong>
-                          <span>Negotiate RDP X.224 and SQL Server MS-TDS TLS framing.</span>
+                      <div class="index-list index-list-compact">
+                        <a class="index-row" href="./rdp-mssql-tls-cert-cli.html">
+                          <span class="index-row-title">Related: RDP (3389) &amp; MSSQL (1433)</span>
+                          <span class="index-row-desc">Negotiate RDP X.224 and SQL Server MS-TDS TLS framing.</span>
+                          <span class="index-row-meta"><span class="index-row-arrow" aria-hidden="true">&rarr;</span></span>
                         </a>
-                        <a class="guide-link-card" href="./">
-                          <strong>All Guides</strong>
-                          <span>Browse the full openssl &amp; nmap to peep command library.</span>
+                        <a class="index-row" href="./">
+                          <span class="index-row-title">All Guides</span>
+                          <span class="index-row-desc">Browse the full openssl &amp; nmap to peep command library.</span>
+                          <span class="index-row-meta"><span class="index-row-arrow" aria-hidden="true">&rarr;</span></span>
                         </a>
-                        <a class="guide-link-card" href="./check-custom-port-and-starttls.html">
-                          <strong>Related: Custom Ports &amp; STARTTLS</strong>
-                          <span>Inspect port 8443, SMTP (587/25), IMAP (143), POP3 &amp; LDAP.</span>
+                        <a class="index-row" href="./check-custom-port-and-starttls.html">
+                          <span class="index-row-title">Related: Custom Ports &amp; STARTTLS</span>
+                          <span class="index-row-desc">Inspect port 8443, SMTP (587/25), IMAP (143), POP3 &amp; LDAP.</span>
+                          <span class="index-row-meta"><span class="index-row-arrow" aria-hidden="true">&rarr;</span></span>
                         </a>
                       </div>
                       <div class="hero-cta-row" style="margin-top: 1.25rem;">
@@ -1605,7 +1608,7 @@ CERTIFICATE DRIFT SUMMARY
       const hubResetBtns = Array.from(document.querySelectorAll("[data-hub-reset]"));
       const finderChips = Array.from(document.querySelectorAll(".finder-chip"));
       const hubSections = Array.from(document.querySelectorAll(".guides-cat-section"));
-      const hubCards = Array.from(document.querySelectorAll(".guides-cat-section .guide-link-card"));
+      const hubCards = Array.from(document.querySelectorAll(".guides-cat-section .index-row, .guides-cat-section .guide-link-card"));
       const matchCountEl = document.querySelector(".tree-match-count");
       const toggleBtns = Array.from(document.querySelectorAll(".tree-toggle-btn"));
 
@@ -1703,6 +1706,7 @@ CERTIFICATE DRIFT SUMMARY
         const haystack = `${card.textContent || ""} ${card.dataset.keywords || ""} ${sectionTitle}`.toLowerCase();
         return { card, section, topics, haystack };
       });
+      const catalogSections = new Set(hubCardMeta.map((entry) => entry.section));
 
       const applyHubFilter = (rawQuery) => {
         if (!hubSections.length) return;
@@ -1728,7 +1732,11 @@ CERTIFICATE DRIFT SUMMARY
         }
 
         for (const section of hubSections) {
-          section.hidden = (sectionCounts.get(section) || 0) === 0;
+          if (catalogSections.has(section)) {
+            section.hidden = (sectionCounts.get(section) || 0) === 0;
+          } else {
+            section.hidden = hasFilter;
+          }
         }
 
         if (hubStatus) {
@@ -1802,6 +1810,44 @@ CERTIFICATE DRIFT SUMMARY
           if (hubSearchInput) hubSearchInput.focus();
         });
       }
+
+      // 2b. Global '/' keyboard shortcut to focus documentation search
+      document.addEventListener("keydown", (event) => {
+        if (event.key !== "/" || event.ctrlKey || event.metaKey || event.altKey) return;
+        const active = document.activeElement;
+        const target = (event.target instanceof Element ? event.target : null) || (active instanceof Element ? active : null);
+        if (target) {
+          const tag = target.tagName;
+          if (
+            tag === "INPUT" ||
+            tag === "TEXTAREA" ||
+            tag === "SELECT" ||
+            target.isContentEditable ||
+            target.closest("[contenteditable='true'], [contenteditable='']")
+          ) {
+            return;
+          }
+        }
+        if (hubSearchInput) {
+          event.preventDefault();
+          hubSearchInput.focus();
+          hubSearchInput.select();
+          return;
+        }
+        if (treeSearchInput) {
+          event.preventDefault();
+          if (drawer && !drawer.open) {
+            drawer.open = true;
+          }
+          if (!isNarrowViewport() && desktopSidebarCollapsed) {
+            desktopSidebarCollapsed = false;
+            writeSidebarPref("open");
+            syncResponsiveSidebar(false);
+          }
+          treeSearchInput.focus();
+          treeSearchInput.select();
+        }
+      });
 
       // 3. Copy-to-clipboard with CommandEvent + click fallback
       const timers = new WeakMap();

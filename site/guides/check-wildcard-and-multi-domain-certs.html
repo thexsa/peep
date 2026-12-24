@@ -522,7 +522,7 @@
             <article class="section guide-article">
                   <div class="container guide-container">
                     <header class="guide-header">
-                      <p class="section-kicker">Guide 08 &middot; TLS &amp; Certificate Inspection &middot; Hostnames, Wildcards &amp; Crypto</p>
+                      <p class="section-kicker">TLS &amp; Certificate Inspection / Hostnames, Wildcards &amp; Crypto</p>
                       <h1>Verify Wildcard (<code>*.example.com</code>) &amp; Multi-Domain SAN Certificates</h1>
                       <p class="hero-lead">
                         Dumping raw SAN text with <code>openssl x509 -ext subjectAltName</code> leaves you guessing whether a wildcard covers your subdomain or bare apex domain. <code>peep</code> runs strict RFC 6125 hostname verification against the certificate's SANs—flagging <code>CERT_HOSTNAME_MISMATCH</code> automatically on live hosts and offline PEM bundles.
@@ -909,41 +909,44 @@ CHAIN OF TRUST
                       </p>
                     </section>
 
-                    <nav class="guide-pager" aria-label="Guide pagination">
-                      <a href="./inspect-x509-extensions-and-san-types.html">
-                        <span class="guide-pager-label">&larr; Previous &middot; Guide 07</span>
-                        <strong>Raw X.509 Fields, EKUs &amp; Non-Host SANs</strong>
-                      </a>
-                      <a class="guide-pager-next" href="./check-ipv4-ipv6-and-punycode-tls-certs.html">
-                        <span class="guide-pager-label">Next &middot; Guide 09 &rarr;</span>
-                        <strong>IPv4, IPv6 &amp; Punycode (xn--) TLS Certs</strong>
-                      </a>
-                    </nav>
-
                     <section class="related-sections related-sections-compact" aria-label="Related documentation sections">
-                      <h2>Related Documentation Sections</h2>
                       <div class="related-pills-row">
-                        <a class="related-pill related-pill-next" href="./categories/core-tls.html">TLS &amp; Certificate Inspection &mdash; Overview &amp; What&rsquo;s New</a>
-                        <a class="related-pill" href="./categories/chain-trust.html">Chain &amp; Trust Diagnostics</a>
-                        <a class="related-pill" href="./categories/security.html">Revocation, Ciphers &amp; Security</a>
+                        <span class="section-footer-rel-label related-sections-label">Related sections:</span>
+                        <a class="related-pill related-pill-next" href="./categories/core-tls.html">TLS &amp; Certificates Overview</a>
+                        <a class="related-pill" href="./categories/chain-trust.html">Chain &amp; Trust</a>
+                        <a class="related-pill" href="./categories/security.html">Security &amp; Revocation</a>
                         <a class="related-pill" href="./categories/json-filtering.html">JSON Filtering</a>
                       </div>
                     </section>
 
+                    <nav class="guide-pager" aria-label="Guide pagination">
+                      <a href="./inspect-x509-extensions-and-san-types.html">
+                        <span class="guide-pager-label">&larr; Previous</span>
+                        <strong>Raw X.509 Fields, EKUs &amp; Non-Host SANs</strong>
+                      </a>
+                      <a class="guide-pager-next" href="./check-ipv4-ipv6-and-punycode-tls-certs.html">
+                        <span class="guide-pager-label">Next &rarr;</span>
+                        <strong>IPv4, IPv6 &amp; Punycode (xn--) TLS Certs</strong>
+                      </a>
+                    </nav>
+
                     <aside class="guide-next">
                       <h2>Continue Exploring Guides</h2>
-                      <div class="guide-links-grid guide-links-grid-3">
-                        <a class="guide-link-card" href="./">
-                          <strong>All TLS Guides</strong>
-                          <span>Browse the full openssl &amp; nmap to peep command library.</span>
+                      <div class="index-list index-list-compact">
+                        <a class="index-row" href="./">
+                          <span class="index-row-title">All TLS Guides</span>
+                          <span class="index-row-desc">Browse the full openssl &amp; nmap to peep command library.</span>
+                          <span class="index-row-meta"><span class="index-row-arrow" aria-hidden="true">&rarr;</span></span>
                         </a>
-                        <a class="guide-link-card" href="./verify-local-pem-and-private-key.html">
-                          <strong>Offline PEM &amp; Key Match &rarr;</strong>
-                          <span>Pre-flight local bundles and RSA/ECDSA/Ed25519 private keys.</span>
+                        <a class="index-row" href="./verify-local-pem-and-private-key.html">
+                          <span class="index-row-title">Offline PEM &amp; Key Match</span>
+                          <span class="index-row-desc">Pre-flight local bundles and RSA/ECDSA/Ed25519 private keys.</span>
+                          <span class="index-row-meta"><span class="index-row-arrow" aria-hidden="true">&rarr;</span></span>
                         </a>
-                        <a class="guide-link-card" href="./check-ipv4-ipv6-and-punycode-tls-certs.html">
-                          <strong>IPv4, IPv6 &amp; Punycode Certs</strong>
-                          <span>Inspect IP SANs, RFC 6066 SNI rules, and xn-- IDN hostnames.</span>
+                        <a class="index-row" href="./check-ipv4-ipv6-and-punycode-tls-certs.html">
+                          <span class="index-row-title">IPv4, IPv6 &amp; Punycode Certs</span>
+                          <span class="index-row-desc">Inspect IP SANs, RFC 6066 SNI rules, and xn-- IDN hostnames.</span>
+                          <span class="index-row-meta"><span class="index-row-arrow" aria-hidden="true">&rarr;</span></span>
                         </a>
                       </div>
                       <div class="hero-cta-row" style="margin-top: 1.25rem;">
@@ -1077,7 +1080,7 @@ CHAIN OF TRUST
       const hubResetBtns = Array.from(document.querySelectorAll("[data-hub-reset]"));
       const finderChips = Array.from(document.querySelectorAll(".finder-chip"));
       const hubSections = Array.from(document.querySelectorAll(".guides-cat-section"));
-      const hubCards = Array.from(document.querySelectorAll(".guides-cat-section .guide-link-card"));
+      const hubCards = Array.from(document.querySelectorAll(".guides-cat-section .index-row, .guides-cat-section .guide-link-card"));
       const matchCountEl = document.querySelector(".tree-match-count");
       const toggleBtns = Array.from(document.querySelectorAll(".tree-toggle-btn"));
 
@@ -1175,6 +1178,7 @@ CHAIN OF TRUST
         const haystack = `${card.textContent || ""} ${card.dataset.keywords || ""} ${sectionTitle}`.toLowerCase();
         return { card, section, topics, haystack };
       });
+      const catalogSections = new Set(hubCardMeta.map((entry) => entry.section));
 
       const applyHubFilter = (rawQuery) => {
         if (!hubSections.length) return;
@@ -1200,7 +1204,11 @@ CHAIN OF TRUST
         }
 
         for (const section of hubSections) {
-          section.hidden = (sectionCounts.get(section) || 0) === 0;
+          if (catalogSections.has(section)) {
+            section.hidden = (sectionCounts.get(section) || 0) === 0;
+          } else {
+            section.hidden = hasFilter;
+          }
         }
 
         if (hubStatus) {
@@ -1274,6 +1282,44 @@ CHAIN OF TRUST
           if (hubSearchInput) hubSearchInput.focus();
         });
       }
+
+      // 2b. Global '/' keyboard shortcut to focus documentation search
+      document.addEventListener("keydown", (event) => {
+        if (event.key !== "/" || event.ctrlKey || event.metaKey || event.altKey) return;
+        const active = document.activeElement;
+        const target = (event.target instanceof Element ? event.target : null) || (active instanceof Element ? active : null);
+        if (target) {
+          const tag = target.tagName;
+          if (
+            tag === "INPUT" ||
+            tag === "TEXTAREA" ||
+            tag === "SELECT" ||
+            target.isContentEditable ||
+            target.closest("[contenteditable='true'], [contenteditable='']")
+          ) {
+            return;
+          }
+        }
+        if (hubSearchInput) {
+          event.preventDefault();
+          hubSearchInput.focus();
+          hubSearchInput.select();
+          return;
+        }
+        if (treeSearchInput) {
+          event.preventDefault();
+          if (drawer && !drawer.open) {
+            drawer.open = true;
+          }
+          if (!isNarrowViewport() && desktopSidebarCollapsed) {
+            desktopSidebarCollapsed = false;
+            writeSidebarPref("open");
+            syncResponsiveSidebar(false);
+          }
+          treeSearchInput.focus();
+          treeSearchInput.select();
+        }
+      });
 
       // 3. Copy-to-clipboard with CommandEvent + click fallback
       const timers = new WeakMap();

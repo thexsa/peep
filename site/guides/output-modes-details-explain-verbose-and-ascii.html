@@ -522,7 +522,7 @@
             <article class="section guide-article">
                   <div class="container guide-container">
                     <header class="guide-header">
-                      <p class="section-kicker">Guide 03 &middot; Getting Started &amp; CLI Essentials</p>
+                      <p class="section-kicker">Getting Started &amp; CLI Essentials</p>
                       <h1>Output Modes: Default, <code>-d</code>, <code>-e</code>, <code>-v</code>, <code>-p</code> &amp; <code>-j</code></h1>
                       <p class="hero-lead">
                         With <code>openssl</code>, getting a chain summary, full X.509 extensions, PEM blocks, and ticket-friendly plain text means re-running multiple piped commands. In <code>peep</code>, every output flag composes cleanly over a single handshake—and enriches both human output and <code>--json</code> payloads predictably.
@@ -1167,41 +1167,44 @@ Scan completed in 348ms</code></pre>
                       </div>
                     </section>
 
+                    <section class="related-sections related-sections-compact" aria-label="Related documentation sections">
+                      <div class="related-pills-row">
+                        <span class="section-footer-rel-label related-sections-label">Related sections:</span>
+                        <a class="related-pill related-pill-next" href="./categories/getting-started.html">Getting Started Overview</a>
+                        <a class="related-pill" href="./categories/core-tls.html">TLS &amp; Certificates</a>
+                        <a class="related-pill" href="./categories/json-filtering.html">JSON Filtering</a>
+                        <a class="related-pill" href="./categories/reference.html">Reference</a>
+                      </div>
+                    </section>
+
                     <nav class="guide-pager" aria-label="Guide pagination">
                       <a href="./manual-offline-docs-and-shell-completion.html">
-                        <span class="guide-pager-label">&larr; Previous &middot; Guide 02</span>
+                        <span class="guide-pager-label">&larr; Previous</span>
                         <strong>Built-In Manual (peep man), peep docs &amp; Completions</strong>
                       </a>
                       <a class="guide-pager-next" href="./target-parsing-urls-ipv6-and-offline-files.html">
-                        <span class="guide-pager-label">Next &middot; Guide 04 &rarr;</span>
+                        <span class="guide-pager-label">Next &rarr;</span>
                         <strong>Target Syntax: URLs, IPv6, Files &amp; Flag Combos</strong>
                       </a>
                     </nav>
 
-                    <section class="related-sections related-sections-compact" aria-label="Related documentation sections">
-                      <h2>Related Documentation Sections</h2>
-                      <div class="related-pills-row">
-                        <a class="related-pill related-pill-next" href="./categories/getting-started.html">Getting Started &amp; CLI Essentials &mdash; Overview &amp; What&rsquo;s New</a>
-                        <a class="related-pill" href="./categories/core-tls.html">TLS &amp; Certificate Inspection</a>
-                        <a class="related-pill" href="./categories/json-filtering.html">JSON Filtering</a>
-                        <a class="related-pill" href="./categories/reference.html">Reference &amp; Troubleshooting</a>
-                      </div>
-                    </section>
-
                     <aside class="guide-next">
                       <h2>Continue Exploring Guides</h2>
-                      <div class="guide-links-grid guide-links-grid-3">
-                        <a class="guide-link-card" href="./target-parsing-urls-ipv6-and-offline-files.html">
-                          <strong>Next: Target Parsing &amp; Overrides &rarr;</strong>
-                          <span>Pass URLs, IPv6, local files, multi-host lists, and combined <code>--connect-to</code> + <code>--sni</code>.</span>
+                      <div class="index-list index-list-compact">
+                        <a class="index-row" href="./target-parsing-urls-ipv6-and-offline-files.html">
+                          <span class="index-row-title">Next: Target Parsing &amp; Overrides</span>
+                          <span class="index-row-desc">Pass URLs, IPv6, local files, multi-host lists, and combined <code>--connect-to</code> + <code>--sni</code>.</span>
+                          <span class="index-row-meta"><span class="index-row-arrow" aria-hidden="true">&rarr;</span></span>
                         </a>
-                        <a class="guide-link-card" href="./script-tls-checks-with-json-jq-and-plain-text.html">
-                          <strong>Script Audits with JSON &amp; jq</strong>
-                          <span>Deep jq query cookbook for monitoring, alerting, and fleet reporting.</span>
+                        <a class="index-row" href="./script-tls-checks-with-json-jq-and-plain-text.html">
+                          <span class="index-row-title">Script Audits with JSON &amp; jq</span>
+                          <span class="index-row-desc">Deep jq query cookbook for monitoring, alerting, and fleet reporting.</span>
+                          <span class="index-row-meta"><span class="index-row-arrow" aria-hidden="true">&rarr;</span></span>
                         </a>
-                        <a class="guide-link-card" href="./inspect-x509-extensions-and-san-types.html">
-                          <strong>Raw X.509 &amp; Non-Host SANs</strong>
-                          <span>Inspect Key Usage, EKUs, AKI/SKI, URI, email, and ASN.1 <code>otherName</code> SANs.</span>
+                        <a class="index-row" href="./inspect-x509-extensions-and-san-types.html">
+                          <span class="index-row-title">Raw X.509 &amp; Non-Host SANs</span>
+                          <span class="index-row-desc">Inspect Key Usage, EKUs, AKI/SKI, URI, email, and ASN.1 <code>otherName</code> SANs.</span>
+                          <span class="index-row-meta"><span class="index-row-arrow" aria-hidden="true">&rarr;</span></span>
                         </a>
                       </div>
                       <div class="hero-cta-row" style="margin-top: 1.25rem;">
@@ -1335,7 +1338,7 @@ Scan completed in 348ms</code></pre>
       const hubResetBtns = Array.from(document.querySelectorAll("[data-hub-reset]"));
       const finderChips = Array.from(document.querySelectorAll(".finder-chip"));
       const hubSections = Array.from(document.querySelectorAll(".guides-cat-section"));
-      const hubCards = Array.from(document.querySelectorAll(".guides-cat-section .guide-link-card"));
+      const hubCards = Array.from(document.querySelectorAll(".guides-cat-section .index-row, .guides-cat-section .guide-link-card"));
       const matchCountEl = document.querySelector(".tree-match-count");
       const toggleBtns = Array.from(document.querySelectorAll(".tree-toggle-btn"));
 
@@ -1433,6 +1436,7 @@ Scan completed in 348ms</code></pre>
         const haystack = `${card.textContent || ""} ${card.dataset.keywords || ""} ${sectionTitle}`.toLowerCase();
         return { card, section, topics, haystack };
       });
+      const catalogSections = new Set(hubCardMeta.map((entry) => entry.section));
 
       const applyHubFilter = (rawQuery) => {
         if (!hubSections.length) return;
@@ -1458,7 +1462,11 @@ Scan completed in 348ms</code></pre>
         }
 
         for (const section of hubSections) {
-          section.hidden = (sectionCounts.get(section) || 0) === 0;
+          if (catalogSections.has(section)) {
+            section.hidden = (sectionCounts.get(section) || 0) === 0;
+          } else {
+            section.hidden = hasFilter;
+          }
         }
 
         if (hubStatus) {
@@ -1532,6 +1540,44 @@ Scan completed in 348ms</code></pre>
           if (hubSearchInput) hubSearchInput.focus();
         });
       }
+
+      // 2b. Global '/' keyboard shortcut to focus documentation search
+      document.addEventListener("keydown", (event) => {
+        if (event.key !== "/" || event.ctrlKey || event.metaKey || event.altKey) return;
+        const active = document.activeElement;
+        const target = (event.target instanceof Element ? event.target : null) || (active instanceof Element ? active : null);
+        if (target) {
+          const tag = target.tagName;
+          if (
+            tag === "INPUT" ||
+            tag === "TEXTAREA" ||
+            tag === "SELECT" ||
+            target.isContentEditable ||
+            target.closest("[contenteditable='true'], [contenteditable='']")
+          ) {
+            return;
+          }
+        }
+        if (hubSearchInput) {
+          event.preventDefault();
+          hubSearchInput.focus();
+          hubSearchInput.select();
+          return;
+        }
+        if (treeSearchInput) {
+          event.preventDefault();
+          if (drawer && !drawer.open) {
+            drawer.open = true;
+          }
+          if (!isNarrowViewport() && desktopSidebarCollapsed) {
+            desktopSidebarCollapsed = false;
+            writeSidebarPref("open");
+            syncResponsiveSidebar(false);
+          }
+          treeSearchInput.focus();
+          treeSearchInput.select();
+        }
+      });
 
       // 3. Copy-to-clipboard with CommandEvent + click fallback
       const timers = new WeakMap();

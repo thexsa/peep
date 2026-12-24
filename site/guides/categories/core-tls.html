@@ -536,74 +536,56 @@
               <p class="hero-lead">Inspect handshakes, ALPN, expiry countdowns, raw X.509 extensions, wildcard and IP/IDN SANs, and cryptographic strength without fragile openssl pipes.</p>
             </header>
 
-            <section class="guide-section" aria-label="What is new in 0.10.x">
-              <h2>What&rsquo;s New in 0.10.x (since 0.9.x)</h2>
-              <div class="whats-new-card">
-                <div class="whats-new-head">
-                  <span class="whats-new-badge">What&rsquo;s New in 0.10.x (since 0.9.x)</span>
-                  <span class="whats-new-date">2026-12-23</span>
+            <section class="editorial-wn" aria-label="What is new in 0.10.x">
+              <div class="editorial-wn-rail">
+                <span class="editorial-wn-ver editorial-wn-version">What&rsquo;s New &middot; 0.10.x</span>
+                <span class="editorial-wn-meta editorial-wn-since">Latest v0.10.1 &middot; since 0.9.x</span>
+                <span class="editorial-wn-date">Released 2026-12-23</span>
+                <div class="editorial-wn-links">
+                  <a href="../releases/0.10.x.html#core-tls">Full release notes &rarr;</a>
                 </div>
-                <p class="whats-new-headline">Fresh 90-day ACME certificates now show green in Chain of Trust expiry countdowns.</p>
-                <ul class="whats-new-list">
-                <li>Chain expiry colors now match the grading thresholds everywhere: &gt;30 days green, 15–30 days yellow, and &lt;=14 days (or expired/not-yet-valid) red.</li>
-                <li>All handshake, ALPN, SAN, wildcard, IPv6/Punycode, and cryptographic grading checks remain consistent with 0.9.x.</li>
+              </div>
+              <div class="editorial-wn-body">
+                <p class="editorial-wn-lead">Fresh 90-day ACME certificates now show green in Chain of Trust expiry countdowns.</p>
+                <ul class="whats-new-list editorial-wn-list">
+                  <li>Chain expiry colors now match the grading thresholds everywhere: &gt;30 days green, 15–30 days yellow, and &lt;=14 days (or expired/not-yet-valid) red.</li>
+                  <li>All handshake, ALPN, SAN, wildcard, IPv6/Punycode, and cryptographic grading checks remain consistent with 0.9.x.</li>
                 </ul>
-                <div class="whats-new-actions">
-                  <a class="whats-new-link" href="../releases/0.10.x.html#core-tls">Full 0.10.x technical release notes &rarr;</a>
-                </div>
               </div>
             </section>
 
             <section class="guide-section">
               <h2>Guides Available in 0.10.x</h2>
-              <div class="guide-links-grid">
-                <a class="guide-link-card" href="../check-ssl-cert-expiry-and-sans.html">
-                  <div class="guide-card-meta">
-                    <span class="guide-card-num">05</span>
-                    <span class="guide-card-tag">Handshake &amp; Expiry</span>
-                  </div>
-                  <strong>Check TLS Cert Expiry, Issuer &amp; SANs</strong>
-                  <span>Replace <code>openssl s_client | openssl x509 -dates -ext subjectAltName</code> with one wire-order inspection and JSON extraction.</span>
+              <div class="index-list">
+                <a class="index-row" href="../check-ssl-cert-expiry-and-sans.html">
+                  <span class="index-row-title">Check TLS Cert Expiry, Issuer &amp; SANs</span>
+                  <span class="index-row-desc">Replace <code>openssl s_client | openssl x509 -dates -ext subjectAltName</code> with one wire-order inspection and JSON extraction.</span>
+                  <span class="index-row-meta"><span>Handshake &amp; Expiry</span><span class="index-row-arrow" aria-hidden="true">&rarr;</span></span>
                 </a>
-                <a class="guide-link-card" href="../inspect-tls-handshake-version-and-alpn.html">
-                  <div class="guide-card-meta">
-                    <span class="guide-card-num">06</span>
-                    <span class="guide-card-tag">Handshake &amp; ALPN</span>
-                  </div>
-                  <strong>Inspect TLS Version, Cipher &amp; ALPN (<code>h2</code>)</strong>
-                  <span>Verify negotiated TLS 1.3 vs. TLS 1.2 parameters, AEAD ciphers, and HTTP/2 ALPN selection without curl verbosity noise.</span>
+                <a class="index-row" href="../inspect-tls-handshake-version-and-alpn.html">
+                  <span class="index-row-title">Inspect TLS Version, Cipher &amp; ALPN (<code>h2</code>)</span>
+                  <span class="index-row-desc">Verify negotiated TLS 1.3 vs. TLS 1.2 parameters, AEAD ciphers, and HTTP/2 ALPN selection without curl verbosity noise.</span>
+                  <span class="index-row-meta"><span>Handshake &amp; ALPN</span><span class="index-row-arrow" aria-hidden="true">&rarr;</span></span>
                 </a>
-                <a class="guide-link-card" href="../inspect-x509-extensions-and-san-types.html">
-                  <div class="guide-card-meta">
-                    <span class="guide-card-num">07</span>
-                    <span class="guide-card-tag">Raw X.509 (-r)</span>
-                  </div>
-                  <strong>Raw X.509 Fields, EKUs &amp; Non-Host SANs</strong>
-                  <span>Render <code>openssl x509 -text</code> fields across the full chain, inspect Extended Key Usages, and surface URI, email, and ASN.1 <code>otherName</code> SANs.</span>
+                <a class="index-row" href="../inspect-x509-extensions-and-san-types.html">
+                  <span class="index-row-title">Raw X.509 Fields, EKUs &amp; Non-Host SANs</span>
+                  <span class="index-row-desc">Render <code>openssl x509 -text</code> fields across the full chain, inspect Extended Key Usages, and surface URI, email, and ASN.1 <code>otherName</code> SANs.</span>
+                  <span class="index-row-meta"><span>Raw X.509 (-r)</span><span class="index-row-arrow" aria-hidden="true">&rarr;</span></span>
                 </a>
-                <a class="guide-link-card" href="../check-wildcard-and-multi-domain-certs.html">
-                  <div class="guide-card-meta">
-                    <span class="guide-card-num">08</span>
-                    <span class="guide-card-tag">Hostnames &amp; Crypto</span>
-                  </div>
-                  <strong>Wildcard (<code>*.example.com</code>) &amp; Multi-Domain SANs</strong>
-                  <span>Verify single-label RFC 6125 wildcard boundaries, apex domain coverage, and multi-tenant SAN lists across staging and production hosts.</span>
+                <a class="index-row" href="../check-wildcard-and-multi-domain-certs.html">
+                  <span class="index-row-title">Wildcard (<code>*.example.com</code>) &amp; Multi-Domain SANs</span>
+                  <span class="index-row-desc">Verify single-label RFC 6125 wildcard boundaries, apex domain coverage, and multi-tenant SAN lists across staging and production hosts.</span>
+                  <span class="index-row-meta"><span>Hostnames &amp; Crypto</span><span class="index-row-arrow" aria-hidden="true">&rarr;</span></span>
                 </a>
-                <a class="guide-link-card" href="../check-ipv4-ipv6-and-punycode-tls-certs.html">
-                  <div class="guide-card-meta">
-                    <span class="guide-card-num">09</span>
-                    <span class="guide-card-tag">IP &amp; IDN Targets</span>
-                  </div>
-                  <strong>IPv4, IPv6 &amp; Punycode (<code>xn--</code>) TLS Certs</strong>
-                  <span>Inspect literal IPv4/IPv6 SAN certificates (with RFC 6066 SNI omission) and internationalized domain names using Punycode A-labels.</span>
+                <a class="index-row" href="../check-ipv4-ipv6-and-punycode-tls-certs.html">
+                  <span class="index-row-title">IPv4, IPv6 &amp; Punycode (<code>xn--</code>) TLS Certs</span>
+                  <span class="index-row-desc">Inspect literal IPv4/IPv6 SAN certificates (with RFC 6066 SNI omission) and internationalized domain names using Punycode A-labels.</span>
+                  <span class="index-row-meta"><span>IP &amp; IDN Targets</span><span class="index-row-arrow" aria-hidden="true">&rarr;</span></span>
                 </a>
-                <a class="guide-link-card" href="../audit-weak-keys-sha1-and-398-day-validity.html">
-                  <div class="guide-card-meta">
-                    <span class="guide-card-num">10</span>
-                    <span class="guide-card-tag">Crypto Hygiene</span>
-                  </div>
-                  <strong>Weak Keys, SHA-1 Signatures &amp; 398-Day Validity</strong>
-                  <span>Flag undersized RSA keys, deprecated SHA-1/MD5 signatures, and over-long validity windows before browsers reject leaf renewals.</span>
+                <a class="index-row" href="../audit-weak-keys-sha1-and-398-day-validity.html">
+                  <span class="index-row-title">Weak Keys, SHA-1 Signatures &amp; 398-Day Validity</span>
+                  <span class="index-row-desc">Flag undersized RSA keys, deprecated SHA-1/MD5 signatures, and over-long validity windows before browsers reject leaf renewals.</span>
+                  <span class="index-row-meta"><span>Crypto Hygiene</span><span class="index-row-arrow" aria-hidden="true">&rarr;</span></span>
                 </a>
               </div>
             </section>
@@ -653,37 +635,37 @@
 
             <section class="related-sections" aria-label="Next and related sections">
               <h2>Continue &amp; Related Sections</h2>
-              <div class="related-sections-grid">
-                <a class="related-section-card related-section-card-next" href="../categories/chain-trust.html">
-                  <span class="related-section-kicker">Next Section &rarr;</span>
-                  <strong>Chain &amp; Trust Diagnostics</strong>
-                  <span>Audit exact wire-order certificate chains, defeat silent browser AIA chasing, understand dual verdicts, and configure private enterprise trust stores.</span>
+              <div class="index-list index-list-compact">
+                <a class="index-row index-row-next" href="../categories/chain-trust.html">
+                  <span class="index-row-title">Next section: Chain &amp; Trust Diagnostics</span>
+                  <span class="index-row-desc">Audit exact wire-order certificate chains, defeat silent browser AIA chasing, understand dual verdicts, and configure private enterprise trust stores.</span>
+                  <span class="index-row-meta"><span class="index-row-kicker">Next</span><span class="index-row-arrow" aria-hidden="true">&rarr;</span></span>
                 </a>
-                <a class="related-section-card" href="../categories/chain-trust.html">
-                  <span class="related-section-kicker">Related Section</span>
-                  <strong>Chain &amp; Trust Diagnostics</strong>
-                  <span>Audit exact wire-order certificate chains, defeat silent browser AIA chasing, understand dual verdicts, and configure private enterprise trust stores.</span>
+                <a class="index-row" href="../categories/chain-trust.html">
+                  <span class="index-row-title">Chain &amp; Trust Diagnostics</span>
+                  <span class="index-row-desc">Audit exact wire-order certificate chains, defeat silent browser AIA chasing, understand dual verdicts, and configure private enterprise trust stores.</span>
+                  <span class="index-row-meta"><span class="index-row-tag">Related</span><span class="index-row-arrow" aria-hidden="true">&rarr;</span></span>
                 </a>
-                <a class="related-section-card" href="../categories/security.html">
-                  <span class="related-section-kicker">Related Section</span>
-                  <strong>Revocation, Ciphers &amp; Security</strong>
-                  <span>Deep-scan cipher suites and legacy TLS downgrades, verify OCSP stapling and CRLs including AD CS LDAP CDPs, check CT SCTs, and debug mTLS.</span>
+                <a class="index-row" href="../categories/security.html">
+                  <span class="index-row-title">Revocation, Ciphers &amp; Security</span>
+                  <span class="index-row-desc">Deep-scan cipher suites and legacy TLS downgrades, verify OCSP stapling and CRLs including AD CS LDAP CDPs, check CT SCTs, and debug mTLS.</span>
+                  <span class="index-row-meta"><span class="index-row-tag">Related</span><span class="index-row-arrow" aria-hidden="true">&rarr;</span></span>
                 </a>
-                <a class="related-section-card" href="../categories/json-filtering.html">
-                  <span class="related-section-kicker">Related Section</span>
-                  <strong>JSON Filtering</strong>
-                  <span>Complete JSON schemas for every peep command, flag enrichment and ASCII sanitization rules, plus production jq filter recipes and CSV/TSV exports.</span>
+                <a class="index-row" href="../categories/json-filtering.html">
+                  <span class="index-row-title">JSON Filtering</span>
+                  <span class="index-row-desc">Complete JSON schemas for every peep command, flag enrichment and ASCII sanitization rules, plus production jq filter recipes and CSV/TSV exports.</span>
+                  <span class="index-row-meta"><span class="index-row-tag">Related</span><span class="index-row-arrow" aria-hidden="true">&rarr;</span></span>
                 </a>
               </div>
             </section>
 
             <nav class="guide-pager" aria-label="Category pagination">
               <a href="../target-parsing-urls-ipv6-and-offline-files.html">
-                <span class="guide-pager-label">&larr; Previous &middot; Guide 04</span>
+                <span class="guide-pager-label">&larr; Previous</span>
                 <strong>Target Syntax: URLs, IPv6, Files &amp; Flag Combos</strong>
               </a>
               <a class="guide-pager-next" href="../check-ssl-cert-expiry-and-sans.html">
-                <span class="guide-pager-label">Next &middot; Guide 05 &rarr;</span>
+                <span class="guide-pager-label">Next &rarr;</span>
                 <strong>Check TLS Cert Expiry, Issuer &amp; SANs</strong>
               </a>
             </nav>
@@ -799,7 +781,7 @@
       const hubResetBtns = Array.from(document.querySelectorAll("[data-hub-reset]"));
       const finderChips = Array.from(document.querySelectorAll(".finder-chip"));
       const hubSections = Array.from(document.querySelectorAll(".guides-cat-section"));
-      const hubCards = Array.from(document.querySelectorAll(".guides-cat-section .guide-link-card"));
+      const hubCards = Array.from(document.querySelectorAll(".guides-cat-section .index-row, .guides-cat-section .guide-link-card"));
       const matchCountEl = document.querySelector(".tree-match-count");
       const toggleBtns = Array.from(document.querySelectorAll(".tree-toggle-btn"));
 
@@ -897,6 +879,7 @@
         const haystack = `${card.textContent || ""} ${card.dataset.keywords || ""} ${sectionTitle}`.toLowerCase();
         return { card, section, topics, haystack };
       });
+      const catalogSections = new Set(hubCardMeta.map((entry) => entry.section));
 
       const applyHubFilter = (rawQuery) => {
         if (!hubSections.length) return;
@@ -922,7 +905,11 @@
         }
 
         for (const section of hubSections) {
-          section.hidden = (sectionCounts.get(section) || 0) === 0;
+          if (catalogSections.has(section)) {
+            section.hidden = (sectionCounts.get(section) || 0) === 0;
+          } else {
+            section.hidden = hasFilter;
+          }
         }
 
         if (hubStatus) {
@@ -996,6 +983,44 @@
           if (hubSearchInput) hubSearchInput.focus();
         });
       }
+
+      // 2b. Global '/' keyboard shortcut to focus documentation search
+      document.addEventListener("keydown", (event) => {
+        if (event.key !== "/" || event.ctrlKey || event.metaKey || event.altKey) return;
+        const active = document.activeElement;
+        const target = (event.target instanceof Element ? event.target : null) || (active instanceof Element ? active : null);
+        if (target) {
+          const tag = target.tagName;
+          if (
+            tag === "INPUT" ||
+            tag === "TEXTAREA" ||
+            tag === "SELECT" ||
+            target.isContentEditable ||
+            target.closest("[contenteditable='true'], [contenteditable='']")
+          ) {
+            return;
+          }
+        }
+        if (hubSearchInput) {
+          event.preventDefault();
+          hubSearchInput.focus();
+          hubSearchInput.select();
+          return;
+        }
+        if (treeSearchInput) {
+          event.preventDefault();
+          if (drawer && !drawer.open) {
+            drawer.open = true;
+          }
+          if (!isNarrowViewport() && desktopSidebarCollapsed) {
+            desktopSidebarCollapsed = false;
+            writeSidebarPref("open");
+            syncResponsiveSidebar(false);
+          }
+          treeSearchInput.focus();
+          treeSearchInput.select();
+        }
+      });
 
       // 3. Copy-to-clipboard with CommandEvent + click fallback
       const timers = new WeakMap();

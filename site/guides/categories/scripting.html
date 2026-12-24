@@ -536,98 +536,71 @@
               <p class="hero-lead">Automate TLS checks across Bash, POSIX sh, PowerShell, Python, Prometheus, Nagios, GitHub Actions, GitLab CI, Docker, and Kubernetes.</p>
             </header>
 
-            <section class="guide-section" aria-label="What is new in 0.10.x">
-              <h2>What&rsquo;s New in 0.10.x (since 0.9.x)</h2>
-              <div class="whats-new-card">
-                <div class="whats-new-head">
-                  <span class="whats-new-badge">What&rsquo;s New in 0.10.x (since 0.9.x)</span>
-                  <span class="whats-new-date">2026-12-23</span>
+            <section class="editorial-wn" aria-label="What is new in 0.10.x">
+              <div class="editorial-wn-rail">
+                <span class="editorial-wn-ver editorial-wn-version">What&rsquo;s New &middot; 0.10.x</span>
+                <span class="editorial-wn-meta editorial-wn-since">Latest v0.10.1 &middot; since 0.9.x</span>
+                <span class="editorial-wn-date">Released 2026-12-23</span>
+                <div class="editorial-wn-links">
+                  <a href="../releases/0.10.x.html#scripting">Full release notes &rarr;</a>
                 </div>
-                <p class="whats-new-headline">Cleaner plain-text/help ergonomics and non-breaking compatibility for all automation scripts.</p>
-                <ul class="whats-new-list">
-                <li>Scripts using -s l|i|r|c can now export PEM roles without fragile chain-index assumptions, while legacy -s 0 / -s all, -f, -r, and exit codes 0/1/2 remain unchanged.</li>
-                <li>Zero-emoji output keeps logs clean across Bash, PowerShell, Python, CI pipelines, and Kubernetes CronJobs.</li>
+              </div>
+              <div class="editorial-wn-body">
+                <p class="editorial-wn-lead">Cleaner plain-text/help ergonomics and non-breaking compatibility for all automation scripts.</p>
+                <ul class="whats-new-list editorial-wn-list">
+                  <li>Scripts using -s l|i|r|c can now export PEM roles without fragile chain-index assumptions, while legacy -s 0 / -s all, -f, -r, and exit codes 0/1/2 remain unchanged.</li>
+                  <li>Zero-emoji output keeps logs clean across Bash, PowerShell, Python, CI pipelines, and Kubernetes CronJobs.</li>
                 </ul>
-                <div class="whats-new-actions">
-                  <a class="whats-new-link" href="../releases/0.10.x.html#scripting">Full 0.10.x technical release notes &rarr;</a>
-                </div>
               </div>
             </section>
 
             <section class="guide-section">
               <h2>Guides Available in 0.10.x</h2>
-              <div class="guide-links-grid">
-                <a class="guide-link-card" href="../bash-posix-shell-scripting-exit-codes-and-stdin.html">
-                  <div class="guide-card-meta">
-                    <span class="guide-card-num">40</span>
-                    <span class="guide-card-tag">Bash &amp; POSIX sh</span>
-                  </div>
-                  <strong>Bash &amp; POSIX <code>sh</code>: Exit Codes (<code>0</code>/<code>1</code>/<code>2</code>) &amp; Stdin</strong>
-                  <span>Handle operational exit <code>1</code> vs. policy exit <code>2</code> safely under <code>set -euo pipefail</code> and stream targets over stdin.</span>
+              <div class="index-list">
+                <a class="index-row" href="../bash-posix-shell-scripting-exit-codes-and-stdin.html">
+                  <span class="index-row-title">Bash &amp; POSIX <code>sh</code>: Exit Codes (<code>0</code>/<code>1</code>/<code>2</code>) &amp; Stdin</span>
+                  <span class="index-row-desc">Handle operational exit <code>1</code> vs. policy exit <code>2</code> safely under <code>set -euo pipefail</code> and stream targets over stdin.</span>
+                  <span class="index-row-meta"><span>Bash &amp; POSIX sh</span><span class="index-row-arrow" aria-hidden="true">&rarr;</span></span>
                 </a>
-                <a class="guide-link-card" href="../script-tls-checks-with-json-jq-and-plain-text.html">
-                  <div class="guide-card-meta">
-                    <span class="guide-card-num">41</span>
-                    <span class="guide-card-tag">Bash &amp; JSON/ASCII</span>
-                  </div>
-                  <strong>Scripting Audits with <code>--json</code>, <code>jq</code> &amp; <code>-p</code> ASCII</strong>
-                  <span>Build clean monitoring, ticketing, and SIEM pipelines with sanitized <code>--json</code> schemas, <code>jq</code> queries, and 7-bit ASCII <code>-p</code> logs.</span>
+                <a class="index-row" href="../script-tls-checks-with-json-jq-and-plain-text.html">
+                  <span class="index-row-title">Scripting Audits with <code>--json</code>, <code>jq</code> &amp; <code>-p</code> ASCII</span>
+                  <span class="index-row-desc">Build clean monitoring, ticketing, and SIEM pipelines with sanitized <code>--json</code> schemas, <code>jq</code> queries, and 7-bit ASCII <code>-p</code> logs.</span>
+                  <span class="index-row-meta"><span>Bash &amp; JSON/ASCII</span><span class="index-row-arrow" aria-hidden="true">&rarr;</span></span>
                 </a>
-                <a class="guide-link-card" href="../batch-fleet-audits-cron-monitors-and-csv-reports.html">
-                  <div class="guide-card-meta">
-                    <span class="guide-card-num">42</span>
-                    <span class="guide-card-tag">Cron &amp; Batch</span>
-                  </div>
-                  <strong>Batch Fleet Audits, Cron Monitors &amp; CSV Reports</strong>
-                  <span>Schedule unattended <code>--targets</code> fleet sweeps with cron or systemd timers and produce expiry-sorted CSV and alert summaries.</span>
+                <a class="index-row" href="../batch-fleet-audits-cron-monitors-and-csv-reports.html">
+                  <span class="index-row-title">Batch Fleet Audits, Cron Monitors &amp; CSV Reports</span>
+                  <span class="index-row-desc">Schedule unattended <code>--targets</code> fleet sweeps with cron or systemd timers and produce expiry-sorted CSV and alert summaries.</span>
+                  <span class="index-row-meta"><span>Cron &amp; Batch</span><span class="index-row-arrow" aria-hidden="true">&rarr;</span></span>
                 </a>
-                <a class="guide-link-card" href="../windows-powershell-automation-and-adcs-scripts.html">
-                  <div class="guide-card-meta">
-                    <span class="guide-card-num">43</span>
-                    <span class="guide-card-tag">PowerShell</span>
-                  </div>
-                  <strong>Windows PowerShell (<code>ConvertFrom-Json</code> &amp; AD CS)</strong>
-                  <span>Pipe <code>peep --json</code> into <code>ConvertFrom-Json</code> and <code>Export-Csv</code> to audit IIS, RDP, SQL Server, and Active Directory certificates natively.</span>
+                <a class="index-row" href="../windows-powershell-automation-and-adcs-scripts.html">
+                  <span class="index-row-title">Windows PowerShell (<code>ConvertFrom-Json</code> &amp; AD CS)</span>
+                  <span class="index-row-desc">Pipe <code>peep --json</code> into <code>ConvertFrom-Json</code> and <code>Export-Csv</code> to audit IIS, RDP, SQL Server, and Active Directory certificates natively.</span>
+                  <span class="index-row-meta"><span>PowerShell</span><span class="index-row-arrow" aria-hidden="true">&rarr;</span></span>
                 </a>
-                <a class="guide-link-card" href="../python-go-and-monitoring-plugin-integration.html">
-                  <div class="guide-card-meta">
-                    <span class="guide-card-num">44</span>
-                    <span class="guide-card-tag">Python &amp; Monitoring</span>
-                  </div>
-                  <strong>Python, Prometheus, Nagios &amp; Monitoring Plugins</strong>
-                  <span>Wrap <code>peep --json</code> from Python <code>subprocess</code> or Go to feed Prometheus textfile collectors, Nagios/Icinga checks, and custom dashboards.</span>
+                <a class="index-row" href="../python-go-and-monitoring-plugin-integration.html">
+                  <span class="index-row-title">Python, Prometheus, Nagios &amp; Monitoring Plugins</span>
+                  <span class="index-row-desc">Wrap <code>peep --json</code> from Python <code>subprocess</code> or Go to feed Prometheus textfile collectors, Nagios/Icinga checks, and custom dashboards.</span>
+                  <span class="index-row-meta"><span>Python &amp; Monitoring</span><span class="index-row-arrow" aria-hidden="true">&rarr;</span></span>
                 </a>
-                <a class="guide-link-card" href="../github-actions-gitlab-ci-tls-expiry-gates.html">
-                  <div class="guide-card-meta">
-                    <span class="guide-card-num">45</span>
-                    <span class="guide-card-tag">CI/CD Gates</span>
-                  </div>
-                  <strong>GitHub Actions &amp; GitLab CI Exit-2 Gates</strong>
-                  <span>Wire scheduled certificate renewal gates using <code>--fail --min-days 30</code> with clean separation of operational exit <code>1</code> vs. policy exit <code>2</code>.</span>
+                <a class="index-row" href="../github-actions-gitlab-ci-tls-expiry-gates.html">
+                  <span class="index-row-title">GitHub Actions &amp; GitLab CI Exit-2 Gates</span>
+                  <span class="index-row-desc">Wire scheduled certificate renewal gates using <code>--fail --min-days 30</code> with clean separation of operational exit <code>1</code> vs. policy exit <code>2</code>.</span>
+                  <span class="index-row-meta"><span>CI/CD Gates</span><span class="index-row-arrow" aria-hidden="true">&rarr;</span></span>
                 </a>
-                <a class="guide-link-card" href="../cn-only-missing-sans-ci.html">
-                  <div class="guide-card-meta">
-                    <span class="guide-card-num">46</span>
-                    <span class="guide-card-tag">SAN Enforcement</span>
-                  </div>
-                  <strong>Catch CN-Only &amp; Missing-SAN Certs in CI</strong>
-                  <span>Defeat silent Windows Common Name fallback across every OS and catch <code>CERT_CN_ONLY</code> / <code>CERT_MISSING_SANS</code> before release.</span>
+                <a class="index-row" href="../cn-only-missing-sans-ci.html">
+                  <span class="index-row-title">Catch CN-Only &amp; Missing-SAN Certs in CI</span>
+                  <span class="index-row-desc">Defeat silent Windows Common Name fallback across every OS and catch <code>CERT_CN_ONLY</code> / <code>CERT_MISSING_SANS</code> before release.</span>
+                  <span class="index-row-meta"><span>SAN Enforcement</span><span class="index-row-arrow" aria-hidden="true">&rarr;</span></span>
                 </a>
-                <a class="guide-link-card" href="../docker-kubernetes-ingress-and-cert-manager-checks.html">
-                  <div class="guide-card-meta">
-                    <span class="guide-card-num">47</span>
-                    <span class="guide-card-tag">Docker &amp; K8s</span>
-                  </div>
-                  <strong>Docker, Kubernetes Secrets, Ingress &amp; Pre-Deploy</strong>
-                  <span>Validate Kubernetes <code>tls.crt</code>/<code>tls.key</code> secrets offline, test Ingress controllers, and embed <code>peep</code> in minimal scratch/distroless containers.</span>
+                <a class="index-row" href="../docker-kubernetes-ingress-and-cert-manager-checks.html">
+                  <span class="index-row-title">Docker, Kubernetes Secrets, Ingress &amp; Pre-Deploy</span>
+                  <span class="index-row-desc">Validate Kubernetes <code>tls.crt</code>/<code>tls.key</code> secrets offline, test Ingress controllers, and embed <code>peep</code> in minimal scratch/distroless containers.</span>
+                  <span class="index-row-meta"><span>Docker &amp; K8s</span><span class="index-row-arrow" aria-hidden="true">&rarr;</span></span>
                 </a>
-                <a class="guide-link-card" href="../discover-certs-and-fleet-drift.html">
-                  <div class="guide-card-meta">
-                    <span class="guide-card-num">48</span>
-                    <span class="guide-card-tag">Discovery &amp; Drift</span>
-                  </div>
-                  <strong>Discover TLS Ports (<code>find-certs</code>) &amp; Fleet Drift</strong>
-                  <span>Replace unprivileged <code>nmap --script ssl-cert</code> sweeps and bash loops with <code>peep find-certs</code>, <code>portscan</code>, and <code>--targets</code>.</span>
+                <a class="index-row" href="../discover-certs-and-fleet-drift.html">
+                  <span class="index-row-title">Discover TLS Ports (<code>find-certs</code>) &amp; Fleet Drift</span>
+                  <span class="index-row-desc">Replace unprivileged <code>nmap --script ssl-cert</code> sweeps and bash loops with <code>peep find-certs</code>, <code>portscan</code>, and <code>--targets</code>.</span>
+                  <span class="index-row-meta"><span>Discovery &amp; Drift</span><span class="index-row-arrow" aria-hidden="true">&rarr;</span></span>
                 </a>
               </div>
             </section>
@@ -677,37 +650,37 @@
 
             <section class="related-sections" aria-label="Next and related sections">
               <h2>Continue &amp; Related Sections</h2>
-              <div class="related-sections-grid">
-                <a class="related-section-card related-section-card-next" href="../categories/reference.html">
-                  <span class="related-section-kicker">Next Section &rarr;</span>
-                  <strong>Reference &amp; Troubleshooting</strong>
-                  <span>Encyclopedic lookup tables for all 45 diagnostic finding codes, every CLI flag, environment variable, exit code, and hidden Easter-egg alias.</span>
+              <div class="index-list index-list-compact">
+                <a class="index-row index-row-next" href="../categories/reference.html">
+                  <span class="index-row-title">Next section: Reference &amp; Troubleshooting</span>
+                  <span class="index-row-desc">Encyclopedic lookup tables for all 45 diagnostic finding codes, every CLI flag, environment variable, exit code, and hidden Easter-egg alias.</span>
+                  <span class="index-row-meta"><span class="index-row-kicker">Next</span><span class="index-row-arrow" aria-hidden="true">&rarr;</span></span>
                 </a>
-                <a class="related-section-card" href="../categories/json-filtering.html">
-                  <span class="related-section-kicker">Related Section</span>
-                  <strong>JSON Filtering</strong>
-                  <span>Complete JSON schemas for every peep command, flag enrichment and ASCII sanitization rules, plus production jq filter recipes and CSV/TSV exports.</span>
+                <a class="index-row" href="../categories/json-filtering.html">
+                  <span class="index-row-title">JSON Filtering</span>
+                  <span class="index-row-desc">Complete JSON schemas for every peep command, flag enrichment and ASCII sanitization rules, plus production jq filter recipes and CSV/TSV exports.</span>
+                  <span class="index-row-meta"><span class="index-row-tag">Related</span><span class="index-row-arrow" aria-hidden="true">&rarr;</span></span>
                 </a>
-                <a class="related-section-card" href="../categories/networking.html">
-                  <span class="related-section-kicker">Related Section</span>
-                  <strong>Networking &amp; Offline Pre-Flight</strong>
-                  <span>Pin origin IPs behind CDNs and load balancers, verify local PEM bundles and private keys offline, save chains, and execute zero-downtime rotations.</span>
+                <a class="index-row" href="../categories/networking.html">
+                  <span class="index-row-title">Networking &amp; Offline Pre-Flight</span>
+                  <span class="index-row-desc">Pin origin IPs behind CDNs and load balancers, verify local PEM bundles and private keys offline, save chains, and execute zero-downtime rotations.</span>
+                  <span class="index-row-meta"><span class="index-row-tag">Related</span><span class="index-row-arrow" aria-hidden="true">&rarr;</span></span>
                 </a>
-                <a class="related-section-card" href="../categories/reference.html">
-                  <span class="related-section-kicker">Related Section</span>
-                  <strong>Reference &amp; Troubleshooting</strong>
-                  <span>Encyclopedic lookup tables for all 45 diagnostic finding codes, every CLI flag, environment variable, exit code, and hidden Easter-egg alias.</span>
+                <a class="index-row" href="../categories/reference.html">
+                  <span class="index-row-title">Reference &amp; Troubleshooting</span>
+                  <span class="index-row-desc">Encyclopedic lookup tables for all 45 diagnostic finding codes, every CLI flag, environment variable, exit code, and hidden Easter-egg alias.</span>
+                  <span class="index-row-meta"><span class="index-row-tag">Related</span><span class="index-row-arrow" aria-hidden="true">&rarr;</span></span>
                 </a>
               </div>
             </section>
 
             <nav class="guide-pager" aria-label="Category pagination">
               <a href="../jq-recipes-multi-host-drift-discovery-and-csv.html">
-                <span class="guide-pager-label">&larr; Previous &middot; Guide 39</span>
+                <span class="guide-pager-label">&larr; Previous</span>
                 <strong>jq: Fleet Drift, find-certs, portscan &amp; CSV/TSV</strong>
               </a>
               <a class="guide-pager-next" href="../bash-posix-shell-scripting-exit-codes-and-stdin.html">
-                <span class="guide-pager-label">Next &middot; Guide 40 &rarr;</span>
+                <span class="guide-pager-label">Next &rarr;</span>
                 <strong>Bash &amp; POSIX sh: Exit Codes (0/1/2) &amp; Stdin</strong>
               </a>
             </nav>
@@ -823,7 +796,7 @@
       const hubResetBtns = Array.from(document.querySelectorAll("[data-hub-reset]"));
       const finderChips = Array.from(document.querySelectorAll(".finder-chip"));
       const hubSections = Array.from(document.querySelectorAll(".guides-cat-section"));
-      const hubCards = Array.from(document.querySelectorAll(".guides-cat-section .guide-link-card"));
+      const hubCards = Array.from(document.querySelectorAll(".guides-cat-section .index-row, .guides-cat-section .guide-link-card"));
       const matchCountEl = document.querySelector(".tree-match-count");
       const toggleBtns = Array.from(document.querySelectorAll(".tree-toggle-btn"));
 
@@ -921,6 +894,7 @@
         const haystack = `${card.textContent || ""} ${card.dataset.keywords || ""} ${sectionTitle}`.toLowerCase();
         return { card, section, topics, haystack };
       });
+      const catalogSections = new Set(hubCardMeta.map((entry) => entry.section));
 
       const applyHubFilter = (rawQuery) => {
         if (!hubSections.length) return;
@@ -946,7 +920,11 @@
         }
 
         for (const section of hubSections) {
-          section.hidden = (sectionCounts.get(section) || 0) === 0;
+          if (catalogSections.has(section)) {
+            section.hidden = (sectionCounts.get(section) || 0) === 0;
+          } else {
+            section.hidden = hasFilter;
+          }
         }
 
         if (hubStatus) {
@@ -1020,6 +998,44 @@
           if (hubSearchInput) hubSearchInput.focus();
         });
       }
+
+      // 2b. Global '/' keyboard shortcut to focus documentation search
+      document.addEventListener("keydown", (event) => {
+        if (event.key !== "/" || event.ctrlKey || event.metaKey || event.altKey) return;
+        const active = document.activeElement;
+        const target = (event.target instanceof Element ? event.target : null) || (active instanceof Element ? active : null);
+        if (target) {
+          const tag = target.tagName;
+          if (
+            tag === "INPUT" ||
+            tag === "TEXTAREA" ||
+            tag === "SELECT" ||
+            target.isContentEditable ||
+            target.closest("[contenteditable='true'], [contenteditable='']")
+          ) {
+            return;
+          }
+        }
+        if (hubSearchInput) {
+          event.preventDefault();
+          hubSearchInput.focus();
+          hubSearchInput.select();
+          return;
+        }
+        if (treeSearchInput) {
+          event.preventDefault();
+          if (drawer && !drawer.open) {
+            drawer.open = true;
+          }
+          if (!isNarrowViewport() && desktopSidebarCollapsed) {
+            desktopSidebarCollapsed = false;
+            writeSidebarPref("open");
+            syncResponsiveSidebar(false);
+          }
+          treeSearchInput.focus();
+          treeSearchInput.select();
+        }
+      });
 
       // 3. Copy-to-clipboard with CommandEvent + click fallback
       const timers = new WeakMap();
