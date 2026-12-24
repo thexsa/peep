@@ -56,7 +56,7 @@
     "peep 0.9.x",
     "peep 0.8.x",
     "peep 0.7.x",
-    "peep v0.10.0",
+    "peep v0.10.1",
     "peep v0.9.0",
     "peep v0.8.1",
     "peep v0.7.0"
@@ -128,7 +128,7 @@
       <a class="brand" href="../../">
         <img src="../../logo.svg" width="26" height="26" alt="">
         <span>peep</span>
-        <span class="version-pill">v0.10.0</span>
+        <span class="version-pill">v0.10.1</span>
       </a>
       <nav class="site-nav" aria-label="Primary">
         <a href="../../">Overview</a>
@@ -539,27 +539,28 @@
               <p class="section-kicker">Versioned Documentation &middot; Rolling n&ndash;n-9 Window</p>
               <h1>Release Notes &amp; What&rsquo;s New</h1>
               <p class="hero-lead">
-                Full technical changelogs and version-specific category documentation for the latest <code>peep</code> release line (<code>0.10.x</code>, currently <code>v0.10.0</code>) and up to the prior 9 release lines. Older lines remain archived in the repository and on <a href="https://github.com/thexsa/peep/releases">GitHub Releases</a>.
+                Full technical changelogs and version-specific category documentation for the latest <code>peep</code> release line (<code>0.10.x</code>, currently <code>v0.10.1</code>) and up to the prior 9 release lines. Older lines remain archived in the repository and on <a href="https://github.com/thexsa/peep/releases">GitHub Releases</a>.
               </p>
             </header>
 
             <section class="guide-section release-index-list">
               <article class="whats-new-card">
                 <div class="whats-new-head">
-                  <span class="whats-new-badge">0.10.x &middot; Latest (v0.10.0 &middot; since 0.9.x)</span>
+                  <span class="whats-new-badge">0.10.x &middot; Latest (v0.10.1, v0.10.0 &middot; since 0.9.x)</span>
                   <span class="whats-new-date">2026-12-23</span>
                 </div>
-                <p class="whats-new-headline">Introduces an authoritative cross-OS manual page (man peep and embedded peep man), semantic certificate export selectors (-s l|i|r|c), aligned Chain-of-Trust expiry colors, a cleaner minimal --help output with zero emojis across the CLI, and expanded peepcli.com documentation.</p>
+                <p class="whats-new-headline">Introduces an authoritative cross-OS manual page (man peep and embedded peep man), semantic certificate export selectors (-s l|i|r|c), aligned Chain-of-Trust expiry colors, a cleaner minimal --help output with zero emojis across the CLI, and expanded peepcli.com documentation. Updated in v0.10.1 with removed left-side vertical pipe borders for clean copy-paste output, flush-left pem output in `-v` / `--verbose` mode.</p>
                 <ul class="whats-new-list">
+                  <li>v0.10.1: Removed Left-Side Vertical Pipe Borders for Clean Copy-Paste Output.</li>
+                  <li>v0.10.1: Flush-Left PEM Output in `-v` / `--verbose` Mode.</li>
                   <li>Read the full peep(1) manual offline on every OS via peep man, or install it into your Unix manpath with peep man --install (plus Homebrew and install.sh integration).</li>
                   <li>Export leaf, intermediate, root, or full-chain PEM files by role using -s l|i|r|c instead of memorizing numeric chain indices.</li>
                   <li>Fresh 90-day ACME certificates now display green in Chain of Trust output, aligned with grading thresholds (&gt;30d green, 15-30d yellow, &lt;=14d red).</li>
-                  <li>Streamlined default --help output with explicit argument type hints, zero emojis across CLI/UI/docs, and tucked-away Easter-egg flag aliases.</li>
                 </ul>
                 <div class="whats-new-actions">
                   <a class="whats-new-link" href="./0.10.x.html">Full 0.10.x technical release notes &rarr;</a>
                   <a class="whats-new-link" href="../">Browse 0.10.x docs &rarr;</a>
-                  <a class="whats-new-link" href="https://github.com/thexsa/peep/releases/tag/v0.10.0">GitHub tag v0.10.0 &rarr;</a>
+                  <a class="whats-new-link" href="https://github.com/thexsa/peep/releases/tag/v0.10.1">GitHub tag v0.10.1 &rarr;</a>
                 </div>
               </article>
               <article class="whats-new-card">
@@ -638,7 +639,7 @@
     <div class="container footer-inner">
       <p class="footer-brand-lockup">
         <img class="footer-brand-logo" src="../../logo.svg" width="20" height="20" alt="">
-        <span><strong>peep</strong> v0.10.0 &mdash; Pure-Go TLS diagnostics in plain English. Built by <a href="https://github.com/thexsa">thexsa</a>.</span>
+        <span><strong>peep</strong> v0.10.1 &mdash; Pure-Go TLS diagnostics in plain English. Built by <a href="https://github.com/thexsa">thexsa</a>.</span>
       </p>
       <ul class="footer-links">
         <li><a href="../../">Home</a></li>

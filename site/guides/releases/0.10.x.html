@@ -51,11 +51,12 @@
   "dateModified": "2026-12-23",
   "keywords": [
     "peep 0.10.x",
-    "peep v0.10.0",
+    "peep v0.10.1",
     "peep 0.10.x release notes",
-    "peep v0.10.0 release notes",
+    "peep v0.10.1 release notes",
     "peep 0.10.x changelog",
     "peep upgrade 0.9.x to 0.10.x",
+    "peep v0.10.0",
     "Cross-OS Manual Page (man peep & peep man)",
     "peep man",
     "--install",
@@ -63,17 +64,16 @@
     "Semantic Certificate Save Selectors (-s / --save l|i|r|c)",
     "--save",
     "Versioned peepcli.com Documentation & Troubleshooting Library",
+    "Removed Left-Side Vertical Pipe Borders for Clean Copy-Paste Output",
+    "Flush-Left PEM Output in `-v` / `--verbose` Mode",
+    "--verbose",
     "Aligned Chain-of-Trust Expiry Color Thresholds",
     "Minimal --help, Typed Flag Hints & Zero-Emoji Output",
     "--help",
     "--key",
     "--sni",
     "--connect-to",
-    "--min-days",
-    "--file",
-    "--raw",
-    "--whytho",
-    "--shades"
+    "--min-days"
   ],
   "author": {
     "@type": "Person",
@@ -153,7 +153,7 @@
       <a class="brand" href="../../">
         <img src="../../logo.svg" width="26" height="26" alt="">
         <span>peep</span>
-        <span class="version-pill">v0.10.0</span>
+        <span class="version-pill">v0.10.1</span>
       </a>
       <nav class="site-nav" aria-label="Primary">
         <a href="../../">Overview</a>
@@ -563,16 +563,17 @@
             </div>
 
             <header class="guide-header">
-              <p class="section-kicker">Technical Release Notes &middot; Latest revision: v0.10.0 &middot; 2026-12-23</p>
+              <p class="section-kicker">Technical Release Notes &middot; Latest revision: v0.10.1 &middot; 2026-12-23</p>
               <h1>peep 0.10.x Release Notes</h1>
-              <p class="hero-lead">Introduces an authoritative cross-OS manual page (man peep and embedded peep man), semantic certificate export selectors (-s l|i|r|c), aligned Chain-of-Trust expiry colors, a cleaner minimal --help output with zero emojis across the CLI, and expanded peepcli.com documentation.</p>
+              <p class="hero-lead">Introduces an authoritative cross-OS manual page (man peep and embedded peep man), semantic certificate export selectors (-s l|i|r|c), aligned Chain-of-Trust expiry colors, a cleaner minimal --help output with zero emojis across the CLI, and expanded peepcli.com documentation. Updated in v0.10.1 with removed left-side vertical pipe borders for clean copy-paste output, flush-left pem output in `-v` / `--verbose` mode.</p>
               <div class="release-meta-pills">
-                <span class="docs-cat-pill">Latest revision: v0.10.0</span>
+                <span class="docs-cat-pill">Latest revision: v0.10.1</span>
+                <span class="docs-cat-pill">Revisions: v0.10.1, v0.10.0</span>
                 <span class="docs-cat-pill">Changes since 0.9.x</span>
                 <a class="docs-cat-pill" href="../">Browse 0.10.x Docs &rarr;</a>
                 <a class="docs-cat-pill" href="./0.9.x.html">Previous Release Notes (0.9.x) &rarr;</a>
-                <a class="docs-cat-pill" href="https://github.com/thexsa/peep/releases/tag/v0.10.0">GitHub Release v0.10.0 &rarr;</a>
-                <a class="docs-cat-pill" href="https://github.com/thexsa/peep/compare/v0.9.0...v0.10.0">Git Diff (v0.9.0...v0.10.0) &rarr;</a>
+                <a class="docs-cat-pill" href="https://github.com/thexsa/peep/releases/tag/v0.10.1">GitHub Release v0.10.1 &rarr;</a>
+                <a class="docs-cat-pill" href="https://github.com/thexsa/peep/compare/v0.9.0...v0.10.1">Git Diff (v0.9.0...v0.10.1) &rarr;</a>
               </div>
             </header>
 
@@ -614,6 +615,24 @@
                 <article class="release-item">
                   <div class="release-item-head">
                     <span class="release-badge release-badge-changed">Changed</span>
+                    <span class="release-rev-pill">v0.10.1</span>
+                    <a class="release-cat-pill" href="../categories/security.html">Security &amp; Revocation</a>
+                  </div>
+                  <h3>Removed Left-Side Vertical Pipe Borders for Clean Copy-Paste Output</h3>
+                  <p>removed the vertical pipe prefix (`┃`, `│`, and plain-text `|`) from `HeaderBorder`, `SectionBorder`, `CardBorder`, and lipgloss section styles so users can select and copy terminal output directly into tickets, PRs, and runbooks without stripping leading border characters.</p>
+                </article>
+                <article class="release-item">
+                  <div class="release-item-head">
+                    <span class="release-badge release-badge-changed">Changed</span>
+                    <span class="release-rev-pill">v0.10.1</span>
+                    <a class="release-cat-pill" href="../categories/networking.html">Networking &amp; Offline</a>
+                  </div>
+                  <h3>Flush-Left PEM Output in `-v` / `--verbose` Mode</h3>
+                  <p>printed PEM certificate blocks without left-border prefixes and kept blank lines free of trailing spaces in `ApplyBorder` so copied PEM blocks paste directly into nginx, OpenSSL, or certificate files.</p>
+                </article>
+                <article class="release-item">
+                  <div class="release-item-head">
+                    <span class="release-badge release-badge-changed">Changed</span>
                     <span class="release-rev-pill">v0.10.0</span>
                     <a class="release-cat-pill" href="../categories/core-tls.html">TLS &amp; Certificates</a>
                   </div>
@@ -646,7 +665,7 @@
               <h2>Upgrade Notes</h2>
               <p>Fully backward compatible with 0.9.x (v0.9.0). Existing scripts using -s 0, -s all, -f, -r, or Easter-egg aliases continue working without modification. Run peep man --install once after upgrading via go install to enable native man peep.</p>
               <div class="cmd-example">
-                <p class="cmd-caption">Upgrade in place to the latest revision (<code>v0.10.0</code>):</p>
+                <p class="cmd-caption">Upgrade in place to the latest revision (<code>v0.10.1</code>):</p>
                 <div class="guide-cmd">
                   <pre><code id="rn-upgrade-010x">peep update</code></pre>
                   <span class="copy-wrap">
@@ -663,10 +682,10 @@
                   <pre><code>  Checking for updates...
 
   Current version:  v0.9.0
-  Latest version:   v0.10.0
+  Latest version:   v0.10.1
   Install method:   GitHub binary
 
-  [OK] Updated peep to v0.10.0</code></pre>
+  [OK] Updated peep to v0.10.1</code></pre>
                 </details>
               </div>
               <div class="cmd-example">
@@ -684,7 +703,7 @@
                 </div>
                 <details class="cmd-output">
                   <summary>Example output</summary>
-                  <pre><code>┃  peep v0.10.0 (Homebrew, darwin/arm64)
+                  <pre><code>┃  peep v0.10.1 (Homebrew, darwin/arm64)
 ┃  Your digital eyes for TLS diagnostics.
 ┃  Built with pure Go — no OpenSSL required.</code></pre>
                 </details>
@@ -707,8 +726,8 @@
                 </ul>
                 <p class="release-tech-label">Technical changes in this category:</p>
                 <ul class="release-tech-list">
-                  <li><strong>[ADDED] Cross-OS Manual Page (man peep &amp; peep man):</strong> Added authoritative Unix man(1) page (docs/peep.1) packaged via Homebrew (man1.install), install.sh, Makefile make install, and GitHub Releases checksums. Embedded both troff and pre-formatted plain text inside the Go binary via peep man (--install, --roff) so offline documentation works on macOS, Linux, FreeBSD, IBM AIX, Windows, and go install.</li>
-                  <li><strong>[CHANGED] Minimal --help, Typed Flag Hints &amp; Zero-Emoji Output:</strong> Slimmed default peep --help with typed argument cues (--key path, --sni host, --connect-to addr, --min-days N), hid -f/--file, -r/--raw, and themed Easter-egg aliases (--whytho, --shades, --blindfold, --stare, --polaroid, --blink, --show-me) from default help while keeping them fully functional, and stripped all remaining emojis across CLI, UI, probes, and docs.</li>
+                  <li><strong>[ADDED · v0.10.0] Cross-OS Manual Page (man peep &amp; peep man):</strong> Added authoritative Unix man(1) page (docs/peep.1) packaged via Homebrew (man1.install), install.sh, Makefile make install, and GitHub Releases checksums. Embedded both troff and pre-formatted plain text inside the Go binary via peep man (--install, --roff) so offline documentation works on macOS, Linux, FreeBSD, IBM AIX, Windows, and go install.</li>
+                  <li><strong>[CHANGED · v0.10.0] Minimal --help, Typed Flag Hints &amp; Zero-Emoji Output:</strong> Slimmed default peep --help with typed argument cues (--key path, --sni host, --connect-to addr, --min-days N), hid -f/--file, -r/--raw, and themed Easter-egg aliases (--whytho, --shades, --blindfold, --stare, --polaroid, --blink, --show-me) from default help while keeping them fully functional, and stripped all remaining emojis across CLI, UI, probes, and docs.</li>
                 </ul>
               </div>
               <div id="core-tls" class="release-cat-block">
@@ -723,7 +742,7 @@
                 </ul>
                 <p class="release-tech-label">Technical changes in this category:</p>
                 <ul class="release-tech-list">
-                  <li><strong>[CHANGED] Aligned Chain-of-Trust Expiry Color Thresholds:</strong> Aligned formatChainExpiry with gradeExpiry (&gt;30 days green, 15-30 days yellow, &lt;=14 days / expired / not-yet-valid red) so healthy 90-day Let&#x27;s Encrypt and ACME leaf certificates display green instead of warning yellow.</li>
+                  <li><strong>[CHANGED · v0.10.0] Aligned Chain-of-Trust Expiry Color Thresholds:</strong> Aligned formatChainExpiry with gradeExpiry (&gt;30 days green, 15-30 days yellow, &lt;=14 days / expired / not-yet-valid red) so healthy 90-day Let&#x27;s Encrypt and ACME leaf certificates display green instead of warning yellow.</li>
                 </ul>
               </div>
               <div id="chain-trust" class="release-cat-block">
@@ -752,14 +771,16 @@
                   <h3>Networking &amp; Offline Pre-Flight</h3>
                   <a class="whats-new-link" href="../categories/networking.html">Open 0.10.x category docs &rarr;</a>
                 </div>
-                <p class="whats-new-headline">New semantic PEM export flags (-s l|i|r|c) replace memorizing chain indices.</p>
+                <p class="whats-new-headline">Flush-Left PEM Output in `-v` / `--verbose` Mode (updated in v0.10.1).</p>
                 <ul class="whats-new-list">
+                  <li>[v0.10.1] Flush-Left PEM Output in `-v` / `--verbose` Mode: printed PEM certificate blocks without left-border prefixes and kept blank lines free of trailing spaces in `ApplyBorder` so copied PEM blocks paste directly into nginx, OpenSSL, or certificate files.</li>
                   <li>Save specific certificate roles intuitively with -s l (leaf), -s i (intermediates), -s r (roots), or -s c (full chain bundle).</li>
                   <li>Legacy numeric selectors (-s 0, -s 1) and -s all remain supported so existing scripts will not break.</li>
                 </ul>
                 <p class="release-tech-label">Technical changes in this category:</p>
                 <ul class="release-tech-list">
-                  <li><strong>[ADDED] Semantic Certificate Save Selectors (-s / --save l|i|r|c):</strong> Added ergonomic role selectors for PEM export: l/leaf, i/intermediate, r/root, and c/chain (default when -s is passed without a value). Legacy numeric indices (0, 1, 2) and all remain supported for backward compatibility.</li>
+                  <li><strong>[ADDED · v0.10.0] Semantic Certificate Save Selectors (-s / --save l|i|r|c):</strong> Added ergonomic role selectors for PEM export: l/leaf, i/intermediate, r/root, and c/chain (default when -s is passed without a value). Legacy numeric indices (0, 1, 2) and all remain supported for backward compatibility.</li>
+                  <li><strong>[CHANGED · v0.10.1] Flush-Left PEM Output in `-v` / `--verbose` Mode:</strong> printed PEM certificate blocks without left-border prefixes and kept blank lines free of trailing spaces in `ApplyBorder` so copied PEM blocks paste directly into nginx, OpenSSL, or certificate files.</li>
                 </ul>
               </div>
               <div id="security" class="release-cat-block">
@@ -767,9 +788,13 @@
                   <h3>Revocation, Ciphers &amp; Security</h3>
                   <a class="whats-new-link" href="../categories/security.html">Open 0.10.x category docs &rarr;</a>
                 </div>
-                <p class="whats-new-headline">Stable in 0.10.x — deep scans, OCSP, CRL, CT SCTs, and mTLS detection carry forward unchanged from 0.9.x.</p>
+                <p class="whats-new-headline">Removed Left-Side Vertical Pipe Borders for Clean Copy-Paste Output (updated in v0.10.1).</p>
                 <ul class="whats-new-list">
-                  <li>No changes to peep scan cipher enumeration, OCSP stapling/live checks, HTTP/LDAP CRL handling, CT SCT parsing, or passive mTLS detection since 0.9.x.</li>
+                  <li>[v0.10.1] Removed Left-Side Vertical Pipe Borders for Clean Copy-Paste Output: removed the vertical pipe prefix (`┃`, `│`, and plain-text `|`) from `HeaderBorder`, `SectionBorder`, `CardBorder`, and lipgloss section styles so users can select and copy terminal output directly into tickets, PRs, and runbooks without stripping leading border characters.</li>
+                </ul>
+                <p class="release-tech-label">Technical changes in this category:</p>
+                <ul class="release-tech-list">
+                  <li><strong>[CHANGED · v0.10.1] Removed Left-Side Vertical Pipe Borders for Clean Copy-Paste Output:</strong> removed the vertical pipe prefix (`┃`, `│`, and plain-text `|`) from `HeaderBorder`, `SectionBorder`, `CardBorder`, and lipgloss section styles so users can select and copy terminal output directly into tickets, PRs, and runbooks without stripping leading border characters.</li>
                 </ul>
               </div>
               <div id="json-filtering" class="release-cat-block">
@@ -784,7 +809,7 @@
                 </ul>
                 <p class="release-tech-label">Technical changes in this category:</p>
                 <ul class="release-tech-list">
-                  <li><strong>[CHANGED] Synced docs.json &amp; Clean Zero-Emoji Prose:</strong> Regenerated embedded documentation outputs to match the zero-emoji CLI standard so peep docs --json and diagnostic explanations remain cleanly structured.</li>
+                  <li><strong>[CHANGED · v0.10.0] Synced docs.json &amp; Clean Zero-Emoji Prose:</strong> Regenerated embedded documentation outputs to match the zero-emoji CLI standard so peep docs --json and diagnostic explanations remain cleanly structured.</li>
                 </ul>
               </div>
               <div id="scripting" class="release-cat-block">
@@ -810,7 +835,7 @@
                 </ul>
                 <p class="release-tech-label">Technical changes in this category:</p>
                 <ul class="release-tech-list">
-                  <li><strong>[ADDED] Versioned peepcli.com Documentation &amp; Troubleshooting Library:</strong> Migrated documentation to https://peepcli.com/ with the Obsidian &amp; Muted Lavender theme, Swiss terminal p_ monogram mark, multi-level searchable documentation tree, dedicated JSON Filtering and Scripting sections, and rolling minor-line versioned documentation.</li>
+                  <li><strong>[ADDED · v0.10.0] Versioned peepcli.com Documentation &amp; Troubleshooting Library:</strong> Migrated documentation to https://peepcli.com/ with the Obsidian &amp; Muted Lavender theme, Swiss terminal p_ monogram mark, multi-level searchable documentation tree, dedicated JSON Filtering and Scripting sections, and rolling minor-line versioned documentation.</li>
                 </ul>
               </div>
               </div>
@@ -836,7 +861,7 @@
     <div class="container footer-inner">
       <p class="footer-brand-lockup">
         <img class="footer-brand-logo" src="../../logo.svg" width="20" height="20" alt="">
-        <span><strong>peep</strong> v0.10.0 &mdash; Pure-Go TLS diagnostics in plain English. Built by <a href="https://github.com/thexsa">thexsa</a>.</span>
+        <span><strong>peep</strong> v0.10.1 &mdash; Pure-Go TLS diagnostics in plain English. Built by <a href="https://github.com/thexsa">thexsa</a>.</span>
       </p>
       <ul class="footer-links">
         <li><a href="../../">Home</a></li>
