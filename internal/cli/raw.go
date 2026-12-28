@@ -38,31 +38,23 @@ func renderSingleRawX509(cert analyzer.CertAnalysis) string {
 		fmt.Sprintf("RAW X.509  [%d] %s  (%s)", cert.Depth, name, cert.Role)))
 	lines = append(lines, "")
 
-	// Certificate version
+	var serialBytes []byte
+	if raw.SerialNumber != nil {
+		serialBytes = raw.SerialNumber.Bytes()
+	}
+
 	lines = append(lines, rawKV("Version", fmt.Sprintf("%d (0x%x)", raw.Version, raw.Version-1)))
-
-	// Serial number
-	lines = append(lines, rawKV("Serial Number", formatSerialColon(raw.SerialNumber.Bytes())))
-
-	// Signature Algorithm
+	lines = append(lines, rawKV("Serial Number", formatSerialColon(serialBytes)))
 	lines = append(lines, rawKV("Signature Algorithm", raw.SignatureAlgorithm.String()))
-
-	// Issuer
 	lines = append(lines, rawKV("Issuer", ui.SanitizeUntrusted(raw.Issuer.String())))
-
-	// Validity
 	lines = append(lines, rawKV("Not Before", raw.NotBefore.Format("Jan 02 15:04:05 2006 MST")))
 	lines = append(lines, rawKV("Not After", raw.NotAfter.Format("Jan 02 15:04:05 2006 MST")))
-
-	// Subject
 	lines = append(lines, rawKV("Subject", ui.SanitizeUntrusted(raw.Subject.String())))
 
-	// Public Key Info
 	lines = append(lines, "")
 	lines = append(lines, ui.Theme.BoldStyle.Render("  Subject Public Key Info:"))
 	lines = append(lines, rawPublicKeyInfo(raw)...)
 
-	// X509v3 Extensions
 	lines = append(lines, "")
 	lines = append(lines, ui.Theme.BoldStyle.Render("  X509v3 Extensions:"))
 	lines = append(lines, rawExtensions(raw, cert, cert.Role == analyzer.RoleLeaf)...)
@@ -77,6 +69,9 @@ func rawKV(key, value string) string {
 
 // formatSerialColon formats serial number bytes as colon-separated hex.
 func formatSerialColon(b []byte) string {
+	if len(b) == 0 {
+		return "00"
+	}
 	h := hex.EncodeToString(b)
 	var parts []string
 	for i := 0; i < len(h); i += 2 {
@@ -148,10 +143,13 @@ func rawExtensions(raw *x509.Certificate, cert analyzer.CertAnalysis, isLeaf boo
 	}
 
 	// Extended Key Usage
-	if len(raw.ExtKeyUsage) > 0 {
+	if len(raw.ExtKeyUsage) > 0 || len(raw.UnknownExtKeyUsage) > 0 {
 		var ekuNames []string
 		for _, eku := range raw.ExtKeyUsage {
 			ekuNames = append(ekuNames, formatExtKeyUsage(eku))
+		}
+		for _, oid := range raw.UnknownExtKeyUsage {
+			ekuNames = append(ekuNames, oid.String())
 		}
 		lines = append(lines, fmt.Sprintf("%s%s", indent,
 			ui.Theme.BoldStyle.Render("X509v3 Extended Key Usage:")))
@@ -292,6 +290,20 @@ func formatExtKeyUsage(eku x509.ExtKeyUsage) string {
 		return "Time Stamping"
 	case x509.ExtKeyUsageOCSPSigning:
 		return "OCSP Signing"
+	case x509.ExtKeyUsageIPSECEndSystem:
+		return "IPSec End System"
+	case x509.ExtKeyUsageIPSECTunnel:
+		return "IPSec Tunnel"
+	case x509.ExtKeyUsageIPSECUser:
+		return "IPSec User"
+	case x509.ExtKeyUsageMicrosoftServerGatedCrypto:
+		return "Microsoft Server Gated Crypto"
+	case x509.ExtKeyUsageNetscapeServerGatedCrypto:
+		return "Netscape Server Gated Crypto"
+	case x509.ExtKeyUsageMicrosoftCommercialCodeSigning:
+		return "Microsoft Commercial Code Signing"
+	case x509.ExtKeyUsageMicrosoftKernelCodeSigning:
+		return "Microsoft Kernel Code Signing"
 	default:
 		return fmt.Sprintf("Unknown (%d)", eku)
 	}

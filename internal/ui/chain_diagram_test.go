@@ -168,4 +168,57 @@ func TestFormatChainExpiryThresholdsAndRenderChainDiagram(t *testing.T) {
 			t.Errorf("formatChainExpiry(notYetValid) = %q, want %q", gotFuture, wantFuture)
 		}
 	})
+
+	t.Run("reversed chain [Intermediate, Leaf] still renders leaf Missing-SAN callout", func(t *testing.T) {
+		inter := analyzer.CertAnalysis{
+			Depth:        0,
+			Role:         analyzer.RoleIntermediate,
+			CommonName:   "Example Intermediate CA",
+			Subject:      "CN=Example Intermediate CA",
+			IsCA:         true,
+			MissingSANs:  false,
+			NotBefore:    baseDate.Add(-365 * 24 * time.Hour),
+			NotAfter:     baseDate.Add(365 * 24 * time.Hour),
+			DaysRemaining: 365,
+			KeyType:      "RSA 4096",
+			SerialNumber: "00AA",
+			Fingerprint:  "CAFEBABE",
+			OverallGrade: analyzer.MainCharacterEnergy,
+		}
+		leafNoSAN := makeCert(60, false, false)
+		leafNoSAN.Depth = 1
+		leafNoSAN.DNSNames = nil
+		leafNoSAN.MissingSANs = true
+		leafNoSAN.CNOnlyMatch = true
+
+		reversed := analyzer.ChainAnalysis{
+			Certificates:      []analyzer.CertAnalysis{inter, leafNoSAN},
+			ChainLength:       2,
+			ChainOrderCorrect: false,
+			OverallGrade:      analyzer.WrittenInCrayon,
+		}
+		diagram := RenderChainDiagram(reversed, 0)
+		if !strings.Contains(diagram, "Leaf certificate has NO SANs (CN-only fallback)") {
+			t.Errorf("expected Missing-SAN callout on reversed [Intermediate, Leaf] chain, got:\n%s", diagram)
+		}
+	})
+
+	t.Run("RenderCRLResult and RenderCTLogResult sanitize untrusted TLSWarning and Error", func(t *testing.T) {
+		crlOut := RenderCRLResult(analyzer.CRLResult{
+			Available:   true,
+			Fetched:     true,
+			CRLEndpoint: "https://crl.example.com/ca.crl",
+			TLSWarning:  "bad cert \x1b]0;pwned\x07warning",
+		})
+		if strings.Contains(crlOut, "\x1b]0;") || strings.Contains(crlOut, "\x07") {
+			t.Errorf("RenderCRLResult failed to sanitize TLSWarning:\n%q", crlOut)
+		}
+
+		ctOut := RenderCTLogResult(analyzer.CTLogResult{
+			Error: "malformed SCT \x1b[31mred\x1b[0m\x07payload",
+		}, false)
+		if strings.Contains(ctOut, "malformed SCT \x1b[31m") || strings.Contains(ctOut, "\x07") {
+			t.Errorf("RenderCTLogResult failed to sanitize Error:\n%q", ctOut)
+		}
+	})
 }

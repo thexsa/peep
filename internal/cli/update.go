@@ -116,8 +116,7 @@ func runUpdate(cmd *cobra.Command, args []string) error {
 		return newSilentExitError(err.Error())
 	}
 
-	// Save the check result to cache
-	updater.SaveCheckResult(info.LatestVersion)
+	_ = updater.SaveCheckInfo(info)
 
 	method := info.InstallMethod
 
@@ -152,7 +151,6 @@ func runUpdate(cmd *cobra.Command, args []string) error {
 	}
 
 	if flagUpdateCheck {
-		// Just report, don't install
 		if info.UpdateAvailable {
 			fmt.Print(ui.RenderUpdateNotification(info.CurrentVersion, info.LatestVersion))
 		}
@@ -172,7 +170,6 @@ func runUpdate(cmd *cobra.Command, args []string) error {
 		return nil
 	}
 
-	// Perform the update
 	info.Force = flagUpdateForce
 	updateVerb := "Downloading"
 	if method == updater.InstallHomebrew {

@@ -1357,6 +1357,135 @@ certificates:
 		}
 	})
 
+	t.Run("extractHookBinaries preserves UTF-8 paths, POSIX backslash escapes, and Windows path backslashes", func(t *testing.T) {
+		posixCases := []struct {
+			cmd  string
+			want []string
+		}{
+			{
+				cmd:  "/opt/café/reload.sh && /usr/local/bin/日本語/hook.sh",
+				want: []string{"/opt/café/reload.sh", "/usr/local/bin/日本語/hook.sh"},
+			},
+			{
+				cmd:  `find /etc/peep -exec /opt/café/reload.sh {} \; && systemctl reload nginx`,
+				want: []string{"find", "systemctl"},
+			},
+			{
+				cmd:  `/opt/my\ café/reload.sh \; /usr/sbin/haproxy -sf 1`,
+				want: []string{"/opt/my café/reload.sh"},
+			},
+		}
+		for _, tc := range posixCases {
+			got, err := extractHookBinariesForOS(tc.cmd, "linux")
+			if err != nil {
+				t.Fatalf("extractHookBinariesForOS(%q, linux) error: %v", tc.cmd, err)
+			}
+			if strings.Join(got, "|") != strings.Join(tc.want, "|") {
+				t.Fatalf("extractHookBinariesForOS(%q, linux) = %q, want %q", tc.cmd, got, tc.want)
+			}
+		}
+
+		winCmd := `C:\Scripts\café\reload.bat && "C:\Program Files\peep\hook.exe" --dir "C:\Scripts\"`
+		gotWin, err := extractHookBinariesForOS(winCmd, "windows")
+		if err != nil {
+			t.Fatalf("extractHookBinariesForOS(windows) error: %v", err)
+		}
+		wantWin := []string{`C:\Scripts\café\reload.bat`, `C:\Program Files\peep\hook.exe`}
+		if strings.Join(gotWin, "|") != strings.Join(wantWin, "|") {
+			t.Fatalf("extractHookBinariesForOS(windows) = %q, want %q", gotWin, wantWin)
+		}
+	})
+
+	t.Run("mapDNSConfigToProviderConfig wires AllowInsecureHTTP", func(t *testing.T) {
+		pcfg, err := mapDNSConfigToProviderConfig(acme.DNSConfig{
+			Provider:          "msdns",
+			AllowInsecureHTTP: true,
+		})
+		if err != nil {
+			t.Fatalf("mapDNSConfigToProviderConfig error: %v", err)
+		}
+		if !pcfg.AllowInsecureHTTP {
+			t.Fatalf("expected ProviderConfig.AllowInsecureHTTP = true")
+		}
+	})
+
+	t.Run("schedule rejects unsupported --log-format flag instead of ignoring it", func(t *testing.T) {
+		resetACMETestState(t)
+		cfgPath := filepath.Join(t.TempDir(), "acme.yaml")
+		if err := os.WriteFile(cfgPath, []byte("version: 1\n"), 0600); err != nil {
+			t.Fatal(err)
+		}
+		out, err := runRootWithArgs(t, "acme", "schedule", "install", "-c", cfgPath, "--user", "--log-format", "json", "--dry-run")
+		if ExitCode(err) == 0 {
+			t.Fatalf("expected schedule install --log-format to fail, got out=%s", out)
+		}
+		if !strings.Contains(out, "--log-format is not supported") {
+			t.Fatalf("expected helpful --log-format error, got:\n%s", out)
+		}
+	})
+
+	t.Run("imperative issue --no-log does not persist log_file: off in saved acme.yaml", func(t *testing.T) {
+		resetACMETestState(t)
+		stateDir := filepath.Join(t.TempDir(), "state")
+		key, _ := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+		now := time.Now().UTC()
+		tmpl := &x509.Certificate{
+			SerialNumber: big.NewInt(0x778899),
+			Subject:      pkix.Name{CommonName: "nolog.example.test"},
+			DNSNames:     []string{"nolog.example.test"},
+			NotBefore:    now.Add(-24 * time.Hour),
+			NotAfter:     now.Add(80 * 24 * time.Hour),
+			KeyUsage:     x509.KeyUsageDigitalSignature,
+			ExtKeyUsage:  []x509.ExtKeyUsage{x509.ExtKeyUsageServerAuth},
+		}
+		der, err := x509.CreateCertificate(rand.Reader, tmpl, tmpl, &key.PublicKey, key)
+		if err != nil {
+			t.Fatalf("CreateCertificate: %v", err)
+		}
+		certPEM := pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: der})
+
+		store, err := acme.NewStore(stateDir)
+		if err != nil {
+			t.Fatalf("NewStore: %v", err)
+		}
+		paths, err := store.CertPaths("nolog.example.test")
+		if err != nil {
+			t.Fatalf("CertPaths: %v", err)
+		}
+		if err := os.MkdirAll(paths.LiveDir, 0700); err != nil {
+			t.Fatalf("MkdirAll: %v", err)
+		}
+		if err := os.WriteFile(paths.Fullchain, certPEM, 0644); err != nil {
+			t.Fatalf("WriteFile(fullchain): %v", err)
+		}
+		if err := store.SaveCertState("nolog.example.test", &acme.CertState{LastRenewed: &now}); err != nil {
+			t.Fatalf("SaveCertState: %v", err)
+		}
+
+		out, runErr := runRootWithArgs(t,
+			"acme", "issue", "nolog.example.test",
+			"--state-dir", stateDir,
+			"--directory", "https://127.0.0.1:1/directory",
+			"--email", "ops@example.test",
+			"--challenge", "http-01",
+			"--no-log",
+			"--json",
+		)
+		if ExitCode(runErr) != 0 {
+			t.Fatalf("imperative issue --no-log failed: code=%d err=%v\nout=%s", ExitCode(runErr), runErr, out)
+		}
+		if _, statErr := os.Stat(filepath.Join(stateDir, acme.DefaultAuditLogFilename)); !os.IsNotExist(statErr) {
+			t.Fatalf("expected --no-log not to create audit log file")
+		}
+		savedCfg, loadErr := acme.LoadConfigRaw(filepath.Join(stateDir, "acme.yaml"))
+		if loadErr != nil {
+			t.Fatalf("LoadConfigRaw(saved acme.yaml): %v", loadErr)
+		}
+		if savedCfg.Defaults.LogFile == "off" {
+			t.Fatalf("expected --no-log not to persist defaults.log_file=off in acme.yaml, got %q", savedCfg.Defaults.LogFile)
+		}
+	})
+
 	t.Run("renew and daemon --run-once exit 1 on operational failure and 2 on verification/rollback failure", func(t *testing.T) {
 		opFail := []acme.PipelineResult{{
 			Name:   "op",

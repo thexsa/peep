@@ -17,6 +17,7 @@ import (
 	"strings"
 	"syscall"
 	"time"
+	"unicode/utf8"
 
 	"github.com/spf13/cobra"
 	xacme "golang.org/x/crypto/acme"
@@ -211,6 +212,7 @@ func mapDNSConfigToProviderConfig(cfg acme.DNSConfig) (acmedns.ProviderConfig, e
 		HookCommand:           cfg.HookCommand,
 		MSDNSMode:             cfg.MSDNSMode,
 		UseHTTPS:              cfg.UseHTTPS,
+		AllowInsecureHTTP:     cfg.AllowInsecureHTTP,
 		InsecureSkipVerify:    cfg.InsecureSkipVerify,
 		CABundle:              cfg.CABundle,
 		CNAMEAlias:            cfg.CNAMEAlias,
@@ -1434,6 +1436,10 @@ func checkPostHookExecutable(certName, hookCmd string) acmePreflightCheck {
 }
 
 func extractHookBinaries(cmdStr string) ([]string, error) {
+	return extractHookBinariesForOS(cmdStr, runtime.GOOS)
+}
+
+func extractHookBinariesForOS(cmdStr, goos string) ([]string, error) {
 	trimmed := strings.TrimSpace(cmdStr)
 	if trimmed == "" {
 		return nil, fmt.Errorf("post_hook command is empty")
@@ -1443,41 +1449,76 @@ func extractHookBinaries(cmdStr string) ([]string, error) {
 		return []string{trimmed}, nil
 	}
 
-	// Split compound shell commands (&&, ||, ;, |) respecting single/double quotes
+	// Split compound shell commands (&&, ||, ;, |) respecting quotes and POSIX backslash escapes
 	var segments []string
 	var cur strings.Builder
 	var quote rune
-	for i := 0; i < len(trimmed); i++ {
-		ch := rune(trimmed[i])
-		if quote != 0 {
-			if ch == quote {
-				quote = 0
-			}
-			cur.WriteRune(ch)
-			continue
-		}
-		if ch == '\'' || ch == '"' {
-			quote = ch
-			cur.WriteRune(ch)
-			continue
-		}
-		if ch == ';' {
-			segments = append(segments, cur.String())
-			cur.Reset()
-			continue
-		}
-		if (ch == '&' || ch == '|') && i+1 < len(trimmed) && rune(trimmed[i+1]) == ch {
-			segments = append(segments, cur.String())
-			cur.Reset()
+	for i := 0; i < len(trimmed); {
+		r, width := utf8.DecodeRuneInString(trimmed[i:])
+		if r == utf8.RuneError && width == 1 {
+			cur.WriteByte(trimmed[i])
 			i++
 			continue
 		}
-		if ch == '|' {
-			segments = append(segments, cur.String())
-			cur.Reset()
+		if goos != "windows" && r == '\\' && i+width < len(trimmed) {
+			if quote == 0 {
+				nextR, nextW := utf8.DecodeRuneInString(trimmed[i+width:])
+				cur.WriteRune(r)
+				if nextR == utf8.RuneError && nextW == 1 {
+					cur.WriteByte(trimmed[i+width])
+				} else {
+					cur.WriteRune(nextR)
+				}
+				i += width + nextW
+				continue
+			}
+			if quote == '"' {
+				nextR, nextW := utf8.DecodeRuneInString(trimmed[i+width:])
+				if nextR == '"' || nextR == '\\' {
+					cur.WriteRune(r)
+					cur.WriteRune(nextR)
+					i += width + nextW
+					continue
+				}
+			}
+		}
+		if quote != 0 {
+			if r == quote {
+				quote = 0
+			}
+			cur.WriteRune(r)
+			i += width
 			continue
 		}
-		cur.WriteRune(ch)
+		if r == '\'' || r == '"' {
+			quote = r
+			cur.WriteRune(r)
+			i += width
+			continue
+		}
+		if r == ';' {
+			segments = append(segments, cur.String())
+			cur.Reset()
+			i += width
+			continue
+		}
+		if (r == '&' || r == '|') && i+width < len(trimmed) {
+			nextR, nextW := utf8.DecodeRuneInString(trimmed[i+width:])
+			if nextR == r {
+				segments = append(segments, cur.String())
+				cur.Reset()
+				i += width + nextW
+				continue
+			}
+		}
+		if r == '|' {
+			segments = append(segments, cur.String())
+			cur.Reset()
+			i += width
+			continue
+		}
+		cur.WriteRune(r)
+		i += width
 	}
 	if quote != 0 {
 		return nil, fmt.Errorf("unterminated quote in post_hook")
@@ -1504,7 +1545,7 @@ func extractHookBinaries(cmdStr string) ([]string, error) {
 	var bins []string
 	seen := make(map[string]bool)
 	for _, seg := range segments {
-		tokens := splitSimpleShellTokens(seg)
+		tokens := splitSimpleShellTokensForOS(seg, goos)
 		for _, tok := range tokens {
 			// Skip leading ENV=VAL assignments
 			if strings.Contains(tok, "=") && !strings.HasPrefix(tok, "/") && !strings.HasPrefix(tok, "./") && !strings.HasPrefix(tok, "../") {
@@ -1527,11 +1568,44 @@ func extractHookBinaries(cmdStr string) ([]string, error) {
 }
 
 func splitSimpleShellTokens(seg string) []string {
+	return splitSimpleShellTokensForOS(seg, runtime.GOOS)
+}
+
+func splitSimpleShellTokensForOS(seg, goos string) []string {
 	var tokens []string
 	var cur strings.Builder
 	var quote rune
 	inTok := false
-	for _, r := range seg {
+	for i := 0; i < len(seg); {
+		r, width := utf8.DecodeRuneInString(seg[i:])
+		if r == utf8.RuneError && width == 1 {
+			cur.WriteByte(seg[i])
+			inTok = true
+			i++
+			continue
+		}
+		if goos != "windows" && r == '\\' && i+width < len(seg) {
+			if quote == 0 {
+				nextR, nextW := utf8.DecodeRuneInString(seg[i+width:])
+				if nextR == utf8.RuneError && nextW == 1 {
+					cur.WriteByte(seg[i+width])
+				} else {
+					cur.WriteRune(nextR)
+				}
+				inTok = true
+				i += width + nextW
+				continue
+			}
+			if quote == '"' {
+				nextR, nextW := utf8.DecodeRuneInString(seg[i+width:])
+				if nextR == '"' || nextR == '\\' || nextR == '$' || nextR == '`' {
+					cur.WriteRune(nextR)
+					inTok = true
+					i += width + nextW
+					continue
+				}
+			}
+		}
 		switch {
 		case quote != 0:
 			if r == quote {
@@ -1552,6 +1626,7 @@ func splitSimpleShellTokens(seg string) []string {
 			cur.WriteRune(r)
 			inTok = true
 		}
+		i += width
 	}
 	if inTok {
 		tokens = append(tokens, cur.String())
@@ -1949,6 +2024,8 @@ func runACMEIssue(cmd *cobra.Command, args []string) error {
 	if strings.TrimSpace(acmeFlagStateDir) != "" {
 		cfg.StateDir = expandTildePath(strings.TrimSpace(acmeFlagStateDir))
 	}
+	origLogFile := cfg.Defaults.LogFile
+	origLogFormat := cfg.Defaults.LogFormat
 	if err := applyCLIAuditLogOverrides(cfg); err != nil {
 		return emitCLIError(err.Error())
 	}
@@ -1988,7 +2065,12 @@ func runACMEIssue(cmd *cobra.Command, args []string) error {
 
 	// Persist imperative config into state directory on clean completion unless --no-save or --dry-run
 	if imperativeSave && !acmeIssueDryRun && saveConfigPath != "" && allPipelineOK(results) {
-		_ = acme.SaveConfig(saveConfigPath, cfg)
+		saveCfg := *cfg
+		if acmeFlagNoLog {
+			saveCfg.Defaults.LogFile = origLogFile
+			saveCfg.Defaults.LogFormat = origLogFormat
+		}
+		_ = acme.SaveConfig(saveConfigPath, &saveCfg)
 	}
 
 	if flagJSON {
@@ -2665,7 +2747,26 @@ func runACMERollback(_ *cobra.Command, args []string) error {
 	if strings.TrimSpace(cert.VerifyTarget) != "" {
 		singleCfg := *cfg
 		singleCfg.Certificates = []acme.ManagedCert{cert}
-		if statuses, stErr := acme.CheckStatus(ctx, &singleCfg, true); stErr == nil && len(statuses) == 1 {
+		if statuses, stErr := acme.CheckStatus(ctx, &singleCfg, true); stErr != nil || len(statuses) != 1 {
+			errMsg := "status check returned no results"
+			if stErr != nil {
+				errMsg = stErr.Error()
+			}
+			if out.Error == "" {
+				out.Error = "live verification failed after rollback: " + errMsg
+			}
+			lv := false
+			auditLog.Log(acme.AuditEvent{
+				Level:        "ERROR",
+				Command:      "rollback",
+				Cert:         certName,
+				Stage:        "live_verify",
+				Status:       "failed",
+				Target:       cert.VerifyTarget,
+				LiveVerified: &lv,
+				Error:        errMsg,
+			})
+		} else {
 			st := statuses[0]
 			out.LiveChecked = st.LiveChecked
 			out.LiveTarget = st.LiveTarget
@@ -3126,6 +3227,9 @@ func buildACMEScheduleOptions() (acme.ScheduleOptions, error) {
 		logFile = "off"
 	} else if strings.TrimSpace(acmeFlagLogFile) != "" {
 		logFile = expandACMELogPath(acmeFlagLogFile)
+	}
+	if strings.TrimSpace(acmeFlagLogFormat) != "" {
+		return acme.ScheduleOptions{}, fmt.Errorf("--log-format is not supported by `peep acme schedule`; set defaults.log_format in acme.yaml instead")
 	}
 
 	systemWide := !acmeScheduleUser && (acme.IsPrivilegedUser() || serviceUser != "")

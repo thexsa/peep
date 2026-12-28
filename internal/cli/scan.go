@@ -25,7 +25,7 @@ var scanCmd = &cobra.Command{
   - CRL revocation check (fetch and parse the Certificate Revocation List)
   - Certificate Transparency verification (parse embedded SCTs)
   - Cipher suite enumeration (which ciphers does the server support?)
-  - SSL/TLS version probing (SSLv3, TLS 1.0-1.3)
+  - SSL/TLS version probing (TLS 1.0-1.3)
 
 CRL checks iterate all distribution points. LDAP endpoints (common with
 Microsoft AD CS) are detected and skipped -- HTTP endpoints are tried instead.
@@ -169,7 +169,7 @@ func runScan(cmd *cobra.Command, args []string) error {
 		KeyMatch:  keyMatch,
 	}
 
-	var allWarnings []analyzer.Warning
+	allWarnings := make([]analyzer.Warning, 0)
 	allWarnings = append(allWarnings, education.BuildWarnings(report, flagInternalCA)...)
 
 	originalBaseGrade := chain.OverallGrade
@@ -207,11 +207,6 @@ func runScan(cmd *cobra.Command, args []string) error {
 
 			stapleWarnings := education.CheckOCSPStapleWarnings(stapleResult)
 			allWarnings = append(allWarnings, stapleWarnings...)
-			for _, w := range stapleWarnings {
-				if w.Severity > chain.OverallGrade {
-					chain.OverallGrade = w.Severity
-				}
-			}
 		}
 
 		// Active OCSP check
@@ -222,11 +217,6 @@ func runScan(cmd *cobra.Command, args []string) error {
 
 			ocspWarnings := education.CheckOCSPLiveWarnings(ocspResult)
 			allWarnings = append(allWarnings, ocspWarnings...)
-			for _, w := range ocspWarnings {
-				if w.Severity > chain.OverallGrade {
-					chain.OverallGrade = w.Severity
-				}
-			}
 		} else if leaf.IsSelfSigned {
 			fmt.Println(ui.StripEmoji(ui.Theme.MutedStyle.Render("  Skipping OCSP — self-signed cert")))
 			fmt.Println()
@@ -243,11 +233,6 @@ func runScan(cmd *cobra.Command, args []string) error {
 
 			crlWarnings := education.CheckCRLWarnings(crlResult)
 			allWarnings = append(allWarnings, crlWarnings...)
-			for _, w := range crlWarnings {
-				if w.Severity > chain.OverallGrade {
-					chain.OverallGrade = w.Severity
-				}
-			}
 		}
 
 		// CT log check (always parses embedded SCTs when present)
@@ -273,11 +258,6 @@ func runScan(cmd *cobra.Command, args []string) error {
 
 		ctWarnings := education.CheckCTWarnings(ctResult, isInternalCA)
 		allWarnings = append(allWarnings, ctWarnings...)
-		for _, w := range ctWarnings {
-			if w.Severity > chain.OverallGrade {
-				chain.OverallGrade = w.Severity
-			}
-		}
 
 		if detectedPrivateCA {
 			allWarnings = education.SuppressPublicCAOnlyWarnings(allWarnings)
@@ -300,6 +280,9 @@ func runScan(cmd *cobra.Command, args []string) error {
 
 	if flagVerbose {
 		for _, cert := range chain.Certificates {
+			if cert.RawCert == nil {
+				continue
+			}
 			name := ui.SanitizeUntrusted(cert.CommonName)
 			if name == "" {
 				name = ui.SanitizeUntrusted(cert.Subject)
@@ -434,7 +417,7 @@ func runScanJSON(cmd *cobra.Command, result *probe.ProbeResult, ep resolvedEndpo
 		Chain:     chain,
 		KeyMatch:  keyMatch,
 	}
-	var allWarnings []analyzer.Warning
+	allWarnings := make([]analyzer.Warning, 0)
 	allWarnings = append(allWarnings, education.BuildWarnings(diagReport, flagInternalCA)...)
 
 	leafCert := analyzer.FindLeafAnalysis(chain)

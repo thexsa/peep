@@ -198,7 +198,7 @@ func RenderCRLResult(result analyzer.CRLResult) string {
 	// TLS warning for HTTPS CRL endpoints with cert issues
 	if result.TLSWarning != "" {
 		lines = append(lines, "")
-		lines = append(lines, renderKV("", Theme.WarningStyle.Render("[WARN] "+result.TLSWarning)))
+		lines = append(lines, renderKV("", Theme.WarningStyle.Render("[WARN] "+SanitizeUntrusted(result.TLSWarning))))
 	}
 
 	// Note skipped LDAP endpoints if we used an HTTP fallback
@@ -220,7 +220,7 @@ func RenderCTLogResult(result analyzer.CTLogResult, internalCA bool) string {
 
 	if result.Error != "" {
 		lines = append(lines, renderKV("Status", Theme.WarningStyle.Render("Could not parse SCTs")))
-		lines = append(lines, renderKV("Detail", Theme.MutedStyle.Render(result.Error)))
+		lines = append(lines, renderKV("Detail", Theme.MutedStyle.Render(SanitizeUntrusted(result.Error))))
 	} else if result.Found {
 		lines = append(lines, renderKV("Status", Theme.SuccessStyle.Render(fmt.Sprintf(
 			"Certificate has %d embedded SCT(s)", len(result.SCTs)))))
@@ -443,8 +443,6 @@ var cipherRSAKexSayings = []string{
 func tlsVersionSass(version string, supported bool) string {
 	if !supported {
 		switch version {
-		case "SSLv3":
-			return PickSass(ssl30NotSupportedSayings)
 		case "TLSv1.0":
 			return PickSass(tls10NotSupportedSayings)
 		case "TLSv1.1":
@@ -458,8 +456,6 @@ func tlsVersionSass(version string, supported bool) string {
 		return PickSass(tls10Sayings)
 	case "TLSv1.1":
 		return PickSass(tls11Sayings)
-	case "SSLv3":
-		return PickSass(ssl30Sayings)
 	case "TLSv1.2":
 		return PickSass(tls12Sayings)
 	case "TLSv1.3":
@@ -499,21 +495,6 @@ var tls11Sayings = []string{
 	"← disable this and literally zero legitimate users will notice.",
 }
 
-var ssl30Sayings = []string{
-	"← POODLE ate this alive in 2014",
-	"← SSL 3.0 in production is a compliance violation in most frameworks.",
-	"← this protocol is older than some of your coworkers.",
-	"← if you're still supporting SSL 3.0, we need to have a serious conversation.",
-	"← SSL 3.0 was designed when 'security' meant a padlock GIF on the page.",
-	"← this belongs in a museum, not a server config.",
-	"← Netscape Navigator called. Even it thinks you should upgrade.",
-	"← SSL 3.0 is the Windows XP of protocols. Beloved, ancient, full of holes.",
-	"← supporting this in production is like driving without a seatbelt. On the highway. Blindfolded.",
-	"← there are actual CVEs older than your junior developers targeting this protocol.",
-	"← RFC 7568 formally declared this dead in 2015. A DECADE ago.",
-	"← the 'S' in SSL 3.0 stands for 'Stop using this.'",
-}
-
 var tls12Sayings = []string{
 	"← the workhorse. Solid, if you've got the right ciphers backing it up.",
 	"← the Honda Civic of TLS. Not flashy, but it gets the job done.",
@@ -542,13 +523,6 @@ var tls13Sayings = []string{
 	"← if TLS versions were credit scores, this would be 850.",
 	"← RFC 8446 done right. Respect.",
 	"← the protocol equivalent of showing up in a tailored suit.",
-}
-
-var ssl30NotSupportedSayings = []string{
-	"← good. This should never see the light of day.",
-	"← correct. POODLE took care of this one.",
-	"← as it should be. SSL 3.0 belongs in a history textbook.",
-	"← one less nightmare to worry about.",
 }
 
 var tls10NotSupportedSayings = []string{

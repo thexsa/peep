@@ -2671,6 +2671,7 @@ func runGenBundle(cmd *cobra.Command, args []string) error {
 			return emitCLIError(err.Error())
 		}
 		defer certgen.ZeroBytes(outData)
+		keyVerified = true
 		certCount = len(ordered)
 		fileMode = 0o600
 
@@ -2721,6 +2722,7 @@ func runGenBundle(cmd *cobra.Command, args []string) error {
 			return emitCLIError(err.Error())
 		}
 		defer certgen.ZeroBytes(outData)
+		keyVerified = true
 		certCount = len(ordered)
 		fileMode = 0o600
 	}

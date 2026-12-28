@@ -85,7 +85,6 @@ var (
 	flagDetails        bool   // -d/--details: cert detail cards
 	flagExplain        bool   // -e/--explain/--whytho
 	flagSave           string // -s/--save/--polaroid: "all" or index number
-	flagSaveSet        bool   // tracks whether --save was explicitly set
 	flagRaw            bool   // -r/--raw: raw x509 text output
 	flagInternalCA     bool   // --internal-ca: adjust grading for internal/private CA certs
 	flagCABundle       string // --ca-bundle: path to custom CA bundle (replaces system trust store)
@@ -133,7 +132,7 @@ Run 'man peep' (or 'peep man') for the complete manual, or 'peep --examples' for
 		if flagMinDays < 0 {
 			return fmt.Errorf("invalid --min-days %d: must be 0 or a positive integer", flagMinDays)
 		}
-		backgroundUpdateCh = startBackgroundUpdateCheck(executedCmdName, executedCmdPath)
+		backgroundUpdateCh = startBackgroundUpdateCheck(executedCmdName, executedCmdPath, args)
 		return nil
 	},
 	RunE: runPeep,
@@ -304,7 +303,7 @@ func Execute() error {
 
 // startBackgroundUpdateCheck kicks off a goroutine that checks GitHub for a
 // newer version after flags and subcommands have been parsed.
-func startBackgroundUpdateCheck(cmdName, cmdPath string) <-chan *updater.UpdateInfo {
+func startBackgroundUpdateCheck(cmdName, cmdPath string, args []string) <-chan *updater.UpdateInfo {
 	ch := make(chan *updater.UpdateInfo, 1)
 
 	if Version == "dev" || Version == "" || flagJSON || flagExamples {
@@ -318,9 +317,25 @@ func startBackgroundUpdateCheck(cmdName, cmdPath string) <-chan *updater.UpdateI
 		return ch
 	}
 	switch cmdName {
-	case "update", "upgrade", "completion", "whatsnew", "docs", "version", "man":
+	case "update", "upgrade", "completion", "whatsnew", "docs", "version", "man", "find-certs", "find-cert":
 		close(ch)
 		return ch
+	}
+	if strings.TrimSpace(flagFile) != "" {
+		close(ch)
+		return ch
+	}
+	if (cmdName == "peep" || cmdName == "scan") && strings.TrimSpace(flagTargets) == "" {
+		if len(args) == 0 {
+			close(ch)
+			return ch
+		}
+		if len(args) == 1 {
+			if _, isFile, _ := resolveLocalFileTarget(args[0], ""); isFile {
+				close(ch)
+				return ch
+			}
+		}
 	}
 	if os.Getenv("PEEP_NO_UPDATE_CHECK") != "" {
 		close(ch)
@@ -344,12 +359,10 @@ func startBackgroundUpdateCheck(cmdName, cmdPath string) <-chan *updater.UpdateI
 			return
 		}
 
-		info, err := updater.CheckForUpdate(Version)
+		info, err := updater.CheckForUpdateWithCache(Version)
 		if err != nil {
 			return
 		}
-
-		_ = updater.SaveCheckResult(info.LatestVersion)
 
 		if info.UpdateAvailable {
 			ch <- info
@@ -392,12 +405,67 @@ func isSaveSelectorArg(arg string) bool {
 	return err == nil
 }
 
+func isSaveFlagArg(arg string) bool {
+	if arg == "-s" || arg == "--save" || arg == "--polaroid" {
+		return true
+	}
+	if len(arg) < 3 || arg[0] != '-' || arg[1] == '-' || !strings.HasSuffix(arg, "s") || strings.Contains(arg, "=") {
+		return false
+	}
+	for i := 1; i < len(arg)-1; i++ {
+		switch arg[i] {
+		case 'j', 'p', 'i', 'v', 'd', 'e', 'r':
+			continue
+		default:
+			return false
+		}
+	}
+	return true
+}
+
+func takesNextValueOnRoot(arg string, valueFlags map[string]bool) bool {
+	if valueFlags[arg] {
+		return true
+	}
+	if len(arg) < 3 || arg[0] != '-' || arg[1] == '-' || strings.Contains(arg, "=") {
+		return false
+	}
+	for i := 1; i < len(arg)-1; i++ {
+		switch arg[i] {
+		case 'j', 'p', 'i', 'v', 'd', 'e', 'r', 'c':
+			continue
+		default:
+			return false
+		}
+	}
+	switch arg[len(arg)-1] {
+	case 'P', 't', 'f', 'k':
+		return true
+	default:
+		return false
+	}
+}
+
+func isNonSaveSubcommand(tok string) bool {
+	switch tok {
+	case "help", "__complete", "__completeNoDesc":
+		return true
+	case "scan":
+		return false
+	}
+	for _, c := range rootCmd.Commands() {
+		if c.Name() != "scan" && (c.Name() == tok || c.HasAlias(tok)) {
+			return true
+		}
+	}
+	return false
+}
+
 func rewriteSaveArgs(rawArgs []string) []string {
 	if len(rawArgs) <= 1 {
 		return rawArgs
 	}
 	args := rawArgs[1:]
-	newArgs := make([]string, 0, len(args))
 	valueFlags := map[string]bool{
 		"-P": true, "--proto": true,
 		"-t": true, "--timeout": true, "--blink": true,
@@ -414,15 +482,38 @@ func rewriteSaveArgs(rawArgs []string) []string {
 	for i := 0; i < len(args); i++ {
 		arg := args[i]
 		if arg == "--" {
+			break
+		}
+		if takesNextValueOnRoot(arg, valueFlags) {
+			i++
+			continue
+		}
+		if isSaveFlagArg(arg) && i+1 < len(args) && isSaveSelectorArg(args[i+1]) {
+			i++
+			continue
+		}
+		if strings.HasPrefix(arg, "-") && arg != "-" {
+			continue
+		}
+		if isNonSaveSubcommand(arg) {
+			return rawArgs
+		}
+		break
+	}
+
+	newArgs := make([]string, 0, len(args))
+	for i := 0; i < len(args); i++ {
+		arg := args[i]
+		if arg == "--" {
 			newArgs = append(newArgs, args[i:]...)
 			break
 		}
-		if valueFlags[arg] && i+1 < len(args) {
+		if takesNextValueOnRoot(arg, valueFlags) && i+1 < len(args) {
 			newArgs = append(newArgs, arg, args[i+1])
 			i++
 			continue
 		}
-		if (arg == "-s" || arg == "--save" || arg == "--polaroid") && i+1 < len(args) {
+		if isSaveFlagArg(arg) && i+1 < len(args) {
 			next := args[i+1]
 			if isSaveSelectorArg(next) {
 				newArgs = append(newArgs, arg+"="+next)
@@ -641,16 +732,6 @@ func finishSingleInspection(cmd *cobra.Command, filePath string, isFile bool, ep
 	return nil
 }
 
-func worstOverall(report *analyzer.DiagnosticReport) analyzer.HealthStatus {
-	status := analyzer.MainCharacterEnergy
-	status = analyzer.HealthStatus(max(int(status), int(report.Handshake.OverallGrade)))
-	status = analyzer.HealthStatus(max(int(status), int(report.Chain.OverallGrade)))
-	for _, w := range report.Warnings {
-		status = analyzer.HealthStatus(max(int(status), int(w.Severity)))
-	}
-	return status
-}
-
 func max(a, b int) int {
 	if a > b {
 		return a
@@ -687,6 +768,9 @@ func renderReport(report *analyzer.DiagnosticReport) {
 
 	if flagVerbose {
 		for _, cert := range report.Chain.Certificates {
+			if cert.RawCert == nil {
+				continue
+			}
 			name := ui.SanitizeUntrusted(cert.CommonName)
 			if name == "" {
 				name = ui.SanitizeUntrusted(cert.Subject)
@@ -749,7 +833,7 @@ type jsonChain struct {
 }
 
 func buildEnrichedJSONChain(src analyzer.ChainAnalysis) jsonChain {
-	var certs []jsonCert
+	certs := make([]jsonCert, 0, len(src.Certificates))
 	for _, c := range src.Certificates {
 		jc := jsonCert{CertAnalysis: c}
 		if flagDetails {

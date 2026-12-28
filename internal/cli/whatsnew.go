@@ -71,7 +71,6 @@ func init() {
 
 // showWhatsNew prints a brief "What's New" blurb for the given version.
 func showWhatsNew(version string) {
-	// Normalize: strip leading "v"
 	v := strings.TrimPrefix(version, "v")
 
 	notes, ok := releaseNotes[v]

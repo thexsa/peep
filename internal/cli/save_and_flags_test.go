@@ -7,6 +7,8 @@ import (
 	"crypto/rand"
 	"crypto/x509"
 	"crypto/x509/pkix"
+	"encoding/asn1"
+	"encoding/json"
 	"encoding/pem"
 	"math/big"
 	"os"
@@ -17,6 +19,7 @@ import (
 	"time"
 
 	"github.com/thexsa/peep/internal/analyzer"
+	"github.com/thexsa/peep/internal/updater"
 )
 
 func buildTestChainWithDepth(t *testing.T, numIntermediates int, includeRoot bool) analyzer.ChainAnalysis {
@@ -299,6 +302,21 @@ func TestRewriteSaveArgs_AllSelectorsAndHostnamePreservation(t *testing.T) {
 		// Other value flags consuming "-s" and "--" terminator are respected
 		{[]string{"peep", "docs", "--search", "-s", "l"}, []string{"peep", "docs", "--search", "-s", "l"}},
 		{[]string{"peep", "--", "-s", "l"}, []string{"peep", "--", "-s", "l"}},
+		// Combined short flags ending in 's' (excluding 'c')
+		{[]string{"peep", "-es", "l", "example.com"}, []string{"peep", "-es=l", "example.com"}},
+		{[]string{"peep", "-jeds", "0", "example.com"}, []string{"peep", "-jeds=0", "example.com"}},
+		{[]string{"peep", "-es", "example.com"}, []string{"peep", "-es", "example.com"}},
+		{[]string{"peep", "-cs", "l", "example.com"}, []string{"peep", "-cs", "l", "example.com"}},
+		// Combined root value flags consume their argument without misdetecting subcommands
+		{[]string{"peep", "-ef", "acme", "-s", "l"}, []string{"peep", "-ef", "acme", "-s=l"}},
+		{[]string{"peep", "-ef", "l"}, []string{"peep", "-ef", "l"}},
+		// scan subcommand supports -s/--save, while non-scan subcommands return rawArgs untouched
+		{[]string{"peep", "scan", "-s", "l", "example.com"}, []string{"peep", "scan", "-s=l", "example.com"}},
+		{[]string{"peep", "-e", "scan", "-es", "leaf", "example.com"}, []string{"peep", "-e", "scan", "-es=leaf", "example.com"}},
+		{[]string{"peep", "acme", "-c", "l"}, []string{"peep", "acme", "-c", "l"}},
+		{[]string{"peep", "acme", "issue", "-s", "l", "example.com"}, []string{"peep", "acme", "issue", "-s", "l", "example.com"}},
+		{[]string{"peep", "-j", "gen", "csr", "-s", "l"}, []string{"peep", "-j", "gen", "csr", "-s", "l"}},
+		{[]string{"peep", "portscan", "-s", "l", "example.com"}, []string{"peep", "portscan", "-s", "l", "example.com"}},
 	}
 
 	for _, tc := range cases {
@@ -460,4 +478,165 @@ func TestExamplesUseRFC2606AndUpdatedFlags(t *testing.T) {
 			t.Errorf("root examples missing %q", want)
 		}
 	}
+}
+
+func TestValidateHost_RejectsMultiColonNonIPv6Targets(t *testing.T) {
+	invalid := []string{
+		"example.com:80:90",
+		"https://example.com:80:90/path",
+		"foo:bar:baz",
+	}
+	for _, target := range invalid {
+		if _, _, err := parseAndValidateTarget(target); err == nil {
+			t.Errorf("parseAndValidateTarget(%q) unexpectedly succeeded", target)
+		}
+		if _, err := parseAndValidateHostOnly(target); err == nil {
+			t.Errorf("parseAndValidateHostOnly(%q) unexpectedly succeeded", target)
+		}
+	}
+
+	valid := []struct {
+		in       string
+		wantHost string
+		wantPort string
+	}{
+		{"example.com:8443", "example.com", "8443"},
+		{"2001:db8::1", "2001:db8::1", "443"},
+		{"[2001:db8::1]:8443", "2001:db8::1", "8443"},
+		{"fe80::1%en0", "fe80::1%en0", "443"},
+	}
+	for _, tc := range valid {
+		h, p, err := parseAndValidateTarget(tc.in)
+		if err != nil {
+			t.Fatalf("parseAndValidateTarget(%q) unexpected error: %v", tc.in, err)
+		}
+		if h != tc.wantHost || p != tc.wantPort {
+			t.Errorf("parseAndValidateTarget(%q) = (%q, %q), want (%q, %q)", tc.in, h, p, tc.wantHost, tc.wantPort)
+		}
+	}
+}
+
+func TestEmptyJSONSlices_AndRawSerialZeroAndEKUs(t *testing.T) {
+	defer resetV090TestFlags()
+
+	// BUG-20: Empty portscan, find-certs, and chain JSON outputs serialize [] instead of null
+	portOut, err := captureStdoutRun(t, func() error {
+		return renderPortscanJSON("example.com", nil, 10*time.Millisecond)
+	})
+	if err != nil {
+		t.Fatalf("renderPortscanJSON(nil): %v", err)
+	}
+	if !strings.Contains(portOut, `"open_ports": []`) || strings.Contains(portOut, `"open_ports": null`) {
+		t.Errorf("expected open_ports: [], got:\n%s", portOut)
+	}
+
+	discOut, err := captureStdoutRun(t, func() error {
+		return renderDiscoverJSON("example.com", nil, 10*time.Millisecond)
+	})
+	if err != nil {
+		t.Fatalf("renderDiscoverJSON(nil): %v", err)
+	}
+	if !strings.Contains(discOut, `"certificates": []`) || strings.Contains(discOut, `"certificates": null`) {
+		t.Errorf("expected certificates: [], got:\n%s", discOut)
+	}
+
+	emptyChainJSON, err := json.Marshal(buildEnrichedJSONChain(analyzer.ChainAnalysis{}))
+	if err != nil {
+		t.Fatalf("Marshal(buildEnrichedJSONChain): %v", err)
+	}
+	if !strings.Contains(string(emptyChainJSON), `"certificates":[]`) {
+		t.Errorf("expected certificates:[], got: %s", string(emptyChainJSON))
+	}
+
+	// BUG-58: Serial 0 -> "00", standard Go EKUs + UnknownExtKeyUsage OIDs formatted
+	if got := formatSerialColon(big.NewInt(0).Bytes()); got != "00" {
+		t.Errorf("formatSerialColon(0) = %q, want \"00\"", got)
+	}
+
+	cert := &x509.Certificate{
+		SerialNumber: big.NewInt(0),
+		ExtKeyUsage: []x509.ExtKeyUsage{
+			x509.ExtKeyUsageIPSECEndSystem,
+			x509.ExtKeyUsageIPSECTunnel,
+			x509.ExtKeyUsageIPSECUser,
+			x509.ExtKeyUsageMicrosoftServerGatedCrypto,
+			x509.ExtKeyUsageNetscapeServerGatedCrypto,
+			x509.ExtKeyUsageMicrosoftCommercialCodeSigning,
+			x509.ExtKeyUsageMicrosoftKernelCodeSigning,
+		},
+		UnknownExtKeyUsage: []asn1.ObjectIdentifier{
+			{1, 3, 6, 1, 4, 1, 311, 20, 2, 2},
+		},
+	}
+	rawOut := renderSingleRawX509(analyzer.CertAnalysis{
+		Role:       analyzer.RoleLeaf,
+		CommonName: "zero.example.com",
+		RawCert:    cert,
+	})
+	for _, want := range []string{
+		"00",
+		"IPSec End System",
+		"IPSec Tunnel",
+		"IPSec User",
+		"Microsoft Server Gated Crypto",
+		"Netscape Server Gated Crypto",
+		"Microsoft Commercial Code Signing",
+		"Microsoft Kernel Code Signing",
+		"1.3.6.1.4.1.311.20.2.2",
+	} {
+		if !strings.Contains(rawOut, want) {
+			t.Errorf("renderSingleRawX509 missing %q in:\n%s", want, rawOut)
+		}
+	}
+}
+
+func TestStartBackgroundUpdateCheck_SkipsOfflineFileFindCertsAndNoArgs(t *testing.T) {
+	defer resetV090TestFlags()
+
+	origVer := Version
+	Version = "1.0.0"
+	defer func() { Version = origVer }()
+
+	tmpHome := t.TempDir()
+	t.Setenv("HOME", tmpHome)
+	t.Setenv("USERPROFILE", tmpHome)
+	t.Setenv("PEEP_NO_UPDATE_CHECK", "")
+
+	flagJSON = false
+	flagExamples = false
+	flagFile = ""
+	flagTargets = ""
+
+	certPath := filepath.Join(t.TempDir(), "local.pem")
+	if err := os.WriteFile(certPath, []byte("-----BEGIN CERTIFICATE-----\n-----END CERTIFICATE-----\n"), 0600); err != nil {
+		t.Fatalf("WriteFile: %v", err)
+	}
+
+	assertClosedImmediately := func(label string, ch <-chan *updater.UpdateInfo) {
+		t.Helper()
+		select {
+		case val, ok := <-ch:
+			if ok {
+				t.Fatalf("%s: expected closed empty channel, got value %+v", label, val)
+			}
+		default:
+			t.Fatalf("%s: expected channel to be closed synchronously before spawning goroutine", label)
+		}
+	}
+
+	// 1. Explicit -f / --file
+	flagFile = certPath
+	assertClosedImmediately("flagFile set", startBackgroundUpdateCheck("peep", "peep", nil))
+	flagFile = ""
+
+	// 2. Positional local PEM file path on root and scan
+	assertClosedImmediately("peep positional local file", startBackgroundUpdateCheck("peep", "peep", []string{certPath}))
+	assertClosedImmediately("scan positional local file", startBackgroundUpdateCheck("scan", "peep scan", []string{certPath}))
+
+	// 3. find-certs subcommand
+	assertClosedImmediately("find-certs", startBackgroundUpdateCheck("find-certs", "peep find-certs", []string{"example.com"}))
+
+	// 4. No-arg help invocations on peep and scan
+	assertClosedImmediately("peep no args", startBackgroundUpdateCheck("peep", "peep", nil))
+	assertClosedImmediately("scan no args", startBackgroundUpdateCheck("scan", "peep scan", []string{}))
 }

@@ -310,7 +310,7 @@ func ApplyBorder(lines []string, prefix string) string {
 }
 
 // WrapText word-wraps a string to fit within maxWidth characters.
-// The first line has no indent. Continuation lines are prefixed with indent.
+// Callers apply any desired line indentation to the returned lines.
 func WrapText(text string, indent string, maxWidth int) []string {
 	if maxWidth <= 0 {
 		maxWidth = 76
@@ -335,23 +335,6 @@ func WrapText(text string, indent string, maxWidth int) []string {
 	lines = append(lines, currentLine)
 
 	return lines
-}
-
-// WrapAndStyle word-wraps text and applies a lipgloss style.
-// Returns lines where the first line has no prefix and continuation
-// lines are indented. Caller is responsible for prepending the indent
-// to the first line.
-func WrapAndStyle(text string, indent string, maxWidth int, style lipgloss.Style) []string {
-	wrapped := WrapText(text, indent, maxWidth)
-	var styled []string
-	for i, line := range wrapped {
-		if i > 0 {
-			styled = append(styled, style.Render(indent+line))
-		} else {
-			styled = append(styled, style.Render(line))
-		}
-	}
-	return styled
 }
 
 // wrapBlock word-wraps text and returns lines where ALL lines

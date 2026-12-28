@@ -241,10 +241,6 @@ func marshalSanitizedJSON(v interface{}, asciiOnly bool) ([]byte, error) {
 	return json.MarshalIndent(sanitized, "", "  ")
 }
 
-func sanitizeJSONValue(v interface{}) interface{} {
-	return sanitizeJSONValueWithMode(v, true)
-}
-
 func sanitizeJSONValueWithMode(v interface{}, asciiOnly bool) interface{} {
 	switch val := v.(type) {
 	case string:

@@ -442,6 +442,11 @@ func validateHost(host string) error {
 	if strings.ContainsAny(host, "[]") {
 		return fmt.Errorf("invalid target host %q: malformed brackets", host)
 	}
+	if strings.Contains(host, ":") {
+		if _, err := netip.ParseAddr(host); err != nil && net.ParseIP(host) == nil {
+			return fmt.Errorf("invalid target host %q: malformed host or port", host)
+		}
+	}
 	return nil
 }
 

@@ -774,6 +774,9 @@ func TestGenBundle_AllFormats(t *testing.T) {
 		if strings.Contains(out, "PRIVATE KEY") {
 			t.Fatalf("haproxy JSON leaked PRIVATE KEY:\n%s", out)
 		}
+		if !strings.Contains(out, `"key_verified": true`) {
+			t.Errorf("expected key_verified: true for haproxy bundle:\n%s", out)
+		}
 		assertMode0600(t, hapOut)
 		raw, _ := os.ReadFile(hapOut)
 		if !strings.Contains(string(raw), "BEGIN PRIVATE KEY") {
@@ -801,6 +804,9 @@ func TestGenBundle_AllFormats(t *testing.T) {
 		}
 		if strings.Contains(modOut, "PRIVATE KEY") || strings.Contains(modOut, "modern-p12-pass!") {
 			t.Fatalf("p12 JSON leaked sensitive data:\n%s", modOut)
+		}
+		if !strings.Contains(modOut, `"key_verified": true`) {
+			t.Errorf("expected key_verified: true for p12 bundle:\n%s", modOut)
 		}
 		assertMode0600(t, modernPath)
 		pfxBytes, _ := os.ReadFile(modernPath)

@@ -69,15 +69,6 @@ func RandomExpiredComment() string {
 	return PickSass(expiredSayings)
 }
 
-// RenderOverallStatus renders the overall scan status (legacy single-verdict).
-// Use RenderDualVerdict for the new dual-scale output.
-func RenderOverallStatus(status analyzer.HealthStatus) string {
-	return RenderDualVerdict(analyzer.DualVerdict{
-		BrowserVerdict: status,
-		ServiceVerdict: status,
-	})
-}
-
 // RenderDualVerdict renders the dual-scale verdict block.
 // When both verdicts match, it shows a clean single verdict.
 // When they differ, it shows both with root cause codes and a sarcastic quip.

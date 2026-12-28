@@ -165,7 +165,7 @@ func runDiscover(cmd *cobra.Command, args []string) error {
 	}
 
 	var (
-		results []certDiscoveryResult
+		results = make([]certDiscoveryResult, 0)
 		mu      sync.Mutex
 		wg      sync.WaitGroup
 		scanned int
@@ -273,6 +273,9 @@ func runDiscover(cmd *cobra.Command, args []string) error {
 }
 
 func renderDiscoverJSON(host string, results []certDiscoveryResult, duration time.Duration) error {
+	if results == nil {
+		results = []certDiscoveryResult{}
+	}
 	output := struct {
 		Host         string                `json:"host"`
 		Certificates []certDiscoveryResult `json:"certificates"`

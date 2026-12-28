@@ -80,10 +80,7 @@ func init() {
 	completionCmd.Flags().BoolVar(&flagCompletionInstall, "install", false,
 		"Auto-detect your shell and install completions permanently")
 
-	// Disable cobra's built-in completion command
 	rootCmd.CompletionOptions.DisableDefaultCmd = true
-
-	// Add our custom one
 	rootCmd.AddCommand(completionCmd)
 }
 
@@ -343,7 +340,6 @@ func installFish() error {
 // ─────────────────────────────────────────────
 
 func installPowerShell() error {
-	// Find the PowerShell profile path
 	profilePath := getPowerShellProfile()
 	if profilePath == "" {
 		printCompLine(ui.Theme.ErrorStyle.Render("\n  [FAIL] Could not determine PowerShell profile path."))
@@ -355,13 +351,11 @@ func installPowerShell() error {
 		return newSilentExitError("could not determine PowerShell profile path")
 	}
 
-	// Ensure the profile directory exists
 	profileDir := filepath.Dir(profilePath)
 	if err := os.MkdirAll(profileDir, 0755); err != nil {
 		return fmt.Errorf("could not create profile directory %s: %w", profileDir, err)
 	}
 
-	// Append to PowerShell profile
 	marker := "# peep shell completion"
 	sourceLine := fmt.Sprintf("\n%s\npeep completion powershell | Out-String | Invoke-Expression\n", marker)
 
@@ -413,18 +407,15 @@ func getPowerShellProfile() string {
 // is not already present. Creates the file if it doesn't exist.
 // NEVER overwrites existing content — always appends.
 func appendIfMissing(filePath, marker, content string) error {
-	// Read existing content (if file exists)
 	existing, err := os.ReadFile(filePath)
 	if err != nil && !os.IsNotExist(err) {
 		return fmt.Errorf("could not read %s: %w", filePath, err)
 	}
 
-	// Check if already installed — skip if marker is found
 	if strings.Contains(string(existing), marker) {
-		return nil // already present, do nothing
+		return nil
 	}
 
-	// APPEND to file (O_APPEND | O_CREATE | O_WRONLY) — never truncates
 	f, err := os.OpenFile(filePath, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0644)
 	if err != nil {
 		return fmt.Errorf("could not open %s for appending: %w", filePath, err)

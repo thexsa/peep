@@ -145,7 +145,6 @@ func runPortscan(cmd *cobra.Command, args []string) error {
 
 	timeout := time.Duration(flagTimeout) * time.Second
 
-	// Choose port list
 	var ports []int
 	if flagPortscanFull {
 		ports = make([]int, 65535)
@@ -177,9 +176,8 @@ func runPortscan(cmd *cobra.Command, args []string) error {
 		fmt.Println(renderPortScanBanner(host, totalPorts))
 	}
 
-	// Worker pool
 	var (
-		results []portScanResult
+		results = make([]portScanResult, 0)
 		mu      sync.Mutex
 		wg      sync.WaitGroup
 		scanned int
@@ -245,7 +243,6 @@ func runPortscan(cmd *cobra.Command, args []string) error {
 
 	duration := time.Since(startTime)
 
-	// Sort results by port
 	sort.Slice(results, func(i, j int) bool {
 		return results[i].Port < results[j].Port
 	})
@@ -259,6 +256,9 @@ func runPortscan(cmd *cobra.Command, args []string) error {
 }
 
 func renderPortscanJSON(host string, results []portScanResult, duration time.Duration) error {
+	if results == nil {
+		results = []portScanResult{}
+	}
 	output := struct {
 		Host       string           `json:"host"`
 		OpenPorts  []portScanResult `json:"open_ports"`
@@ -285,7 +285,6 @@ func renderPortscanTable(host string, results []portScanResult, duration time.Du
 		lines = append(lines, ui.Theme.WarningStyle.Render("  No open ports found"))
 		lines = append(lines, ui.Theme.MutedStyle.Render("  All scanned ports were closed or filtered."))
 	} else {
-		// Header
 		header := fmt.Sprintf("  %-8s %-8s %s", "PORT", "STATE", "SERVICE")
 		lines = append(lines, ui.Theme.BoldStyle.Render(header))
 		lines = append(lines, ui.Theme.MutedStyle.Render("  "+strings.Repeat("─", 40)))

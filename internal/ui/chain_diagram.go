@@ -69,8 +69,7 @@ func RenderChainDiagram(chain analyzer.ChainAnalysis, verbosity int) string {
 	}
 
 	// Missing SANs / CN-only fallback callout on the leaf certificate
-	if len(chain.Certificates) > 0 {
-		leaf := chain.Certificates[0]
+	if leaf := analyzer.FindLeafAnalysis(chain); leaf != nil {
 		safeCN := SanitizeUntrusted(leaf.CommonName)
 		switch {
 		case leaf.MissingSANs && leaf.CNOnlyMatch && leaf.HasNonHostSANs:
@@ -262,17 +261,6 @@ var chainVerifiedSayings = []string{
 	"Trusted. The PKI gods smile upon this chain.",
 }
 
-var chainFailedSayings = []string{
-	"The trust store wants nothing to do with this chain. Can you blame it?",
-	"Verification failed. Your users are seeing a big scary warning right now.",
-	"The system trust store rejected this. Hard no. Fix the chain.",
-	"Failed. The OS looked at this chain and said 'absolutely not.'",
-	"Trust store says no. Browsers say no. I say no. Everybody says no.",
-	"This chain couldn't pass verification at a lemonade stand.",
-	"Untrusted. Your users are seeing a full-page error. You're welcome for the heads up.",
-	"The chain is broken. Not 'kinda broken' — actually, completely broken.",
-}
-
 var noIssuingCAChainSayings = []string{
 	"The server said 'here's the leaf, figure out the rest.' Spoiler: clients can't.",
 	"No intermediate. No chain. No trust. No bueno.",
@@ -292,10 +280,6 @@ func noIssuingCAChainSaying() string {
 
 func chainVerifiedSaying() string {
 	return PickSass(chainVerifiedSayings)
-}
-
-func chainFailedSaying() string {
-	return PickSass(chainFailedSayings)
 }
 
 var wrongIntermediateSayings = []string{
