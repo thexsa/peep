@@ -57,7 +57,7 @@
     "peep 0.9.x",
     "peep 0.8.x",
     "peep 0.7.x",
-    "peep v1.1.0",
+    "peep v1.2.0",
     "peep v0.10.1",
     "peep v0.9.0",
     "peep v0.8.1",
@@ -130,7 +130,7 @@
       <a class="brand" href="../../">
         <img src="../../logo.svg" width="26" height="26" alt="">
         <span>peep</span>
-        <span class="version-pill">v1.1.0</span>
+        <span class="version-pill">v1.2.0</span>
       </a>
       <nav class="site-nav" aria-label="Primary">
         <a href="../../">Overview</a>
@@ -576,7 +576,7 @@
               <p class="section-kicker">Versioned Documentation &middot; Rolling n&ndash;n-9 Window</p>
               <h1>Release Notes &amp; What&rsquo;s New</h1>
               <p class="hero-lead">
-                Full technical changelogs and version-specific category documentation for the latest <code>peep</code> release line (<code>1.x</code>, currently <code>v1.1.0</code>) and up to the prior 9 release lines. Older lines remain archived in the repository and on <a href="https://github.com/thexsa/peep/releases">GitHub Releases</a>.
+                Full technical changelogs and version-specific category documentation for the latest <code>peep</code> release line (<code>1.x</code>, currently <code>v1.2.0</code>) and up to the prior 9 release lines. Older lines remain archived in the repository and on <a href="https://github.com/thexsa/peep/releases">GitHub Releases</a>.
               </p>
             </header>
 
@@ -584,22 +584,22 @@
               <article class="editorial-wn">
                 <div class="editorial-wn-rail">
                   <span class="editorial-wn-ver editorial-wn-version">1.x &middot; Latest</span>
-                  <span class="editorial-wn-meta editorial-wn-since">v1.1.0, v1.0.0 &middot; since 0.10.x</span>
+                  <span class="editorial-wn-meta editorial-wn-since">v1.2.0, v1.1.0, v1.0.0 &middot; since 0.10.x</span>
                   <span class="editorial-wn-date">Released 2026-12-28</span>
                   <div class="editorial-wn-links">
                     <a href="./1.x.html">Full release notes &rarr;</a>
                     <a href="../">Browse 1.x docs &rarr;</a>
-                    <a href="https://github.com/thexsa/peep/releases/tag/v1.1.0">GitHub v1.1.0 &rarr;</a>
+                    <a href="https://github.com/thexsa/peep/releases/tag/v1.2.0">GitHub v1.2.0 &rarr;</a>
                   </div>
                 </div>
                 <div class="editorial-wn-body">
-                  <p class="editorial-wn-lead">Release line 1.x (v1.0.0) builds on 0.10.x with Pure-Go key, CSR, self-signed, CA, signing, bundle &amp; trust generation (<code>peep gen</code>) (Beta), offline PKCS#10 CSR inspection &amp; private-key matching (<code>peep ./app.csr -k ./app.key</code>), and closed-loop enterprise ACME automation (<code>peep acme</code>) (Beta). Updated in v1.1.0 with hourly conditional <code>ETag</code> background update checks, Zero-Overhead TLS 1.3 Post-Handshake mTLS detection across all 11 protocols.</p>
+                  <p class="editorial-wn-lead">Release line 1.x (v1.0.0) builds on 0.10.x with Pure-Go key, CSR, self-signed, CA, signing, bundle &amp; trust generation (<code>peep gen</code>) (Beta), offline PKCS#10 CSR inspection &amp; private-key matching (<code>peep ./app.csr -k ./app.key</code>), and closed-loop enterprise ACME automation (<code>peep acme</code>) (Beta). Updated in v1.2.0 with Pure-Go <code>SSLv2</code> &amp; <code>SSLv3</code> wire probing across all 11 protocols (<code>peep scan</code>), cleartext <code>SSLv2</code> &amp; <code>SSLv3</code> certificate chain extraction fallback (<code>peep &lt;host&gt;</code>).</p>
                   <ul class="whats-new-list editorial-wn-list">
+                    <li>v1.2.0: Pure-Go <code>SSLv2</code> &amp; <code>SSLv3</code> Wire Probing Across All 11 Protocols (<code>peep scan</code>).</li>
+                    <li>v1.2.0: Cleartext <code>SSLv2</code> &amp; <code>SSLv3</code> Certificate Chain Extraction Fallback (<code>peep &lt;host&gt;</code>).</li>
                     <li>v1.1.0: Hourly Conditional <code>ETag</code> Background Update Checks.</li>
                     <li>v1.1.0: Zero-Overhead TLS 1.3 Post-Handshake mTLS Detection Across All 11 Protocols.</li>
                     <li>Pure-Go Key, CSR, Self-Signed, CA, Signing, Bundle &amp; Trust Generation (<code>peep gen</code>) (Beta).</li>
-                    <li>Offline PKCS#10 CSR Inspection &amp; Private-Key Matching (<code>peep ./app.csr -k ./app.key</code>).</li>
-                    <li>Closed-Loop Enterprise ACME Automation (<code>peep acme</code>) (Beta).</li>
                   </ul>
                 </div>
               </article>
@@ -710,7 +710,7 @@
     <div class="container footer-inner">
       <p class="footer-brand-lockup">
         <img class="footer-brand-logo" src="../../logo.svg" width="20" height="20" alt="">
-        <span><strong>peep</strong> v1.1.0 &mdash; Pure-Go TLS diagnostics in plain English. Built by <a href="https://github.com/thexsa">thexsa</a>.</span>
+        <span><strong>peep</strong> v1.2.0 &mdash; Pure-Go TLS diagnostics in plain English. Built by <a href="https://github.com/thexsa">thexsa</a>.</span>
       </p>
       <ul class="footer-links">
         <li><a href="../../">Home</a></li>

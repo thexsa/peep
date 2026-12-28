@@ -514,7 +514,7 @@
       <a class="brand" href="../">
         <img src="../logo.svg" width="26" height="26" alt="">
         <span>peep</span>
-        <span class="version-pill">v1.1.0</span>
+        <span class="version-pill">v1.2.0</span>
       </a>
       <nav class="site-nav" aria-label="Primary">
         <a href="../">Overview</a>
@@ -957,7 +957,7 @@
             <header class="docs-hero">
               <p class="eyebrow">
                 <img class="eyebrow-logo" src="../logo.svg" width="16" height="16" alt="">
-                <span>peep 1.x &middot; v1.1.0 &middot; Pure-Go TLS CLI</span>
+                <span>peep 1.x &middot; v1.2.0 &middot; Pure-Go TLS CLI</span>
               </p>
               <h1>peep Documentation &amp; TLS Field Guides<span class="h1-accent">&mdash;solve anything <code>peep</code> can do.</span></h1>
               <p class="hero-lead">
@@ -967,7 +967,7 @@
               <section class="editorial-wn" aria-label="What is new in 1.x">
                 <div class="editorial-wn-rail">
                   <span class="editorial-wn-ver editorial-wn-version">What&rsquo;s New &middot; 1.x</span>
-                  <span class="editorial-wn-meta editorial-wn-since">Latest v1.1.0 &middot; since 0.10.x</span>
+                  <span class="editorial-wn-meta editorial-wn-since">Latest v1.2.0 &middot; since 0.10.x</span>
                   <span class="editorial-wn-date">Released 2026-12-28</span>
                   <div class="editorial-wn-links">
                     <a href="./releases/1.x.html">Full release notes &rarr;</a>
@@ -975,13 +975,13 @@
                   </div>
                 </div>
                 <div class="editorial-wn-body">
-                  <p class="editorial-wn-lead">Release line 1.x (v1.0.0) builds on 0.10.x with Pure-Go key, CSR, self-signed, CA, signing, bundle &amp; trust generation (<code>peep gen</code>) (Beta), offline PKCS#10 CSR inspection &amp; private-key matching (<code>peep ./app.csr -k ./app.key</code>), and closed-loop enterprise ACME automation (<code>peep acme</code>) (Beta). Updated in v1.1.0 with hourly conditional <code>ETag</code> background update checks, Zero-Overhead TLS 1.3 Post-Handshake mTLS detection across all 11 protocols.</p>
+                  <p class="editorial-wn-lead">Release line 1.x (v1.0.0) builds on 0.10.x with Pure-Go key, CSR, self-signed, CA, signing, bundle &amp; trust generation (<code>peep gen</code>) (Beta), offline PKCS#10 CSR inspection &amp; private-key matching (<code>peep ./app.csr -k ./app.key</code>), and closed-loop enterprise ACME automation (<code>peep acme</code>) (Beta). Updated in v1.2.0 with Pure-Go <code>SSLv2</code> &amp; <code>SSLv3</code> wire probing across all 11 protocols (<code>peep scan</code>), cleartext <code>SSLv2</code> &amp; <code>SSLv3</code> certificate chain extraction fallback (<code>peep &lt;host&gt;</code>).</p>
                   <ul class="whats-new-list editorial-wn-list">
+                    <li>v1.2.0: Pure-Go <code>SSLv2</code> &amp; <code>SSLv3</code> Wire Probing Across All 11 Protocols (<code>peep scan</code>).</li>
+                    <li>v1.2.0: Cleartext <code>SSLv2</code> &amp; <code>SSLv3</code> Certificate Chain Extraction Fallback (<code>peep &lt;host&gt;</code>).</li>
                     <li>v1.1.0: Hourly Conditional <code>ETag</code> Background Update Checks.</li>
                     <li>v1.1.0: Zero-Overhead TLS 1.3 Post-Handshake mTLS Detection Across All 11 Protocols.</li>
                     <li>Pure-Go Key, CSR, Self-Signed, CA, Signing, Bundle &amp; Trust Generation (<code>peep gen</code>) (Beta).</li>
-                    <li>Offline PKCS#10 CSR Inspection &amp; Private-Key Matching (<code>peep ./app.csr -k ./app.key</code>).</li>
-                    <li>Closed-Loop Enterprise ACME Automation (<code>peep acme</code>) (Beta).</li>
                   </ul>
                 </div>
               </section>
@@ -1371,7 +1371,7 @@
               <div class="wn-strip">
                 <div class="wn-strip-summary">
                   <span class="wn-tag">+ 1.x</span>
-                  <span class="wn-headline-inline">Zero-Overhead TLS 1.3 Post-Handshake mTLS Detection Across All 11 Protocols (updated in v1.1.0).</span>
+                  <span class="wn-headline-inline">Cleartext <code>SSLv2</code> &amp; <code>SSLv3</code> Certificate Chain Extraction Fallback (<code>peep &lt;host&gt;</code>) (updated in v1.2.0).</span>
                   <span class="wn-strip-links">
                     <a class="wn-inline-link wn-strip-toggle" href="./releases/1.x.html#security">Release notes &rarr;</a>
                   </span>
@@ -1379,6 +1379,8 @@
                 <details class="wn-strip-details">
                   <summary>Details (since 0.10.x)</summary>
                   <ul class="wn-strip-body">
+                    <li>[v1.2.0] Cleartext <code>SSLv2</code> &amp; <code>SSLv3</code> Certificate Chain Extraction Fallback (<code>peep &lt;host&gt;</code>): automatically falls back to passive cleartext <code>ServerHello</code> and <code>Certificate</code> record parsing (<code>SSL_V2</code>, <code>SSL_V3</code>) when a legacy endpoint rejects TLS 1.0-1.3 handshakes, inspecting the full X.509 chain without executing deprecated SSLv2/SSLv3 key exchange or record encryption (48 active diagnostic finding codes total).</li>
+                    <li>[v1.2.0] Pre-<code>QUIT</code> TLS 1.3 <code>certificate_required</code> mTLS Peek on STARTTLS Mail &amp; FTP: reads buffered post-handshake TLS 1.3 mTLS alerts via a 2-stage pre-<code>QUIT</code> peek on SMTP, FTP, POP3, and IMAP <code>STARTTLS</code> sessions so Windows Winsock TCP <code>RST</code> teardown races do not mask <code>MTLS_CLIENT_CERT_REQUIRED</code>.</li>
                     <li>[v1.1.0] Zero-Overhead TLS 1.3 Post-Handshake mTLS Detection Across All 11 Protocols: inspects buffered post-handshake TLS 1.3 records for <code>certificate_required</code> alerts across Direct TLS and all 10 application-protocol probes without opening a second connection.</li>
                     <li>[v1.1.0] Go 1.27.5 Toolchain, <code>golang.org/x/crypto v0.62.0</code> &amp; Legacy Diagnostic <code>GODEBUG</code> Pins: upgraded <code>go.mod</code>, CI, and release workflows to Go 1.27.5 and <code>golang.org/x/crypto v0.62.0</code>, pinning <code>//go:debug tlssha1=1</code> and <code>//go:debug rsa1024min=0</code> in <code>cmd/peep/main.go</code> to preserve legacy TLS 1.0-1.2 SHA-1 and <code>&lt;1024</code>-bit RSA diagnostic reachability.</li>
                     <li>[v1.1.0] Windows Single-Entry <code>PATH</code> Array Fix &amp; <code>install.sh</code> Hardening: fixed single-entry user <code>PATH</code> string unwrapping in <code>install.ps1</code> and <code>peep update --install</code>, enforced <code>0:0</code> root file ownership via <code>install -m 0755</code> in <code>install.sh</code>, and added strict SemVer tag validation before constructing release download URLs.</li>
@@ -1434,7 +1436,7 @@
               <div class="wn-strip">
                 <div class="wn-strip-summary">
                   <span class="wn-tag">+ 1.x</span>
-                  <span class="wn-headline-inline">Subcommand-Safe <code>--save</code> Flags &amp; Non-Nil JSON Slices (updated in v1.1.0).</span>
+                  <span class="wn-headline-inline">Pure-Go <code>SSLv2</code> &amp; <code>SSLv3</code> Wire Probing Across All 11 Protocols (<code>peep scan</code>) (updated in v1.2.0).</span>
                   <span class="wn-strip-links">
                     <a class="wn-inline-link wn-strip-toggle" href="./releases/1.x.html#json-filtering">Release notes &rarr;</a>
                   </span>
@@ -1442,6 +1444,7 @@
                 <details class="wn-strip-details">
                   <summary>Details (since 0.10.x)</summary>
                   <ul class="wn-strip-body">
+                    <li>[v1.2.0] Pure-Go <code>SSLv2</code> &amp; <code>SSLv3</code> Wire Probing Across All 11 Protocols (<code>peep scan</code>): added pure-Go, zero-CGO raw wire probes for <code>SSLv2</code> (RFC 6176 / DROWN CVE-2016-0800, <code>PROBE_SSLV2</code>) and <code>SSLv3</code> (RFC 7568 / POODLE CVE-2014-3566, <code>PROBE_SSLV3</code>) across Direct TLS and all 10 application-protocol framing layers, enumerating 24-bit SSLv2 cipher specs and 16-bit SSLv3 cipher suites with lossless <code>uint32</code> JSON suite IDs.</li>
                     <li>[v1.1.0] Subcommand-Safe <code>--save</code> Flags &amp; Non-Nil JSON Slices: isolated root <code>--save</code> flag state across subcommands and initialized empty slice fields so <code>--json</code> output emits <code>[]</code> rather than <code>null</code>.</li>
                   </ul>
                 </details>
@@ -1685,7 +1688,7 @@
               <div class="wn-strip">
                 <div class="wn-strip-summary">
                   <span class="wn-tag">+ 1.x</span>
-                  <span class="wn-headline-inline"><code>peep gen</code> 3-Tier+ CA Chain Validation, CSR Key-Strength Checks &amp; Linux Trust Rollback (Beta) (updated in v1.1.0).</span>
+                  <span class="wn-headline-inline"><code>macos-26-intel</code> CI Matrix, Workflow Queue Hardening &amp; Dependency Updates (updated in v1.2.0).</span>
                   <span class="wn-strip-links">
                     <a class="wn-inline-link wn-strip-toggle" href="./releases/1.x.html#acme-automation">Release notes &rarr;</a>
                   </span>
@@ -1693,12 +1696,12 @@
                 <details class="wn-strip-details">
                   <summary>Details (since 0.10.x)</summary>
                   <ul class="wn-strip-body">
+                    <li>[v1.2.0] <code>macos-26-intel</code> CI Matrix, Workflow Queue Hardening &amp; Dependency Updates: migrated the macOS CI test runner to <code>macos-26-intel</code>, added <code>cancel-in-progress</code> concurrency and non-code <code>paths-ignore</code> filters across GitHub workflows, clarified ACME secret-URI variable names for CodeQL, and updated Go dependencies (<code>lipgloss v1.1.1</code>, <code>pflag v1.1.0</code>, <code>go-pkcs12 v0.8.0</code>) and SHA-pinned GitHub Actions.</li>
                     <li>[v1.1.0] <code>peep gen</code> 3-Tier+ CA Chain Validation, CSR Key-Strength Checks &amp; Linux Trust Rollback (Beta): validates <code>IsCA</code>, <code>KeyUsageCertSign</code>, and nested Extended Key Usage constraints across full 3-tier+ CA signing chains, enforces minimum key-strength bounds on CSR generation and signing, caps <code>Days</code> against integer overflow, and rolls back copied CA files if a Linux trust-anchor update command fails.</li>
                     <li>[v1.1.0] <code>peep acme</code> Rate-Limit-Safe First-Issuance Resume, Audit-Log Hardening &amp; DNS-01 Fixes (Beta): resumes uncommitted first-time issuances without re-ordering against ACME rate limits if reload or live verification fails prior to initial state commit, enforces symlink-safe <code>0640</code> permissions on <code>peep_acme.log</code>, defaults Infoblox WAPI to HTTPS (<code>allow_insecure_http</code> opt-in) with bracketed IPv6 URLs, signs AWS Route 53 requests against <code>us-east-1</code> SigV4, escapes systemd <code>$$</code> arguments and supports fractional-hour timers, and parses UTF-8 hook binary paths cleanly.</li>
                     <li>Closed-Loop Enterprise ACME Automation (<code>peep acme</code>) (Beta): added <code>peep acme {init, test, register, issue, renew, status, rollback, revoke, daemon, schedule}</code> supporting dual YAML (<code>acme.yaml</code>) and JSON (<code>acme.json</code>) configs, 6 starter presets (<code>vault-infoblox-tsig</code>, <code>vault-infoblox-wapi</code>, <code>vault-msdns</code>, <code>letsencrypt-http01</code>, <code>letsencrypt-cloudflare</code>, <code>letsencrypt-route53</code>), and both declarative config-backed and imperative CLI workflows.</li>
                     <li>In-Memory HashiCorp Vault Secret Resolution (<code>vault://</code>, <code>env://</code>, <code>file://</code>): resolves ACME EAB keys, DNS API tokens, Infoblox credentials, TSIG secrets, and PKCS#12 passwords strictly in memory (zeroing sensitive buffers on completion, never writing <code>.ini</code> files or printing secrets) using HashiCorp Vault AppRole, Token, or Kubernetes ServiceAccount JWT authentication with automatic KV v1/v2 detection.</li>
                     <li>Native Enterprise &amp; Cloud DNS-01 Providers &amp; Challenges: supports HTTP-01 standalone, webroot, TLS-ALPN-01, and DNS-01 across Infoblox NIOS WAPI REST, RFC 2136 Dynamic DNS with RFC 8945 TSIG, Microsoft Active Directory DNS (<code>auto</code>, PowerShell/Kerberos, WinRM over HTTPS, and RFC 2136), Cloudflare, AWS Route 53, DigitalOcean, Google Cloud DNS, external <code>--dns-hook</code> executables, and <code>manual</code> mode, with CNAME alias delegation (<code>--dns-alias</code>) and authoritative TXT propagation polling.</li>
-                    <li>7-Stage Closed-Loop Rotation Pipeline, RFC 9773 ARI &amp; Automatic Rollback: executes pre-flight checks (SAN drift, RFC 9773 ACME Renewal Information early-renewal windows, percentage/duration renewal thresholds), ACME order acquisition, offline pre-audit (wire-order chain, SANs, trust store, key match), atomic file swap with archived backups and PEM/combined-PEM/PKCS#12 deployment, timeout-bounded reload hooks (<code>PEEP_*</code> environment variables), live TLS wire serial verification against <code>verify_target</code>, and automatic rollback with reload hook re-execution if reload or live verification fails.</li>
                   </ul>
                 </details>
               </div>
@@ -1990,7 +1993,7 @@ Run: man peep</code></pre>
     <div class="container footer-inner">
       <p class="footer-brand-lockup">
         <img class="footer-brand-logo" src="../logo.svg" width="20" height="20" alt="">
-        <span><strong>peep</strong> v1.1.0 &mdash; Pure-Go TLS diagnostics in plain English. Built by <a href="https://github.com/thexsa">thexsa</a>.</span>
+        <span><strong>peep</strong> v1.2.0 &mdash; Pure-Go TLS diagnostics in plain English. Built by <a href="https://github.com/thexsa">thexsa</a>.</span>
       </p>
       <ul class="footer-links">
         <li><a href="../">Home</a></li>

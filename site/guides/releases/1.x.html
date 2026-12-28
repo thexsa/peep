@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>peep 1.x Release Notes: Hourly Conditional ETag Background</title>
-  <meta name="description" content="peep 1.x release notes (since 0.10.x): Hourly Conditional ETag Background Update Checks, Zero-Overhead TLS 1.3 Post-Handshake mTLS Detection Across All.">
+  <title>peep 1.x Release Notes: Pure-Go SSLv2 &amp; SSLv3 Wire Probing</title>
+  <meta name="description" content="peep 1.x release notes (since 0.10.x): Pure-Go SSLv2 &amp; SSLv3 Wire Probing Across All 11 Protocols, Hourly Conditional ETag Background Update Checks.">
   <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
   <meta name="color-scheme" content="dark">
   <meta name="theme-color" content="#0B0B0F">
@@ -18,29 +18,29 @@
   <!-- Open Graph -->
   <meta property="og:type" content="article">
   <meta property="og:site_name" content="peep">
-  <meta property="og:title" content="peep 1.x Release Notes: Hourly Conditional ETag Background">
-  <meta property="og:description" content="peep 1.x release notes (since 0.10.x): Hourly Conditional ETag Background Update Checks, Zero-Overhead TLS 1.3 Post-Handshake mTLS Detection Across All.">
+  <meta property="og:title" content="peep 1.x Release Notes: Pure-Go SSLv2 &amp; SSLv3 Wire Probing">
+  <meta property="og:description" content="peep 1.x release notes (since 0.10.x): Pure-Go SSLv2 &amp; SSLv3 Wire Probing Across All 11 Protocols, Hourly Conditional ETag Background Update Checks.">
   <meta property="og:url" content="https://peepcli.com/guides/releases/1.x.html">
   <meta property="og:locale" content="en_US">
   <meta property="og:image" content="https://peepcli.com/og-card.png">
   <meta property="og:image:type" content="image/png">
   <meta property="og:image:width" content="1280">
   <meta property="og:image:height" content="640">
-  <meta property="og:image:alt" content="peep 1.x technical release notes and changelog: Hourly Conditional ETag Background">
+  <meta property="og:image:alt" content="peep 1.x technical release notes and changelog: Pure-Go SSLv2 &amp; SSLv3 Wire Probing">
 
   <!-- X / Twitter Card -->
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="peep 1.x Release Notes: Hourly Conditional ETag Background">
-  <meta name="twitter:description" content="peep 1.x release notes (since 0.10.x): Hourly Conditional ETag Background Update Checks, Zero-Overhead TLS 1.3 Post-Handshake mTLS Detection Across All.">
+  <meta name="twitter:title" content="peep 1.x Release Notes: Pure-Go SSLv2 &amp; SSLv3 Wire Probing">
+  <meta name="twitter:description" content="peep 1.x release notes (since 0.10.x): Pure-Go SSLv2 &amp; SSLv3 Wire Probing Across All 11 Protocols, Hourly Conditional ETag Background Update Checks.">
   <meta name="twitter:image" content="https://peepcli.com/og-card.png">
-  <meta name="twitter:image:alt" content="peep 1.x technical release notes and changelog: Hourly Conditional ETag Background">
+  <meta name="twitter:image:alt" content="peep 1.x technical release notes and changelog: Pure-Go SSLv2 &amp; SSLv3 Wire Probing">
 
   <script type="application/ld+json">
 {
   "@context": "https://schema.org",
   "@type": "TechArticle",
   "headline": "peep 1.x Release Notes & Technical Changelog",
-  "description": "peep 1.x release notes (since 0.10.x): Hourly Conditional ETag Background Update Checks, Zero-Overhead TLS 1.3 Post-Handshake mTLS Detection Across All.",
+  "description": "peep 1.x release notes (since 0.10.x): Pure-Go SSLv2 & SSLv3 Wire Probing Across All 11 Protocols, Hourly Conditional ETag Background Update Checks.",
   "url": "https://peepcli.com/guides/releases/1.x.html",
   "mainEntityOfPage": {
     "@type": "WebPage",
@@ -51,12 +51,20 @@
   "dateModified": "2026-12-28",
   "keywords": [
     "peep 1.x",
-    "peep v1.1.0",
+    "peep v1.2.0",
     "peep 1.x release notes",
-    "peep v1.1.0 release notes",
+    "peep v1.2.0 release notes",
     "peep 1.x changelog",
     "peep upgrade 0.10.x to 1.x",
+    "peep v1.1.0",
     "peep v1.0.0",
+    "Pure-Go SSLv2 & SSLv3 Wire Probing Across All 11 Protocols (peep scan)",
+    "peep scan",
+    "PROBE_SSLV2",
+    "PROBE_SSLV3",
+    "Cleartext SSLv2 & SSLv3 Certificate Chain Extraction Fallback (peep <host>)",
+    "SSL_V2",
+    "SSL_V3",
     "Hourly Conditional ETag Background Update Checks",
     "peep find-certs",
     "Zero-Overhead TLS 1.3 Post-Handshake mTLS Detection Across All 11 Protocols",
@@ -65,15 +73,7 @@
     "peep gen",
     "--from-cert",
     "--permitted-domain",
-    "--excluded-domain",
-    "--legacy",
-    "--dry-run",
-    "--user",
-    "Offline PKCS#10 CSR Inspection & Private-Key Matching (peep ./app.csr -k ./app.key)",
-    "--key",
-    "--json",
-    "--fail",
-    "Closed-Loop Enterprise ACME Automation (peep acme) (Beta)"
+    "--excluded-domain"
   ],
   "author": {
     "@type": "Person",
@@ -153,7 +153,7 @@
       <a class="brand" href="../../">
         <img src="../../logo.svg" width="26" height="26" alt="">
         <span>peep</span>
-        <span class="version-pill">v1.1.0</span>
+        <span class="version-pill">v1.2.0</span>
       </a>
       <nav class="site-nav" aria-label="Primary">
         <a href="../../">Overview</a>
@@ -598,23 +598,45 @@
             </div>
 
             <header class="guide-header">
-              <p class="section-kicker">Technical Release Notes &middot; Latest revision: v1.1.0 &middot; 2026-12-28</p>
+              <p class="section-kicker">Technical Release Notes &middot; Latest revision: v1.2.0 &middot; 2026-12-28</p>
               <h1>peep 1.x Release Notes</h1>
-              <p class="hero-lead">Release line 1.x (v1.0.0) builds on 0.10.x with Pure-Go key, CSR, self-signed, CA, signing, bundle &amp; trust generation (<code>peep gen</code>) (Beta), offline PKCS#10 CSR inspection &amp; private-key matching (<code>peep ./app.csr -k ./app.key</code>), and closed-loop enterprise ACME automation (<code>peep acme</code>) (Beta). Updated in v1.1.0 with hourly conditional <code>ETag</code> background update checks, Zero-Overhead TLS 1.3 Post-Handshake mTLS detection across all 11 protocols.</p>
+              <p class="hero-lead">Release line 1.x (v1.0.0) builds on 0.10.x with Pure-Go key, CSR, self-signed, CA, signing, bundle &amp; trust generation (<code>peep gen</code>) (Beta), offline PKCS#10 CSR inspection &amp; private-key matching (<code>peep ./app.csr -k ./app.key</code>), and closed-loop enterprise ACME automation (<code>peep acme</code>) (Beta). Updated in v1.2.0 with Pure-Go <code>SSLv2</code> &amp; <code>SSLv3</code> wire probing across all 11 protocols (<code>peep scan</code>), cleartext <code>SSLv2</code> &amp; <code>SSLv3</code> certificate chain extraction fallback (<code>peep &lt;host&gt;</code>).</p>
               <div class="release-meta-pills">
-                <span class="docs-cat-pill">Latest revision: v1.1.0</span>
-                <span class="docs-cat-pill">Revisions: v1.1.0, v1.0.0</span>
+                <span class="docs-cat-pill">Latest revision: v1.2.0</span>
+                <span class="docs-cat-pill">Revisions: v1.2.0, v1.1.0, v1.0.0</span>
                 <span class="docs-cat-pill">Changes since 0.10.x</span>
                 <a class="docs-cat-pill" href="../">Browse 1.x Docs &rarr;</a>
                 <a class="docs-cat-pill" href="./0.10.x.html">Previous Release Notes (0.10.x) &rarr;</a>
-                <a class="docs-cat-pill" href="https://github.com/thexsa/peep/releases/tag/v1.1.0">GitHub Release v1.1.0 &rarr;</a>
-                <a class="docs-cat-pill" href="https://github.com/thexsa/peep/compare/v0.10.1...v1.1.0">Git Diff (v0.10.1...v1.1.0) &rarr;</a>
+                <a class="docs-cat-pill" href="https://github.com/thexsa/peep/releases/tag/v1.2.0">GitHub Release v1.2.0 &rarr;</a>
+                <a class="docs-cat-pill" href="https://github.com/thexsa/peep/compare/v0.10.1...v1.2.0">Git Diff (v0.10.1...v1.2.0) &rarr;</a>
               </div>
             </header>
 
             <section id="rn-added" class="guide-section">
               <h2>Added <a class="heading-anchor" href="#rn-added" aria-label="Direct link to Added" title="Copy link to this section"><svg class="icon-link" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.8 9.2a3.2 3.2 0 0 0 4.5 0l2-2a3.2 3.2 0 0 0-4.5-4.5L7.6 3.9"/><path d="M9.2 6.8a3.2 3.2 0 0 0-4.5 0l-2 2a3.2 3.2 0 0 0 4.5 4.5l1.2-1.2"/></svg><svg class="icon-check" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg><span class="heading-anchor-msg" aria-live="polite"></span></a></h2>
               <div class="release-timeline">
+                <article class="release-row">
+                  <div class="release-row-meta">
+                    <span class="release-badge release-badge-added">ADDED</span>
+                    <span class="release-rev-pill release-row-rev">v1.2.0</span>
+                    <a class="release-cat-pill release-row-cat" href="../categories/json-filtering.html">JSON Filtering</a>
+                  </div>
+                  <div class="release-row-body">
+                    <h3>Pure-Go <code>SSLv2</code> &amp; <code>SSLv3</code> Wire Probing Across All 11 Protocols (<code>peep scan</code>)</h3>
+                    <p>added pure-Go, zero-CGO raw wire probes for <code>SSLv2</code> (RFC 6176 / DROWN CVE-2016-0800, <code>PROBE_SSLV2</code>) and <code>SSLv3</code> (RFC 7568 / POODLE CVE-2014-3566, <code>PROBE_SSLV3</code>) across Direct TLS and all 10 application-protocol framing layers, enumerating 24-bit SSLv2 cipher specs and 16-bit SSLv3 cipher suites with lossless <code>uint32</code> JSON suite IDs.</p>
+                  </div>
+                </article>
+                <article class="release-row">
+                  <div class="release-row-meta">
+                    <span class="release-badge release-badge-added">ADDED</span>
+                    <span class="release-rev-pill release-row-rev">v1.2.0</span>
+                    <a class="release-cat-pill release-row-cat" href="../categories/security.html">Security &amp; Revocation</a>
+                  </div>
+                  <div class="release-row-body">
+                    <h3>Cleartext <code>SSLv2</code> &amp; <code>SSLv3</code> Certificate Chain Extraction Fallback (<code>peep &lt;host&gt;</code>)</h3>
+                    <p>automatically falls back to passive cleartext <code>ServerHello</code> and <code>Certificate</code> record parsing (<code>SSL_V2</code>, <code>SSL_V3</code>) when a legacy endpoint rejects TLS 1.0-1.3 handshakes, inspecting the full X.509 chain without executing deprecated SSLv2/SSLv3 key exchange or record encryption (48 active diagnostic finding codes total).</p>
+                  </div>
+                </article>
                 <article class="release-row">
                   <div class="release-row-meta">
                     <span class="release-badge release-badge-added">ADDED</span>
@@ -742,6 +764,28 @@
             <section id="rn-changed" class="guide-section">
               <h2>Changed <a class="heading-anchor" href="#rn-changed" aria-label="Direct link to Changed" title="Copy link to this section"><svg class="icon-link" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.8 9.2a3.2 3.2 0 0 0 4.5 0l2-2a3.2 3.2 0 0 0-4.5-4.5L7.6 3.9"/><path d="M9.2 6.8a3.2 3.2 0 0 0-4.5 0l-2 2a3.2 3.2 0 0 0 4.5 4.5l1.2-1.2"/></svg><svg class="icon-check" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg><span class="heading-anchor-msg" aria-live="polite"></span></a></h2>
               <div class="release-timeline">
+                <article class="release-row">
+                  <div class="release-row-meta">
+                    <span class="release-badge release-badge-changed">CHANGED</span>
+                    <span class="release-rev-pill release-row-rev">v1.2.0</span>
+                    <a class="release-cat-pill release-row-cat" href="../categories/security.html">Security &amp; Revocation</a>
+                  </div>
+                  <div class="release-row-body">
+                    <h3>Pre-<code>QUIT</code> TLS 1.3 <code>certificate_required</code> mTLS Peek on STARTTLS Mail &amp; FTP</h3>
+                    <p>reads buffered post-handshake TLS 1.3 mTLS alerts via a 2-stage pre-<code>QUIT</code> peek on SMTP, FTP, POP3, and IMAP <code>STARTTLS</code> sessions so Windows Winsock TCP <code>RST</code> teardown races do not mask <code>MTLS_CLIENT_CERT_REQUIRED</code>.</p>
+                  </div>
+                </article>
+                <article class="release-row">
+                  <div class="release-row-meta">
+                    <span class="release-badge release-badge-changed">CHANGED</span>
+                    <span class="release-rev-pill release-row-rev">v1.2.0</span>
+                    <a class="release-cat-pill release-row-cat" href="../categories/acme-automation.html">ACME Automation (Beta)</a>
+                  </div>
+                  <div class="release-row-body">
+                    <h3><code>macos-26-intel</code> CI Matrix, Workflow Queue Hardening &amp; Dependency Updates</h3>
+                    <p>migrated the macOS CI test runner to <code>macos-26-intel</code>, added <code>cancel-in-progress</code> concurrency and non-code <code>paths-ignore</code> filters across GitHub workflows, clarified ACME secret-URI variable names for CodeQL, and updated Go dependencies (<code>lipgloss v1.1.1</code>, <code>pflag v1.1.0</code>, <code>go-pkcs12 v0.8.0</code>) and SHA-pinned GitHub Actions.</p>
+                  </div>
+                </article>
                 <article class="release-row">
                   <div class="release-row-meta">
                     <span class="release-badge release-badge-changed">CHANGED</span>
@@ -876,7 +920,7 @@
               <h2>Upgrade Notes <a class="heading-anchor" href="#upgrade-notes" aria-label="Direct link to Upgrade Notes" title="Copy link to this section"><svg class="icon-link" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.8 9.2a3.2 3.2 0 0 0 4.5 0l2-2a3.2 3.2 0 0 0-4.5-4.5L7.6 3.9"/><path d="M9.2 6.8a3.2 3.2 0 0 0-4.5 0l-2 2a3.2 3.2 0 0 0 4.5 4.5l1.2-1.2"/></svg><svg class="icon-check" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg><span class="heading-anchor-msg" aria-live="polite"></span></a></h2>
               <p>Upgrade from 0.10.x (v0.10.1) using peep update, Homebrew, go install, install.sh, or install.ps1.</p>
               <div class="cmd-example">
-                <p class="cmd-caption">Upgrade in place to the latest revision (<code>v1.1.0</code>):</p>
+                <p class="cmd-caption">Upgrade in place to the latest revision (<code>v1.2.0</code>):</p>
                 <div class="guide-cmd">
                   <pre><code id="rn-upgrade-1x">peep update</code></pre>
                   <span class="copy-wrap">
@@ -893,10 +937,10 @@
                   <pre><code>  Checking for updates...
 
   Current version:  v0.10.1
-  Latest version:   v1.1.0
+  Latest version:   v1.2.0
   Install method:   GitHub binary
 
-  [OK] Updated peep to v1.1.0</code></pre>
+  [OK] Updated peep to v1.2.0</code></pre>
                 </details>
               </div>
               <div class="cmd-example">
@@ -914,7 +958,7 @@
                 </div>
                 <details class="cmd-output">
                   <summary>Example output</summary>
-                  <pre><code>  peep v1.1.0 (Homebrew, darwin/arm64)
+                  <pre><code>  peep v1.2.0 (Homebrew, darwin/arm64)
   Your digital eyes for TLS diagnostics.
   Built with pure Go — no OpenSSL required.</code></pre>
                 </details>
@@ -985,15 +1029,19 @@
                   <h3>Revocation, Ciphers &amp; Security <a class="heading-anchor" href="#security" aria-label="Direct link to Revocation, Ciphers &amp; Security" title="Copy link to this section"><svg class="icon-link" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.8 9.2a3.2 3.2 0 0 0 4.5 0l2-2a3.2 3.2 0 0 0-4.5-4.5L7.6 3.9"/><path d="M9.2 6.8a3.2 3.2 0 0 0-4.5 0l-2 2a3.2 3.2 0 0 0 4.5 4.5l1.2-1.2"/></svg><svg class="icon-check" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg><span class="heading-anchor-msg" aria-live="polite"></span></a></h3>
                   <a class="whats-new-link" href="../categories/security.html">Open 1.x category docs &rarr;</a>
                 </div>
-                <p class="whats-new-headline">Zero-Overhead TLS 1.3 Post-Handshake mTLS Detection Across All 11 Protocols (updated in v1.1.0).</p>
+                <p class="whats-new-headline">Cleartext <code>SSLv2</code> &amp; <code>SSLv3</code> Certificate Chain Extraction Fallback (<code>peep &lt;host&gt;</code>) (updated in v1.2.0).</p>
                 <ul class="whats-new-list">
+                  <li>[v1.2.0] Cleartext <code>SSLv2</code> &amp; <code>SSLv3</code> Certificate Chain Extraction Fallback (<code>peep &lt;host&gt;</code>): automatically falls back to passive cleartext <code>ServerHello</code> and <code>Certificate</code> record parsing (<code>SSL_V2</code>, <code>SSL_V3</code>) when a legacy endpoint rejects TLS 1.0-1.3 handshakes, inspecting the full X.509 chain without executing deprecated SSLv2/SSLv3 key exchange or record encryption (48 active diagnostic finding codes total).</li>
+                  <li>[v1.2.0] Pre-<code>QUIT</code> TLS 1.3 <code>certificate_required</code> mTLS Peek on STARTTLS Mail &amp; FTP: reads buffered post-handshake TLS 1.3 mTLS alerts via a 2-stage pre-<code>QUIT</code> peek on SMTP, FTP, POP3, and IMAP <code>STARTTLS</code> sessions so Windows Winsock TCP <code>RST</code> teardown races do not mask <code>MTLS_CLIENT_CERT_REQUIRED</code>.</li>
                   <li>[v1.1.0] Zero-Overhead TLS 1.3 Post-Handshake mTLS Detection Across All 11 Protocols: inspects buffered post-handshake TLS 1.3 records for <code>certificate_required</code> alerts across Direct TLS and all 10 application-protocol probes without opening a second connection.</li>
                   <li>[v1.1.0] Go 1.27.5 Toolchain, <code>golang.org/x/crypto v0.62.0</code> &amp; Legacy Diagnostic <code>GODEBUG</code> Pins: upgraded <code>go.mod</code>, CI, and release workflows to Go 1.27.5 and <code>golang.org/x/crypto v0.62.0</code>, pinning <code>//go:debug tlssha1=1</code> and <code>//go:debug rsa1024min=0</code> in <code>cmd/peep/main.go</code> to preserve legacy TLS 1.0-1.2 SHA-1 and <code>&lt;1024</code>-bit RSA diagnostic reachability.</li>
                   <li>[v1.1.0] Windows Single-Entry <code>PATH</code> Array Fix &amp; <code>install.sh</code> Hardening: fixed single-entry user <code>PATH</code> string unwrapping in <code>install.ps1</code> and <code>peep update --install</code>, enforced <code>0:0</code> root file ownership via <code>install -m 0755</code> in <code>install.sh</code>, and added strict SemVer tag validation before constructing release download URLs.</li>
                 </ul>
                 <p class="release-tech-label">Technical changes in this category:</p>
                 <ul class="release-tech-list">
+                  <li><strong>[ADDED · v1.2.0] Cleartext <code>SSLv2</code> &amp; <code>SSLv3</code> Certificate Chain Extraction Fallback (<code>peep &lt;host&gt;</code>):</strong> automatically falls back to passive cleartext <code>ServerHello</code> and <code>Certificate</code> record parsing (<code>SSL_V2</code>, <code>SSL_V3</code>) when a legacy endpoint rejects TLS 1.0-1.3 handshakes, inspecting the full X.509 chain without executing deprecated SSLv2/SSLv3 key exchange or record encryption (48 active diagnostic finding codes total).</li>
                   <li><strong>[ADDED · v1.1.0] Zero-Overhead TLS 1.3 Post-Handshake mTLS Detection Across All 11 Protocols:</strong> inspects buffered post-handshake TLS 1.3 records for <code>certificate_required</code> alerts across Direct TLS and all 10 application-protocol probes without opening a second connection.</li>
+                  <li><strong>[CHANGED · v1.2.0] Pre-<code>QUIT</code> TLS 1.3 <code>certificate_required</code> mTLS Peek on STARTTLS Mail &amp; FTP:</strong> reads buffered post-handshake TLS 1.3 mTLS alerts via a 2-stage pre-<code>QUIT</code> peek on SMTP, FTP, POP3, and IMAP <code>STARTTLS</code> sessions so Windows Winsock TCP <code>RST</code> teardown races do not mask <code>MTLS_CLIENT_CERT_REQUIRED</code>.</li>
                   <li><strong>[CHANGED · v1.1.0] Go 1.27.5 Toolchain, <code>golang.org/x/crypto v0.62.0</code> &amp; Legacy Diagnostic <code>GODEBUG</code> Pins:</strong> upgraded <code>go.mod</code>, CI, and release workflows to Go 1.27.5 and <code>golang.org/x/crypto v0.62.0</code>, pinning <code>//go:debug tlssha1=1</code> and <code>//go:debug rsa1024min=0</code> in <code>cmd/peep/main.go</code> to preserve legacy TLS 1.0-1.2 SHA-1 and <code>&lt;1024</code>-bit RSA diagnostic reachability.</li>
                   <li><strong>[CHANGED · v1.1.0] Windows Single-Entry <code>PATH</code> Array Fix &amp; <code>install.sh</code> Hardening:</strong> fixed single-entry user <code>PATH</code> string unwrapping in <code>install.ps1</code> and <code>peep update --install</code>, enforced <code>0:0</code> root file ownership via <code>install -m 0755</code> in <code>install.sh</code>, and added strict SemVer tag validation before constructing release download URLs.</li>
                   <li><strong>[CHANGED · v1.1.0] CRL/OCSP SSRF Guard, OCSP Failover, RSA-PSS Grading &amp; Private-CA Scoring:</strong> blocked loopback (<code>127.0.0.0/8</code>, <code>::1</code>, <code>localhost</code>) and link-local addresses across HTTP redirect hops during CRL and OCSP fetches, added OCSP responder failover across multiple AIA URLs, graded RSA-PSS signatures accurately, accepted OpenSSL <code>TRUSTED CERTIFICATE</code> PEM blocks, and refined macOS/Linux private-CA confidence scoring.</li>
@@ -1006,12 +1054,14 @@
                   <h3>JSON Filtering <a class="heading-anchor" href="#json-filtering" aria-label="Direct link to JSON Filtering" title="Copy link to this section"><svg class="icon-link" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.8 9.2a3.2 3.2 0 0 0 4.5 0l2-2a3.2 3.2 0 0 0-4.5-4.5L7.6 3.9"/><path d="M9.2 6.8a3.2 3.2 0 0 0-4.5 0l-2 2a3.2 3.2 0 0 0 4.5 4.5l1.2-1.2"/></svg><svg class="icon-check" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg><span class="heading-anchor-msg" aria-live="polite"></span></a></h3>
                   <a class="whats-new-link" href="../categories/json-filtering.html">Open 1.x category docs &rarr;</a>
                 </div>
-                <p class="whats-new-headline">Subcommand-Safe <code>--save</code> Flags &amp; Non-Nil JSON Slices (updated in v1.1.0).</p>
+                <p class="whats-new-headline">Pure-Go <code>SSLv2</code> &amp; <code>SSLv3</code> Wire Probing Across All 11 Protocols (<code>peep scan</code>) (updated in v1.2.0).</p>
                 <ul class="whats-new-list">
+                  <li>[v1.2.0] Pure-Go <code>SSLv2</code> &amp; <code>SSLv3</code> Wire Probing Across All 11 Protocols (<code>peep scan</code>): added pure-Go, zero-CGO raw wire probes for <code>SSLv2</code> (RFC 6176 / DROWN CVE-2016-0800, <code>PROBE_SSLV2</code>) and <code>SSLv3</code> (RFC 7568 / POODLE CVE-2014-3566, <code>PROBE_SSLV3</code>) across Direct TLS and all 10 application-protocol framing layers, enumerating 24-bit SSLv2 cipher specs and 16-bit SSLv3 cipher suites with lossless <code>uint32</code> JSON suite IDs.</li>
                   <li>[v1.1.0] Subcommand-Safe <code>--save</code> Flags &amp; Non-Nil JSON Slices: isolated root <code>--save</code> flag state across subcommands and initialized empty slice fields so <code>--json</code> output emits <code>[]</code> rather than <code>null</code>.</li>
                 </ul>
                 <p class="release-tech-label">Technical changes in this category:</p>
                 <ul class="release-tech-list">
+                  <li><strong>[ADDED · v1.2.0] Pure-Go <code>SSLv2</code> &amp; <code>SSLv3</code> Wire Probing Across All 11 Protocols (<code>peep scan</code>):</strong> added pure-Go, zero-CGO raw wire probes for <code>SSLv2</code> (RFC 6176 / DROWN CVE-2016-0800, <code>PROBE_SSLV2</code>) and <code>SSLv3</code> (RFC 7568 / POODLE CVE-2014-3566, <code>PROBE_SSLV3</code>) across Direct TLS and all 10 application-protocol framing layers, enumerating 24-bit SSLv2 cipher specs and 16-bit SSLv3 cipher suites with lossless <code>uint32</code> JSON suite IDs.</li>
                   <li><strong>[CHANGED · v1.1.0] Subcommand-Safe <code>--save</code> Flags &amp; Non-Nil JSON Slices:</strong> isolated root <code>--save</code> flag state across subcommands and initialized empty slice fields so <code>--json</code> output emits <code>[]</code> rather than <code>null</code>.</li>
                 </ul>
               </div>
@@ -1066,14 +1116,14 @@
                   <h3>ACME Issuance &amp; Auto-Rotation (Beta) <a class="heading-anchor" href="#acme-automation" aria-label="Direct link to ACME Issuance &amp; Auto-Rotation (Beta)" title="Copy link to this section"><svg class="icon-link" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.8 9.2a3.2 3.2 0 0 0 4.5 0l2-2a3.2 3.2 0 0 0-4.5-4.5L7.6 3.9"/><path d="M9.2 6.8a3.2 3.2 0 0 0-4.5 0l-2 2a3.2 3.2 0 0 0 4.5 4.5l1.2-1.2"/></svg><svg class="icon-check" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg><span class="heading-anchor-msg" aria-live="polite"></span></a></h3>
                   <a class="whats-new-link" href="../categories/acme-automation.html">Open 1.x category docs &rarr;</a>
                 </div>
-                <p class="whats-new-headline"><code>peep gen</code> 3-Tier+ CA Chain Validation, CSR Key-Strength Checks &amp; Linux Trust Rollback (Beta) (updated in v1.1.0).</p>
+                <p class="whats-new-headline"><code>macos-26-intel</code> CI Matrix, Workflow Queue Hardening &amp; Dependency Updates (updated in v1.2.0).</p>
                 <ul class="whats-new-list">
+                  <li>[v1.2.0] <code>macos-26-intel</code> CI Matrix, Workflow Queue Hardening &amp; Dependency Updates: migrated the macOS CI test runner to <code>macos-26-intel</code>, added <code>cancel-in-progress</code> concurrency and non-code <code>paths-ignore</code> filters across GitHub workflows, clarified ACME secret-URI variable names for CodeQL, and updated Go dependencies (<code>lipgloss v1.1.1</code>, <code>pflag v1.1.0</code>, <code>go-pkcs12 v0.8.0</code>) and SHA-pinned GitHub Actions.</li>
                   <li>[v1.1.0] <code>peep gen</code> 3-Tier+ CA Chain Validation, CSR Key-Strength Checks &amp; Linux Trust Rollback (Beta): validates <code>IsCA</code>, <code>KeyUsageCertSign</code>, and nested Extended Key Usage constraints across full 3-tier+ CA signing chains, enforces minimum key-strength bounds on CSR generation and signing, caps <code>Days</code> against integer overflow, and rolls back copied CA files if a Linux trust-anchor update command fails.</li>
                   <li>[v1.1.0] <code>peep acme</code> Rate-Limit-Safe First-Issuance Resume, Audit-Log Hardening &amp; DNS-01 Fixes (Beta): resumes uncommitted first-time issuances without re-ordering against ACME rate limits if reload or live verification fails prior to initial state commit, enforces symlink-safe <code>0640</code> permissions on <code>peep_acme.log</code>, defaults Infoblox WAPI to HTTPS (<code>allow_insecure_http</code> opt-in) with bracketed IPv6 URLs, signs AWS Route 53 requests against <code>us-east-1</code> SigV4, escapes systemd <code>$$</code> arguments and supports fractional-hour timers, and parses UTF-8 hook binary paths cleanly.</li>
                   <li>Closed-Loop Enterprise ACME Automation (<code>peep acme</code>) (Beta): added <code>peep acme {init, test, register, issue, renew, status, rollback, revoke, daemon, schedule}</code> supporting dual YAML (<code>acme.yaml</code>) and JSON (<code>acme.json</code>) configs, 6 starter presets (<code>vault-infoblox-tsig</code>, <code>vault-infoblox-wapi</code>, <code>vault-msdns</code>, <code>letsencrypt-http01</code>, <code>letsencrypt-cloudflare</code>, <code>letsencrypt-route53</code>), and both declarative config-backed and imperative CLI workflows.</li>
                   <li>In-Memory HashiCorp Vault Secret Resolution (<code>vault://</code>, <code>env://</code>, <code>file://</code>): resolves ACME EAB keys, DNS API tokens, Infoblox credentials, TSIG secrets, and PKCS#12 passwords strictly in memory (zeroing sensitive buffers on completion, never writing <code>.ini</code> files or printing secrets) using HashiCorp Vault AppRole, Token, or Kubernetes ServiceAccount JWT authentication with automatic KV v1/v2 detection.</li>
                   <li>Native Enterprise &amp; Cloud DNS-01 Providers &amp; Challenges: supports HTTP-01 standalone, webroot, TLS-ALPN-01, and DNS-01 across Infoblox NIOS WAPI REST, RFC 2136 Dynamic DNS with RFC 8945 TSIG, Microsoft Active Directory DNS (<code>auto</code>, PowerShell/Kerberos, WinRM over HTTPS, and RFC 2136), Cloudflare, AWS Route 53, DigitalOcean, Google Cloud DNS, external <code>--dns-hook</code> executables, and <code>manual</code> mode, with CNAME alias delegation (<code>--dns-alias</code>) and authoritative TXT propagation polling.</li>
-                  <li>7-Stage Closed-Loop Rotation Pipeline, RFC 9773 ARI &amp; Automatic Rollback: executes pre-flight checks (SAN drift, RFC 9773 ACME Renewal Information early-renewal windows, percentage/duration renewal thresholds), ACME order acquisition, offline pre-audit (wire-order chain, SANs, trust store, key match), atomic file swap with archived backups and PEM/combined-PEM/PKCS#12 deployment, timeout-bounded reload hooks (<code>PEEP_*</code> environment variables), live TLS wire serial verification against <code>verify_target</code>, and automatic rollback with reload hook re-execution if reload or live verification fails.</li>
                 </ul>
                 <p class="release-tech-label">Technical changes in this category:</p>
                 <ul class="release-tech-list">
@@ -1082,6 +1132,7 @@
                   <li><strong>[ADDED · v1.0.0] Native Enterprise &amp; Cloud DNS-01 Providers &amp; Challenges:</strong> supports HTTP-01 standalone, webroot, TLS-ALPN-01, and DNS-01 across Infoblox NIOS WAPI REST, RFC 2136 Dynamic DNS with RFC 8945 TSIG, Microsoft Active Directory DNS (<code>auto</code>, PowerShell/Kerberos, WinRM over HTTPS, and RFC 2136), Cloudflare, AWS Route 53, DigitalOcean, Google Cloud DNS, external <code>--dns-hook</code> executables, and <code>manual</code> mode, with CNAME alias delegation (<code>--dns-alias</code>) and authoritative TXT propagation polling.</li>
                   <li><strong>[ADDED · v1.0.0] 7-Stage Closed-Loop Rotation Pipeline, RFC 9773 ARI &amp; Automatic Rollback:</strong> executes pre-flight checks (SAN drift, RFC 9773 ACME Renewal Information early-renewal windows, percentage/duration renewal thresholds), ACME order acquisition, offline pre-audit (wire-order chain, SANs, trust store, key match), atomic file swap with archived backups and PEM/combined-PEM/PKCS#12 deployment, timeout-bounded reload hooks (<code>PEEP_*</code> environment variables), live TLS wire serial verification against <code>verify_target</code>, and automatic rollback with reload hook re-execution if reload or live verification fails.</li>
                   <li><strong>[ADDED · v1.0.0] ACME Pre-Flight Doctor, Live Drift Status, Prometheus Daemon &amp; OS Schedules:</strong> added <code>peep acme test</code> for non-destructive Vault/ACME/DNS/hook/directory verification, <code>peep acme status --live --fail --min-days &lt;N&gt;</code> for disk-vs-wire serial drift gating, <code>peep acme daemon --metrics-addr</code> exposing Prometheus <code>/metrics</code> (<code>peep_acme_cert_expiry_seconds</code>, <code>peep_acme_live_match</code>, <code>peep_acme_renewals_total</code>, <code>peep_acme_errors_total</code>) and <code>/healthz</code>, and <code>peep acme schedule {install, status, remove}</code> for native <code>systemd</code> timers, <code>launchd</code> plists, Windows Task Scheduler, and POSIX <code>crontab</code>.</li>
+                  <li><strong>[CHANGED · v1.2.0] <code>macos-26-intel</code> CI Matrix, Workflow Queue Hardening &amp; Dependency Updates:</strong> migrated the macOS CI test runner to <code>macos-26-intel</code>, added <code>cancel-in-progress</code> concurrency and non-code <code>paths-ignore</code> filters across GitHub workflows, clarified ACME secret-URI variable names for CodeQL, and updated Go dependencies (<code>lipgloss v1.1.1</code>, <code>pflag v1.1.0</code>, <code>go-pkcs12 v0.8.0</code>) and SHA-pinned GitHub Actions.</li>
                   <li><strong>[CHANGED · v1.1.0] <code>peep gen</code> 3-Tier+ CA Chain Validation, CSR Key-Strength Checks &amp; Linux Trust Rollback (Beta):</strong> validates <code>IsCA</code>, <code>KeyUsageCertSign</code>, and nested Extended Key Usage constraints across full 3-tier+ CA signing chains, enforces minimum key-strength bounds on CSR generation and signing, caps <code>Days</code> against integer overflow, and rolls back copied CA files if a Linux trust-anchor update command fails.</li>
                   <li><strong>[CHANGED · v1.1.0] <code>peep acme</code> Rate-Limit-Safe First-Issuance Resume, Audit-Log Hardening &amp; DNS-01 Fixes (Beta):</strong> resumes uncommitted first-time issuances without re-ordering against ACME rate limits if reload or live verification fails prior to initial state commit, enforces symlink-safe <code>0640</code> permissions on <code>peep_acme.log</code>, defaults Infoblox WAPI to HTTPS (<code>allow_insecure_http</code> opt-in) with bracketed IPv6 URLs, signs AWS Route 53 requests against <code>us-east-1</code> SigV4, escapes systemd <code>$$</code> arguments and supports fractional-hour timers, and parses UTF-8 hook binary paths cleanly.</li>
                   <li><strong>[CHANGED · v1.0.0] Suppressed Background Update Checks in Automation Subcommands:</strong> <code>peep gen</code> and <code>peep acme</code> skip unsolicited background GitHub update checks and interactive Windows setup prompts so <code>--stdout</code> piping, air-gapped PKI runs, and cron/daemon renewals remain clean and deterministic.</li>
@@ -1110,7 +1161,7 @@
     <div class="container footer-inner">
       <p class="footer-brand-lockup">
         <img class="footer-brand-logo" src="../../logo.svg" width="20" height="20" alt="">
-        <span><strong>peep</strong> v1.1.0 &mdash; Pure-Go TLS diagnostics in plain English. Built by <a href="https://github.com/thexsa">thexsa</a>.</span>
+        <span><strong>peep</strong> v1.2.0 &mdash; Pure-Go TLS diagnostics in plain English. Built by <a href="https://github.com/thexsa">thexsa</a>.</span>
       </p>
       <ul class="footer-links">
         <li><a href="../../">Home</a></li>

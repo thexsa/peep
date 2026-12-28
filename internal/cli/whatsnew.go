@@ -13,6 +13,11 @@ import (
 // Add a new entry for each release. The key is the version WITHOUT the "v" prefix.
 // The blurb should be brief — detailed changelog is in CHANGELOG.md and on GitHub.
 var releaseNotes = map[string]string{
+	"1.2.0": `* Pure-Go, zero-CGO SSLv2 (DROWN CVE-2016-0800) & SSLv3 (POODLE CVE-2014-3566) wire probing across all 11 protocols in 'peep scan'
+* Automatic cleartext ServerHello/Certificate chain extraction fallback in 'peep <host>' for legacy SSLv2/SSLv3-only endpoints
+* Lossless uint32 JSON cipher suite IDs for 24-bit SSLv2 cipher specs & 48 active '--explain' diagnostic finding codes
+* 2-stage pre-QUIT TLS 1.3 mTLS 'certificate_required' peek on SMTP, FTP, POP3 & IMAP STARTTLS (avoids Windows Winsock RST races)
+* Updated dependencies ('lipgloss v1.1.1', 'pflag v1.1.0', 'go-pkcs12 v0.8.0') & CI runner hardening ('peep gen' and 'peep acme' remain in beta)`,
 	"1.1.0": `* Go 1.27.5 & golang.org/x/crypto v0.62.0 build with legacy SHA-1 / <1024-bit RSA diagnostic GODEBUGs preserved
 * Hourly conditional ETag ('304 Not Modified') background update checks (15m failure backoff; skipped on offline files & 'find-certs')
 * Explicit weak/legacy cipher probing in 'peep scan', zero-overhead TLS 1.3 post-handshake mTLS detection & CRL/OCSP SSRF hardening

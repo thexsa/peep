@@ -2,6 +2,18 @@
 
 All notable changes to peep will be documented in this file.
 
+## [1.2.0] - 2026-12-28
+
+> **Beta Note:** `peep gen` and `peep acme` remain in **Beta** in v1.2.0. Verify generated artifacts offline with `peep <file>` and validate ACME configurations with `peep acme test`, `--staging`, and `--dry-run` before production cutover.
+
+### Added
+- **Pure-Go `SSLv2` & `SSLv3` Wire Probing Across All 11 Protocols (`peep scan`)** -- added pure-Go, zero-CGO raw wire probes for `SSLv2` (RFC 6176 / DROWN CVE-2016-0800, `PROBE_SSLV2`) and `SSLv3` (RFC 7568 / POODLE CVE-2014-3566, `PROBE_SSLV3`) across Direct TLS and all 10 application-protocol framing layers, enumerating 24-bit SSLv2 cipher specs and 16-bit SSLv3 cipher suites with lossless `uint32` JSON suite IDs.
+- **Cleartext `SSLv2` & `SSLv3` Certificate Chain Extraction Fallback (`peep <host>`)** -- automatically falls back to passive cleartext `ServerHello` and `Certificate` record parsing (`SSL_V2`, `SSL_V3`) when a legacy endpoint rejects TLS 1.0-1.3 handshakes, inspecting the full X.509 chain without executing deprecated SSLv2/SSLv3 key exchange or record encryption (48 active diagnostic finding codes total).
+
+### Changed
+- **Pre-`QUIT` TLS 1.3 `certificate_required` mTLS Peek on STARTTLS Mail & FTP** -- reads buffered post-handshake TLS 1.3 mTLS alerts via a 2-stage pre-`QUIT` peek on SMTP, FTP, POP3, and IMAP `STARTTLS` sessions so Windows Winsock TCP `RST` teardown races do not mask `MTLS_CLIENT_CERT_REQUIRED`.
+- **`macos-26-intel` CI Matrix, Workflow Queue Hardening & Dependency Updates** -- migrated the macOS CI test runner to `macos-26-intel`, added `cancel-in-progress` concurrency and non-code `paths-ignore` filters across GitHub workflows, clarified ACME secret-URI variable names for CodeQL, and updated Go dependencies (`lipgloss v1.1.1`, `pflag v1.1.0`, `go-pkcs12 v0.8.0`) and SHA-pinned GitHub Actions.
+
 ## [1.1.0] - 2026-12-28
 
 > **Beta Note:** `peep gen` and `peep acme` remain in **Beta** in v1.1.0. Verify generated artifacts offline with `peep <file>` and validate ACME configurations with `peep acme test`, `--staging`, and `--dry-run` before production cutover.

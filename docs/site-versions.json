@@ -4,7 +4,7 @@
   "repo_url": "https://github.com/thexsa/peep",
   "window_size": 10,
   "latest": "1.x",
-  "latest_revision": "v1.1.0",
+  "latest_revision": "v1.2.0",
   "categories": [
     {
       "id": "getting-started",
@@ -961,24 +961,37 @@
   "versions": [
     {
       "version": "1.x",
-      "latest_revision": "v1.1.0",
+      "latest_revision": "v1.2.0",
       "revisions": [
+        "v1.2.0",
         "v1.1.0",
         "v1.0.0"
       ],
       "previous_version": "0.10.x",
       "previous_revision": "v0.10.1",
       "release_date": "2026-12-28",
-      "summary": "Release line 1.x (v1.0.0) builds on 0.10.x with Pure-Go key, CSR, self-signed, CA, signing, bundle & trust generation (`peep gen`) (Beta), offline PKCS#10 CSR inspection & private-key matching (`peep ./app.csr -k ./app.key`), and closed-loop enterprise ACME automation (`peep acme`) (Beta). Updated in v1.1.0 with hourly conditional `ETag` background update checks, Zero-Overhead TLS 1.3 Post-Handshake mTLS detection across all 11 protocols.",
+      "summary": "Release line 1.x (v1.0.0) builds on 0.10.x with Pure-Go key, CSR, self-signed, CA, signing, bundle & trust generation (`peep gen`) (Beta), offline PKCS#10 CSR inspection & private-key matching (`peep ./app.csr -k ./app.key`), and closed-loop enterprise ACME automation (`peep acme`) (Beta). Updated in v1.2.0 with Pure-Go `SSLv2` & `SSLv3` wire probing across all 11 protocols (`peep scan`), cleartext `SSLv2` & `SSLv3` certificate chain extraction fallback (`peep <host>`).",
       "highlights": [
+        "v1.2.0: Pure-Go `SSLv2` & `SSLv3` Wire Probing Across All 11 Protocols (`peep scan`).",
+        "v1.2.0: Cleartext `SSLv2` & `SSLv3` Certificate Chain Extraction Fallback (`peep <host>`).",
         "v1.1.0: Hourly Conditional `ETag` Background Update Checks.",
         "v1.1.0: Zero-Overhead TLS 1.3 Post-Handshake mTLS Detection Across All 11 Protocols.",
-        "Pure-Go Key, CSR, Self-Signed, CA, Signing, Bundle & Trust Generation (`peep gen`) (Beta).",
-        "Offline PKCS#10 CSR Inspection & Private-Key Matching (`peep ./app.csr -k ./app.key`).",
-        "Closed-Loop Enterprise ACME Automation (`peep acme`) (Beta)."
+        "Pure-Go Key, CSR, Self-Signed, CA, Signing, Bundle & Trust Generation (`peep gen`) (Beta)."
       ],
       "release_notes": {
         "added": [
+          {
+            "category": "json-filtering",
+            "title": "Pure-Go `SSLv2` & `SSLv3` Wire Probing Across All 11 Protocols (`peep scan`)",
+            "detail": "added pure-Go, zero-CGO raw wire probes for `SSLv2` (RFC 6176 / DROWN CVE-2016-0800, `PROBE_SSLV2`) and `SSLv3` (RFC 7568 / POODLE CVE-2014-3566, `PROBE_SSLV3`) across Direct TLS and all 10 application-protocol framing layers, enumerating 24-bit SSLv2 cipher specs and 16-bit SSLv3 cipher suites with lossless `uint32` JSON suite IDs.",
+            "revision": "v1.2.0"
+          },
+          {
+            "category": "security",
+            "title": "Cleartext `SSLv2` & `SSLv3` Certificate Chain Extraction Fallback (`peep <host>`)",
+            "detail": "automatically falls back to passive cleartext `ServerHello` and `Certificate` record parsing (`SSL_V2`, `SSL_V3`) when a legacy endpoint rejects TLS 1.0-1.3 handshakes, inspecting the full X.509 chain without executing deprecated SSLv2/SSLv3 key exchange or record encryption (48 active diagnostic finding codes total).",
+            "revision": "v1.2.0"
+          },
           {
             "category": "protocols",
             "title": "Hourly Conditional `ETag` Background Update Checks",
@@ -1047,6 +1060,18 @@
           }
         ],
         "changed": [
+          {
+            "category": "security",
+            "title": "Pre-`QUIT` TLS 1.3 `certificate_required` mTLS Peek on STARTTLS Mail & FTP",
+            "detail": "reads buffered post-handshake TLS 1.3 mTLS alerts via a 2-stage pre-`QUIT` peek on SMTP, FTP, POP3, and IMAP `STARTTLS` sessions so Windows Winsock TCP `RST` teardown races do not mask `MTLS_CLIENT_CERT_REQUIRED`.",
+            "revision": "v1.2.0"
+          },
+          {
+            "category": "acme-automation",
+            "title": "`macos-26-intel` CI Matrix, Workflow Queue Hardening & Dependency Updates",
+            "detail": "migrated the macOS CI test runner to `macos-26-intel`, added `cancel-in-progress` concurrency and non-code `paths-ignore` filters across GitHub workflows, clarified ACME secret-URI variable names for CodeQL, and updated Go dependencies (`lipgloss v1.1.1`, `pflag v1.1.0`, `go-pkcs12 v0.8.0`) and SHA-pinned GitHub Actions.",
+            "revision": "v1.2.0"
+          },
           {
             "category": "security",
             "title": "Go 1.27.5 Toolchain, `golang.org/x/crypto v0.62.0` & Legacy Diagnostic `GODEBUG` Pins",
@@ -1162,8 +1187,10 @@
         },
         "security": {
           "changed": true,
-          "headline": "Zero-Overhead TLS 1.3 Post-Handshake mTLS Detection Across All 11 Protocols (updated in v1.1.0).",
+          "headline": "Cleartext `SSLv2` & `SSLv3` Certificate Chain Extraction Fallback (`peep <host>`) (updated in v1.2.0).",
           "bullets": [
+            "[v1.2.0] Cleartext `SSLv2` & `SSLv3` Certificate Chain Extraction Fallback (`peep <host>`): automatically falls back to passive cleartext `ServerHello` and `Certificate` record parsing (`SSL_V2`, `SSL_V3`) when a legacy endpoint rejects TLS 1.0-1.3 handshakes, inspecting the full X.509 chain without executing deprecated SSLv2/SSLv3 key exchange or record encryption (48 active diagnostic finding codes total).",
+            "[v1.2.0] Pre-`QUIT` TLS 1.3 `certificate_required` mTLS Peek on STARTTLS Mail & FTP: reads buffered post-handshake TLS 1.3 mTLS alerts via a 2-stage pre-`QUIT` peek on SMTP, FTP, POP3, and IMAP `STARTTLS` sessions so Windows Winsock TCP `RST` teardown races do not mask `MTLS_CLIENT_CERT_REQUIRED`.",
             "[v1.1.0] Zero-Overhead TLS 1.3 Post-Handshake mTLS Detection Across All 11 Protocols: inspects buffered post-handshake TLS 1.3 records for `certificate_required` alerts across Direct TLS and all 10 application-protocol probes without opening a second connection.",
             "[v1.1.0] Go 1.27.5 Toolchain, `golang.org/x/crypto v0.62.0` & Legacy Diagnostic `GODEBUG` Pins: upgraded `go.mod`, CI, and release workflows to Go 1.27.5 and `golang.org/x/crypto v0.62.0`, pinning `//go:debug tlssha1=1` and `//go:debug rsa1024min=0` in `cmd/peep/main.go` to preserve legacy TLS 1.0-1.2 SHA-1 and `<1024`-bit RSA diagnostic reachability.",
             "[v1.1.0] Windows Single-Entry `PATH` Array Fix & `install.sh` Hardening: fixed single-entry user `PATH` string unwrapping in `install.ps1` and `peep update --install`, enforced `0:0` root file ownership via `install -m 0755` in `install.sh`, and added strict SemVer tag validation before constructing release download URLs."
@@ -1172,8 +1199,9 @@
         },
         "json-filtering": {
           "changed": true,
-          "headline": "Subcommand-Safe `--save` Flags & Non-Nil JSON Slices (updated in v1.1.0).",
+          "headline": "Pure-Go `SSLv2` & `SSLv3` Wire Probing Across All 11 Protocols (`peep scan`) (updated in v1.2.0).",
           "bullets": [
+            "[v1.2.0] Pure-Go `SSLv2` & `SSLv3` Wire Probing Across All 11 Protocols (`peep scan`): added pure-Go, zero-CGO raw wire probes for `SSLv2` (RFC 6176 / DROWN CVE-2016-0800, `PROBE_SSLV2`) and `SSLv3` (RFC 7568 / POODLE CVE-2014-3566, `PROBE_SSLV3`) across Direct TLS and all 10 application-protocol framing layers, enumerating 24-bit SSLv2 cipher specs and 16-bit SSLv3 cipher suites with lossless `uint32` JSON suite IDs.",
             "[v1.1.0] Subcommand-Safe `--save` Flags & Non-Nil JSON Slices: isolated root `--save` flag state across subcommands and initialized empty slice fields so `--json` output emits `[]` rather than `null`."
           ],
           "version_notes": ""
@@ -1206,14 +1234,14 @@
         },
         "acme-automation": {
           "changed": true,
-          "headline": "`peep gen` 3-Tier+ CA Chain Validation, CSR Key-Strength Checks & Linux Trust Rollback (Beta) (updated in v1.1.0).",
+          "headline": "`macos-26-intel` CI Matrix, Workflow Queue Hardening & Dependency Updates (updated in v1.2.0).",
           "bullets": [
+            "[v1.2.0] `macos-26-intel` CI Matrix, Workflow Queue Hardening & Dependency Updates: migrated the macOS CI test runner to `macos-26-intel`, added `cancel-in-progress` concurrency and non-code `paths-ignore` filters across GitHub workflows, clarified ACME secret-URI variable names for CodeQL, and updated Go dependencies (`lipgloss v1.1.1`, `pflag v1.1.0`, `go-pkcs12 v0.8.0`) and SHA-pinned GitHub Actions.",
             "[v1.1.0] `peep gen` 3-Tier+ CA Chain Validation, CSR Key-Strength Checks & Linux Trust Rollback (Beta): validates `IsCA`, `KeyUsageCertSign`, and nested Extended Key Usage constraints across full 3-tier+ CA signing chains, enforces minimum key-strength bounds on CSR generation and signing, caps `Days` against integer overflow, and rolls back copied CA files if a Linux trust-anchor update command fails.",
             "[v1.1.0] `peep acme` Rate-Limit-Safe First-Issuance Resume, Audit-Log Hardening & DNS-01 Fixes (Beta): resumes uncommitted first-time issuances without re-ordering against ACME rate limits if reload or live verification fails prior to initial state commit, enforces symlink-safe `0640` permissions on `peep_acme.log`, defaults Infoblox WAPI to HTTPS (`allow_insecure_http` opt-in) with bracketed IPv6 URLs, signs AWS Route 53 requests against `us-east-1` SigV4, escapes systemd `$$` arguments and supports fractional-hour timers, and parses UTF-8 hook binary paths cleanly.",
             "Closed-Loop Enterprise ACME Automation (`peep acme`) (Beta): added `peep acme {init, test, register, issue, renew, status, rollback, revoke, daemon, schedule}` supporting dual YAML (`acme.yaml`) and JSON (`acme.json`) configs, 6 starter presets (`vault-infoblox-tsig`, `vault-infoblox-wapi`, `vault-msdns`, `letsencrypt-http01`, `letsencrypt-cloudflare`, `letsencrypt-route53`), and both declarative config-backed and imperative CLI workflows.",
             "In-Memory HashiCorp Vault Secret Resolution (`vault://`, `env://`, `file://`): resolves ACME EAB keys, DNS API tokens, Infoblox credentials, TSIG secrets, and PKCS#12 passwords strictly in memory (zeroing sensitive buffers on completion, never writing `.ini` files or printing secrets) using HashiCorp Vault AppRole, Token, or Kubernetes ServiceAccount JWT authentication with automatic KV v1/v2 detection.",
-            "Native Enterprise & Cloud DNS-01 Providers & Challenges: supports HTTP-01 standalone, webroot, TLS-ALPN-01, and DNS-01 across Infoblox NIOS WAPI REST, RFC 2136 Dynamic DNS with RFC 8945 TSIG, Microsoft Active Directory DNS (`auto`, PowerShell/Kerberos, WinRM over HTTPS, and RFC 2136), Cloudflare, AWS Route 53, DigitalOcean, Google Cloud DNS, external `--dns-hook` executables, and `manual` mode, with CNAME alias delegation (`--dns-alias`) and authoritative TXT propagation polling.",
-            "7-Stage Closed-Loop Rotation Pipeline, RFC 9773 ARI & Automatic Rollback: executes pre-flight checks (SAN drift, RFC 9773 ACME Renewal Information early-renewal windows, percentage/duration renewal thresholds), ACME order acquisition, offline pre-audit (wire-order chain, SANs, trust store, key match), atomic file swap with archived backups and PEM/combined-PEM/PKCS#12 deployment, timeout-bounded reload hooks (`PEEP_*` environment variables), live TLS wire serial verification against `verify_target`, and automatic rollback with reload hook re-execution if reload or live verification fails."
+            "Native Enterprise & Cloud DNS-01 Providers & Challenges: supports HTTP-01 standalone, webroot, TLS-ALPN-01, and DNS-01 across Infoblox NIOS WAPI REST, RFC 2136 Dynamic DNS with RFC 8945 TSIG, Microsoft Active Directory DNS (`auto`, PowerShell/Kerberos, WinRM over HTTPS, and RFC 2136), Cloudflare, AWS Route 53, DigitalOcean, Google Cloud DNS, external `--dns-hook` executables, and `manual` mode, with CNAME alias delegation (`--dns-alias`) and authoritative TXT propagation polling."
           ],
           "version_notes": ""
         }
