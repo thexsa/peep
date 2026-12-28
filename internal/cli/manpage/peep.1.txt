@@ -923,4 +923,4 @@ SEE ALSO
      Documentation and guides: https://peepcli.com/
      Source repository and releases: https://github.com/thexsa/peep
 
-peep 1.0.0                     December 23, 2026                       PEEP(1)
+peep 1.1.0                     December 28, 2026                       PEEP(1)

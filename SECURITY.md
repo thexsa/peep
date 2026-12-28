@@ -34,7 +34,7 @@ We follow **coordinated disclosure**. Once a fix is ready, we'll work with you o
 
 ## Scope
 
-In-scope security surfaces for peep v1.0.0 include:
+In-scope security surfaces for peep v1.1.0 include:
 
 - **TLS, X.509, PKCS#7, and DNS wire parsing** — malicious TLS handshakes, STARTTLS/protocol negotiation responses, crafted X.509/CSR/PKCS#7/PEM/DER files, OCSP/CRL responses, or DNS wire/TSIG packets that cause crashes, hangs, unbounded resource use, or incorrect verification.
 - **`peep gen` private key, CA, and trust-store handling** — key generation, PBES2/PKCS#12 encryption, file permissions/ACLs, atomic writes, CSR/CA signing validation, and OS trust-store installation (`peep gen trust`).

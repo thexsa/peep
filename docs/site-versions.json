@@ -4,7 +4,7 @@
   "repo_url": "https://github.com/thexsa/peep",
   "window_size": 10,
   "latest": "1.x",
-  "latest_revision": "v1.0.0",
+  "latest_revision": "v1.1.0",
   "categories": [
     {
       "id": "getting-started",
@@ -961,22 +961,42 @@
   "versions": [
     {
       "version": "1.x",
-      "latest_revision": "v1.0.0",
+      "latest_revision": "v1.1.0",
       "revisions": [
+        "v1.1.0",
         "v1.0.0"
       ],
       "previous_version": "0.10.x",
       "previous_revision": "v0.10.1",
-      "release_date": "2026-12-23",
-      "summary": "Release line 1.x (v1.0.0) builds on 0.10.x with Pure-Go key, CSR, self-signed, CA, signing, bundle & trust generation (`peep gen`) (Beta), offline PKCS#10 CSR inspection & private-key matching (`peep ./app.csr -k ./app.key`), and closed-loop enterprise ACME automation (`peep acme`) (Beta).",
+      "release_date": "2026-12-28",
+      "summary": "Release line 1.x (v1.0.0) builds on 0.10.x with Pure-Go key, CSR, self-signed, CA, signing, bundle & trust generation (`peep gen`) (Beta), offline PKCS#10 CSR inspection & private-key matching (`peep ./app.csr -k ./app.key`), and closed-loop enterprise ACME automation (`peep acme`) (Beta). Updated in v1.1.0 with hourly conditional `ETag` background update checks, Zero-Overhead TLS 1.3 Post-Handshake mTLS detection across all 11 protocols.",
       "highlights": [
+        "v1.1.0: Hourly Conditional `ETag` Background Update Checks.",
+        "v1.1.0: Zero-Overhead TLS 1.3 Post-Handshake mTLS Detection Across All 11 Protocols.",
         "Pure-Go Key, CSR, Self-Signed, CA, Signing, Bundle & Trust Generation (`peep gen`) (Beta).",
         "Offline PKCS#10 CSR Inspection & Private-Key Matching (`peep ./app.csr -k ./app.key`).",
-        "Closed-Loop Enterprise ACME Automation (`peep acme`) (Beta).",
-        "In-Memory HashiCorp Vault Secret Resolution (`vault://`, `env://`, `file://`)."
+        "Closed-Loop Enterprise ACME Automation (`peep acme`) (Beta)."
       ],
       "release_notes": {
         "added": [
+          {
+            "category": "protocols",
+            "title": "Hourly Conditional `ETag` Background Update Checks",
+            "detail": "switched from a static 24-hour check timer to a 1-hour conditional `If-None-Match` (`304 Not Modified`) GitHub Releases check with a 15-minute failure backoff and automatic skipping on offline local-file checks and `peep find-certs`.",
+            "revision": "v1.1.0"
+          },
+          {
+            "category": "security",
+            "title": "Zero-Overhead TLS 1.3 Post-Handshake mTLS Detection Across All 11 Protocols",
+            "detail": "inspects buffered post-handshake TLS 1.3 records for `certificate_required` alerts across Direct TLS and all 10 application-protocol probes without opening a second connection.",
+            "revision": "v1.1.0"
+          },
+          {
+            "category": "scripting",
+            "title": "GitHub CodeQL Scanning & Weekly Dependabot Updates",
+            "detail": "added `.github/workflows/codeql.yml` for Go code scanning on pushes, pull requests, and weekly schedules alongside `.github/dependabot.yml` for weekly Go module and GitHub Actions updates.",
+            "revision": "v1.1.0"
+          },
           {
             "category": "cert-generation",
             "title": "Pure-Go Key, CSR, Self-Signed, CA, Signing, Bundle & Trust Generation (`peep gen`) (Beta)",
@@ -1028,6 +1048,54 @@
         ],
         "changed": [
           {
+            "category": "security",
+            "title": "Go 1.27.5 Toolchain, `golang.org/x/crypto v0.62.0` & Legacy Diagnostic `GODEBUG` Pins",
+            "detail": "upgraded `go.mod`, CI, and release workflows to Go 1.27.5 and `golang.org/x/crypto v0.62.0`, pinning `//go:debug tlssha1=1` and `//go:debug rsa1024min=0` in `cmd/peep/main.go` to preserve legacy TLS 1.0-1.2 SHA-1 and `<1024`-bit RSA diagnostic reachability.",
+            "revision": "v1.1.0"
+          },
+          {
+            "category": "security",
+            "title": "Windows Single-Entry `PATH` Array Fix & `install.sh` Hardening",
+            "detail": "fixed single-entry user `PATH` string unwrapping in `install.ps1` and `peep update --install`, enforced `0:0` root file ownership via `install -m 0755` in `install.sh`, and added strict SemVer tag validation before constructing release download URLs.",
+            "revision": "v1.1.0"
+          },
+          {
+            "category": "security",
+            "title": "CRL/OCSP SSRF Guard, OCSP Failover, RSA-PSS Grading & Private-CA Scoring",
+            "detail": "blocked loopback (`127.0.0.0/8`, `::1`, `localhost`) and link-local addresses across HTTP redirect hops during CRL and OCSP fetches, added OCSP responder failover across multiple AIA URLs, graded RSA-PSS signatures accurately, accepted OpenSSL `TRUSTED CERTIFICATE` PEM blocks, and refined macOS/Linux private-CA confidence scoring.",
+            "revision": "v1.1.0"
+          },
+          {
+            "category": "protocols",
+            "title": "Protocol Probe Hygiene & Non-HTTP Implicit-TLS ALPN Gating",
+            "detail": "updated SMTP `STARTTLS` greetings to RFC 6761 `EHLO peep.localhost`, decoded MySQL handshake error packets, handled self-closing XMPP `<features/>` stanzas, and omitted HTTP `h2`/`http/1.1` ALPN offers on non-HTTP implicit-TLS ports.",
+            "revision": "v1.1.0"
+          },
+          {
+            "category": "security",
+            "title": "Explicit `CipherSuites` Probing in `peep scan`",
+            "detail": "populated explicit `tls.Config.CipherSuites` lists during `peep scan` cipher enumeration, restoring static-RSA and 3DES detection, filtering suites by valid TLS 1.0-1.2 protocol bounds, and recording TLS 1.3 IANA cipher suite IDs.",
+            "revision": "v1.1.0"
+          },
+          {
+            "category": "acme-automation",
+            "title": "`peep gen` 3-Tier+ CA Chain Validation, CSR Key-Strength Checks & Linux Trust Rollback (Beta)",
+            "detail": "validates `IsCA`, `KeyUsageCertSign`, and nested Extended Key Usage constraints across full 3-tier+ CA signing chains, enforces minimum key-strength bounds on CSR generation and signing, caps `Days` against integer overflow, and rolls back copied CA files if a Linux trust-anchor update command fails.",
+            "revision": "v1.1.0"
+          },
+          {
+            "category": "acme-automation",
+            "title": "`peep acme` Rate-Limit-Safe First-Issuance Resume, Audit-Log Hardening & DNS-01 Fixes (Beta)",
+            "detail": "resumes uncommitted first-time issuances without re-ordering against ACME rate limits if reload or live verification fails prior to initial state commit, enforces symlink-safe `0640` permissions on `peep_acme.log`, defaults Infoblox WAPI to HTTPS (`allow_insecure_http` opt-in) with bracketed IPv6 URLs, signs AWS Route 53 requests against `us-east-1` SigV4, escapes systemd `$$` arguments and supports fractional-hour timers, and parses UTF-8 hook binary paths cleanly.",
+            "revision": "v1.1.0"
+          },
+          {
+            "category": "json-filtering",
+            "title": "Subcommand-Safe `--save` Flags & Non-Nil JSON Slices",
+            "detail": "isolated root `--save` flag state across subcommands and initialized empty slice fields so `--json` output emits `[]` rather than `null`.",
+            "revision": "v1.1.0"
+          },
+          {
             "category": "reference",
             "title": "Pre-Release Verification Gate (`verify` Job in Release CI)",
             "detail": "added a dedicated pre-release `verify` job running `go vet ./...`, `go test -race -count=1 ./...`, manpage parity checks, and `python3 scripts/docs_versions.py --check` before building and publishing release artifacts.",
@@ -1040,7 +1108,14 @@
             "revision": "v1.0.0"
           }
         ],
-        "removed": [],
+        "removed": [
+          {
+            "category": "security",
+            "title": "Unnegotiable `SSLv3` Probe Entry & Unemitted `CERT_VALIDITY_PERIOD` Code",
+            "detail": "removed the unnegotiable `SSLv3` / `PROBE_SSLV3` version-probe row and the unemitted `CERT_VALIDITY_PERIOD` finding code, keeping 44 active diagnostic finding codes.",
+            "revision": "v1.1.0"
+          }
+        ],
         "upgrade_notes": "Upgrade from 0.10.x (v0.10.1) using peep update, Homebrew, go install, install.sh, or install.ps1."
       },
       "category_whats_new": {
@@ -1069,10 +1144,11 @@
           "version_notes": ""
         },
         "protocols": {
-          "changed": false,
-          "headline": "Stable in 1.x — no breaking changes in Protocols, Ports & Services since 0.10.x.",
+          "changed": true,
+          "headline": "Hourly Conditional `ETag` Background Update Checks (updated in v1.1.0).",
           "bullets": [
-            "All Protocols, Ports & Services workflows carry forward unchanged from 0.10.x."
+            "[v1.1.0] Hourly Conditional `ETag` Background Update Checks: switched from a static 24-hour check timer to a 1-hour conditional `If-None-Match` (`304 Not Modified`) GitHub Releases check with a 15-minute failure backoff and automatic skipping on offline local-file checks and `peep find-certs`.",
+            "[v1.1.0] Protocol Probe Hygiene & Non-HTTP Implicit-TLS ALPN Gating: updated SMTP `STARTTLS` greetings to RFC 6761 `EHLO peep.localhost`, decoded MySQL handshake error packets, handled self-closing XMPP `<features/>` stanzas, and omitted HTTP `h2`/`http/1.1` ALPN offers on non-HTTP implicit-TLS ports."
           ],
           "version_notes": ""
         },
@@ -1085,26 +1161,28 @@
           "version_notes": ""
         },
         "security": {
-          "changed": false,
-          "headline": "Stable in 1.x — no breaking changes in Revocation, Ciphers & Security since 0.10.x.",
+          "changed": true,
+          "headline": "Zero-Overhead TLS 1.3 Post-Handshake mTLS Detection Across All 11 Protocols (updated in v1.1.0).",
           "bullets": [
-            "All Revocation, Ciphers & Security workflows carry forward unchanged from 0.10.x."
+            "[v1.1.0] Zero-Overhead TLS 1.3 Post-Handshake mTLS Detection Across All 11 Protocols: inspects buffered post-handshake TLS 1.3 records for `certificate_required` alerts across Direct TLS and all 10 application-protocol probes without opening a second connection.",
+            "[v1.1.0] Go 1.27.5 Toolchain, `golang.org/x/crypto v0.62.0` & Legacy Diagnostic `GODEBUG` Pins: upgraded `go.mod`, CI, and release workflows to Go 1.27.5 and `golang.org/x/crypto v0.62.0`, pinning `//go:debug tlssha1=1` and `//go:debug rsa1024min=0` in `cmd/peep/main.go` to preserve legacy TLS 1.0-1.2 SHA-1 and `<1024`-bit RSA diagnostic reachability.",
+            "[v1.1.0] Windows Single-Entry `PATH` Array Fix & `install.sh` Hardening: fixed single-entry user `PATH` string unwrapping in `install.ps1` and `peep update --install`, enforced `0:0` root file ownership via `install -m 0755` in `install.sh`, and added strict SemVer tag validation before constructing release download URLs."
           ],
           "version_notes": ""
         },
         "json-filtering": {
-          "changed": false,
-          "headline": "Stable in 1.x — no breaking changes in JSON Filtering since 0.10.x.",
+          "changed": true,
+          "headline": "Subcommand-Safe `--save` Flags & Non-Nil JSON Slices (updated in v1.1.0).",
           "bullets": [
-            "All JSON Filtering workflows carry forward unchanged from 0.10.x."
+            "[v1.1.0] Subcommand-Safe `--save` Flags & Non-Nil JSON Slices: isolated root `--save` flag state across subcommands and initialized empty slice fields so `--json` output emits `[]` rather than `null`."
           ],
           "version_notes": ""
         },
         "scripting": {
-          "changed": false,
-          "headline": "Stable in 1.x — no breaking changes in Scripting with peep since 0.10.x.",
+          "changed": true,
+          "headline": "GitHub CodeQL Scanning & Weekly Dependabot Updates (updated in v1.1.0).",
           "bullets": [
-            "All Scripting with peep workflows carry forward unchanged from 0.10.x."
+            "[v1.1.0] GitHub CodeQL Scanning & Weekly Dependabot Updates: added `.github/workflows/codeql.yml` for Go code scanning on pushes, pull requests, and weekly schedules alongside `.github/dependabot.yml` for weekly Go module and GitHub Actions updates."
           ],
           "version_notes": ""
         },
@@ -1128,8 +1206,10 @@
         },
         "acme-automation": {
           "changed": true,
-          "headline": "Closed-Loop Enterprise ACME Automation (`peep acme`) (Beta) (updated since 0.10.x).",
+          "headline": "`peep gen` 3-Tier+ CA Chain Validation, CSR Key-Strength Checks & Linux Trust Rollback (Beta) (updated in v1.1.0).",
           "bullets": [
+            "[v1.1.0] `peep gen` 3-Tier+ CA Chain Validation, CSR Key-Strength Checks & Linux Trust Rollback (Beta): validates `IsCA`, `KeyUsageCertSign`, and nested Extended Key Usage constraints across full 3-tier+ CA signing chains, enforces minimum key-strength bounds on CSR generation and signing, caps `Days` against integer overflow, and rolls back copied CA files if a Linux trust-anchor update command fails.",
+            "[v1.1.0] `peep acme` Rate-Limit-Safe First-Issuance Resume, Audit-Log Hardening & DNS-01 Fixes (Beta): resumes uncommitted first-time issuances without re-ordering against ACME rate limits if reload or live verification fails prior to initial state commit, enforces symlink-safe `0640` permissions on `peep_acme.log`, defaults Infoblox WAPI to HTTPS (`allow_insecure_http` opt-in) with bracketed IPv6 URLs, signs AWS Route 53 requests against `us-east-1` SigV4, escapes systemd `$$` arguments and supports fractional-hour timers, and parses UTF-8 hook binary paths cleanly.",
             "Closed-Loop Enterprise ACME Automation (`peep acme`) (Beta): added `peep acme {init, test, register, issue, renew, status, rollback, revoke, daemon, schedule}` supporting dual YAML (`acme.yaml`) and JSON (`acme.json`) configs, 6 starter presets (`vault-infoblox-tsig`, `vault-infoblox-wapi`, `vault-msdns`, `letsencrypt-http01`, `letsencrypt-cloudflare`, `letsencrypt-route53`), and both declarative config-backed and imperative CLI workflows.",
             "In-Memory HashiCorp Vault Secret Resolution (`vault://`, `env://`, `file://`): resolves ACME EAB keys, DNS API tokens, Infoblox credentials, TSIG secrets, and PKCS#12 passwords strictly in memory (zeroing sensitive buffers on completion, never writing `.ini` files or printing secrets) using HashiCorp Vault AppRole, Token, or Kubernetes ServiceAccount JWT authentication with automatic KV v1/v2 detection.",
             "Native Enterprise & Cloud DNS-01 Providers & Challenges: supports HTTP-01 standalone, webroot, TLS-ALPN-01, and DNS-01 across Infoblox NIOS WAPI REST, RFC 2136 Dynamic DNS with RFC 8945 TSIG, Microsoft Active Directory DNS (`auto`, PowerShell/Kerberos, WinRM over HTTPS, and RFC 2136), Cloudflare, AWS Route 53, DigitalOcean, Google Cloud DNS, external `--dns-hook` executables, and `manual` mode, with CNAME alias delegation (`--dns-alias`) and authoritative TXT propagation polling.",

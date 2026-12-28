@@ -8,7 +8,7 @@
 [![Homebrew](https://img.shields.io/badge/homebrew-thexsa%2Ftap%2Fpeep-FBB040?style=flat-square&logo=homebrew)](https://github.com/thexsa/homebrew-tap)
 [![Docs](https://img.shields.io/badge/docs-peepcli.com-34D399?style=flat-square)](https://peepcli.com/)
 
-**peep v1.0.0** is a single-binary, pure-Go TLS lifecycle tool for SREs, platform engineers, security engineers, and support teams: **Inspect + Generate + Verified ACME Auto-Rotation**.
+**peep v1.1.0** is a single-binary, pure-Go TLS lifecycle tool for SREs, platform engineers, security engineers, and support teams: **Inspect + Generate + Verified ACME Auto-Rotation**.
 
 1. **Inspect** live TLS handshakes, wire-order certificate chains across 11 protocols, multi-host drift, and offline PEM/DER/PKCS#7 (`.p7b`/`.p7c`) bundles & PKCS#10 CSRs in plain English -- because _"PKIX path building failed"_ was never helpful.
 2. **Generate** PKCS#10 CSRs (with reusable org/team `gen.yaml` Subject defaults via `--team`, MS AD CS `--adcs` attributes, and `--from-live` / `--from-cert` renewal cloning), self-signed certs, `.p7b`/fullchain/HAProxy/PKCS#12 bundles, 2-tier Root/Intermediate CAs, CA-signed fullchains, opt-in OS trust entries, and standalone private keys with `peep gen` **(Beta)** -- pure Go, no OpenSSL config files or runtime dependencies.

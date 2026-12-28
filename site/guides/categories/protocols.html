@@ -123,7 +123,7 @@
       <a class="brand" href="../../">
         <img src="../../logo.svg" width="26" height="26" alt="">
         <span>peep</span>
-        <span class="version-pill">v1.0.0</span>
+        <span class="version-pill">v1.1.0</span>
       </a>
       <nav class="site-nav" aria-label="Primary">
         <a href="../../">Overview</a>
@@ -573,17 +573,18 @@
 
             <section class="editorial-wn" aria-label="What is new in 1.x">
               <div class="editorial-wn-rail">
-                <span class="editorial-wn-ver editorial-wn-version">Stable &middot; 1.x</span>
-                <span class="editorial-wn-meta editorial-wn-since">Latest v1.0.0 &middot; since 0.10.x</span>
-                <span class="editorial-wn-date">Released 2026-12-23</span>
+                <span class="editorial-wn-ver editorial-wn-version">What&rsquo;s New &middot; 1.x</span>
+                <span class="editorial-wn-meta editorial-wn-since">Latest v1.1.0 &middot; since 0.10.x</span>
+                <span class="editorial-wn-date">Released 2026-12-28</span>
                 <div class="editorial-wn-links">
                   <a href="../releases/1.x.html#protocols">Full release notes &rarr;</a>
                 </div>
               </div>
               <div class="editorial-wn-body">
-                <p class="editorial-wn-lead">Stable in 1.x — no breaking changes in Protocols, Ports &amp; Services since 0.10.x.</p>
+                <p class="editorial-wn-lead">Hourly Conditional <code>ETag</code> Background Update Checks (updated in v1.1.0).</p>
                 <ul class="whats-new-list editorial-wn-list">
-                  <li>All Protocols, Ports &amp; Services workflows carry forward unchanged from 0.10.x.</li>
+                  <li>[v1.1.0] Hourly Conditional <code>ETag</code> Background Update Checks: switched from a static 24-hour check timer to a 1-hour conditional <code>If-None-Match</code> (<code>304 Not Modified</code>) GitHub Releases check with a 15-minute failure backoff and automatic skipping on offline local-file checks and <code>peep find-certs</code>.</li>
+                  <li>[v1.1.0] Protocol Probe Hygiene &amp; Non-HTTP Implicit-TLS ALPN Gating: updated SMTP <code>STARTTLS</code> greetings to RFC 6761 <code>EHLO peep.localhost</code>, decoded MySQL handshake error packets, handled self-closing XMPP <code>&lt;features/&gt;</code> stanzas, and omitted HTTP <code>h2</code>/<code>http/1.1</code> ALPN offers on non-HTTP implicit-TLS ports.</li>
                 </ul>
               </div>
             </section>
@@ -645,8 +646,8 @@
                   <tbody>
                     <tr>
                       <td><a href="../categories/protocols.html"><strong>1.x</strong></a> (viewing)</td>
-                      <td><code>Stable</code></td>
-                      <td>Stable in 1.x — no breaking changes in Protocols, Ports &amp; Services since 0.10.x.</td>
+                      <td><code>Updated</code></td>
+                      <td>Hourly Conditional <code>ETag</code> Background Update Checks (updated in v1.1.0).</td>
                       <td><a href="../releases/1.x.html#protocols">Release notes &rarr;</a></td>
                     </tr>
                     <tr>
@@ -719,7 +720,7 @@
     <div class="container footer-inner">
       <p class="footer-brand-lockup">
         <img class="footer-brand-logo" src="../../logo.svg" width="20" height="20" alt="">
-        <span><strong>peep</strong> v1.0.0 &mdash; Pure-Go TLS diagnostics in plain English. Built by <a href="https://github.com/thexsa">thexsa</a>.</span>
+        <span><strong>peep</strong> v1.1.0 &mdash; Pure-Go TLS diagnostics in plain English. Built by <a href="https://github.com/thexsa">thexsa</a>.</span>
       </p>
       <ul class="footer-links">
         <li><a href="../../">Home</a></li>

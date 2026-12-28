@@ -123,7 +123,7 @@
       <a class="brand" href="../../">
         <img src="../../logo.svg" width="26" height="26" alt="">
         <span>peep</span>
-        <span class="version-pill">v1.0.0</span>
+        <span class="version-pill">v1.1.0</span>
       </a>
       <nav class="site-nav" aria-label="Primary">
         <a href="../../">Overview</a>
@@ -573,17 +573,19 @@
 
             <section class="editorial-wn" aria-label="What is new in 1.x">
               <div class="editorial-wn-rail">
-                <span class="editorial-wn-ver editorial-wn-version">Stable &middot; 1.x</span>
-                <span class="editorial-wn-meta editorial-wn-since">Latest v1.0.0 &middot; since 0.10.x</span>
-                <span class="editorial-wn-date">Released 2026-12-23</span>
+                <span class="editorial-wn-ver editorial-wn-version">What&rsquo;s New &middot; 1.x</span>
+                <span class="editorial-wn-meta editorial-wn-since">Latest v1.1.0 &middot; since 0.10.x</span>
+                <span class="editorial-wn-date">Released 2026-12-28</span>
                 <div class="editorial-wn-links">
                   <a href="../releases/1.x.html#security">Full release notes &rarr;</a>
                 </div>
               </div>
               <div class="editorial-wn-body">
-                <p class="editorial-wn-lead">Stable in 1.x — no breaking changes in Revocation, Ciphers &amp; Security since 0.10.x.</p>
+                <p class="editorial-wn-lead">Zero-Overhead TLS 1.3 Post-Handshake mTLS Detection Across All 11 Protocols (updated in v1.1.0).</p>
                 <ul class="whats-new-list editorial-wn-list">
-                  <li>All Revocation, Ciphers &amp; Security workflows carry forward unchanged from 0.10.x.</li>
+                  <li>[v1.1.0] Zero-Overhead TLS 1.3 Post-Handshake mTLS Detection Across All 11 Protocols: inspects buffered post-handshake TLS 1.3 records for <code>certificate_required</code> alerts across Direct TLS and all 10 application-protocol probes without opening a second connection.</li>
+                  <li>[v1.1.0] Go 1.27.5 Toolchain, <code>golang.org/x/crypto v0.62.0</code> &amp; Legacy Diagnostic <code>GODEBUG</code> Pins: upgraded <code>go.mod</code>, CI, and release workflows to Go 1.27.5 and <code>golang.org/x/crypto v0.62.0</code>, pinning <code>//go:debug tlssha1=1</code> and <code>//go:debug rsa1024min=0</code> in <code>cmd/peep/main.go</code> to preserve legacy TLS 1.0-1.2 SHA-1 and <code>&lt;1024</code>-bit RSA diagnostic reachability.</li>
+                  <li>[v1.1.0] Windows Single-Entry <code>PATH</code> Array Fix &amp; <code>install.sh</code> Hardening: fixed single-entry user <code>PATH</code> string unwrapping in <code>install.ps1</code> and <code>peep update --install</code>, enforced <code>0:0</code> root file ownership via <code>install -m 0755</code> in <code>install.sh</code>, and added strict SemVer tag validation before constructing release download URLs.</li>
                 </ul>
               </div>
             </section>
@@ -635,8 +637,8 @@
                   <tbody>
                     <tr>
                       <td><a href="../categories/security.html"><strong>1.x</strong></a> (viewing)</td>
-                      <td><code>Stable</code></td>
-                      <td>Stable in 1.x — no breaking changes in Revocation, Ciphers &amp; Security since 0.10.x.</td>
+                      <td><code>Updated</code></td>
+                      <td>Zero-Overhead TLS 1.3 Post-Handshake mTLS Detection Across All 11 Protocols (updated in v1.1.0).</td>
                       <td><a href="../releases/1.x.html#security">Release notes &rarr;</a></td>
                     </tr>
                     <tr>
@@ -709,7 +711,7 @@
     <div class="container footer-inner">
       <p class="footer-brand-lockup">
         <img class="footer-brand-logo" src="../../logo.svg" width="20" height="20" alt="">
-        <span><strong>peep</strong> v1.0.0 &mdash; Pure-Go TLS diagnostics in plain English. Built by <a href="https://github.com/thexsa">thexsa</a>.</span>
+        <span><strong>peep</strong> v1.1.0 &mdash; Pure-Go TLS diagnostics in plain English. Built by <a href="https://github.com/thexsa">thexsa</a>.</span>
       </p>
       <ul class="footer-links">
         <li><a href="../../">Home</a></li>

@@ -13,6 +13,12 @@ import (
 // Add a new entry for each release. The key is the version WITHOUT the "v" prefix.
 // The blurb should be brief — detailed changelog is in CHANGELOG.md and on GitHub.
 var releaseNotes = map[string]string{
+	"1.1.0": `* Go 1.27.5 & golang.org/x/crypto v0.62.0 build with legacy SHA-1 / <1024-bit RSA diagnostic GODEBUGs preserved
+* Hourly conditional ETag ('304 Not Modified') background update checks (15m failure backoff; skipped on offline files & 'find-certs')
+* Explicit weak/legacy cipher probing in 'peep scan', zero-overhead TLS 1.3 post-handshake mTLS detection & CRL/OCSP SSRF hardening
+* Protocol & installer fixes: Windows single-entry user PATH array fix, hardened 'install.sh', RFC 6761 SMTP EHLO & non-HTTP ALPN gating
+* Hardened 'peep gen' 3-tier+ CA chain/EKU checks, CSR key-strength validation & Linux trust rollback (beta)
+* Hardened 'peep acme' rate-limit-safe first-issuance resume, '0640' audit logging, Infoblox HTTPS default & Route 53 SigV4 (beta)`,
 	"1.0.0": `* Pure-Go PKI & certificate generation ('peep gen {init, key, csr, self-signed, ca, sign, bundle, trust}') with 'gen.yaml'/'--team' profiles, '--adcs', and '--from-live' cloning -- zero OpenSSL required (beta)
 * Offline PKCS#10 CSR ('.csr'/'.req') and PKCS#7 ('.p7b'/'.p7c') chain inspection & private-key verification ('peep ./app.csr -k ./app.key --fail')
 * Closed-loop enterprise ACME automation ('peep acme {init, test, register, issue, renew, status, rollback, revoke, daemon, schedule}') with '--service-user' and 'peep_acme.log' audit logging (beta)

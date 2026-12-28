@@ -2,6 +2,28 @@
 
 All notable changes to peep will be documented in this file.
 
+## [1.1.0] - 2026-12-28
+
+> **Beta Note:** `peep gen` and `peep acme` remain in **Beta** in v1.1.0. Verify generated artifacts offline with `peep <file>` and validate ACME configurations with `peep acme test`, `--staging`, and `--dry-run` before production cutover.
+
+### Added
+- **Hourly Conditional `ETag` Background Update Checks** -- switched from a static 24-hour check timer to a 1-hour conditional `If-None-Match` (`304 Not Modified`) GitHub Releases check with a 15-minute failure backoff and automatic skipping on offline local-file checks and `peep find-certs`.
+- **Zero-Overhead TLS 1.3 Post-Handshake mTLS Detection Across All 11 Protocols** -- inspects buffered post-handshake TLS 1.3 records for `certificate_required` alerts across Direct TLS and all 10 application-protocol probes without opening a second connection.
+- **GitHub CodeQL Scanning & Weekly Dependabot Updates** -- added `.github/workflows/codeql.yml` for Go code scanning on pushes, pull requests, and weekly schedules alongside `.github/dependabot.yml` for weekly Go module and GitHub Actions updates.
+
+### Changed
+- **Go 1.27.5 Toolchain, `golang.org/x/crypto v0.62.0` & Legacy Diagnostic `GODEBUG` Pins** -- upgraded `go.mod`, CI, and release workflows to Go 1.27.5 and `golang.org/x/crypto v0.62.0`, pinning `//go:debug tlssha1=1` and `//go:debug rsa1024min=0` in `cmd/peep/main.go` to preserve legacy TLS 1.0-1.2 SHA-1 and `<1024`-bit RSA diagnostic reachability.
+- **Windows Single-Entry `PATH` Array Fix & `install.sh` Hardening** -- fixed single-entry user `PATH` string unwrapping in `install.ps1` and `peep update --install`, enforced `0:0` root file ownership via `install -m 0755` in `install.sh`, and added strict SemVer tag validation before constructing release download URLs.
+- **CRL/OCSP SSRF Guard, OCSP Failover, RSA-PSS Grading & Private-CA Scoring** -- blocked loopback (`127.0.0.0/8`, `::1`, `localhost`) and link-local addresses across HTTP redirect hops during CRL and OCSP fetches, added OCSP responder failover across multiple AIA URLs, graded RSA-PSS signatures accurately, accepted OpenSSL `TRUSTED CERTIFICATE` PEM blocks, and refined macOS/Linux private-CA confidence scoring.
+- **Protocol Probe Hygiene & Non-HTTP Implicit-TLS ALPN Gating** -- updated SMTP `STARTTLS` greetings to RFC 6761 `EHLO peep.localhost`, decoded MySQL handshake error packets, handled self-closing XMPP `<features/>` stanzas, and omitted HTTP `h2`/`http/1.1` ALPN offers on non-HTTP implicit-TLS ports.
+- **Explicit `CipherSuites` Probing in `peep scan`** -- populated explicit `tls.Config.CipherSuites` lists during `peep scan` cipher enumeration, restoring static-RSA and 3DES detection, filtering suites by valid TLS 1.0-1.2 protocol bounds, and recording TLS 1.3 IANA cipher suite IDs.
+- **`peep gen` 3-Tier+ CA Chain Validation, CSR Key-Strength Checks & Linux Trust Rollback (Beta)** -- validates `IsCA`, `KeyUsageCertSign`, and nested Extended Key Usage constraints across full 3-tier+ CA signing chains, enforces minimum key-strength bounds on CSR generation and signing, caps `Days` against integer overflow, and rolls back copied CA files if a Linux trust-anchor update command fails.
+- **`peep acme` Rate-Limit-Safe First-Issuance Resume, Audit-Log Hardening & DNS-01 Fixes (Beta)** -- resumes uncommitted first-time issuances without re-ordering against ACME rate limits if reload or live verification fails prior to initial state commit, enforces symlink-safe `0640` permissions on `peep_acme.log`, defaults Infoblox WAPI to HTTPS (`allow_insecure_http` opt-in) with bracketed IPv6 URLs, signs AWS Route 53 requests against `us-east-1` SigV4, escapes systemd `$$` arguments and supports fractional-hour timers, and parses UTF-8 hook binary paths cleanly.
+- **Subcommand-Safe `--save` Flags & Non-Nil JSON Slices** -- isolated root `--save` flag state across subcommands and initialized empty slice fields so `--json` output emits `[]` rather than `null`.
+
+### Removed
+- **Unnegotiable `SSLv3` Probe Entry & Unemitted `CERT_VALIDITY_PERIOD` Code** -- removed the unnegotiable `SSLv3` / `PROBE_SSLV3` version-probe row and the unemitted `CERT_VALIDITY_PERIOD` finding code, keeping 44 active diagnostic finding codes.
+
 ## [1.0.0] - 2026-12-23
 
 > **Beta Note:** `peep gen` and `peep acme` debut in v1.0.0 as **(Beta)** features. Verify generated artifacts offline with `peep <file>` and validate ACME configurations with `peep acme test`, `--staging`, and `--dry-run` before production cutover.
