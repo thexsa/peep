@@ -119,4 +119,24 @@ func TestLinuxTrust_RejectsUserStoreAndRollsBackOnCommandFailure(t *testing.T) {
 	if readErr != nil || !bytes.Equal(got, oldPEM) {
 		t.Fatalf("expected previous anchor to be restored, err=%v got=%q", readErr, got)
 	}
+
+	// Uninstall failure must restore the deleted anchor so OS trust bundle stays in sync.
+	_, err = uninstallLinuxTrustWithRunner(action, func([]string) error {
+		return errors.New("update-ca-certificates --fresh failed")
+	})
+	if err == nil {
+		t.Fatal("expected uninstall runner error to propagate")
+	}
+	gotAfterFailedUninstall, readErr := os.ReadFile(target)
+	if readErr != nil || !bytes.Equal(gotAfterFailedUninstall, oldPEM) {
+		t.Fatalf("expected deleted anchor to be restored after uninstall command failure, err=%v got=%q", readErr, gotAfterFailedUninstall)
+	}
+
+	// Successful uninstall removes the anchor cleanly.
+	if _, err := uninstallLinuxTrustWithRunner(action, func([]string) error { return nil }); err != nil {
+		t.Fatalf("expected clean uninstall to succeed, got: %v", err)
+	}
+	if _, statErr := os.Stat(target); !os.IsNotExist(statErr) {
+		t.Fatalf("expected anchor %s to remain removed after successful uninstall, stat err=%v", target, statErr)
+	}
 }

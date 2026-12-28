@@ -58,6 +58,9 @@ func GenerateCSR(req CSRRequest) (csrPEM []byte, csrDER []byte, err error) {
 	if req.Signer == nil {
 		return nil, nil, fmt.Errorf("cannot generate CSR without a private key signer")
 	}
+	if err := ValidatePublicKeyStrength(req.Signer.Public(), "CSR"); err != nil {
+		return nil, nil, err
+	}
 
 	sans, err := normalizeSANSet(req.SANs)
 	if err != nil {

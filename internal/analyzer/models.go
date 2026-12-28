@@ -2,6 +2,7 @@ package analyzer
 
 import (
 	"crypto/x509"
+	"encoding/json"
 	"time"
 )
 
@@ -267,9 +268,21 @@ type DiagnosticReport struct {
 	Warnings       []Warning         `json:"warnings"`
 	OverallStatus  HealthStatus      `json:"overall_status"`
 	Verdicts       DualVerdict       `json:"verdicts"`
-	ScanDuration   time.Duration     `json:"scan_duration_ms"`
+	ScanDuration   time.Duration     `json:"-"`
 	Timestamp      time.Time         `json:"timestamp"`
 	InternalCAMode bool              `json:"internal_ca_mode,omitempty"`
+}
+
+// MarshalJSON serializes DiagnosticReport with scan_duration_ms in milliseconds.
+func (r DiagnosticReport) MarshalJSON() ([]byte, error) {
+	type alias DiagnosticReport
+	return json.Marshal(struct {
+		alias
+		ScanDurationMs int64 `json:"scan_duration_ms"`
+	}{
+		alias:          alias(r),
+		ScanDurationMs: r.ScanDuration.Milliseconds(),
+	})
 }
 
 // ScanReport wraps all results from a deep scan for JSON output.

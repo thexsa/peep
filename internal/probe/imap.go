@@ -10,7 +10,7 @@ import (
 )
 
 // probeIMAPStartTLS performs an IMAP STARTTLS upgrade to extract TLS state.
-func probeIMAPStartTLS(target, hostname string, timeout time.Duration, customTLS *tls.Config) (*tls.ConnectionState, string, []string, error) {
+func probeIMAPStartTLS(target, hostname string, timeout time.Duration, customTLS *tls.Config, cap *tlsCapture) (*tls.ConnectionState, string, []string, error) {
 	var notes []string
 
 	dialer := &net.Dialer{Timeout: timeout}
@@ -27,7 +27,6 @@ func probeIMAPStartTLS(target, hostname string, timeout time.Duration, customTLS
 
 	reader := bufio.NewReader(conn)
 
-	// Read the IMAP greeting (* OK)
 	banner, err := readBoundedLine(reader, maxControlLineBytes)
 	if err != nil {
 		return nil, remoteIP, notes, fmt.Errorf("failed to read IMAP greeting: %w", err)
@@ -38,7 +37,6 @@ func probeIMAPStartTLS(target, hostname string, timeout time.Duration, customTLS
 		return nil, remoteIP, notes, fmt.Errorf("invalid IMAP greeting: %s", strings.TrimSpace(banner))
 	}
 
-	// Send CAPABILITY command (tag a001)
 	if _, err := fmt.Fprintf(conn, "a001 CAPABILITY\r\n"); err != nil {
 		return nil, remoteIP, notes, fmt.Errorf("failed to send CAPABILITY: %w", err)
 	}
@@ -103,20 +101,20 @@ func probeIMAPStartTLS(target, hostname string, timeout time.Duration, customTLS
 
 	notes = append(notes, "STARTTLS accepted — upgrading to TLS")
 
-	// Upgrade to TLS
 	tlsConf := buildTLSConfig(customTLS, hostname)
 	_ = conn.SetDeadline(time.Now().Add(timeout))
 
 	tlsConn := tls.Client(wrapBufferedConn(conn, reader), tlsConf)
 	if err := tlsConn.Handshake(); err != nil {
+		cap.recordPartialState(tlsConn.ConnectionState())
 		return nil, remoteIP, notes, fmt.Errorf("TLS handshake failed after STARTTLS: %w", err)
 	}
 
+	_, _ = fmt.Fprintf(tlsConn, "a003 LOGOUT\r\n")
+	peekMTLSAlert(conn, tlsConn, timeout, cap)
+
 	state := tlsConn.ConnectionState()
 	notes = append(notes, "IMAP TLS upgrade successful — connection is now encrypted")
-
-	// Clean up: send LOGOUT via TLS with sequential tag a003
-	_, _ = fmt.Fprintf(tlsConn, "a003 LOGOUT\r\n")
 
 	return &state, remoteIP, notes, nil
 }

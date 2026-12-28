@@ -75,7 +75,14 @@ func LoadLocalCertificates(path string) ([]*x509.Certificate, string, error) {
 
 		switch upperType {
 		case "CERTIFICATE", "TRUSTED CERTIFICATE", "X509 CERTIFICATE":
-			cert, parseErr := x509.ParseCertificate(block.Bytes)
+			certBytes := block.Bytes
+			if upperType == "TRUSTED CERTIFICATE" {
+				var rawCert asn1.RawValue
+				if _, uErr := asn1.Unmarshal(block.Bytes, &rawCert); uErr == nil && len(rawCert.FullBytes) > 0 {
+					certBytes = rawCert.FullBytes
+				}
+			}
+			cert, parseErr := x509.ParseCertificate(certBytes)
 			if parseErr != nil {
 				return nil, "", fmt.Errorf("failed to parse PEM certificate block #%d in %q: %w", blockIdx, path, parseErr)
 			}
@@ -491,11 +498,7 @@ func CheckPrivateKeyMatch(leaf *x509.Certificate, keyPath string) (*KeyMatchResu
 	}
 
 	if matched {
-		if keyBits > 0 {
-			res.Detail = fmt.Sprintf("Private key (%s %d-bit) matches leaf certificate public key", keyType, keyBits)
-		} else {
-			res.Detail = fmt.Sprintf("Private key (%s) matches leaf certificate public key", keyType)
-		}
+		res.Detail = fmt.Sprintf("Private key (%s) matches leaf certificate public key", formatKeyLabel(keyType, keyBits))
 	} else {
 		res.Detail = fmt.Sprintf("Private key (%s) does NOT match leaf certificate public key (%s)",
 			formatKeyLabel(keyType, keyBits), formatKeyLabel(certKeyType, certKeyBits))
@@ -555,7 +558,8 @@ func extractPublicKeyFromPrivateKeyBytes(raw []byte) (crypto.PublicKey, string, 
 
 		upperType := strings.ToUpper(strings.TrimSpace(block.Type))
 		switch upperType {
-		case "EC PARAMETERS", "CERTIFICATE", "TRUSTED CERTIFICATE", "X509 CERTIFICATE":
+		case "EC PARAMETERS", "DH PARAMETERS", "CERTIFICATE", "TRUSTED CERTIFICATE", "X509 CERTIFICATE",
+			"PUBLIC KEY", "RSA PUBLIC KEY", "EC PUBLIC KEY", "CERTIFICATE REQUEST", "NEW CERTIFICATE REQUEST", "X509 CRL", "PKCS7", "CMS", "PKCS #7 SIGNED DATA":
 			zeroBytes(block.Bytes)
 			continue
 		case "OPENSSH PRIVATE KEY":
@@ -620,7 +624,7 @@ func describePrivateKey(priv any) (crypto.PublicKey, string, int, error) {
 		return &k.PublicKey, "RSA", k.N.BitLen(), nil
 	case *ecdsa.PrivateKey:
 		curveName := k.Curve.Params().Name
-		return &k.PublicKey, fmt.Sprintf("ECDSA (%s)", curveName), k.Curve.Params().BitSize, nil
+		return &k.PublicKey, fmt.Sprintf("ECDSA %s", curveName), k.Curve.Params().BitSize, nil
 	case ed25519.PrivateKey:
 		return k.Public(), "Ed25519", 256, nil
 	default:

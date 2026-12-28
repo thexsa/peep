@@ -29,6 +29,7 @@ type tdsHandshakeConn struct {
 	readBuf     bytes.Buffer
 	packetID    uint8
 	passthrough bool
+	rawStream   bool
 }
 
 func (c *tdsHandshakeConn) Read(p []byte) (int, error) {
@@ -38,26 +39,35 @@ func (c *tdsHandshakeConn) Read(p []byte) (int, error) {
 	if c.readBuf.Len() > 0 {
 		return c.readBuf.Read(p)
 	}
-	if c.passthrough {
+	if c.rawStream {
 		return c.Conn.Read(p)
 	}
 
 	for emptyCount := 0; ; {
-		var hdr [8]byte
-		if _, err := io.ReadFull(c.Conn, hdr[:]); err != nil {
+		var prefix [2]byte
+		if _, err := io.ReadFull(c.Conn, prefix[:]); err != nil {
 			return 0, err
 		}
 
-		pktType := hdr[0]
+		pktType := prefix[0]
 		if pktType != tdsPacketPreLogin && pktType != tdsPacketTabularResult {
-			// Fallback if peer switched directly to raw TLS record (e.g. 0x16 / 0x15 in TDS 8 / mock)
-			if (pktType == 0x16 || pktType == 0x15 || pktType == 0x14 || pktType == 0x17) && hdr[1] == 0x03 {
+			// Peer switched directly to raw TLS records (post-handshake passthrough or TDS 8).
+			if c.passthrough || ((pktType == 0x16 || pktType == 0x15 || pktType == 0x14 || pktType == 0x17) && prefix[1] == 0x03) {
 				c.passthrough = true
-				c.readBuf.Write(hdr[:])
+				c.rawStream = true
+				c.readBuf.Write(prefix[:])
 				return c.readBuf.Read(p)
 			}
 			return 0, fmt.Errorf("unexpected TDS TLS handshake packet type: 0x%02X", pktType)
 		}
+
+		var rem [6]byte
+		if _, err := io.ReadFull(c.Conn, rem[:]); err != nil {
+			return 0, err
+		}
+		var hdr [8]byte
+		copy(hdr[:2], prefix[:])
+		copy(hdr[2:], rem[:])
 
 		pktLen := int(binary.BigEndian.Uint16(hdr[2:4]))
 		if pktLen < 8 || pktLen > maxTDSPacketLen {
@@ -115,7 +125,7 @@ func (c *tdsHandshakeConn) Write(p []byte) (int, error) {
 }
 
 // probeMSSQLTLS performs a TDS PreLogin and TDS-framed TLS handshake to extract TLS state.
-func probeMSSQLTLS(target, hostname string, timeout time.Duration, customTLS *tls.Config) (*tls.ConnectionState, string, []string, error) {
+func probeMSSQLTLS(target, hostname string, timeout time.Duration, customTLS *tls.Config, cap *tlsCapture) (*tls.ConnectionState, string, []string, error) {
 	var notes []string
 
 	dialer := &net.Dialer{Timeout: timeout}
@@ -217,9 +227,11 @@ func probeMSSQLTLS(target, hostname string, timeout time.Duration, customTLS *tl
 	}
 	tlsConn := tls.Client(tdsConn, tlsConf)
 	if err := tlsConn.Handshake(); err != nil {
+		cap.recordPartialState(tlsConn.ConnectionState())
 		return nil, remoteIP, notes, fmt.Errorf("TLS handshake failed after MSSQL PreLogin: %w", err)
 	}
 	tdsConn.passthrough = true
+	peekMTLSAlert(conn, tlsConn, timeout, cap)
 
 	state := tlsConn.ConnectionState()
 	notes = append(notes, "MSSQL TLS upgrade successful — connection is now encrypted")

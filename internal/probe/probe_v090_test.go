@@ -1,13 +1,16 @@
 package probe
 
 import (
+	"bufio"
 	"crypto/ecdsa"
 	"crypto/elliptic"
 	"crypto/rand"
 	"crypto/tls"
 	"crypto/x509"
 	"crypto/x509/pkix"
+	"encoding/binary"
 	"fmt"
+	"io"
 	"math/big"
 	"net"
 	"strings"
@@ -229,4 +232,110 @@ func TestV090_PassiveMTLS_OptionalAndMandatory_TLS12AndTLS13(t *testing.T) {
 			}
 		})
 	}
+
+	t.Run("SMTP STARTTLS Mandatory and Optional mTLS over TLS 1.3", func(t *testing.T) {
+		runSMTPMTLSServer := func(t *testing.T, clientAuth tls.ClientAuthType) string {
+			cfg := baseTLS.Clone()
+			cfg.MinVersion = tls.VersionTLS13
+			cfg.MaxVersion = tls.VersionTLS13
+			cfg.ClientAuth = clientAuth
+			cfg.ClientCAs = clientCAs
+
+			return startSingleAcceptServer(t, func(c net.Conn) {
+				_, _ = c.Write([]byte("220 mail.example.test ESMTP\r\n"))
+				r := bufio.NewReader(c)
+				if _, err := r.ReadString('\n'); err != nil {
+					return
+				}
+				_, _ = c.Write([]byte("250-mail.example.test\r\n250 STARTTLS\r\n"))
+				if _, err := r.ReadString('\n'); err != nil {
+					return
+				}
+				_, _ = c.Write([]byte("220 Ready to start TLS\r\n"))
+				tlsSrv := tls.Server(c, cfg)
+				if err := tlsSrv.Handshake(); err != nil {
+					return
+				}
+				// Optional-mTLS SMTP server reads QUIT and replies 221 immediately.
+				tlsReader := bufio.NewReader(tlsSrv)
+				if cmd, err := tlsReader.ReadString('\n'); err == nil && strings.HasPrefix(strings.ToUpper(cmd), "QUIT") {
+					_, _ = tlsSrv.Write([]byte("221 2.0.0 Bye\r\n"))
+				}
+			})
+		}
+
+		reqPort := runSMTPMTLSServer(t, tls.RequireAndVerifyClientCert)
+		reqRes, err := Probe(ProbeOptions{Host: "127.0.0.1", Port: reqPort, Proto: "smtp", Timeout: 2 * time.Second})
+		if err != nil {
+			t.Fatalf("Probe(smtp mandatory TLS 1.3 mTLS) failed: %v", err)
+		}
+		if !reqRes.ClientCertRequested || !reqRes.ClientCertRequired {
+			t.Fatalf("SMTP mandatory TLS 1.3 mTLS: got Requested=%v Required=%v, want true/true",
+				reqRes.ClientCertRequested, reqRes.ClientCertRequired)
+		}
+		if reqRes.ConnState == nil || len(reqRes.ConnState.PeerCertificates) == 0 {
+			t.Fatal("expected PeerCertificates on SMTP mandatory TLS 1.3 mTLS")
+		}
+
+		optPort := runSMTPMTLSServer(t, tls.VerifyClientCertIfGiven)
+		start := time.Now()
+		optRes, err := Probe(ProbeOptions{Host: "127.0.0.1", Port: optPort, Proto: "smtp", Timeout: 2 * time.Second})
+		if err != nil {
+			t.Fatalf("Probe(smtp optional TLS 1.3 mTLS) failed: %v", err)
+		}
+		if !optRes.ClientCertRequested || optRes.ClientCertRequired {
+			t.Fatalf("SMTP optional TLS 1.3 mTLS: got Requested=%v Required=%v, want true/false",
+				optRes.ClientCertRequested, optRes.ClientCertRequired)
+		}
+		if elapsed := time.Since(start); elapsed >= 400*time.Millisecond {
+			t.Errorf("expected QUIT-first optional mTLS SMTP probe to return well under 400ms, took %v", elapsed)
+		}
+	})
+
+	t.Run("MSSQL TDS Mandatory mTLS over TLS 1.3 switches to passthrough before alert peek", func(t *testing.T) {
+		cfg := baseTLS.Clone()
+		cfg.MinVersion = tls.VersionTLS13
+		cfg.MaxVersion = tls.VersionTLS13
+		cfg.ClientAuth = tls.RequireAndVerifyClientCert
+		cfg.ClientCAs = clientCAs
+
+		port := startSingleAcceptServer(t, func(c net.Conn) {
+			var hdr [8]byte
+			if _, err := io.ReadFull(c, hdr[:]); err != nil {
+				return
+			}
+			pktLen := int(binary.BigEndian.Uint16(hdr[2:4]))
+			if pktLen > 8 {
+				_, _ = io.CopyN(io.Discard, c, int64(pktLen-8))
+			}
+			respPayload := []byte{
+				0x00, 0x00, 0x0B, 0x00, 0x06,
+				0x01, 0x00, 0x11, 0x00, 0x01,
+				0xFF,
+				0x10, 0x00, 0x07, 0xD0, 0x00, 0x00,
+				0x01,
+			}
+			respHdr := make([]byte, 8)
+			respHdr[0] = tdsPacketTabularResult
+			respHdr[1] = tdsStatusEOM
+			binary.BigEndian.PutUint16(respHdr[2:4], uint16(8+len(respPayload)))
+			_, _ = c.Write(append(respHdr, respPayload...))
+
+			tdsSrv := &tdsHandshakeConn{Conn: c, packetID: 1}
+			tlsSrv := tls.Server(tdsSrv, cfg)
+			_ = tlsSrv.Handshake()
+		})
+
+		res, err := Probe(ProbeOptions{Host: "127.0.0.1", Port: port, Proto: "mssql", Timeout: 2 * time.Second})
+		if err != nil {
+			t.Fatalf("Probe(mssql mandatory TLS 1.3 mTLS) failed: %v", err)
+		}
+		if !res.ClientCertRequested || !res.ClientCertRequired {
+			t.Fatalf("MSSQL mandatory TLS 1.3 mTLS: got Requested=%v Required=%v, want true/true",
+				res.ClientCertRequested, res.ClientCertRequired)
+		}
+		if res.ConnState == nil || len(res.ConnState.PeerCertificates) == 0 {
+			t.Fatal("expected PeerCertificates on MSSQL mandatory TLS 1.3 mTLS")
+		}
+	})
 }

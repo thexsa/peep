@@ -1,6 +1,8 @@
 package certgen
 
 import (
+	"crypto/ecdsa"
+	"crypto/elliptic"
 	"crypto/rand"
 	"crypto/rsa"
 	"crypto/x509"
@@ -109,6 +111,22 @@ func TestCSR_GenerateLoadInspectAndKeyMatch(t *testing.T) {
 	}
 	if analysisMismatch.KeyMatch == nil || !analysisMismatch.KeyMatch.Checked || analysisMismatch.KeyMatch.Matched {
 		t.Fatalf("expected KeyMatch matched=false, got: %+v", analysisMismatch.KeyMatch)
+	}
+
+	// BUG-46: GenerateCSR rejects weak RSA (< 2048) and weak ECDSA (< P-256) signers.
+	weakRSA, err := rsa.GenerateKey(rand.Reader, 1024)
+	if err != nil {
+		t.Fatalf("rsa.GenerateKey(1024): %v", err)
+	}
+	if _, _, err := GenerateCSR(CSRRequest{SANs: sans, Signer: weakRSA}); err == nil || !strings.Contains(err.Error(), "2048") {
+		t.Errorf("expected GenerateCSR to reject RSA-1024 signer, got: %v", err)
+	}
+	weakEC, err := ecdsa.GenerateKey(elliptic.P224(), rand.Reader)
+	if err != nil {
+		t.Fatalf("ecdsa.GenerateKey(P224): %v", err)
+	}
+	if _, _, err := GenerateCSR(CSRRequest{SANs: sans, Signer: weakEC}); err == nil || !strings.Contains(err.Error(), "P-256") {
+		t.Errorf("expected GenerateCSR to reject ECDSA P-224 signer, got: %v", err)
 	}
 }
 

@@ -269,3 +269,82 @@ func TestNotYetValidAndStaleOCSPAndNonHostSANWarnings(t *testing.T) {
 		t.Errorf("expected non-host SAN title to clarify missing DNS/IP SANs, got %q", missingW.Title)
 	}
 }
+
+func TestChainWrongOrderDualVerdictAndCAFirstNuance(t *testing.T) {
+	if BrowserSafeWarningCodes["CERT_VALIDITY_PERIOD"] || PublicCAOnlyWarningCodes["CERT_VALIDITY_PERIOD"] {
+		t.Error("dead CERT_VALIDITY_PERIOD code should not appear in warning code maps")
+	}
+
+	// 1. [Leaf, Root, Intermediate]: leaf is at position 0 -> Browser PASS, Service FAIL, RootCauses=["CHAIN_WRONG_ORDER", ...]
+	shuffledReport := &analyzer.DiagnosticReport{
+		Target: analyzer.TargetInfo{ProbeType: "file"},
+		Handshake: analyzer.HandshakeAnalysis{
+			VersionGrade: analyzer.MainCharacterEnergy,
+			CipherGrade:  analyzer.MainCharacterEnergy,
+			OverallGrade: analyzer.MainCharacterEnergy,
+		},
+		Chain: analyzer.ChainAnalysis{
+			ChainLength:        3,
+			ChainOrderCorrect:  false,
+			HasUnnecessaryRoot: true,
+			TrustStoreVerified: true,
+			OverallGrade:       analyzer.MainCharacterEnergy,
+			Certificates: []analyzer.CertAnalysis{
+				{Depth: 0, Role: analyzer.RoleLeaf, CommonName: "app.example.com", DaysRemaining: 90, ValidityDays: 90, HostnameMatch: true, OverallGrade: analyzer.MainCharacterEnergy},
+				{Depth: 1, Role: analyzer.RoleRoot, CommonName: "Example Root CA", DaysRemaining: 3650, ValidityDays: 3650, HostnameMatch: true, IsCA: true, IsSelfSigned: true, OverallGrade: analyzer.MainCharacterEnergy},
+				{Depth: 2, Role: analyzer.RoleIntermediate, CommonName: "Example Issuing CA", DaysRemaining: 365, ValidityDays: 365, HostnameMatch: true, IsCA: true, OverallGrade: analyzer.MainCharacterEnergy},
+			},
+		},
+	}
+	shuffledWarnings := BuildWarnings(shuffledReport, false)
+	shuffledVerdicts := EvaluateDualVerdict(shuffledReport.Chain.OverallGrade, shuffledWarnings)
+	if shuffledVerdicts.BrowserVerdict != analyzer.MainCharacterEnergy || shuffledVerdicts.ServiceVerdict != analyzer.WrittenInCrayon {
+		t.Fatalf("expected Browser=PASS Service=FAIL on [Leaf, Root, Intermediate], got %+v", shuffledVerdicts)
+	}
+	foundRootCause := false
+	for _, rc := range shuffledVerdicts.RootCauses {
+		if rc == "CHAIN_WRONG_ORDER" {
+			foundRootCause = true
+		}
+	}
+	if !foundRootCause {
+		t.Errorf("expected CHAIN_WRONG_ORDER in RootCauses, got %+v", shuffledVerdicts.RootCauses)
+	}
+
+	// 2. [Intermediate, Leaf] under -i: position 0 is a CA -> Browser FAIL, Service FAIL, warning notes CA at position 0
+	reversedReport := &analyzer.DiagnosticReport{
+		Target: analyzer.TargetInfo{ProbeType: "file"},
+		Handshake: analyzer.HandshakeAnalysis{
+			VersionGrade: analyzer.MainCharacterEnergy,
+			CipherGrade:  analyzer.MainCharacterEnergy,
+			OverallGrade: analyzer.MainCharacterEnergy,
+		},
+		Chain: analyzer.ChainAnalysis{
+			ChainLength:       2,
+			ChainOrderCorrect: false,
+			OverallGrade:      analyzer.WrittenInCrayon,
+			Certificates: []analyzer.CertAnalysis{
+				{Depth: 0, Role: analyzer.RoleIntermediate, CommonName: "Example Issuing CA", DaysRemaining: 365, ValidityDays: 365, HostnameMatch: true, IsCA: true, OverallGrade: analyzer.MainCharacterEnergy},
+				{Depth: 1, Role: analyzer.RoleLeaf, CommonName: "app.example.com", DaysRemaining: 90, ValidityDays: 90, HostnameMatch: true, OverallGrade: analyzer.MainCharacterEnergy},
+			},
+		},
+	}
+	revWarnings := BuildWarnings(reversedReport, false)
+	revVerdicts := EvaluateDualVerdict(reversedReport.Chain.OverallGrade, revWarnings)
+	if revVerdicts.BrowserVerdict != analyzer.WrittenInCrayon || revVerdicts.ServiceVerdict != analyzer.WrittenInCrayon {
+		t.Fatalf("expected Browser=FAIL Service=FAIL on [Intermediate, Leaf], got %+v", revVerdicts)
+	}
+	var wrongOrder *analyzer.Warning
+	for i := range revWarnings {
+		if revWarnings[i].Code == "CHAIN_WRONG_ORDER" {
+			wrongOrder = &revWarnings[i]
+			break
+		}
+	}
+	if wrongOrder == nil {
+		t.Fatalf("expected CHAIN_WRONG_ORDER warning, got %+v", revWarnings)
+	}
+	if !strings.Contains(wrongOrder.Detail, "Position 0 is a CA") || !strings.Contains(strings.ToLower(wrongOrder.Detail), "browsers reject") {
+		t.Errorf("expected CA-at-position-0 browser rejection detail, got Detail=%q Explain=%q", wrongOrder.Detail, wrongOrder.Explain)
+	}
+}

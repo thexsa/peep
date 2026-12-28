@@ -115,8 +115,6 @@ func gradeTLSVersion(v uint16) HealthStatus {
 
 // gradeCipherSuite grades a cipher suite by its security properties.
 func gradeCipherSuite(id uint16) HealthStatus {
-	name := tls.CipherSuiteName(id)
-
 	// Check against known secure suites first
 	for _, suite := range tls.CipherSuites() {
 		if suite.ID == id {
@@ -131,7 +129,5 @@ func gradeCipherSuite(id uint16) HealthStatus {
 		}
 	}
 
-	// Heuristic-based grading from the name
-	_ = name
 	return MallCopCredentials
 }

@@ -53,6 +53,9 @@ func GenerateSelfSigned(cfg CertConfig) (cert *x509.Certificate, certPEM []byte,
 	if cfg.Days < 0 {
 		return nil, nil, fmt.Errorf("validity days cannot be negative (%d)", cfg.Days)
 	}
+	if cfg.Days > maxCertValidityDays {
+		return nil, nil, fmt.Errorf("validity days %d exceeds maximum permitted (%d)", cfg.Days, maxCertValidityDays)
+	}
 
 	profile, keyUsage, extKeyUsage, err := resolveLeafProfile(cfg.Profile, cfg.Signer.Public())
 	if err != nil {
@@ -81,7 +84,7 @@ func GenerateSelfSigned(cfg CertConfig) (cert *x509.Certificate, certPEM []byte,
 	if notBefore.IsZero() {
 		notBefore = time.Now().UTC().Add(-clockSkewBackdate)
 	}
-	notAfter := notBefore.Add(time.Duration(days) * 24 * time.Hour)
+	notAfter := notBefore.UTC().AddDate(0, 0, days)
 
 	serial, err := NewSerialNumber()
 	if err != nil {
@@ -141,7 +144,7 @@ func SignCSR(cfg SignConfig) (cert *x509.Certificate, certPEM []byte, fullchainP
 	if cfg.CASigner == nil {
 		return nil, nil, nil, fmt.Errorf("signing CA private key is required")
 	}
-	if !cfg.CACert.IsCA {
+	if !cfg.CACert.BasicConstraintsValid || !cfg.CACert.IsCA {
 		return nil, nil, nil, fmt.Errorf("signing certificate %q is not a CA (BasicConstraints CA:FALSE)", cfg.CACert.Subject.String())
 	}
 	if cfg.CACert.KeyUsage&x509.KeyUsageCertSign == 0 {
@@ -158,6 +161,9 @@ func SignCSR(cfg SignConfig) (cert *x509.Certificate, certPEM []byte, fullchainP
 	}
 	if cfg.Days < 0 {
 		return nil, nil, nil, fmt.Errorf("validity days cannot be negative (%d)", cfg.Days)
+	}
+	if cfg.Days > maxCertValidityDays {
+		return nil, nil, nil, fmt.Errorf("validity days %d exceeds maximum permitted (%d)", cfg.Days, maxCertValidityDays)
 	}
 
 	caCheckTime := time.Now().UTC()
@@ -229,7 +235,7 @@ func SignCSR(cfg SignConfig) (cert *x509.Certificate, certPEM []byte, fullchainP
 	if notBefore.IsZero() {
 		notBefore = time.Now().UTC().Add(-clockSkewBackdate)
 	}
-	notAfter := notBefore.Add(time.Duration(days) * 24 * time.Hour)
+	notAfter := notBefore.UTC().AddDate(0, 0, days)
 
 	serial, err := NewSerialNumber()
 	if err != nil {
@@ -279,10 +285,6 @@ func SignCSR(cfg SignConfig) (cert *x509.Certificate, certPEM []byte, fullchainP
 		return nil, nil, nil, fmt.Errorf("failed to parse signed certificate: %w", err)
 	}
 
-	if err := verifySignedCertAgainstCA(cert, cfg.CACert, cfg.ExtraChain, caCheckTime); err != nil {
-		return nil, nil, nil, fmt.Errorf("signed certificate violates CA constraints: %w", err)
-	}
-
 	chainInputs := make([]*x509.Certificate, 0, 2+len(cfg.ExtraChain))
 	chainInputs = append(chainInputs, cert, cfg.CACert)
 	for _, extra := range cfg.ExtraChain {
@@ -291,7 +293,16 @@ func SignCSR(cfg SignConfig) (cert *x509.Certificate, certPEM []byte, fullchainP
 		}
 	}
 
-	fullchainPEM, err = BuildFullchainPEM(chainInputs, false)
+	orderedChain, err := OrderChainWire(chainInputs, true)
+	if err != nil {
+		return nil, nil, nil, fmt.Errorf("failed to assemble wire-order fullchain: %w", err)
+	}
+
+	if err := verifySignedCertAgainstCA(orderedChain, caCheckTime); err != nil {
+		return nil, nil, nil, fmt.Errorf("signed certificate violates CA constraints: %w", err)
+	}
+
+	fullchainPEM, err = BuildFullchainPEM(orderedChain, false)
 	if err != nil {
 		return nil, nil, nil, fmt.Errorf("failed to assemble wire-order fullchain: %w", err)
 	}
@@ -560,34 +571,34 @@ func emailMatchesNameConstraint(email, constraint string) bool {
 	return domainMatchesNameConstraint(parts[1], constraint)
 }
 
-func verifySignedCertAgainstCA(leaf, caCert *x509.Certificate, extraChain []*x509.Certificate, verifyTime time.Time) error {
+func verifySignedCertAgainstCA(orderedChain []*x509.Certificate, verifyTime time.Time) error {
+	if len(orderedChain) < 2 {
+		return fmt.Errorf("incomplete certificate chain for CA verification")
+	}
+	leaf := orderedChain[0]
+	for _, ca := range orderedChain[1:] {
+		if !ca.BasicConstraintsValid || !ca.IsCA {
+			return fmt.Errorf("CA certificate %q is not a CA (BasicConstraints CA:FALSE)", certLabel(ca))
+		}
+		if ca.KeyUsage&x509.KeyUsageCertSign == 0 {
+			return fmt.Errorf("CA certificate %q lacks KeyUsageCertSign", certLabel(ca))
+		}
+	}
 	roots := x509.NewCertPool()
 	inters := x509.NewCertPool()
-
-	hasSelfSignedExtraRoot := false
-	for _, c := range extraChain {
-		if c == nil {
-			continue
-		}
-		if c.IsCA && isSelfSignedCert(c) {
-			roots.AddCert(c)
-			hasSelfSignedExtraRoot = true
-		} else {
-			inters.AddCert(c)
-		}
+	roots.AddCert(orderedChain[len(orderedChain)-1])
+	for _, c := range orderedChain[1 : len(orderedChain)-1] {
+		inters.AddCert(c)
 	}
-
-	if hasSelfSignedExtraRoot && !isSelfSignedCert(caCert) {
-		inters.AddCert(caCert)
-	} else {
-		roots.AddCert(caCert)
+	keyUsages := leaf.ExtKeyUsage
+	if len(keyUsages) == 0 {
+		keyUsages = []x509.ExtKeyUsage{x509.ExtKeyUsageAny}
 	}
-
 	_, err := leaf.Verify(x509.VerifyOptions{
 		Roots:         roots,
 		Intermediates: inters,
 		CurrentTime:   verifyTime,
-		KeyUsages:     []x509.ExtKeyUsage{x509.ExtKeyUsageAny},
+		KeyUsages:     keyUsages,
 	})
 	return err
 }

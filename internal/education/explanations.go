@@ -75,18 +75,16 @@ var BrowserSafeWarningCodes = map[string]bool{
 	"CT_PARSE_ERROR": true,
 
 	// Validity period — browsers warn but don't block on long validity
-	"CERT_LONG_VALIDITY":   true,
-	"CERT_VALIDITY_PERIOD": true,
+	"CERT_LONG_VALIDITY": true,
 }
 
 // PublicCAOnlyWarningCodes are warning codes that only apply to publicly-trusted CAs.
 // These are suppressed when the CA origin detection determines the CA is private/internal.
 // Private CAs don't submit to CT logs and aren't bound by CA/B Forum validity limits.
 var PublicCAOnlyWarningCodes = map[string]bool{
-	"CT_NO_SCTS":           true, // Private CAs don't participate in CT
-	"CT_PARSE_ERROR":       true, // SCTs are a public CA concept
-	"CERT_LONG_VALIDITY":   true, // CA/B Forum 398-day limit is for public CAs only
-	"CERT_VALIDITY_PERIOD": true, // Same — internal certs commonly have longer validity
+	"CT_NO_SCTS":         true, // Private CAs don't participate in CT
+	"CT_PARSE_ERROR":     true, // SCTs are a public CA concept
+	"CERT_LONG_VALIDITY": true, // CA/B Forum 398-day limit is for public CAs only
 }
 
 // SuppressPublicCAOnlyWarnings removes warnings that only apply to public CAs
@@ -444,13 +442,19 @@ func checkChain(chain analyzer.ChainAnalysis) []analyzer.Warning {
 	}
 
 	if !chain.ChainOrderCorrect {
+		detail := "Certificates should be ordered: leaf → intermediate(s) → root."
+		explain := "The TLS specification requires certificates to be sent in order: the leaf cert first, followed by the intermediate(s) that signed it, optionally ending with the root. If the chain is out of order, many TLS implementations will reject it outright or fail to build the trust path."
+		if len(chain.Certificates) > 0 && chain.Certificates[0].Role != analyzer.RoleLeaf {
+			detail = fmt.Sprintf("Position 0 is a CA certificate (%s) rather than the server leaf certificate — even browsers reject this chain.", chain.Certificates[0].Role)
+			explain = "The TLS specification requires the server's end-entity (leaf) certificate at position 0, followed by its issuing intermediate(s). While browsers can dynamically reorder shuffled intermediates behind a valid leaf at position 0, placing a CA certificate at position 0 instead of the leaf causes both browsers and strict TLS clients to reject the chain outright."
+		}
 		w = append(w, analyzer.Warning{
 			Code:     "CHAIN_WRONG_ORDER",
 			Severity: analyzer.WrittenInCrayon,
 			Title:    "Certificate Chain in Wrong Order",
-			Detail:   "Certificates should be ordered: leaf → intermediate(s) → root.",
+			Detail:   detail,
 			Why:      pick(wrongOrderSayings),
-			Explain:  "The TLS specification requires certificates to be sent in order: the leaf cert first, followed by the intermediate(s) that signed it, optionally ending with the root. If the chain is out of order, many TLS implementations will reject it outright or fail to build the trust path.",
+			Explain:  explain,
 			Fix:      "Re-concatenate your certificate files in the correct order: cat leaf.crt intermediate.crt > fullchain.crt. Make sure the leaf cert (the one with your domain) is FIRST in the file.",
 			DocRef:   "peep docs chain",
 		})
@@ -1529,17 +1533,6 @@ func CheckTLSVersionProbeWarnings(result analyzer.CipherEnumResult) []analyzer.W
 			continue
 		}
 		switch v.Version {
-		case "SSLv3":
-			w = append(w, analyzer.Warning{
-				Code:     "PROBE_SSLV3",
-				Severity: analyzer.WrittenInCrayon,
-				Title:    "Server Supports SSLv3",
-				Detail:   "SSLv3 is enabled on this server. It was deprecated in 2015 (RFC 7568) due to the POODLE attack.",
-				Why:      pick(probeSslv3Sayings),
-				Explain:  "SSLv3 (from 1996) is fundamentally broken. The POODLE attack (CVE-2014-3566) allows an attacker to decrypt SSLv3 traffic by exploiting its CBC padding scheme. There is no fix — the protocol itself is flawed. RFC 7568 (June 2015) formally deprecated SSLv3 and declared it MUST NOT be used. Any server still accepting SSLv3 connections is vulnerable to downgrade attacks where a man-in-the-middle forces the client to use SSLv3 instead of TLS.",
-				Fix:      "Disable SSLv3 immediately. In nginx: ssl_protocols TLSv1.2 TLSv1.3; In Apache: SSLProtocol all -SSLv2 -SSLv3 -TLSv1 -TLSv1.1. In OpenSSL-based configs: MinProtocol = TLSv1.2. Verify with: peep scan <host>",
-				DocRef:   "peep docs tls",
-			})
 		case "TLSv1.0":
 			w = append(w, analyzer.Warning{
 				Code:     "PROBE_TLSV10",
@@ -1566,15 +1559,6 @@ func CheckTLSVersionProbeWarnings(result analyzer.CipherEnumResult) []analyzer.W
 	}
 
 	return w
-}
-
-var probeSslv3Sayings = []string{
-	"SSLv3 is from 1996. It was broken in 2014. That's a decade of 'please disable this.'",
-	"SSLv3 enabled. POODLE says thanks for the easy target.",
-	"This server still speaks SSLv3. The '90s called — they want their protocol back.",
-	"SSLv3 was deprecated by RFC 7568 in 2015. Ten years ago. TEN.",
-	"POODLE (CVE-2014-3566) killed SSLv3. Why is the corpse still answering handshakes?",
-	"SSLv3 is enabled. Every security scanner on the planet is flagging this.",
 }
 
 var probeTlsOldSayings = []string{

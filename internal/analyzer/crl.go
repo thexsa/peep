@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
+	"sync/atomic"
 	"time"
 )
 
@@ -41,8 +42,11 @@ type CRLResult struct {
 	SkippedLDAP  []string  `json:"skipped_ldap,omitempty"`
 }
 
+// allowLoopbackRevocation permits loopback CRL/OCSP endpoints only for in-package unit tests.
+var allowLoopbackRevocation atomic.Bool
+
 // validateRevocationEndpointURL ensures an AIA/CDP URL uses http/https and does not
-// target link-local cloud metadata services (169.254.0.0/16, fe80::/10).
+// target loopback or link-local cloud metadata services (127.0.0.0/8, ::1, 169.254.0.0/16, fe80::/10).
 func validateRevocationEndpointURL(rawURL string) error {
 	u, err := url.Parse(strings.TrimSpace(rawURL))
 	if err != nil {
@@ -55,6 +59,9 @@ func validateRevocationEndpointURL(rawURL string) error {
 	host := u.Hostname()
 	if host == "" {
 		return fmt.Errorf("URL has empty host")
+	}
+	if !allowLoopbackRevocation.Load() && isLoopbackHost(host) {
+		return fmt.Errorf("refusing revocation fetch to loopback host %q", host)
 	}
 	if ip := net.ParseIP(host); ip != nil {
 		if ip.IsLinkLocalUnicast() || ip.IsLinkLocalMulticast() || ip.IsUnspecified() {
@@ -162,9 +169,8 @@ func newRevocationHTTPClient(timeout time.Duration, skipTLSVerify bool, initialU
 	return newRevocationHTTPClientWithLookup(timeout, skipTLSVerify, initialURL, nil)
 }
 
-func newRevocationHTTPClientWithLookup(timeout time.Duration, skipTLSVerify bool, initialURL string, lookup ipLookupFunc) *http.Client {
-	initParsed, _ := url.Parse(initialURL)
-	initialIsLoopback := initParsed != nil && isLoopbackHost(initParsed.Hostname())
+func newRevocationHTTPClientWithLookup(timeout time.Duration, skipTLSVerify bool, _ string, lookup ipLookupFunc) *http.Client {
+	allowLoopback := allowLoopbackRevocation.Load()
 
 	dialer := &net.Dialer{
 		Timeout:   timeout,
@@ -172,7 +178,7 @@ func newRevocationHTTPClientWithLookup(timeout time.Duration, skipTLSVerify bool
 	}
 	tr := &http.Transport{
 		Proxy:                 http.ProxyFromEnvironment,
-		DialContext:           makeRevocationDialContext(dialer, initialIsLoopback, lookup),
+		DialContext:           makeRevocationDialContext(dialer, allowLoopback, lookup),
 		ForceAttemptHTTP2:     true,
 		MaxIdleConns:          10,
 		IdleConnTimeout:       30 * time.Second,
@@ -193,7 +199,7 @@ func newRevocationHTTPClientWithLookup(timeout time.Duration, skipTLSVerify bool
 			if err := validateRevocationEndpointURL(req.URL.String()); err != nil {
 				return err
 			}
-			if !initialIsLoopback && isLoopbackOrLinkLocalHost(req.URL.Hostname()) {
+			if !allowLoopback && isLoopbackOrLinkLocalHost(req.URL.Hostname()) {
 				return fmt.Errorf("refusing redirect to loopback/link-local host %q", req.URL.Hostname())
 			}
 			return nil
@@ -243,16 +249,18 @@ func CheckCRL(cert *x509.Certificate, issuer *x509.Certificate, timeout time.Dur
 		AllEndpoints: append([]string(nil), cert.CRLDistributionPoints...),
 	}
 
-	for _, endpoint := range cert.CRLDistributionPoints {
-		if isLDAPEndpoint(endpoint) {
+	var httpEndpoints []string
+	for _, rawEndpoint := range cert.CRLDistributionPoints {
+		endpoint := strings.TrimSpace(rawEndpoint)
+		switch {
+		case isLDAPEndpoint(endpoint):
 			result.SkippedLDAP = append(result.SkippedLDAP, endpoint)
-			continue
+		case isHTTPEndpoint(endpoint):
+			httpEndpoints = append(httpEndpoints, endpoint)
 		}
+	}
 
-		if !isHTTPEndpoint(endpoint) {
-			continue
-		}
-
+	for _, endpoint := range httpEndpoints {
 		fetchResult := fetchAndCheckCRL(cert, issuer, endpoint, timeout)
 		if fetchResult.Fetched {
 			fetchResult.Available = true
@@ -273,6 +281,8 @@ func CheckCRL(cert *x509.Certificate, issuer *x509.Certificate, timeout time.Dur
 		result.LDAPEndpoint = result.SkippedLDAP[0]
 		result.CRLEndpoint = result.SkippedLDAP[0]
 		result.StatusText = "LDAP CRL distribution point (HTTP fetch skipped)"
+	} else if result.CRLEndpoint == "" && result.StatusText == "" {
+		result.StatusText = "No HTTP/HTTPS or LDAP CRL distribution points in certificate"
 	}
 
 	return result
@@ -304,12 +314,7 @@ func fetchAndCheckCRL(cert *x509.Certificate, issuer *x509.Certificate, endpoint
 		}
 	}
 	if err != nil {
-		errMsg := err.Error()
-		if isHTTPS(endpoint) && isTLSVerifyError(err) {
-			result.FetchError = fmt.Sprintf("CRL endpoint TLS error: %s", errMsg)
-		} else {
-			result.FetchError = errMsg
-		}
+		result.FetchError = err.Error()
 		return result
 	}
 	defer resp.Body.Close()

@@ -235,10 +235,20 @@ func uninstallTrustCAOS(info *validatedCACert, opts TrustOptions) (*TrustAction,
 		return action, fmt.Errorf("%s", action.Notes)
 	}
 
+	return uninstallLinuxTrustWithRunner(action, runLinuxTrustCommand)
+}
+
+func uninstallLinuxTrustWithRunner(action *TrustAction, runner func([]string) error) (*TrustAction, error) {
+	prevData, prevErr := os.ReadFile(action.TargetPath)
+	hadPrev := prevErr == nil
+
 	if err := os.Remove(action.TargetPath); err != nil && !errors.Is(err, os.ErrNotExist) {
 		return action, fmt.Errorf("failed to remove CA certificate %q (retry with sudo): %w", action.TargetPath, err)
 	}
-	if err := runLinuxTrustCommand(action.Command); err != nil {
+	if err := runner(action.Command); err != nil {
+		if hadPrev {
+			_ = WriteFileAtomic(action.TargetPath, prevData, 0o644, true)
+		}
 		return action, err
 	}
 	return action, nil

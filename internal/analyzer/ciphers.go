@@ -58,7 +58,6 @@ func EnumerateCiphersWithOptions(dialHost, dialPort, sniHost, proto string, time
 		id   uint16
 		name string
 	}{
-		{tls.VersionSSL30, "SSLv3"},
 		{tls.VersionTLS10, "TLSv1.0"},
 		{tls.VersionTLS11, "TLSv1.1"},
 		{tls.VersionTLS12, "TLSv1.2"},
@@ -67,11 +66,20 @@ func EnumerateCiphersWithOptions(dialHost, dialPort, sniHost, proto string, time
 
 	var firstTransportErr string
 	anySupportedVersion := false
+	var minPre13, maxPre13 uint16
 
 	for _, v := range versions {
 		supported, probeErr := testTLSVersion(dialHost, dialPort, sniHost, proto, v.id, timeout)
 		if supported {
 			anySupportedVersion = true
+			if v.id <= tls.VersionTLS12 {
+				if minPre13 == 0 || v.id < minPre13 {
+					minPre13 = v.id
+				}
+				if v.id > maxPre13 {
+					maxPre13 = v.id
+				}
+			}
 		} else if firstTransportErr == "" && isTransportDialError(probeErr) {
 			firstTransportErr = probeErr.Error()
 		}
@@ -84,10 +92,12 @@ func EnumerateCiphersWithOptions(dialHost, dialPort, sniHost, proto string, time
 		})
 	}
 
-	var suiteTransportErr string
-	result.SupportedSuites, suiteTransportErr = enumerateTLS12Ciphers(dialHost, dialPort, sniHost, proto, timeout)
-	if firstTransportErr == "" && suiteTransportErr != "" {
-		firstTransportErr = suiteTransportErr
+	if minPre13 != 0 {
+		var suiteTransportErr string
+		result.SupportedSuites, suiteTransportErr = enumeratePreTLS13Ciphers(dialHost, dialPort, sniHost, proto, minPre13, maxPre13, timeout)
+		if firstTransportErr == "" && suiteTransportErr != "" {
+			firstTransportErr = suiteTransportErr
+		}
 	}
 
 	for _, v := range result.TLSVersions {
@@ -134,12 +144,35 @@ func isTransportDialError(err error) bool {
 	return false
 }
 
+func suiteSupportsRange(versions []uint16, minVer, maxVer uint16) bool {
+	for _, v := range versions {
+		if v >= minVer && v <= maxVer {
+			return true
+		}
+	}
+	return false
+}
+
 func testTLSVersion(dialHost, dialPort, sniHost, proto string, version uint16, timeout time.Duration) (bool, error) {
 	conf := &tls.Config{
 		InsecureSkipVerify: true,
 		ServerName:         probe.CleanHostForSNI(sniHost),
 		MinVersion:         version,
 		MaxVersion:         version,
+	}
+	if version <= tls.VersionTLS12 {
+		var suites []uint16
+		for _, s := range tls.CipherSuites() {
+			if suiteSupportsRange(s.SupportedVersions, version, version) {
+				suites = append(suites, s.ID)
+			}
+		}
+		for _, s := range tls.InsecureCipherSuites() {
+			if suiteSupportsRange(s.SupportedVersions, version, version) {
+				suites = append(suites, s.ID)
+			}
+		}
+		conf.CipherSuites = suites
 	}
 
 	err := probe.TestHandshake(probe.ProbeOptions{
@@ -153,12 +186,15 @@ func testTLSVersion(dialHost, dialPort, sniHost, proto string, version uint16, t
 	return err == nil, err
 }
 
-func enumerateTLS12Ciphers(dialHost, dialPort, sniHost, proto string, timeout time.Duration) ([]CipherSuiteInfo, string) {
+func enumeratePreTLS13Ciphers(dialHost, dialPort, sniHost, proto string, minVer, maxVer uint16, timeout time.Duration) ([]CipherSuiteInfo, string) {
 	var supported []CipherSuiteInfo
 	var firstTransportErr string
 
 	for _, suite := range tls.CipherSuites() {
-		ok, err := testCipherSuite(dialHost, dialPort, sniHost, proto, suite.ID, timeout)
+		if !suiteSupportsRange(suite.SupportedVersions, minVer, maxVer) {
+			continue
+		}
+		ok, err := testCipherSuite(dialHost, dialPort, sniHost, proto, suite.ID, minVer, maxVer, timeout)
 		if ok {
 			supported = append(supported, CipherSuiteInfo{
 				ID:      suite.ID,
@@ -173,7 +209,10 @@ func enumerateTLS12Ciphers(dialHost, dialPort, sniHost, proto string, timeout ti
 	}
 
 	for _, suite := range tls.InsecureCipherSuites() {
-		ok, err := testCipherSuite(dialHost, dialPort, sniHost, proto, suite.ID, timeout)
+		if !suiteSupportsRange(suite.SupportedVersions, minVer, maxVer) {
+			continue
+		}
+		ok, err := testCipherSuite(dialHost, dialPort, sniHost, proto, suite.ID, minVer, maxVer, timeout)
 		if ok {
 			supported = append(supported, CipherSuiteInfo{
 				ID:      suite.ID,
@@ -190,12 +229,12 @@ func enumerateTLS12Ciphers(dialHost, dialPort, sniHost, proto string, timeout ti
 	return supported, firstTransportErr
 }
 
-func testCipherSuite(dialHost, dialPort, sniHost, proto string, suiteID uint16, timeout time.Duration) (bool, error) {
+func testCipherSuite(dialHost, dialPort, sniHost, proto string, suiteID, minVer, maxVer uint16, timeout time.Duration) (bool, error) {
 	conf := &tls.Config{
 		InsecureSkipVerify: true,
 		ServerName:         probe.CleanHostForSNI(sniHost),
-		MinVersion:         tls.VersionTLS12,
-		MaxVersion:         tls.VersionTLS12,
+		MinVersion:         minVer,
+		MaxVersion:         maxVer,
 		CipherSuites:       []uint16{suiteID},
 	}
 
@@ -212,9 +251,9 @@ func testCipherSuite(dialHost, dialPort, sniHost, proto string, suiteID uint16, 
 
 func getTLS13Suites() []CipherSuiteInfo {
 	return []CipherSuiteInfo{
-		{Name: "TLS_AES_128_GCM_SHA256", Version: "TLSv1.3", Secure: true, Grade: MainCharacterEnergy},
-		{Name: "TLS_AES_256_GCM_SHA384", Version: "TLSv1.3", Secure: true, Grade: MainCharacterEnergy},
-		{Name: "TLS_CHACHA20_POLY1305_SHA256", Version: "TLSv1.3", Secure: true, Grade: MainCharacterEnergy},
+		{ID: tls.TLS_AES_128_GCM_SHA256, Name: "TLS_AES_128_GCM_SHA256", Version: "TLSv1.3", Secure: true, Grade: MainCharacterEnergy},
+		{ID: tls.TLS_AES_256_GCM_SHA384, Name: "TLS_AES_256_GCM_SHA384", Version: "TLSv1.3", Secure: true, Grade: MainCharacterEnergy},
+		{ID: tls.TLS_CHACHA20_POLY1305_SHA256, Name: "TLS_CHACHA20_POLY1305_SHA256", Version: "TLSv1.3", Secure: true, Grade: MainCharacterEnergy},
 	}
 }
 

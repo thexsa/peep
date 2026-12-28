@@ -31,6 +31,7 @@ const (
 	defaultRootCADays         = 3650
 	defaultIntermediateCADays = 1825
 	defaultLeafCertDays       = 365
+	maxCertValidityDays       = 100000
 	clockSkewBackdate         = 5 * time.Minute
 )
 
@@ -111,20 +112,42 @@ func GenerateCA(cfg CAConfig) (cert *x509.Certificate, certPEM []byte, fullchain
 	if cfg.Days < 0 {
 		return nil, nil, nil, fmt.Errorf("validity days cannot be negative (%d)", cfg.Days)
 	}
+	if cfg.Days > maxCertValidityDays {
+		return nil, nil, nil, fmt.Errorf("validity days %d exceeds maximum permitted (%d)", cfg.Days, maxCertValidityDays)
+	}
 
 	isIntermediate := cfg.ParentCert != nil
 	if isIntermediate {
 		if cfg.ParentSigner == nil {
 			return nil, nil, nil, fmt.Errorf("parent CA private key signer is required when generating an intermediate CA")
 		}
-		if !cfg.ParentCert.IsCA {
+		if !cfg.ParentCert.BasicConstraintsValid || !cfg.ParentCert.IsCA {
 			return nil, nil, nil, fmt.Errorf("parent certificate %q is not a CA (BasicConstraints CA:FALSE)", cfg.ParentCert.Subject.String())
+		}
+		if cfg.ParentCert.KeyUsage&x509.KeyUsageCertSign == 0 {
+			return nil, nil, nil, fmt.Errorf("parent CA certificate %q lacks KeyUsageCertSign", certLabel(cfg.ParentCert))
 		}
 		if !publicKeysEqual(cfg.ParentSigner.Public(), cfg.ParentCert.PublicKey) {
 			return nil, nil, nil, fmt.Errorf("parent CA private key does not match parent CA certificate public key")
 		}
 		if cfg.ParentCert.MaxPathLenZero {
 			return nil, nil, nil, fmt.Errorf("parent CA %q has pathlen:0 and cannot sign an intermediate CA", cfg.ParentCert.Subject.String())
+		}
+		caCheckTime := time.Now().UTC()
+		if !cfg.NotBefore.IsZero() {
+			caCheckTime = cfg.NotBefore.UTC()
+		}
+		if !cfg.ParentCert.NotBefore.IsZero() && !cfg.ParentCert.NotAfter.IsZero() && cfg.ParentCert.NotAfter.Before(cfg.ParentCert.NotBefore) {
+			return nil, nil, nil, fmt.Errorf("parent CA certificate %q has invalid validity window (NotAfter %s precedes NotBefore %s)",
+				certLabel(cfg.ParentCert), cfg.ParentCert.NotAfter.UTC().Format(time.RFC3339), cfg.ParentCert.NotBefore.UTC().Format(time.RFC3339))
+		}
+		if !cfg.ParentCert.NotAfter.IsZero() && caCheckTime.After(cfg.ParentCert.NotAfter) {
+			return nil, nil, nil, fmt.Errorf("parent CA certificate %q is expired (NotAfter %s)",
+				certLabel(cfg.ParentCert), cfg.ParentCert.NotAfter.UTC().Format(time.RFC3339))
+		}
+		if !cfg.ParentCert.NotBefore.IsZero() && caCheckTime.Before(cfg.ParentCert.NotBefore) {
+			return nil, nil, nil, fmt.Errorf("parent CA certificate %q is not yet valid (NotBefore %s)",
+				certLabel(cfg.ParentCert), cfg.ParentCert.NotBefore.UTC().Format(time.RFC3339))
 		}
 	}
 
@@ -141,7 +164,7 @@ func GenerateCA(cfg CAConfig) (cert *x509.Certificate, certPEM []byte, fullchain
 	if notBefore.IsZero() {
 		notBefore = time.Now().UTC().Add(-clockSkewBackdate)
 	}
-	notAfter := notBefore.Add(time.Duration(days) * 24 * time.Hour)
+	notAfter := notBefore.UTC().AddDate(0, 0, days)
 
 	serial, err := NewSerialNumber()
 	if err != nil {

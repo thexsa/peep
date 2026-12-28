@@ -419,6 +419,7 @@ func TestProtocolProbes_LoopbackEndToEnd(t *testing.T) {
 			`xmpp.test'"><injected`,
 			2*time.Second,
 			nil,
+			nil,
 		)
 		if err != nil {
 			t.Fatalf("probeXMPPStartTLS failed: %v", err)
@@ -427,4 +428,187 @@ func TestProtocolProbes_LoopbackEndToEnd(t *testing.T) {
 			t.Fatalf("XMPP to='' attribute was not XML-escaped: %s", receivedOpen)
 		}
 	})
+
+	t.Run("SMTP STARTTLS sends EHLO peep.localhost and rejects non-220 banner or non-250 EHLO", func(t *testing.T) {
+		var seenEHLO string
+		okPort := startSingleAcceptServer(t, func(c net.Conn) {
+			_, _ = c.Write([]byte("220 mail.example.test ESMTP Postfix\r\n"))
+			r := bufio.NewReader(c)
+			line, err := r.ReadString('\n')
+			if err != nil {
+				return
+			}
+			seenEHLO = strings.TrimSpace(line)
+			_, _ = c.Write([]byte("250-mail.example.test\r\n250 STARTTLS\r\n"))
+			cmd, err := r.ReadString('\n')
+			if err != nil || strings.TrimSpace(cmd) != "STARTTLS" {
+				return
+			}
+			_, _ = c.Write([]byte("220 2.0.0 Ready to start TLS\r\n"))
+			tlsSrv := tls.Server(c, serverTLS)
+			_ = tlsSrv.Handshake()
+		})
+
+		res, err := Probe(ProbeOptions{Host: "127.0.0.1", Port: okPort, Proto: " SMTP ", Timeout: 2 * time.Second})
+		if err != nil {
+			t.Fatalf("Probe(smtp) failed: %v", err)
+		}
+		if seenEHLO != "EHLO peep.localhost" {
+			t.Errorf("seenEHLO = %q, want %q", seenEHLO, "EHLO peep.localhost")
+		}
+		if res.ProbeType != "smtp" {
+			t.Errorf("ProbeType = %q, want smtp", res.ProbeType)
+		}
+
+		rejectBannerPort := startSingleAcceptServer(t, func(c net.Conn) {
+			_, _ = c.Write([]byte("421 4.7.0 Try again later\r\n"))
+		})
+		if _, err := Probe(ProbeOptions{Host: "127.0.0.1", Port: rejectBannerPort, Proto: "smtp", Timeout: 2 * time.Second}); err == nil || !strings.Contains(err.Error(), "SMTP server rejected connection") {
+			t.Fatalf("expected SMTP greeting rejection error, got %v", err)
+		}
+
+		rejectEHLOPort := startSingleAcceptServer(t, func(c net.Conn) {
+			_, _ = c.Write([]byte("220 mail.example.test ESMTP\r\n"))
+			r := bufio.NewReader(c)
+			_, _ = r.ReadString('\n')
+			_, _ = c.Write([]byte("501 Syntax: EHLO hostname\r\n"))
+		})
+		if _, err := Probe(ProbeOptions{Host: "127.0.0.1", Port: rejectEHLOPort, Proto: "smtp", Timeout: 2 * time.Second}); err == nil || !strings.Contains(err.Error(), "SMTP EHLO rejected by server") {
+			t.Fatalf("expected SMTP EHLO rejection error, got %v", err)
+		}
+	})
+
+	t.Run("FTP non-220 greeting banner rejected immediately", func(t *testing.T) {
+		rejectPort := startSingleAcceptServer(t, func(c net.Conn) {
+			_, _ = c.Write([]byte("421 Too many users connected.\r\n"))
+		})
+		if _, err := Probe(ProbeOptions{Host: "127.0.0.1", Port: rejectPort, Proto: "ftp", Timeout: 2 * time.Second}); err == nil || !strings.Contains(err.Error(), "FTP server rejected connection") {
+			t.Fatalf("expected FTP greeting rejection error, got %v", err)
+		}
+	})
+
+	t.Run("MySQL ERR_Packet greeting surfaces error code and message", func(t *testing.T) {
+		for _, tc := range []struct {
+			name     string
+			code     uint16
+			body     string
+			wantCode string
+			wantMsg  string
+		}{
+			{"pre-4.1 plain error", 1130, "Host '127.0.0.1' is not allowed to connect", "error 1130", "Host '127.0.0.1' is not allowed"},
+			{"4.1 SQLSTATE error", 1040, "#08004Too many connections", "error 1040", "Too many connections"},
+		} {
+			t.Run(tc.name, func(t *testing.T) {
+				port := startSingleAcceptServer(t, func(c net.Conn) {
+					var payload []byte
+					payload = append(payload, 0xFF, byte(tc.code&0xFF), byte(tc.code>>8))
+					payload = append(payload, []byte(tc.body)...)
+					hdr := []byte{byte(len(payload)), 0x00, 0x00, 0x00}
+					_, _ = c.Write(append(hdr, payload...))
+				})
+				_, err := Probe(ProbeOptions{Host: "127.0.0.1", Port: port, Proto: "mysql", Timeout: 2 * time.Second})
+				if err == nil || !strings.Contains(err.Error(), tc.wantCode) || !strings.Contains(err.Error(), tc.wantMsg) {
+					t.Fatalf("expected MySQL error (%s / %s), got: %v", tc.wantCode, tc.wantMsg, err)
+				}
+				if strings.Contains(err.Error(), "#08004") {
+					t.Errorf("expected SQLSTATE prefix #08004 to be stripped, got: %v", err)
+				}
+			})
+		}
+	})
+
+	t.Run("XMPP self-closing features and trailing whitespace after proceed", func(t *testing.T) {
+		for _, featXML := range []string{
+			"<stream:features />",
+			"<features xmlns='http://etherx.jabber.org/streams'/>",
+		} {
+			port := startSingleAcceptServer(t, func(c net.Conn) {
+				buf := make([]byte, 1024)
+				if _, err := c.Read(buf); err != nil {
+					return
+				}
+				_, _ = c.Write([]byte("<?xml version='1.0'?><stream:stream xmlns='jabber:client' xmlns:stream='http://etherx.jabber.org/streams' version='1.0'>" + featXML))
+				// Keep socket open briefly to prove client does not hang waiting for </stream:features>.
+				time.Sleep(300 * time.Millisecond)
+			})
+			start := time.Now()
+			_, err := Probe(ProbeOptions{Host: "127.0.0.1", Port: port, Proto: "xmpp", Timeout: 2 * time.Second})
+			if err == nil || !strings.Contains(err.Error(), "does not support STARTTLS") {
+				t.Fatalf("expected clean no-STARTTLS error for %s, got: %v", featXML, err)
+			}
+			if elapsed := time.Since(start); elapsed > time.Second {
+				t.Errorf("self-closing %s hung for %v", featXML, elapsed)
+			}
+		}
+
+		wsPort := startSingleAcceptServer(t, func(c net.Conn) {
+			buf := make([]byte, 1024)
+			if _, err := c.Read(buf); err != nil {
+				return
+			}
+			_, _ = c.Write([]byte("<?xml version='1.0'?><stream:stream xmlns='jabber:client' xmlns:stream='http://etherx.jabber.org/streams' version='1.0'><stream:features><starttls xmlns='urn:ietf:params:xml:ns:xmpp-tls'/></stream:features>"))
+			if _, err := c.Read(buf); err != nil {
+				return
+			}
+			// Send trailing CRLF after <proceed .../> in the same write before starting TLS.
+			_, _ = c.Write([]byte("<proceed xmlns='urn:ietf:params:xml:ns:xmpp-tls'/>\r\n"))
+			tlsSrv := tls.Server(c, serverTLS)
+			_ = tlsSrv.Handshake()
+		})
+		if _, err := Probe(ProbeOptions{Host: "127.0.0.1", Port: wsPort, Proto: "xmpp", Timeout: 2 * time.Second}); err != nil {
+			t.Fatalf("Probe(xmpp with trailing CRLF after proceed) failed: %v", err)
+		}
+	})
+}
+
+func TestProbeOptionsNormalization_IPv6_ProtoValidation_AndImplicitTLSALPN(t *testing.T) {
+	if _, err := Probe(ProbeOptions{Host: "127.0.0.1", Port: "443", Proto: "smtpp", Timeout: time.Second}); err == nil || !strings.Contains(err.Error(), "unsupported protocol") {
+		t.Fatalf("expected Probe to reject unknown Proto 'smtpp', got: %v", err)
+	}
+	if err := TestHandshake(ProbeOptions{Host: "127.0.0.1", Port: "443", Proto: "invalid-proto", Timeout: time.Second}); err == nil || !strings.Contains(err.Error(), "unsupported protocol") {
+		t.Fatalf("expected TestHandshake to reject unknown Proto, got: %v", err)
+	}
+
+	if got := resolveIPWithTimeout("[::1]", time.Second); got != "::1" {
+		t.Errorf("resolveIPWithTimeout([::1]) = %q, want ::1", got)
+	}
+	if got := cleanDialHost(" [2001:db8::1] "); got != "2001:db8::1" {
+		t.Errorf("cleanDialHost([2001:db8::1]) = %q, want 2001:db8::1", got)
+	}
+
+	for _, nonHTTPPort := range []string{"465", "636", "853", "990", "993", "995"} {
+		if !isNonHTTPImplicitTLSPort(nonHTTPPort) {
+			t.Errorf("expected port %s to suppress HTTP ALPN", nonHTTPPort)
+		}
+	}
+	for _, httpPort := range []string{"443", "8443", "5986", "6443"} {
+		if isNonHTTPImplicitTLSPort(httpPort) {
+			t.Errorf("expected port %s to allow HTTP ALPN", httpPort)
+		}
+	}
+
+	// End-to-end bracketed IPv6 Probe if IPv6 loopback is enabled on the host.
+	ln6, err := net.Listen("tcp", "[::1]:0")
+	if err == nil {
+		t.Cleanup(func() { _ = ln6.Close() })
+		serverTLS := buildProbeTestServerTLS(t)
+		go func() {
+			c, aErr := ln6.Accept()
+			if aErr != nil {
+				return
+			}
+			defer c.Close()
+			_ = c.SetDeadline(time.Now().Add(2 * time.Second))
+			srv := tls.Server(c, serverTLS)
+			_ = srv.Handshake()
+		}()
+		_, port6, _ := net.SplitHostPort(ln6.Addr().String())
+		res, err := Probe(ProbeOptions{Host: "[::1]", Port: port6, Timeout: 2 * time.Second})
+		if err != nil {
+			t.Fatalf("Probe([::1]) failed: %v", err)
+		}
+		if res.SNI != "" {
+			t.Errorf("expected empty SNI for bracketed IPv6 host, got %q", res.SNI)
+		}
+	}
 }

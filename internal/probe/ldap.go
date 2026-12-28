@@ -14,7 +14,7 @@ const maxLDAPResponseBytes = 8 * 1024
 
 // probeLDAPStartTLS performs an LDAP Extended Operation for STARTTLS,
 // then upgrades the connection to TLS.
-func probeLDAPStartTLS(target, hostname string, timeout time.Duration, customTLS *tls.Config) (*tls.ConnectionState, string, []string, error) {
+func probeLDAPStartTLS(target, hostname string, timeout time.Duration, customTLS *tls.Config, cap *tlsCapture) (*tls.ConnectionState, string, []string, error) {
 	var notes []string
 
 	dialer := &net.Dialer{Timeout: timeout}
@@ -47,8 +47,10 @@ func probeLDAPStartTLS(target, hostname string, timeout time.Duration, customTLS
 
 	tlsConn := tls.Client(conn, tlsConf)
 	if err := tlsConn.Handshake(); err != nil {
+		cap.recordPartialState(tlsConn.ConnectionState())
 		return nil, remoteIP, notes, fmt.Errorf("TLS handshake failed after LDAP STARTTLS: %w", err)
 	}
+	peekMTLSAlert(conn, tlsConn, timeout, cap)
 
 	state := tlsConn.ConnectionState()
 	notes = append(notes, "LDAP STARTTLS upgrade successful — connection is now encrypted")

@@ -73,7 +73,11 @@ func CheckOCSPStaple(state *tls.ConnectionState, issuer *x509.Certificate, leaf 
 	switch resp.Status {
 	case ocsp.Good:
 		result.Status = OCSPGood
-		result.StatusText = "Good — stapled OCSP response confirms certificate is valid"
+		if result.IsStale {
+			result.StatusText = "Good (STALE — stapled OCSP NextUpdate has passed)"
+		} else {
+			result.StatusText = "Good — stapled OCSP response confirms certificate is valid"
+		}
 	case ocsp.Revoked:
 		result.Status = OCSPRevoked
 		result.StatusText = "REVOKED — stapled OCSP response indicates certificate is revoked!"

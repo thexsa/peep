@@ -11,7 +11,7 @@ import (
 
 // probeFTPStartTLS performs an FTP AUTH TLS upgrade to extract TLS state.
 // This handles port 21 (standard FTP control channel).
-func probeFTPStartTLS(target, hostname string, timeout time.Duration, customTLS *tls.Config) (*tls.ConnectionState, string, []string, error) {
+func probeFTPStartTLS(target, hostname string, timeout time.Duration, customTLS *tls.Config, cap *tlsCapture) (*tls.ConnectionState, string, []string, error) {
 	var notes []string
 
 	dialer := &net.Dialer{Timeout: timeout}
@@ -28,14 +28,15 @@ func probeFTPStartTLS(target, hostname string, timeout time.Duration, customTLS 
 
 	reader := bufio.NewReader(conn)
 
-	// Step 2: Read the FTP greeting (220 banner)
 	banner, err := readFTPResponse(reader)
 	if err != nil {
 		return nil, remoteIP, notes, fmt.Errorf("failed to read FTP greeting: %w", err)
 	}
 	notes = append(notes, fmt.Sprintf("FTP Banner: %s", strings.TrimSpace(banner)))
+	if !strings.HasPrefix(banner, "220") {
+		return nil, remoteIP, notes, fmt.Errorf("FTP server rejected connection: %s", strings.TrimSpace(banner))
+	}
 
-	// Step 3: Send AUTH TLS
 	if _, err := fmt.Fprintf(conn, "AUTH TLS\r\n"); err != nil {
 		return nil, remoteIP, notes, fmt.Errorf("failed to send AUTH TLS: %w", err)
 	}
@@ -65,19 +66,20 @@ func probeFTPStartTLS(target, hostname string, timeout time.Duration, customTLS 
 		notes = append(notes, "AUTH TLS accepted — upgrading to TLS")
 	}
 
-	// Step 4: Upgrade connection to TLS
 	tlsConf := buildTLSConfig(customTLS, hostname)
 	_ = conn.SetDeadline(time.Now().Add(timeout))
 
 	tlsConn := tls.Client(wrapBufferedConn(conn, reader), tlsConf)
 	if err := tlsConn.Handshake(); err != nil {
+		cap.recordPartialState(tlsConn.ConnectionState())
 		return nil, remoteIP, notes, fmt.Errorf("TLS handshake failed after AUTH TLS: %w", err)
 	}
 
+	_, _ = fmt.Fprintf(tlsConn, "QUIT\r\n")
+	peekMTLSAlert(conn, tlsConn, timeout, cap)
+
 	state := tlsConn.ConnectionState()
 	notes = append(notes, "FTP TLS upgrade successful — connection is now encrypted")
-
-	_, _ = fmt.Fprintf(tlsConn, "QUIT\r\n")
 
 	return &state, remoteIP, notes, nil
 }

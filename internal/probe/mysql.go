@@ -6,11 +6,12 @@ import (
 	"fmt"
 	"io"
 	"net"
+	"strings"
 	"time"
 )
 
 // probeMySQLSSL performs a MySQL SSL negotiation to extract TLS state.
-func probeMySQLSSL(target, hostname string, timeout time.Duration, customTLS *tls.Config) (*tls.ConnectionState, string, []string, error) {
+func probeMySQLSSL(target, hostname string, timeout time.Duration, customTLS *tls.Config, cap *tlsCapture) (*tls.ConnectionState, string, []string, error) {
 	var notes []string
 
 	dialer := &net.Dialer{Timeout: timeout}
@@ -40,8 +41,27 @@ func probeMySQLSSL(target, hostname string, timeout time.Duration, customTLS *tl
 		return nil, remoteIP, notes, fmt.Errorf("failed to read MySQL handshake payload: %w", err)
 	}
 
+	if len(payload) > 0 && payload[0] == 0xFF {
+		if len(payload) < 3 {
+			return nil, remoteIP, notes, fmt.Errorf("MySQL server rejected connection (malformed ERR_Packet)")
+		}
+		errCode := uint16(payload[1]) | (uint16(payload[2]) << 8)
+		rawMsg := string(payload[3:])
+		if len(rawMsg) >= 6 && rawMsg[0] == '#' {
+			rawMsg = rawMsg[6:]
+		}
+		errMsg := strings.TrimSpace(rawMsg)
+		if errMsg == "" {
+			return nil, remoteIP, notes, fmt.Errorf("MySQL server rejected connection (error %d)", errCode)
+		}
+		return nil, remoteIP, notes, fmt.Errorf("MySQL server rejected connection (error %d): %s", errCode, errMsg)
+	}
 	if len(payload) < 1 || payload[0] != 10 {
-		return nil, remoteIP, notes, fmt.Errorf("unsupported MySQL protocol version (expected 10)")
+		var ver byte
+		if len(payload) > 0 {
+			ver = payload[0]
+		}
+		return nil, remoteIP, notes, fmt.Errorf("unsupported MySQL protocol version %d (expected 10)", ver)
 	}
 
 	nullIdx := bytes.IndexByte(payload[1:], 0x00)
@@ -103,8 +123,10 @@ func probeMySQLSSL(target, hostname string, timeout time.Duration, customTLS *tl
 
 	tlsConn := tls.Client(conn, tlsConf)
 	if err := tlsConn.Handshake(); err != nil {
+		cap.recordPartialState(tlsConn.ConnectionState())
 		return nil, remoteIP, notes, fmt.Errorf("TLS handshake failed after MySQL SSL Request: %w", err)
 	}
+	peekMTLSAlert(conn, tlsConn, timeout, cap)
 
 	state := tlsConn.ConnectionState()
 	notes = append(notes, "MySQL TLS upgrade successful — connection is now encrypted")

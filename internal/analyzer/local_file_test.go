@@ -150,6 +150,34 @@ func TestV090_LoadLocalCertificates_Ordered_Reversed_AndDER(t *testing.T) {
 		}
 	})
 
+	t.Run("OpenSSL TRUSTED CERTIFICATE PEM block with trailing X509_CERT_AUX data parses cleanly", func(t *testing.T) {
+		// Append synthetic OpenSSL X509_CERT_AUX ASN.1 SEQUENCE after the DER X.509 certificate
+		auxDER, err := asn1.Marshal(struct {
+			Trust []asn1.ObjectIdentifier
+		}{
+			Trust: []asn1.ObjectIdentifier{{1, 3, 6, 1, 5, 5, 7, 3, 1}},
+		})
+		if err != nil {
+			t.Fatalf("asn1.Marshal(aux): %v", err)
+		}
+		trustedBytes := append(append([]byte{}, leaf.Raw...), auxDER...)
+		trustedPEM := pem.EncodeToMemory(&pem.Block{
+			Type:  "TRUSTED CERTIFICATE",
+			Bytes: trustedBytes,
+		})
+		trustedPath := filepath.Join(dir, "trusted.pem")
+		if err := os.WriteFile(trustedPath, trustedPEM, 0o600); err != nil {
+			t.Fatalf("WriteFile(trusted.pem): %v", err)
+		}
+		certs, format, err := LoadLocalCertificates(trustedPath)
+		if err != nil {
+			t.Fatalf("LoadLocalCertificates(TRUSTED CERTIFICATE): %v", err)
+		}
+		if format != "PEM" || len(certs) != 1 || !certs[0].Equal(leaf) {
+			t.Fatalf("unexpected TRUSTED CERTIFICATE result: format=%q len=%d", format, len(certs))
+		}
+	})
+
 	t.Run("PKCS#7 .p7b chain (DER, PEM PKCS7, and BER indefinite-length) loads as PKCS7", func(t *testing.T) {
 		oidData := asn1.ObjectIdentifier{1, 2, 840, 113549, 1, 7, 1}
 		oidSignedDataDER, _ := asn1.Marshal(oidPKCS7SignedData)
@@ -287,23 +315,39 @@ func TestV090_CheckPrivateKeyMatch_RSA_ECDSA_Ed25519_AndEncryptedRejection(t *te
 		}
 	})
 
-	t.Run("ECDSA SEC1 with EC PARAMETERS header block matches cleanly", func(t *testing.T) {
+	t.Run("ECDSA SEC1 with EC PARAMETERS, DH PARAMETERS, PUBLIC KEY, and X509 CRL header blocks matches with consistent label", func(t *testing.T) {
 		ecKey, _ := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
 		cert := makeSelfSigned(&ecKey.PublicKey, ecKey)
 		sec1, err := x509.MarshalECPrivateKey(ecKey)
 		if err != nil {
 			t.Fatalf("MarshalECPrivateKey: %v", err)
 		}
+		spki, err := x509.MarshalPKIXPublicKey(&ecKey.PublicKey)
+		if err != nil {
+			t.Fatalf("MarshalPKIXPublicKey: %v", err)
+		}
 
-		paramsBlock := pem.EncodeToMemory(&pem.Block{Type: "EC PARAMETERS", Bytes: []byte{0x06, 0x08, 0x2a, 0x86, 0x48, 0xce, 0x3d, 0x03, 0x01, 0x07}})
-		keyBlock := pem.EncodeToMemory(&pem.Block{Type: "EC PRIVATE KEY", Bytes: sec1})
+		var combined []byte
+		combined = append(combined, pem.EncodeToMemory(&pem.Block{Type: "DH PARAMETERS", Bytes: []byte{0x30, 0x00}})...)
+		combined = append(combined, pem.EncodeToMemory(&pem.Block{Type: "PUBLIC KEY", Bytes: spki})...)
+		combined = append(combined, pem.EncodeToMemory(&pem.Block{Type: "X509 CRL", Bytes: []byte{0x30, 0x00}})...)
+		combined = append(combined, pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: cert.Raw})...)
+		combined = append(combined, pem.EncodeToMemory(&pem.Block{Type: "EC PARAMETERS", Bytes: []byte{0x06, 0x08, 0x2a, 0x86, 0x48, 0xce, 0x3d, 0x03, 0x01, 0x07}})...)
+		combined = append(combined, pem.EncodeToMemory(&pem.Block{Type: "EC PRIVATE KEY", Bytes: sec1})...)
 
 		ecPath := filepath.Join(dir, "ecdsa.key")
-		_ = os.WriteFile(ecPath, append(paramsBlock, keyBlock...), 0600)
+		_ = os.WriteFile(ecPath, combined, 0600)
 
 		res, err := CheckPrivateKeyMatch(cert, ecPath)
 		if err != nil || !res.Matched {
 			t.Fatalf("expected ECDSA key match, got res=%+v err=%v", res, err)
+		}
+		if res.KeyType != "ECDSA P-256" || res.KeyType != res.CertKeyType {
+			t.Errorf("KeyType=%q CertKeyType=%q, want both \"ECDSA P-256\"", res.KeyType, res.CertKeyType)
+		}
+		wantDetail := "Private key (ECDSA P-256 256-bit) matches leaf certificate public key"
+		if res.Detail != wantDetail {
+			t.Errorf("Detail = %q, want %q", res.Detail, wantDetail)
 		}
 	})
 

@@ -11,7 +11,7 @@ import (
 
 // probeSTARTTLS performs an SMTP STARTTLS upgrade to extract TLS state.
 // This handles both port 587 (submission) and port 25 (relay).
-func probeSTARTTLS(target, hostname string, timeout time.Duration, customTLS *tls.Config) (*tls.ConnectionState, string, []string, error) {
+func probeSTARTTLS(target, hostname string, timeout time.Duration, customTLS *tls.Config, cap *tlsCapture) (*tls.ConnectionState, string, []string, error) {
 	var notes []string
 
 	dialer := &net.Dialer{Timeout: timeout}
@@ -28,15 +28,16 @@ func probeSTARTTLS(target, hostname string, timeout time.Duration, customTLS *tl
 
 	reader := bufio.NewReader(conn)
 
-	// Step 2: Read the greeting banner
 	banner, err := readSMTPResponse(reader)
 	if err != nil {
 		return nil, remoteIP, notes, fmt.Errorf("failed to read SMTP greeting: %w", err)
 	}
 	notes = append(notes, fmt.Sprintf("SMTP Banner: %s", strings.TrimSpace(banner)))
+	if !strings.HasPrefix(banner, "220") {
+		return nil, remoteIP, notes, fmt.Errorf("SMTP server rejected connection: %s", strings.TrimSpace(banner))
+	}
 
-	// Step 3: Send EHLO
-	if _, err := fmt.Fprintf(conn, "EHLO peep\r\n"); err != nil {
+	if _, err := fmt.Fprintf(conn, "EHLO peep.localhost\r\n"); err != nil {
 		return nil, remoteIP, notes, fmt.Errorf("failed to send EHLO: %w", err)
 	}
 
@@ -44,8 +45,10 @@ func probeSTARTTLS(target, hostname string, timeout time.Duration, customTLS *tl
 	if err != nil {
 		return nil, remoteIP, notes, fmt.Errorf("failed to read EHLO response: %w", err)
 	}
+	if !strings.HasPrefix(ehloResp, "250") {
+		return nil, remoteIP, notes, fmt.Errorf("SMTP EHLO rejected by server: %s", strings.TrimSpace(ehloResp))
+	}
 
-	// Step 4: Check for STARTTLS capability
 	if !strings.Contains(strings.ToUpper(ehloResp), "STARTTLS") {
 		notes = append(notes, "[WARN] STARTTLS not supported — this mail server is sending your emails on postcards. Everyone on the route can read them.")
 		return nil, remoteIP, notes, fmt.Errorf("STARTTLS not advertised by server — connection is plaintext only")
@@ -53,7 +56,6 @@ func probeSTARTTLS(target, hostname string, timeout time.Duration, customTLS *tl
 
 	notes = append(notes, "STARTTLS capability detected")
 
-	// Step 5: Send STARTTLS command
 	if _, err := fmt.Fprintf(conn, "STARTTLS\r\n"); err != nil {
 		return nil, remoteIP, notes, fmt.Errorf("failed to send STARTTLS: %w", err)
 	}
@@ -69,19 +71,20 @@ func probeSTARTTLS(target, hostname string, timeout time.Duration, customTLS *tl
 
 	notes = append(notes, "STARTTLS upgrade initiated")
 
-	// Step 6: Upgrade connection to TLS
 	tlsConf := buildTLSConfig(customTLS, hostname)
 	_ = conn.SetDeadline(time.Now().Add(timeout))
 
 	tlsConn := tls.Client(wrapBufferedConn(conn, reader), tlsConf)
 	if err := tlsConn.Handshake(); err != nil {
+		cap.recordPartialState(tlsConn.ConnectionState())
 		return nil, remoteIP, notes, fmt.Errorf("TLS handshake failed after STARTTLS: %w", err)
 	}
 
+	_, _ = fmt.Fprintf(tlsConn, "QUIT\r\n")
+	peekMTLSAlert(conn, tlsConn, timeout, cap)
+
 	state := tlsConn.ConnectionState()
 	notes = append(notes, "SMTP STARTTLS upgrade successful — connection is now encrypted")
-
-	_, _ = fmt.Fprintf(tlsConn, "QUIT\r\n")
 
 	return &state, remoteIP, notes, nil
 }

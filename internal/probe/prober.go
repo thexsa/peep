@@ -167,6 +167,22 @@ func (c *tlsCapture) snapshot() (certs []*x509.Certificate, req, required bool, 
 	return certsCopy, c.requested, c.required, casCopy, c.alertErr, c.partialState, c.hasPartial
 }
 
+func peekMTLSAlert(rawConn net.Conn, tlsConn *tls.Conn, timeout time.Duration, cap *tlsCapture) {
+	if cap == nil || !cap.isRequested() || tlsConn.ConnectionState().Version != tls.VersionTLS13 {
+		return
+	}
+	peekWindow := 500 * time.Millisecond
+	if timeout > 0 && timeout < peekWindow {
+		peekWindow = timeout
+	}
+	_ = rawConn.SetReadDeadline(time.Now().Add(peekWindow))
+	var one [1]byte
+	_, readErr := tlsConn.Read(one[:])
+	if readErr != nil && isMTLSAlertError(readErr) {
+		cap.markRequired(readErr.Error())
+	}
+}
+
 func isMTLSAlertError(err error) bool {
 	if err == nil {
 		return false
@@ -448,19 +464,22 @@ func Probe(opts ProbeOptions) (*ProbeResult, error) {
 		timeout = 5 * time.Second
 	}
 
-	proto := opts.Proto
+	proto := strings.ToLower(strings.TrimSpace(opts.Proto))
 	if proto == "" {
 		proto = detectProtocol(opts.Port)
+	} else if _, ok := protocolNames[proto]; !ok {
+		return nil, fmt.Errorf("unsupported protocol %q", opts.Proto)
 	}
 
-	target := net.JoinHostPort(opts.Host, opts.Port)
-	sniHost := opts.Host
+	dialHost := cleanDialHost(opts.Host)
+	target := net.JoinHostPort(dialHost, opts.Port)
+	sniHost := dialHost
 	if strings.TrimSpace(opts.SNI) != "" {
 		sniHost = strings.TrimSpace(opts.SNI)
 	}
 
 	capturedCfg, cap := newCapturedTLSConfig(opts.TLSConfig, sniHost)
-	offerALPN := opts.TLSConfig == nil && (proto == "" || proto == "tls")
+	offerALPN := opts.TLSConfig == nil && proto == "tls" && !isNonHTTPImplicitTLSPort(opts.Port)
 
 	state, remoteIP, notes, err := runProtocolProbeWithCapture(proto, target, sniHost, timeout, capturedCfg, offerALPN, cap)
 	capturedCerts, certReq, certRequired, acceptableCAs, alertErr, partialState, hasPartial := cap.snapshot()
@@ -524,12 +543,15 @@ func TestHandshake(opts ProbeOptions) error {
 	if timeout <= 0 {
 		timeout = 5 * time.Second
 	}
-	proto := opts.Proto
+	proto := strings.ToLower(strings.TrimSpace(opts.Proto))
 	if proto == "" {
 		proto = detectProtocol(opts.Port)
+	} else if _, ok := protocolNames[proto]; !ok {
+		return fmt.Errorf("unsupported protocol %q", opts.Proto)
 	}
-	target := net.JoinHostPort(opts.Host, opts.Port)
-	sniHost := opts.Host
+	dialHost := cleanDialHost(opts.Host)
+	target := net.JoinHostPort(dialHost, opts.Port)
+	sniHost := dialHost
 	if strings.TrimSpace(opts.SNI) != "" {
 		sniHost = strings.TrimSpace(opts.SNI)
 	}
@@ -538,34 +560,47 @@ func TestHandshake(opts ProbeOptions) error {
 	return err
 }
 
-func runProtocolProbe(proto, target, host string, timeout time.Duration, tlsCfg *tls.Config) (*tls.ConnectionState, string, []string, error) {
-	return runProtocolProbeWithCapture(proto, target, host, timeout, tlsCfg, false, nil)
-}
-
 func runProtocolProbeWithCapture(proto, target, host string, timeout time.Duration, tlsCfg *tls.Config, offerALPN bool, cap *tlsCapture) (*tls.ConnectionState, string, []string, error) {
 	switch proto {
 	case "smtp":
-		return probeSTARTTLS(target, host, timeout, tlsCfg)
+		return probeSTARTTLS(target, host, timeout, tlsCfg, cap)
 	case "rdp":
-		return probeRDP(target, host, timeout, tlsCfg)
+		return probeRDP(target, host, timeout, tlsCfg, cap)
 	case "ldap":
-		return probeLDAPStartTLS(target, host, timeout, tlsCfg)
+		return probeLDAPStartTLS(target, host, timeout, tlsCfg, cap)
 	case "ftp":
-		return probeFTPStartTLS(target, host, timeout, tlsCfg)
+		return probeFTPStartTLS(target, host, timeout, tlsCfg, cap)
 	case "pop3":
-		return probePOP3StartTLS(target, host, timeout, tlsCfg)
+		return probePOP3StartTLS(target, host, timeout, tlsCfg, cap)
 	case "imap":
-		return probeIMAPStartTLS(target, host, timeout, tlsCfg)
+		return probeIMAPStartTLS(target, host, timeout, tlsCfg, cap)
 	case "mssql":
-		return probeMSSQLTLS(target, host, timeout, tlsCfg)
+		return probeMSSQLTLS(target, host, timeout, tlsCfg, cap)
 	case "mysql":
-		return probeMySQLSSL(target, host, timeout, tlsCfg)
+		return probeMySQLSSL(target, host, timeout, tlsCfg, cap)
 	case "postgres":
-		return probePostgresSSL(target, host, timeout, tlsCfg)
+		return probePostgresSSL(target, host, timeout, tlsCfg, cap)
 	case "xmpp":
-		return probeXMPPStartTLS(target, host, timeout, tlsCfg)
+		return probeXMPPStartTLS(target, host, timeout, tlsCfg, cap)
 	default:
 		return probeDirectTLSWithOptions(target, host, timeout, tlsCfg, offerALPN, cap)
+	}
+}
+
+func cleanDialHost(host string) string {
+	trimmed := strings.TrimSpace(host)
+	if strings.HasPrefix(trimmed, "[") && strings.HasSuffix(trimmed, "]") {
+		return trimmed[1 : len(trimmed)-1]
+	}
+	return trimmed
+}
+
+func isNonHTTPImplicitTLSPort(port string) bool {
+	switch strings.TrimSpace(port) {
+	case "465", "563", "636", "853", "989", "990", "992", "993", "995", "3269", "5061", "5223", "5671", "6697", "8883":
+		return true
+	default:
+		return false
 	}
 }
 
@@ -579,10 +614,11 @@ func detectProtocol(port string) string {
 
 // resolveIPWithTimeout resolves a hostname or IP literal within timeout.
 func resolveIPWithTimeout(host string, timeout time.Duration) string {
-	if addr, err := netip.ParseAddr(strings.TrimSpace(host)); err == nil {
+	cleanHost := cleanDialHost(host)
+	if addr, err := netip.ParseAddr(cleanHost); err == nil {
 		return addr.String()
 	}
-	if ip := net.ParseIP(host); ip != nil {
+	if ip := net.ParseIP(cleanHost); ip != nil {
 		return ip.String()
 	}
 	if timeout <= 0 {
@@ -591,7 +627,7 @@ func resolveIPWithTimeout(host string, timeout time.Duration) string {
 	ctx, cancel := context.WithTimeout(context.Background(), timeout)
 	defer cancel()
 
-	addrs, err := net.DefaultResolver.LookupIPAddr(ctx, host)
+	addrs, err := net.DefaultResolver.LookupIPAddr(ctx, cleanHost)
 	if err != nil || len(addrs) == 0 {
 		return "Unknown"
 	}

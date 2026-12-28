@@ -59,21 +59,34 @@ func CheckOCSP(cert *x509.Certificate, issuer *x509.Certificate, timeout time.Du
 		}
 	}
 
-	ocspURL := strings.TrimSpace(cert.OCSPServer[0])
-	if err := validateRevocationEndpointURL(ocspURL); err != nil {
-		return OCSPResult{
-			Status:       OCSPError,
-			StatusText:   "Invalid or blocked OCSP responder URL",
-			ResponderURL: ocspURL,
-			Error:        err.Error(),
-		}
-	}
-
 	ocspReq, err := ocsp.CreateRequest(cert, issuer, nil)
 	if err != nil {
 		return OCSPResult{
 			Status:       OCSPError,
 			StatusText:   "Failed to create OCSP request",
+			ResponderURL: strings.TrimSpace(cert.OCSPServer[0]),
+			Error:        err.Error(),
+		}
+	}
+
+	var firstErr OCSPResult
+	for _, rawURL := range cert.OCSPServer {
+		res := queryOCSPEndpoint(cert, issuer, strings.TrimSpace(rawURL), ocspReq, timeout)
+		if res.Status != OCSPError {
+			return res
+		}
+		if firstErr.Error == "" {
+			firstErr = res
+		}
+	}
+	return firstErr
+}
+
+func queryOCSPEndpoint(cert, issuer *x509.Certificate, ocspURL string, ocspReq []byte, timeout time.Duration) OCSPResult {
+	if err := validateRevocationEndpointURL(ocspURL); err != nil {
+		return OCSPResult{
+			Status:       OCSPError,
+			StatusText:   "Invalid or blocked OCSP responder URL",
 			ResponderURL: ocspURL,
 			Error:        err.Error(),
 		}
@@ -87,9 +100,18 @@ func CheckOCSP(cert *x509.Certificate, issuer *x509.Certificate, timeout time.Du
 	getURL := strings.TrimRight(ocspURL, "/") + "/" + url.PathEscape(encodedReq)
 
 	var resp *http.Response
+	var err error
 	if len(getURL) < 255 {
 		resp, err = client.Get(getURL)
-		if err == nil && resp.StatusCode != http.StatusOK {
+		if err != nil {
+			return OCSPResult{
+				Status:       OCSPError,
+				StatusText:   "Failed to contact OCSP responder",
+				ResponderURL: ocspURL,
+				Error:        err.Error(),
+			}
+		}
+		if resp.StatusCode != http.StatusOK {
 			resp.Body.Close()
 			resp = nil
 		}

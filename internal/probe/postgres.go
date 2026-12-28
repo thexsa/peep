@@ -9,7 +9,7 @@ import (
 )
 
 // probePostgresSSL performs a PostgreSQL SSLRequest to extract TLS state.
-func probePostgresSSL(target, hostname string, timeout time.Duration, customTLS *tls.Config) (*tls.ConnectionState, string, []string, error) {
+func probePostgresSSL(target, hostname string, timeout time.Duration, customTLS *tls.Config, cap *tlsCapture) (*tls.ConnectionState, string, []string, error) {
 	var notes []string
 
 	dialer := &net.Dialer{Timeout: timeout}
@@ -53,8 +53,10 @@ func probePostgresSSL(target, hostname string, timeout time.Duration, customTLS 
 
 	tlsConn := tls.Client(conn, tlsConf)
 	if err := tlsConn.Handshake(); err != nil {
+		cap.recordPartialState(tlsConn.ConnectionState())
 		return nil, remoteIP, notes, fmt.Errorf("TLS handshake failed after PostgreSQL SSLRequest: %w", err)
 	}
+	peekMTLSAlert(conn, tlsConn, timeout, cap)
 
 	state := tlsConn.ConnectionState()
 	notes = append(notes, "PostgreSQL TLS upgrade successful — connection is now encrypted")

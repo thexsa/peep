@@ -6,11 +6,6 @@ import (
 	"time"
 )
 
-// probeDirectTLS performs a direct TLS connection and returns the connection state.
-func probeDirectTLS(target, hostname string, timeout time.Duration, customTLS *tls.Config) (*tls.ConnectionState, string, []string, error) {
-	return probeDirectTLSWithOptions(target, hostname, timeout, customTLS, customTLS == nil, nil)
-}
-
 func probeDirectTLSWithOptions(target, hostname string, timeout time.Duration, customTLS *tls.Config, offerALPN bool, cap *tlsCapture) (*tls.ConnectionState, string, []string, error) {
 	var notes []string
 
@@ -62,19 +57,8 @@ func dialDirectTLSOnce(target, hostname string, timeout time.Duration, customTLS
 	// In TLS 1.3 (RFC 8446 §4.4), client Finished is the last handshake message, so
 	// a mandatory-mTLS server sends its fatal certificate_required / bad_certificate
 	// alert immediately after Handshake() returns nil. Peek briefly only when the
-	// server requested a client certificate so normal scans incur zero latency.
-	if cap.isRequested() {
-		peekWindow := 150 * time.Millisecond
-		if timeout > 0 && timeout < peekWindow {
-			peekWindow = timeout
-		}
-		_ = rawConn.SetReadDeadline(time.Now().Add(peekWindow))
-		var one [1]byte
-		_, readErr := tlsConn.Read(one[:])
-		if readErr != nil && isMTLSAlertError(readErr) {
-			cap.markRequired(readErr.Error())
-		}
-	}
+	// server requested a client certificate over TLS 1.3 so normal scans incur zero latency.
+	peekMTLSAlert(rawConn, tlsConn, timeout, cap)
 
 	state := tlsConn.ConnectionState()
 	return &state, remoteIP, nil

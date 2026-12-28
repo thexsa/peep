@@ -18,7 +18,7 @@ var xmppAttrEscaper = strings.NewReplacer(
 )
 
 // probeXMPPStartTLS performs an XMPP STARTTLS upgrade to extract TLS state.
-func probeXMPPStartTLS(target, hostname string, timeout time.Duration, customTLS *tls.Config) (*tls.ConnectionState, string, []string, error) {
+func probeXMPPStartTLS(target, hostname string, timeout time.Duration, customTLS *tls.Config, cap *tlsCapture) (*tls.ConnectionState, string, []string, error) {
 	var notes []string
 
 	dialer := &net.Dialer{Timeout: timeout}
@@ -56,8 +56,7 @@ func probeXMPPStartTLS(target, hostname string, timeout time.Duration, customTLS
 		if hasCompleteXMPPStreamError(cur) {
 			return nil, remoteIP, notes, fmt.Errorf("XMPP server returned stream error: %s", strings.TrimSpace(cur))
 		}
-		if strings.Contains(cur, "</stream:features>") || strings.Contains(cur, "</features>") ||
-			strings.Contains(cur, "<stream:features/>") || strings.Contains(cur, "<features/>") {
+		if hasCompleteXMPPFeatures(cur) {
 			break
 		}
 		if err != nil {
@@ -99,7 +98,9 @@ func probeXMPPStartTLS(target, hostname string, timeout time.Duration, customTLS
 		if endPos, ok := findXMPPProceedEnd(cur); ok {
 			gotProceed = true
 			if endPos < respBuf.Len() {
-				leftover = append([]byte(nil), respBuf.Bytes()[endPos:]...)
+				if trimmed := bytes.TrimLeft(respBuf.Bytes()[endPos:], " \t\r\n"); len(trimmed) > 0 {
+					leftover = append([]byte(nil), trimmed...)
+				}
 			}
 			break
 		}
@@ -129,8 +130,10 @@ func probeXMPPStartTLS(target, hostname string, timeout time.Duration, customTLS
 
 	tlsConn := tls.Client(wrapPrefixedConn(conn, leftover), tlsConf)
 	if err := tlsConn.Handshake(); err != nil {
+		cap.recordPartialState(tlsConn.ConnectionState())
 		return nil, remoteIP, notes, fmt.Errorf("TLS handshake failed after XMPP STARTTLS: %w", err)
 	}
+	peekMTLSAlert(conn, tlsConn, timeout, cap)
 
 	state := tlsConn.ConnectionState()
 	notes = append(notes, "XMPP TLS upgrade successful — connection is now encrypted")
@@ -181,6 +184,29 @@ func findXMPPProceedEnd(s string) (int, bool) {
 		}
 		return closeStart + closeGt + 1, true
 	}
+}
+
+func hasCompleteXMPPFeatures(s string) bool {
+	if strings.Contains(s, "</stream:features>") || strings.Contains(s, "</features>") {
+		return true
+	}
+	for _, prefix := range []string{"<stream:features", "<features"} {
+		searchFrom := 0
+		for {
+			rel := strings.Index(s[searchFrom:], prefix)
+			if rel == -1 {
+				break
+			}
+			after := searchFrom + rel + len(prefix)
+			if after < len(s) && (s[after] == ' ' || s[after] == '\t' || s[after] == '\r' || s[after] == '\n' || s[after] == '/') {
+				if gt := strings.IndexByte(s[after:], '>'); gt != -1 && s[after+gt-1] == '/' {
+					return true
+				}
+			}
+			searchFrom = after
+		}
+	}
+	return false
 }
 
 func hasCompleteXMPPStreamError(s string) bool {

@@ -25,7 +25,7 @@ const (
 
 // probeRDP performs the RDP X.224 negotiation to upgrade to TLS and extract
 // the connection state.
-func probeRDP(target, hostname string, timeout time.Duration, customTLS *tls.Config) (*tls.ConnectionState, string, []string, error) {
+func probeRDP(target, hostname string, timeout time.Duration, customTLS *tls.Config, cap *tlsCapture) (*tls.ConnectionState, string, []string, error) {
 	var notes []string
 
 	notes = append(notes, "RDP is the diva of protocols — it won't just show you its cert if you knock on the door. You have to ask nicely in X.224 first. That's why openssl s_client doesn't work here.")
@@ -70,8 +70,10 @@ func probeRDP(target, hostname string, timeout time.Duration, customTLS *tls.Con
 
 	tlsConn := tls.Client(conn, tlsConf)
 	if err := tlsConn.Handshake(); err != nil {
+		cap.recordPartialState(tlsConn.ConnectionState())
 		return nil, remoteIP, notes, fmt.Errorf("TLS handshake failed after X.224 negotiation: %w", err)
 	}
+	peekMTLSAlert(conn, tlsConn, timeout, cap)
 
 	state := tlsConn.ConnectionState()
 	notes = append(notes, "RDP TLS handshake successful — certificate extracted")

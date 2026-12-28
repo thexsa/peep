@@ -5,6 +5,7 @@ import (
 	"encoding/asn1"
 	"fmt"
 	"net"
+	"net/url"
 	"strings"
 )
 
@@ -48,6 +49,7 @@ var internalCAKeywords = []string{
 // Known public CA organization names (partial match).
 var publicCABrands = []string{
 	"digicert", "let's encrypt", "globalsign", "comodo", "sectigo",
+	"isrg", "gts root", "identrust", "aaa certificate services", "harica",
 	"godaddy", "entrust", "verisign", "thawte", "geotrust",
 	"rapidssl", "amazon", "google trust", "microsoft", "apple",
 	"certum", "buypass", "trustwave", "usertrust", "starfield",
@@ -99,7 +101,7 @@ func DetectCAOrigin(chain ChainAnalysis, leaf *x509.Certificate, hasEmbeddedSCTs
 			})
 		}
 	} else if !chain.HasMissingIntermediate && !chain.LeafOnlyMissingIntermediate &&
-		chain.VerificationError != "" && !strings.Contains(chain.VerificationError, "incomplete chain") {
+		isUntrustedRootVerificationError(chain.VerificationError) {
 		result.Evidence = append(result.Evidence, CAOriginEvidence{
 			Factor: "Trust Store",
 			Points: 50,
@@ -146,7 +148,6 @@ func DetectCAOrigin(chain ChainAnalysis, leaf *x509.Certificate, hasEmbeddedSCTs
 		result.Evidence = append(result.Evidence, brandEvidence)
 	}
 
-	// Calculate total score
 	for _, e := range result.Evidence {
 		result.Score += e.Points
 	}
@@ -183,17 +184,20 @@ func scoreAIACDP(cert *x509.Certificate) (int, CAOriginEvidence) {
 	var reasons []string
 
 	for _, uri := range allURIs {
-		lower := strings.ToLower(uri)
+		lower := strings.ToLower(strings.TrimSpace(uri))
 
 		// LDAP URIs are a dead giveaway for Microsoft AD CS
-		if strings.HasPrefix(lower, "ldap://") || strings.HasPrefix(lower, "ldap:///") {
+		if strings.HasPrefix(lower, "ldap://") || strings.HasPrefix(lower, "ldaps://") {
 			reasons = append(reasons, "LDAP URI: "+truncateStr(uri, 60))
 			continue
 		}
 
+		host := extractHostFromURI(uri)
+		lowerHost := strings.ToLower(host)
+
 		// Check for internal domain patterns in HTTP URIs
 		for _, suffix := range internalDomainSuffixes {
-			if strings.Contains(lower, suffix+"/") || strings.HasSuffix(lower, suffix) {
+			if strings.HasSuffix(lowerHost, suffix) {
 				reasons = append(reasons, fmt.Sprintf("Internal domain (%s): %s", suffix, truncateStr(uri, 60)))
 				break
 			}
@@ -210,7 +214,6 @@ func scoreAIACDP(cert *x509.Certificate) (int, CAOriginEvidence) {
 		}
 
 		// Check for shortnames (hostnames without dots)
-		host := extractHostFromURI(uri)
 		if host != "" && !strings.Contains(host, ".") && net.ParseIP(host) == nil {
 			reasons = append(reasons, "Shortname (no FQDN): "+host)
 		}
@@ -337,14 +340,12 @@ func scoreSANs(cert *x509.Certificate) (int, CAOriginEvidence) {
 func scorePolicyOIDs(cert *x509.Certificate) (int, CAOriginEvidence) {
 	hasCabOID := false
 	hasEnterpriseOID := false
-	var cabOIDNames []string
 	var enterpriseOIDs []string
 
 	for _, oid := range cert.PolicyIdentifiers {
 		oidStr := oid.String()
-		if name, ok := cabForumPolicyOIDs[oidStr]; ok {
+		if _, ok := cabForumPolicyOIDs[oidStr]; ok {
 			hasCabOID = true
-			cabOIDNames = append(cabOIDNames, name)
 		}
 		// Enterprise OIDs typically start with 1.3.6.1.4.1 (private enterprise arc)
 		if strings.HasPrefix(oidStr, "1.3.6.1.4.1.") {
@@ -417,22 +418,36 @@ func containsPrivateIP(uri string) bool {
 	return ip.IsPrivate() || ip.IsLoopback() || ip.IsLinkLocalUnicast()
 }
 
-// extractHostFromURI pulls the hostname/IP from a URI.
+// isUntrustedRootVerificationError reports whether a chain verification error
+// indicates an untrusted/unknown root CA (across Go pure-x509, Windows, and macOS
+// SecTrust error strings) rather than expiry, hostname mismatch, or broken chain order.
+func isUntrustedRootVerificationError(errStr string) bool {
+	if errStr == "" {
+		return false
+	}
+	lower := strings.ToLower(errStr)
+	return strings.Contains(lower, "unknown authority") ||
+		strings.Contains(lower, "certificate is not trusted") ||
+		strings.Contains(lower, "certificate is not standards compliant")
+}
+
+// extractHostFromURI pulls the hostname/IP from a URI without brackets or port.
 func extractHostFromURI(uri string) string {
-	// Strip scheme
-	for _, prefix := range []string{"https://", "http://", "ldap://", "ldaps://", "ldap:///"} {
-		uri = strings.TrimPrefix(uri, prefix)
+	trimmed := strings.TrimSpace(uri)
+	if u, err := url.Parse(trimmed); err == nil && u.Scheme != "" {
+		return u.Hostname()
 	}
-	// Strip path
-	if idx := strings.Index(uri, "/"); idx >= 0 {
-		uri = uri[:idx]
+	if idx := strings.Index(trimmed, "://"); idx > 0 {
+		rest := trimmed[idx+3:]
+		if cut := strings.IndexAny(rest, "/?#"); cut >= 0 {
+			rest = rest[:cut]
+		}
+		if at := strings.LastIndexByte(rest, '@'); at >= 0 {
+			rest = rest[at+1:]
+		}
+		return (&url.URL{Host: rest}).Hostname()
 	}
-	// Strip port
-	host, _, err := net.SplitHostPort(uri)
-	if err != nil {
-		return uri
-	}
-	return host
+	return ""
 }
 
 // truncateStr shortens a string for display without splitting multi-byte UTF-8 runes.

@@ -17,8 +17,9 @@ import (
 const maxCABundleFileBytes = 10 * 1024 * 1024 // 10 MB safety cap for CA bundle files
 
 // FindIssuerCert locates the certificate in chain that signed child.
-// It checks chain[1] first (standard ordered chain), then searches all other
-// peer certificates so out-of-order or reversed bundles still resolve the true signing CA.
+// It checks cryptographic signatures first, then falls back to matching
+// Subject DN == child.Issuer DN (for re-keyed intermediates), returning nil
+// when no issuer certificate is present in chain.
 func FindIssuerCert(child *x509.Certificate, chain []*x509.Certificate) *x509.Certificate {
 	if child == nil || len(chain) < 2 {
 		return nil
@@ -37,10 +38,7 @@ func FindIssuerCert(child *x509.Certificate, chain []*x509.Certificate) *x509.Ce
 			return candidate
 		}
 	}
-	if !chain[1].Equal(child) {
-		return chain[1]
-	}
-	return chain[0]
+	return nil
 }
 
 // findLeafIndex returns the index of the end-entity leaf certificate in certs.
@@ -101,8 +99,11 @@ func certDisplayName(cert *x509.Certificate) string {
 
 // AnalyzeChain performs a full analysis of the certificate chain.
 func AnalyzeChain(state *tls.ConnectionState, targetHost string, skipVerify bool, caBundlePath string) ChainAnalysis {
-	if state == nil {
-		return ChainAnalysis{OverallGrade: WrittenInCrayon}
+	if state == nil || len(state.PeerCertificates) == 0 {
+		return ChainAnalysis{
+			VerificationError: "no certificates presented",
+			OverallGrade:      WrittenInCrayon,
+		}
 	}
 	certs := state.PeerCertificates
 	totalCerts := len(certs)
@@ -163,10 +164,6 @@ func verifyChainOrder(certs []*x509.Certificate) bool {
 		}
 	}
 	return true
-}
-
-func checkMissingIntermediate(certs []*x509.Certificate, orderCorrect bool) bool {
-	return checkMissingIntermediateWithLeaf(certs, findLeafIndex(certs), orderCorrect)
 }
 
 func checkMissingIntermediateWithLeaf(certs []*x509.Certificate, leafIdx int, orderCorrect bool) bool {
@@ -261,10 +258,6 @@ func checkWrongIntermediateWithLeaf(certs []*x509.Certificate, leafIdx int) bool
 	return false
 }
 
-func checkUnnecessaryRoot(certs []*x509.Certificate) bool {
-	return checkUnnecessaryRootWithLeaf(certs, findLeafIndex(certs))
-}
-
 func checkUnnecessaryRootWithLeaf(certs []*x509.Certificate, leafIdx int) bool {
 	if len(certs) <= 1 {
 		return false
@@ -278,12 +271,6 @@ func checkUnnecessaryRootWithLeaf(certs []*x509.Certificate, leafIdx int) bool {
 		}
 	}
 	return false
-}
-
-// verifyTrustStore checks the chain against the system trust store.
-func verifyTrustStore(certs []*x509.Certificate, hostname string, caBundlePath string) (bool, string, string, string, string) {
-	verified, errStr, rootName, rootSerial, rootFP, _, _ := verifyTrustStoreWithWireCheck(certs, hostname, caBundlePath)
-	return verified, errStr, rootName, rootSerial, rootFP
 }
 
 // verifyTrustStoreWithWireCheck checks the chain against the trust store and enforces
@@ -516,7 +503,7 @@ func gradeChain(a ChainAnalysis) HealthStatus {
 	for _, cert := range a.Certificates {
 		grade = worst(grade, cert.OverallGrade)
 	}
-	if !a.ChainOrderCorrect {
+	if len(a.Certificates) > 0 && a.Certificates[0].Role != RoleLeaf {
 		grade = worst(grade, WrittenInCrayon)
 	}
 	if a.HasMissingIntermediate {

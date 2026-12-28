@@ -10,7 +10,7 @@ import (
 )
 
 // probePOP3StartTLS performs a POP3 STLS upgrade to extract TLS state.
-func probePOP3StartTLS(target, hostname string, timeout time.Duration, customTLS *tls.Config) (*tls.ConnectionState, string, []string, error) {
+func probePOP3StartTLS(target, hostname string, timeout time.Duration, customTLS *tls.Config, cap *tlsCapture) (*tls.ConnectionState, string, []string, error) {
 	var notes []string
 
 	dialer := &net.Dialer{Timeout: timeout}
@@ -27,7 +27,6 @@ func probePOP3StartTLS(target, hostname string, timeout time.Duration, customTLS
 
 	reader := bufio.NewReader(conn)
 
-	// Read the POP3 greeting banner (+OK)
 	banner, err := readBoundedLine(reader, maxControlLineBytes)
 	if err != nil {
 		return nil, remoteIP, notes, fmt.Errorf("failed to read POP3 greeting: %w", err)
@@ -38,7 +37,6 @@ func probePOP3StartTLS(target, hostname string, timeout time.Duration, customTLS
 		return nil, remoteIP, notes, fmt.Errorf("invalid POP3 greeting: %s", strings.TrimSpace(banner))
 	}
 
-	// Send STLS command
 	if _, err := fmt.Fprintf(conn, "STLS\r\n"); err != nil {
 		return nil, remoteIP, notes, fmt.Errorf("failed to send STLS: %w", err)
 	}
@@ -54,19 +52,20 @@ func probePOP3StartTLS(target, hostname string, timeout time.Duration, customTLS
 	}
 	notes = append(notes, "STLS accepted — upgrading to TLS")
 
-	// Upgrade to TLS
 	tlsConf := buildTLSConfig(customTLS, hostname)
 	_ = conn.SetDeadline(time.Now().Add(timeout))
 
 	tlsConn := tls.Client(wrapBufferedConn(conn, reader), tlsConf)
 	if err := tlsConn.Handshake(); err != nil {
+		cap.recordPartialState(tlsConn.ConnectionState())
 		return nil, remoteIP, notes, fmt.Errorf("TLS handshake failed after STLS: %w", err)
 	}
 
+	_, _ = fmt.Fprintf(tlsConn, "QUIT\r\n")
+	peekMTLSAlert(conn, tlsConn, timeout, cap)
+
 	state := tlsConn.ConnectionState()
 	notes = append(notes, "POP3 TLS upgrade successful — connection is now encrypted")
-
-	_, _ = fmt.Fprintf(tlsConn, "QUIT\r\n")
 
 	return &state, remoteIP, notes, nil
 }

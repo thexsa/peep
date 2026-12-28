@@ -225,11 +225,6 @@ func analyzeCertWithLeafIndex(cert *x509.Certificate, depth int, leafIdx int, to
 	return analysis
 }
 
-// determineRole identifies a certificate's role in the chain.
-func determineRole(cert *x509.Certificate, depth int) CertRole {
-	return determineRoleWithLeaf(cert, depth == 0)
-}
-
 func determineRoleWithLeaf(cert *x509.Certificate, isLeaf bool) CertRole {
 	if isLeaf {
 		return RoleLeaf
@@ -258,10 +253,11 @@ func gradeExpiry(daysLeft int, isExpired bool, isNotYetValid bool) HealthStatus 
 func gradeSignatureAlg(alg x509.SignatureAlgorithm) HealthStatus {
 	switch alg {
 	case x509.SHA256WithRSA, x509.SHA384WithRSA, x509.SHA512WithRSA,
+		x509.SHA256WithRSAPSS, x509.SHA384WithRSAPSS, x509.SHA512WithRSAPSS,
 		x509.ECDSAWithSHA256, x509.ECDSAWithSHA384, x509.ECDSAWithSHA512,
 		x509.PureEd25519:
 		return MainCharacterEnergy
-	case x509.SHA1WithRSA, x509.ECDSAWithSHA1:
+	case x509.SHA1WithRSA, x509.ECDSAWithSHA1, x509.DSAWithSHA1:
 		return WrittenInCrayon
 	case x509.MD5WithRSA, x509.MD2WithRSA:
 		return WrittenInCrayon

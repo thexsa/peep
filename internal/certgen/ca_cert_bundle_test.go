@@ -520,5 +520,210 @@ func TestKeyStrength_CAPreChecks_AndInvalidPathLen(t *testing.T) {
 		if _, _, _, err := SignCSR(SignConfig{CSR: okCSR, CACert: noCertSignCA, CASigner: caSigner}); err == nil || !strings.Contains(err.Error(), "KeyUsageCertSign") {
 			t.Errorf("expected SignCSR to reject CA without KeyUsageCertSign, got: %v", err)
 		}
+
+		// BUG-45: GenerateCA intermediate minting rejects parent lacking KeyUsageCertSign, expired parent, and future parent.
+		interSigner, _, _ := GeneratePrivateKey(KeyAlgECDSAP256)
+		if _, _, _, err := GenerateCA(CAConfig{
+			Subject:      SubjectSpec{CommonName: "Sub CA"},
+			Signer:       interSigner,
+			ParentCert:   noCertSignCA,
+			ParentSigner: caSigner,
+		}); err == nil || !strings.Contains(err.Error(), "KeyUsageCertSign") {
+			t.Errorf("expected GenerateCA(intermediate) to reject parent without KeyUsageCertSign, got: %v", err)
+		}
+		if _, _, _, err := GenerateCA(CAConfig{
+			Subject:      SubjectSpec{CommonName: "Sub CA"},
+			Signer:       interSigner,
+			ParentCert:   expiredCA,
+			ParentSigner: caSigner,
+		}); err == nil || !strings.Contains(err.Error(), "expired") {
+			t.Errorf("expected GenerateCA(intermediate) to reject expired parent CA, got: %v", err)
+		}
+		if _, _, _, err := GenerateCA(CAConfig{
+			Subject:      SubjectSpec{CommonName: "Sub CA"},
+			Signer:       interSigner,
+			ParentCert:   futureCA,
+			ParentSigner: caSigner,
+		}); err == nil || !strings.Contains(err.Error(), "not yet valid") {
+			t.Errorf("expected GenerateCA(intermediate) to reject not-yet-valid parent CA, got: %v", err)
+		}
+	})
+
+	t.Run("BUG-14 Days overflow cap and AddDate validity", func(t *testing.T) {
+		signer, _, _ := GeneratePrivateKey(KeyAlgECDSAP256)
+		caCert, _, _, err := GenerateCA(CAConfig{
+			Subject: SubjectSpec{CommonName: "Long-Lived Root CA"},
+			Signer:  signer,
+			Days:    36500, // 100 years
+		})
+		if err != nil {
+			t.Fatalf("expected Days=36500 to succeed, got: %v", err)
+		}
+		if !caCert.NotAfter.After(caCert.NotBefore) {
+			t.Fatalf("NotAfter %v does not follow NotBefore %v", caCert.NotAfter, caCert.NotBefore)
+		}
+
+		// Days=106752 previously overflowed int64 time.Duration into a negative duration.
+		const overflowDays = 106752
+		if _, _, _, err := GenerateCA(CAConfig{Subject: SubjectSpec{CommonName: "Overflow CA"}, Signer: signer, Days: overflowDays}); err == nil {
+			t.Error("expected GenerateCA to reject Days > maxCertValidityDays")
+		}
+		if _, _, err := GenerateSelfSigned(CertConfig{SANs: goodSANs, Profile: ProfileServer, Signer: signer, Days: overflowDays}); err == nil {
+			t.Error("expected GenerateSelfSigned to reject Days > maxCertValidityDays")
+		}
+		_, csrDER, _ := GenerateCSR(CSRRequest{SANs: goodSANs, Signer: signer})
+		csr, _ := x509.ParseCertificateRequest(csrDER)
+		if _, _, _, err := SignCSR(SignConfig{CSR: csr, CACert: caCert, CASigner: signer, Days: overflowDays}); err == nil {
+			t.Error("expected SignCSR to reject Days > maxCertValidityDays")
+		}
+	})
+
+	t.Run("BUG-44 3-tier rootless ExtraChain constraints and nested intermediate EKU enforcement", func(t *testing.T) {
+		rootKey, _, _ := GeneratePrivateKey(KeyAlgECDSAP256)
+		rootCA, _, _, err := GenerateCA(CAConfig{
+			Subject: SubjectSpec{CommonName: "Offline Root CA"},
+			Signer:  rootKey,
+			PathLen: 2,
+		})
+		if err != nil {
+			t.Fatalf("GenerateCA(root): %v", err)
+		}
+
+		policyKey, _, _ := GeneratePrivateKey(KeyAlgECDSAP256)
+		policyCA, _, _, err := GenerateCA(CAConfig{
+			Subject:      SubjectSpec{CommonName: "Policy Intermediate CA"},
+			Signer:       policyKey,
+			ParentCert:   rootCA,
+			ParentSigner: rootKey,
+			PathLen:      1,
+		})
+		if err != nil {
+			t.Fatalf("GenerateCA(policy): %v", err)
+		}
+
+		issuingKey, _, _ := GeneratePrivateKey(KeyAlgECDSAP256)
+		issuingCA, _, _, err := GenerateCA(CAConfig{
+			Subject:      SubjectSpec{CommonName: "Issuing Intermediate CA"},
+			Signer:       issuingKey,
+			ParentCert:   policyCA,
+			ParentSigner: policyKey,
+			PathLenZero:  true,
+		})
+		if err != nil {
+			t.Fatalf("GenerateCA(issuing): %v", err)
+		}
+
+		leafKey, _, _ := GeneratePrivateKey(KeyAlgECDSAP256)
+		_, leafCSRDER, _ := GenerateCSR(CSRRequest{SANs: goodSANs, Signer: leafKey})
+		leafCSR, _ := x509.ParseCertificateRequest(leafCSRDER)
+
+		// Valid 3-tier rootless signing (--ca issuing --ca-chain policy, offline root omitted).
+		_, _, fullchain, err := SignCSR(SignConfig{
+			CSR:        leafCSR,
+			Profile:    ProfileServer,
+			CACert:     issuingCA,
+			CASigner:   issuingKey,
+			ExtraChain: []*x509.Certificate{policyCA},
+		})
+		if err != nil {
+			t.Fatalf("expected valid rootless 3-tier SignCSR to succeed, got: %v", err)
+		}
+		if len(fullchain) == 0 {
+			t.Fatal("expected non-empty 3-tier fullchain PEM")
+		}
+
+		// Policy CA in ExtraChain with pathlen:0 (violated by issuingCA below it) MUST be rejected even without rootCA!
+		badPolicyTmpl := &x509.Certificate{
+			SerialNumber:          big.NewInt(700),
+			Subject:               pkix.Name{CommonName: "PathLen0 Policy CA"},
+			NotBefore:             time.Now().UTC().Add(-time.Hour),
+			NotAfter:              time.Now().UTC().Add(48 * time.Hour),
+			KeyUsage:              x509.KeyUsageCertSign | x509.KeyUsageCRLSign,
+			BasicConstraintsValid: true,
+			IsCA:                  true,
+			MaxPathLen:            0,
+			MaxPathLenZero:        true,
+		}
+		badPolicyDER, _ := x509.CreateCertificate(rand.Reader, badPolicyTmpl, rootCA, policyKey.Public(), rootKey)
+		badPolicyCA, _ := x509.ParseCertificate(badPolicyDER)
+		badIssuingTmpl := &x509.Certificate{
+			SerialNumber:          big.NewInt(701),
+			Subject:               pkix.Name{CommonName: "Illegal Sub Issuing CA"},
+			NotBefore:             time.Now().UTC().Add(-time.Hour),
+			NotAfter:              time.Now().UTC().Add(48 * time.Hour),
+			KeyUsage:              x509.KeyUsageCertSign | x509.KeyUsageCRLSign,
+			BasicConstraintsValid: true,
+			IsCA:                  true,
+		}
+		badIssuingDER, _ := x509.CreateCertificate(rand.Reader, badIssuingTmpl, badPolicyCA, issuingKey.Public(), policyKey)
+		badIssuingCA, _ := x509.ParseCertificate(badIssuingDER)
+		if _, _, _, err := SignCSR(SignConfig{
+			CSR:        leafCSR,
+			Profile:    ProfileServer,
+			CACert:     badIssuingCA,
+			CASigner:   issuingKey,
+			ExtraChain: []*x509.Certificate{badPolicyCA},
+		}); err == nil {
+			t.Error("expected SignCSR to reject upstream ExtraChain CA pathlen:0 violation when root is omitted")
+		}
+
+		// Upstream ExtraChain CA lacking KeyUsageCertSign (e.g. KeyUsage == 0, which passes
+		// CheckSignatureFrom and Go's Roots pool check) MUST be rejected by verifySignedCertAgainstCA!
+		noSignPolicyTmpl := &x509.Certificate{
+			SerialNumber:          big.NewInt(702),
+			Subject:               pkix.Name{CommonName: "NoCertSign Policy CA"},
+			NotBefore:             time.Now().UTC().Add(-time.Hour),
+			NotAfter:              time.Now().UTC().Add(48 * time.Hour),
+			KeyUsage:              0,
+			BasicConstraintsValid: true,
+			IsCA:                  true,
+			MaxPathLen:            1,
+		}
+		noSignPolicyDER, _ := x509.CreateCertificate(rand.Reader, noSignPolicyTmpl, rootCA, policyKey.Public(), rootKey)
+		noSignPolicyCA, _ := x509.ParseCertificate(noSignPolicyDER)
+		subOfNoSignDER, _ := x509.CreateCertificate(rand.Reader, badIssuingTmpl, noSignPolicyCA, issuingKey.Public(), policyKey)
+		subOfNoSignCA, _ := x509.ParseCertificate(subOfNoSignDER)
+		if _, _, _, err := SignCSR(SignConfig{
+			CSR:        leafCSR,
+			Profile:    ProfileServer,
+			CACert:     subOfNoSignCA,
+			CASigner:   issuingKey,
+			ExtraChain: []*x509.Certificate{noSignPolicyCA},
+		}); err == nil || !strings.Contains(err.Error(), "KeyUsageCertSign") {
+			t.Errorf("expected SignCSR to reject ExtraChain anchor lacking KeyUsageCertSign, got: %v", err)
+		}
+
+		// Intermediate CA restricted to ClientAuth EKU MUST reject signing a ServerAuth leaf!
+		clientOnlyInterTmpl := &x509.Certificate{
+			SerialNumber:          big.NewInt(703),
+			Subject:               pkix.Name{CommonName: "ClientAuth-Only Intermediate CA"},
+			NotBefore:             time.Now().UTC().Add(-time.Hour),
+			NotAfter:              time.Now().UTC().Add(48 * time.Hour),
+			KeyUsage:              x509.KeyUsageCertSign | x509.KeyUsageCRLSign,
+			ExtKeyUsage:           []x509.ExtKeyUsage{x509.ExtKeyUsageClientAuth},
+			BasicConstraintsValid: true,
+			IsCA:                  true,
+		}
+		clientOnlyInterDER, _ := x509.CreateCertificate(rand.Reader, clientOnlyInterTmpl, rootCA, issuingKey.Public(), rootKey)
+		clientOnlyInterCA, _ := x509.ParseCertificate(clientOnlyInterDER)
+		if _, _, _, err := SignCSR(SignConfig{
+			CSR:        leafCSR,
+			Profile:    ProfileServer,
+			CACert:     clientOnlyInterCA,
+			CASigner:   issuingKey,
+			ExtraChain: []*x509.Certificate{rootCA},
+		}); err == nil {
+			t.Error("expected SignCSR(ProfileServer) to fail under ClientAuth-only intermediate CA EKU constraint")
+		}
+		// Signing a ProfileClient leaf under that same ClientAuth-only intermediate succeeds!
+		if _, _, _, err := SignCSR(SignConfig{
+			CSR:        leafCSR,
+			Profile:    ProfileClient,
+			CACert:     clientOnlyInterCA,
+			CASigner:   issuingKey,
+			ExtraChain: []*x509.Certificate{rootCA},
+		}); err != nil {
+			t.Errorf("expected SignCSR(ProfileClient) to succeed under ClientAuth-only intermediate CA, got: %v", err)
+		}
 	})
 }

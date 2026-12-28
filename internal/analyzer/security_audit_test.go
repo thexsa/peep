@@ -10,6 +10,7 @@ import (
 	"crypto/x509/pkix"
 	"encoding/asn1"
 	"encoding/binary"
+	"encoding/json"
 	"math/big"
 	"net"
 	"net/http"
@@ -73,9 +74,14 @@ func TestOCSP_CertIDSerialBinding_Staleness_AndGETToPOSTFallback(t *testing.T) {
 		if res.Status != OCSPGood || !res.IsStale {
 			t.Fatalf("expected OCSPGood + IsStale=true, got status=%v stale=%v err=%q", res.Status, res.IsStale, res.Error)
 		}
+		if !strings.Contains(res.StatusText, "STALE") {
+			t.Errorf("expected stale stapled OCSP StatusText to mention STALE, got %q", res.StatusText)
+		}
 	})
 
 	t.Run("live OCSP URL-escapes GET, falls back once to POST on 405, and checks serial + staleness", func(t *testing.T) {
+		allowLoopbackRevocation.Store(true)
+		t.Cleanup(func() { allowLoopbackRevocation.Store(false) })
 		var getHits, postHits int32
 		serveWrongSerial := false
 
@@ -150,11 +156,15 @@ func TestCRLAndRevocationSSRFAndLDAPSanitization(t *testing.T) {
 		}
 	})
 
-	t.Run("validateRevocationEndpointURL blocks non-HTTP schemes and link-local metadata", func(t *testing.T) {
+	t.Run("validateRevocationEndpointURL blocks non-HTTP schemes, loopback by default, and link-local metadata", func(t *testing.T) {
 		blocked := []string{
 			"http://169.254.169.254/latest/meta-data/",
 			"http://[fe80::1]/ca.crl",
 			"http://0.0.0.0/ca.crl",
+			"http://127.0.0.1:8080/ca.crl",
+			"http://[::1]/ca.crl",
+			"http://localhost/ca.crl",
+			"http://sub.localhost/ca.crl",
 			"file:///etc/passwd",
 			"gopher://example.com:70/_",
 		}
@@ -163,7 +173,7 @@ func TestCRLAndRevocationSSRFAndLDAPSanitization(t *testing.T) {
 				t.Errorf("expected validateRevocationEndpointURL(%q) to fail", raw)
 			}
 		}
-		if err := validateRevocationEndpointURL("http://crl.digicert.com/sha2.crl"); err != nil {
+		if err := validateRevocationEndpointURL("http://crl.example.com/sha2.crl"); err != nil {
 			t.Errorf("unexpected rejection of valid HTTP CDP: %v", err)
 		}
 	})
@@ -205,6 +215,8 @@ func TestCRLAndRevocationSSRFAndLDAPSanitization(t *testing.T) {
 				initURL := "http://crl.public.example/ca.crl"
 				if tc.allowLoopback {
 					initURL = "http://127.0.0.1:8080/ca.crl"
+					allowLoopbackRevocation.Store(true)
+					t.Cleanup(func() { allowLoopbackRevocation.Store(false) })
 				}
 				lookupCalled := false
 				fakeLookup := func(ctx context.Context, host string) ([]net.IPAddr, error) {
@@ -213,6 +225,9 @@ func TestCRLAndRevocationSSRFAndLDAPSanitization(t *testing.T) {
 				}
 				client := newRevocationHTTPClientWithLookup(time.Second, false, initURL, fakeLookup)
 				defer client.CloseIdleConnections()
+				if tr, ok := client.Transport.(*http.Transport); ok {
+					tr.Proxy = nil
+				}
 
 				_, err := client.Get("http://rebind.attacker.example/ca.crl")
 				if !lookupCalled {
@@ -229,6 +244,8 @@ func TestCRLAndRevocationSSRFAndLDAPSanitization(t *testing.T) {
 	})
 
 	t.Run("CRL HTTPS retry triggers only on TLS verification errors and not on non-TLS errors", func(t *testing.T) {
+		allowLoopbackRevocation.Store(true)
+		t.Cleanup(func() { allowLoopbackRevocation.Store(false) })
 		root, rootKey := makeParityTestCA(t, "CRL TLS Retry Root", nil, nil)
 		leaf, _ := makeParityTestLeaf(t, "crl.example.com", []string{"crl.example.com"}, root, rootKey)
 
@@ -486,4 +503,258 @@ func TestCTLog_ParsesEmbeddedSCTOnUntrustedChain_AndValidatesRFC6962Bounds(t *te
 	if _, err := parseSCT(badVer); err == nil {
 		t.Fatal("expected non-v1 SCT to be rejected")
 	}
+}
+
+func TestAnalyzerAuditRegressions(t *testing.T) {
+	root, rootKey := makeParityTestCA(t, "Audit Root CA", nil, nil)
+	inter, interKey := makeParityTestCA(t, "Audit Issuing CA", root, rootKey)
+	leaf, _ := makeParityTestLeaf(t, "audit.example.com", []string{"audit.example.com"}, inter, interKey)
+	otherRoot, otherRootKey := makeParityTestCA(t, "Unrelated Root CA", nil, nil)
+	unrelated, _ := makeParityTestLeaf(t, "other.example.com", []string{"other.example.com"}, otherRoot, otherRootKey)
+
+	t.Run("BUG-03 gradeChain allows dual-verdict divergence on [Leaf, Root, Intermediate] while failing [Intermediate, Leaf]", func(t *testing.T) {
+		// Use 90+ day validity so ExpiryGrade is MainCharacterEnergy (> 30 days).
+		pkiChain, rootPEM := buildTestPKI(t, "audit.example.com", []string{"audit.example.com"}, nil)
+		rootCerts, _, err := LoadLocalCertificates(rootPEM)
+		if err != nil || len(rootCerts) != 1 {
+			t.Fatalf("LoadLocalCertificates(rootPEM): %v (len=%d)", err, len(rootCerts))
+		}
+		healthyLeaf, healthyInter, healthyRoot := pkiChain[0], pkiChain[1], rootCerts[0]
+
+		shuffledLeafFirst := AnalyzeChain(&tls.ConnectionState{
+			PeerCertificates: []*x509.Certificate{healthyLeaf, healthyRoot, healthyInter},
+		}, "audit.example.com", false, rootPEM)
+		if shuffledLeafFirst.ChainOrderCorrect {
+			t.Fatal("expected ChainOrderCorrect=false on [Leaf, Root, Intermediate]")
+		}
+		if !shuffledLeafFirst.TrustStoreVerified {
+			t.Fatalf("expected TrustStoreVerified=true on shuffled-but-complete chain, got err=%q", shuffledLeafFirst.VerificationError)
+		}
+		if shuffledLeafFirst.OverallGrade != MainCharacterEnergy {
+			t.Fatalf("expected gradeChain to return MainCharacterEnergy when leaf is at index 0, got %v", shuffledLeafFirst.OverallGrade)
+		}
+
+		reversedCAFirst := AnalyzeChain(&tls.ConnectionState{
+			PeerCertificates: []*x509.Certificate{healthyInter, healthyLeaf},
+		}, "audit.example.com", true, "")
+		if reversedCAFirst.ChainOrderCorrect {
+			t.Fatal("expected ChainOrderCorrect=false on [Intermediate, Leaf]")
+		}
+		if reversedCAFirst.OverallGrade != WrittenInCrayon {
+			t.Fatalf("expected gradeChain to return WrittenInCrayon when index 0 is a CA under -i, got %v", reversedCAFirst.OverallGrade)
+		}
+	})
+
+	t.Run("BUG-04 FindIssuerCert handles nil chain[1], unrelated certs, and duplicate leaf safely", func(t *testing.T) {
+		if got := FindIssuerCert(leaf, []*x509.Certificate{leaf, nil}); got != nil {
+			t.Errorf("FindIssuerCert([leaf, nil]) = %v, want nil", got)
+		}
+		if got := FindIssuerCert(leaf, []*x509.Certificate{leaf, unrelated}); got != nil {
+			t.Errorf("FindIssuerCert([leaf, unrelated]) = %v, want nil", got)
+		}
+		if got := FindIssuerCert(leaf, []*x509.Certificate{leaf, leaf}); got != nil {
+			t.Errorf("FindIssuerCert([leaf, leaf]) = %v, want nil", got)
+		}
+	})
+
+	t.Run("BUG-05 AnalyzeChain grades empty peer certificate chain as WrittenInCrayon", func(t *testing.T) {
+		for _, skip := range []bool{false, true} {
+			empty := AnalyzeChain(&tls.ConnectionState{}, "audit.example.com", skip, "")
+			if empty.OverallGrade != WrittenInCrayon || empty.VerificationError == "" {
+				t.Errorf("skipVerify=%v: empty chain got grade=%v err=%q, want WrittenInCrayon + error",
+					skip, empty.OverallGrade, empty.VerificationError)
+			}
+		}
+	})
+
+	t.Run("BUG-09 BUG-34 BUG-35 DetectCAOrigin untrusted-root matching, ISRG/GTS brands, and URI parsing", func(t *testing.T) {
+		pubLeaf := *leaf
+		pubLeaf.PolicyIdentifiers = []asn1.ObjectIdentifier{{2, 23, 140, 1, 2, 1}} // DV
+		pubLeaf.Issuer.Organization = []string{"Let's Encrypt"}
+
+		for _, rootName := range []string{"ISRG Root X1", "GTS Root R1"} {
+			res := DetectCAOrigin(ChainAnalysis{
+				TrustStoreVerified: true,
+				TrustedRootName:    rootName,
+			}, &pubLeaf, true)
+			if res.Assessment != "public_ca" || res.Score > -80 {
+				t.Errorf("root %q: got assessment=%q score=%d, want public_ca and <= -80", rootName, res.Assessment, res.Score)
+			}
+		}
+
+		// Non-trust errors (expired, hostname mismatch, wrong order) must NOT get +50 unknown root CA points.
+		for _, nonRootErr := range []string{
+			"x509: certificate has expired or is not yet valid",
+			"x509: certificate is valid for a.example.com, not b.example.com",
+			"invalid chain order: certificate at position 0 (CA) is a CA certificate",
+		} {
+			res := DetectCAOrigin(ChainAnalysis{
+				TrustStoreVerified: false,
+				VerificationError:  nonRootErr,
+			}, &pubLeaf, true)
+			for _, ev := range res.Evidence {
+				if ev.Factor == "Trust Store" && ev.Points > 0 {
+					t.Errorf("non-root error %q falsely awarded +%d Trust Store points", nonRootErr, ev.Points)
+				}
+			}
+		}
+
+		// Genuine untrusted-root errors across Linux/Go and macOS SecTrust MUST get +50 points.
+		for _, rootErr := range []string{
+			"x509: certificate signed by unknown authority",
+			`x509: “Corp Root CA” certificate is not trusted`,
+			`x509: “corp.internal” certificate is not standards compliant`,
+		} {
+			res := DetectCAOrigin(ChainAnalysis{
+				TrustStoreVerified: false,
+				VerificationError:  rootErr,
+			}, leaf, false)
+			got50 := false
+			for _, ev := range res.Evidence {
+				if ev.Factor == "Trust Store" && ev.Points == 50 {
+					got50 = true
+				}
+			}
+			if !got50 {
+				t.Errorf("expected +50 Trust Store points for %q, got evidence=%+v", rootErr, res.Evidence)
+			}
+		}
+
+		// URI host extraction & AIA/CDP scoring edge cases
+		if got := extractHostFromURI("HTTP://PKI.CORP.LOCAL:8080/ca.crl"); !strings.EqualFold(got, "pki.corp.local") {
+			t.Errorf("extractHostFromURI(uppercase+port) = %q, want pki.corp.local", got)
+		}
+		if got := extractHostFromURI("http://[fd00::1]/ca.crl"); got != "fd00::1" {
+			t.Errorf("extractHostFromURI(portless IPv6) = %q, want fd00::1", got)
+		}
+
+		publicWithSubAdPath := &x509.Certificate{
+			CRLDistributionPoints: []string{"http://crl.example.com/sub.ad/ca.crl"},
+		}
+		if pts, ev := scoreAIACDP(publicWithSubAdPath); pts != 0 {
+			t.Errorf("expected 0 points for public URL with /sub.ad/ path segment, got %d (%+v)", pts, ev)
+		}
+
+		for _, internalURI := range []string{
+			"LDAPS://ad.corp.example.com:636/CN=CA?certificateRevocationList",
+			"HTTP://PKI.CORP.LOCAL:8080/ca.crl",
+			"http://[fd00::1]/ca.crl",
+			"http://intranet:8080/ca.crl",
+		} {
+			c := &x509.Certificate{CRLDistributionPoints: []string{internalURI}}
+			if pts, _ := scoreAIACDP(c); pts != 40 {
+				t.Errorf("expected 40 AIA/CDP points for %q, got %d", internalURI, pts)
+			}
+		}
+	})
+
+	t.Run("BUG-36 gradeSignatureAlg grades RSA-PSS as pass and DSAWithSHA1 as fail", func(t *testing.T) {
+		for _, alg := range []x509.SignatureAlgorithm{
+			x509.SHA256WithRSAPSS,
+			x509.SHA384WithRSAPSS,
+			x509.SHA512WithRSAPSS,
+		} {
+			if got := gradeSignatureAlg(alg); got != MainCharacterEnergy {
+				t.Errorf("gradeSignatureAlg(%v) = %v, want MainCharacterEnergy", alg, got)
+			}
+		}
+		if got := gradeSignatureAlg(x509.DSAWithSHA1); got != WrittenInCrayon {
+			t.Errorf("gradeSignatureAlg(DSAWithSHA1) = %v, want WrittenInCrayon", got)
+		}
+	})
+
+	t.Run("BUG-37 CheckOCSP fails over to secondary OCSPServer without POST retry on transport failure", func(t *testing.T) {
+		// Default allowLoopbackRevocation=false blocks loopback without retrying POST;
+		// now enable loopback and test transport failure on closed port #1 -> failover to server #2.
+		blockedLeaf := *leaf
+		blockedLeaf.OCSPServer = []string{"http://127.0.0.1:8080/ocsp"}
+		blockedRes := CheckOCSP(&blockedLeaf, inter, time.Second)
+		if blockedRes.Status != OCSPError || !strings.Contains(blockedRes.Error, "loopback") {
+			t.Fatalf("expected default loopback SSRF block on CheckOCSP, got %+v", blockedRes)
+		}
+
+		allowLoopbackRevocation.Store(true)
+		t.Cleanup(func() { allowLoopbackRevocation.Store(false) })
+
+		ln, err := net.Listen("tcp", "127.0.0.1:0")
+		if err != nil {
+			t.Fatalf("Listen: %v", err)
+		}
+		deadURL := "http://" + ln.Addr().String()
+		ln.Close()
+
+		goodOCSPBytes, err := ocsp.CreateResponse(inter, inter, ocsp.Response{
+			Status:       ocsp.Good,
+			SerialNumber: leaf.SerialNumber,
+			ThisUpdate:   time.Now().Add(-time.Hour),
+			NextUpdate:   time.Now().Add(time.Hour),
+		}, interKey)
+		if err != nil {
+			t.Fatalf("ocsp.CreateResponse: %v", err)
+		}
+
+		srv2 := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("Content-Type", "application/ocsp-response")
+			_, _ = w.Write(goodOCSPBytes)
+		}))
+		defer srv2.Close()
+
+		failoverLeaf := *leaf
+		failoverLeaf.OCSPServer = []string{deadURL, srv2.URL}
+		res := CheckOCSP(&failoverLeaf, inter, 2*time.Second)
+		if res.Status != OCSPGood || res.ResponderURL != srv2.URL {
+			t.Fatalf("expected OCSP failover to %s with OCSPGood, got %+v", srv2.URL, res)
+		}
+	})
+
+	t.Run("BUG-53 DiagnosticReport MarshalJSON emits scan_duration_ms in milliseconds", func(t *testing.T) {
+		rep := DiagnosticReport{
+			ScanDuration: 175 * time.Millisecond,
+			Timestamp:    time.Unix(1700000000, 0).UTC(),
+		}
+		raw, err := json.Marshal(rep)
+		if err != nil {
+			t.Fatalf("json.Marshal(DiagnosticReport): %v", err)
+		}
+		var decoded map[string]any
+		if err := json.Unmarshal(raw, &decoded); err != nil {
+			t.Fatalf("json.Unmarshal: %v", err)
+		}
+		if got, ok := decoded["scan_duration_ms"].(float64); !ok || int64(got) != 175 {
+			t.Fatalf("scan_duration_ms = %v, want 175 (json=%s)", decoded["scan_duration_ms"], string(raw))
+		}
+	})
+
+	t.Run("BUG-67 CheckCRL trims endpoints, records trailing SkippedLDAP, and reports unsupported schemes", func(t *testing.T) {
+		allowLoopbackRevocation.Store(true)
+		t.Cleanup(func() { allowLoopbackRevocation.Store(false) })
+
+		crlDER, err := x509.CreateRevocationList(rand.Reader, &x509.RevocationList{
+			Number:     big.NewInt(2),
+			ThisUpdate: time.Now().Add(-time.Hour),
+			NextUpdate: time.Now().Add(24 * time.Hour),
+		}, inter, interKey)
+		if err != nil {
+			t.Fatalf("CreateRevocationList: %v", err)
+		}
+		crlSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			_, _ = w.Write(crlDER)
+		}))
+		defer crlSrv.Close()
+
+		ldapURI := "ldap://ad.corp.example.com/CN=CA?certificateRevocationList"
+		leafMixed := *leaf
+		leafMixed.CRLDistributionPoints = []string{"  " + crlSrv.URL + "/ca.crl  ", " " + ldapURI + " "}
+		res := CheckCRL(&leafMixed, inter, 2*time.Second)
+		if !res.Fetched || len(res.SkippedLDAP) != 1 || res.SkippedLDAP[0] != ldapURI {
+			t.Fatalf("expected HTTP CRL success + trailing SkippedLDAP recorded, got %+v", res)
+		}
+
+		leafFTP := *leaf
+		leafFTP.CRLDistributionPoints = []string{"ftp://files.example.com/ca.crl"}
+		ftpRes := CheckCRL(&leafFTP, inter, time.Second)
+		if ftpRes.StatusText == "" {
+			t.Fatalf("expected non-empty StatusText for unsupported CDP scheme, got %+v", ftpRes)
+		}
+	})
 }
