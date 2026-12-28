@@ -85,3 +85,26 @@ demo.tape
 !/site/demo.gif
 demo-record.sh
 dev.sh
+
+# AI / agent customizations & local scratch
+.agents/
+.agent/
+_agents/
+_agent/
+AGENTS.md
+GEMINI.md
+.claude/
+CLAUDE.md
+.cursor/
+.cursorrules
+.cursorignore
+.windsurf/
+.windsurfrules
+.aider*
+.roo/
+.cline/
+.continue/
+.copilot/
+copilot-instructions.md
+.codex/
+*.transcript.jsonl

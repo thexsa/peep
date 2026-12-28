@@ -1,4 +1,4 @@
-VERSION := $(shell git describe --tags --always 2>/dev/null | sed 's/^v//' || echo "dev")
+VERSION := $(or $(shell git describe --tags --always 2>/dev/null | sed 's/^v//'),dev)
 BINARY  := peep
 PREFIX  ?= /usr/local
 LDFLAGS     := -s -w -X github.com/thexsa/peep/internal/cli.Version=$(VERSION)
