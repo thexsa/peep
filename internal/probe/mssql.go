@@ -124,20 +124,19 @@ func (c *tdsHandshakeConn) Write(p []byte) (int, error) {
 	return total, nil
 }
 
-// probeMSSQLTLS performs a TDS PreLogin and TDS-framed TLS handshake to extract TLS state.
-func probeMSSQLTLS(target, hostname string, timeout time.Duration, customTLS *tls.Config, cap *tlsCapture) (*tls.ConnectionState, string, []string, error) {
+func openMSSQLTLSStream(target string, timeout time.Duration) (net.Conn, *tdsHandshakeConn, string, []string, error) {
 	var notes []string
 
 	dialer := &net.Dialer{Timeout: timeout}
 	conn, err := dialer.Dial("tcp", target)
 	if err != nil {
-		return nil, "", notes, fmt.Errorf("TCP connection failed: %w", err)
+		return nil, nil, "", notes, fmt.Errorf("TCP connection failed: %w", err)
 	}
-	defer conn.Close()
 	remoteIP := peerIPFromConn(conn)
 
 	if err := conn.SetDeadline(time.Now().Add(timeout * 2)); err != nil {
-		return nil, remoteIP, notes, fmt.Errorf("failed to set deadline: %w", err)
+		_ = conn.Close()
+		return nil, nil, remoteIP, notes, fmt.Errorf("failed to set deadline: %w", err)
 	}
 
 	payload := []byte{
@@ -165,28 +164,33 @@ func probeMSSQLTLS(target, hostname string, timeout time.Duration, customTLS *tl
 
 	packet := append(header, payload...)
 	if _, err := conn.Write(packet); err != nil {
-		return nil, remoteIP, notes, fmt.Errorf("failed to send PreLogin packet: %w", err)
+		_ = conn.Close()
+		return nil, nil, remoteIP, notes, fmt.Errorf("failed to send PreLogin packet: %w", err)
 	}
 
 	headerBuf := make([]byte, 8)
 	if _, err := io.ReadFull(conn, headerBuf); err != nil {
-		return nil, remoteIP, notes, fmt.Errorf("failed to read PreLogin response header: %w", err)
+		_ = conn.Close()
+		return nil, nil, remoteIP, notes, fmt.Errorf("failed to read PreLogin response header: %w", err)
 	}
 
 	packetType := headerBuf[0]
 	if packetType != tdsPacketTabularResult && packetType != tdsPacketPreLogin {
-		return nil, remoteIP, notes, fmt.Errorf("unexpected PreLogin response type: 0x%02X", packetType)
+		_ = conn.Close()
+		return nil, nil, remoteIP, notes, fmt.Errorf("unexpected PreLogin response type: 0x%02X", packetType)
 	}
 
 	length := int(binary.BigEndian.Uint16(headerBuf[2:4]))
 	if length < 8 || length > maxTDSPacketLen {
-		return nil, remoteIP, notes, fmt.Errorf("invalid PreLogin response length: %d", length)
+		_ = conn.Close()
+		return nil, nil, remoteIP, notes, fmt.Errorf("invalid PreLogin response length: %d", length)
 	}
 
 	payloadLen := length - 8
 	respPayload := make([]byte, payloadLen)
 	if _, err := io.ReadFull(conn, respPayload); err != nil {
-		return nil, remoteIP, notes, fmt.Errorf("failed to read PreLogin response payload: %w", err)
+		_ = conn.Close()
+		return nil, nil, remoteIP, notes, fmt.Errorf("failed to read PreLogin response payload: %w", err)
 	}
 
 	offset := 0
@@ -210,28 +214,40 @@ func probeMSSQLTLS(target, hostname string, timeout time.Duration, customTLS *tl
 
 	if encryptVal == 0x00 {
 		notes = append(notes, "MSSQL Server responded with ENCRYPT_OFF")
-		return nil, remoteIP, notes, fmt.Errorf("MSSQL Server does not support encryption (ENCRYPT_OFF)")
+		_ = conn.Close()
+		return nil, nil, remoteIP, notes, fmt.Errorf("MSSQL Server does not support encryption (ENCRYPT_OFF)")
 	} else if encryptVal == 0x02 {
 		notes = append(notes, "MSSQL Server responded with ENCRYPT_NOT_SUP")
-		return nil, remoteIP, notes, fmt.Errorf("MSSQL Server does not support encryption (ENCRYPT_NOT_SUP)")
+		_ = conn.Close()
+		return nil, nil, remoteIP, notes, fmt.Errorf("MSSQL Server does not support encryption (ENCRYPT_NOT_SUP)")
 	}
 
 	notes = append(notes, "MSSQL PreLogin successful, upgrading to TLS (TDS 0x12 framed handshake)")
-
 	_ = conn.SetDeadline(time.Now().Add(timeout))
-	tlsConf := buildTLSConfig(customTLS, hostname)
 
 	tdsConn := &tdsHandshakeConn{
 		Conn:     conn,
 		packetID: 2,
 	}
+	return conn, tdsConn, remoteIP, notes, nil
+}
+
+// probeMSSQLTLS performs a TDS PreLogin and TDS-framed TLS handshake to extract TLS state.
+func probeMSSQLTLS(target, hostname string, timeout time.Duration, customTLS *tls.Config, cap *tlsCapture) (*tls.ConnectionState, string, []string, error) {
+	rawConn, tdsConn, remoteIP, notes, err := openMSSQLTLSStream(target, timeout)
+	if err != nil {
+		return nil, remoteIP, notes, err
+	}
+	defer rawConn.Close()
+
+	tlsConf := buildTLSConfig(customTLS, hostname)
 	tlsConn := tls.Client(tdsConn, tlsConf)
 	if err := tlsConn.Handshake(); err != nil {
 		cap.recordPartialState(tlsConn.ConnectionState())
 		return nil, remoteIP, notes, fmt.Errorf("TLS handshake failed after MSSQL PreLogin: %w", err)
 	}
 	tdsConn.passthrough = true
-	peekMTLSAlert(conn, tlsConn, timeout, cap)
+	peekMTLSAlert(rawConn, tlsConn, timeout, cap)
 
 	state := tlsConn.ConnectionState()
 	notes = append(notes, "MSSQL TLS upgrade successful — connection is now encrypted")

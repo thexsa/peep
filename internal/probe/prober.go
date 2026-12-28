@@ -11,6 +11,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"math"
 	"net"
 	"net/netip"
 	"strings"
@@ -35,6 +36,7 @@ const (
 // ProbeResult is the raw result from probing a target.
 type ProbeResult struct {
 	ConnState           *tls.ConnectionState
+	LegacyCipherName    string
 	Host                string
 	Port                string
 	IP                  string
@@ -508,27 +510,40 @@ var protocolNames = map[string]string{
 	"xmpp":     "XMPP/STARTTLS",
 }
 
-// Probe connects to the target and extracts TLS information using the
-// appropriate protocol strategy. It auto-detects the protocol based on port
-// unless overridden via ProbeOptions.Proto.
-func Probe(opts ProbeOptions) (*ProbeResult, error) {
-	timeout := opts.Timeout
+func normalizeProbeTarget(opts ProbeOptions) (proto, target, sniHost string, timeout time.Duration, err error) {
+	timeout = opts.Timeout
 	if timeout <= 0 {
 		timeout = 5 * time.Second
 	}
 
-	proto := strings.ToLower(strings.TrimSpace(opts.Proto))
+	proto = strings.ToLower(strings.TrimSpace(opts.Proto))
 	if proto == "" {
 		proto = detectProtocol(opts.Port)
 	} else if _, ok := protocolNames[proto]; !ok {
-		return nil, fmt.Errorf("unsupported protocol %q", opts.Proto)
+		return "", "", "", 0, fmt.Errorf("unsupported protocol %q", opts.Proto)
 	}
 
 	dialHost := cleanDialHost(opts.Host)
-	target := net.JoinHostPort(dialHost, opts.Port)
-	sniHost := dialHost
+	target = net.JoinHostPort(dialHost, opts.Port)
+	sniHost = dialHost
 	if strings.TrimSpace(opts.SNI) != "" {
 		sniHost = strings.TrimSpace(opts.SNI)
+	}
+	return proto, target, sniHost, timeout, nil
+}
+
+// Probe connects to the target and extracts TLS information using the
+// appropriate protocol strategy. It auto-detects the protocol based on port
+// unless overridden via ProbeOptions.Proto.
+func Probe(opts ProbeOptions) (*ProbeResult, error) {
+	proto, target, sniHost, timeout, err := normalizeProbeTarget(opts)
+	if err != nil {
+		return nil, err
+	}
+
+	protocolName := protocolNames[proto]
+	if protocolName == "" {
+		protocolName = "Direct TLS"
 	}
 
 	capturedCfg, cap := newCapturedTLSConfig(opts.TLSConfig, sniHost)
@@ -556,21 +571,59 @@ func Probe(opts ProbeOptions) (*ProbeResult, error) {
 		}
 	}
 
-	if err != nil {
-		protoLabel := protocolNames[proto]
-		if protoLabel == "" {
-			protoLabel = "Direct TLS"
+	if err != nil && opts.TLSConfig == nil && !certReq && isLegacySSLVersionFallbackTrigger(err) {
+		var legacyRes *LegacySSLProbeResult
+		var fbIP string
+		var fbNotes []string
+		verLabel := "SSLv3"
+
+		if ssl3Res, ip3, notes3, err3 := probeSSLv3WithMeta(opts, nil, true); err3 == nil && ssl3Res != nil && ssl3Res.Supported && len(ssl3Res.PeerCertificates) > 0 {
+			legacyRes = ssl3Res
+			fbIP = ip3
+			fbNotes = notes3
+		} else if ssl2Res, ip2, notes2, err2 := probeSSLv2WithMeta(opts); err2 == nil && ssl2Res != nil && ssl2Res.Supported && len(ssl2Res.PeerCertificates) > 0 {
+			legacyRes = ssl2Res
+			fbIP = ip2
+			fbNotes = notes2
+			verLabel = "SSLv2"
 		}
-		return nil, fmt.Errorf("probe failed for %s (%s): %w", target, protoLabel, err)
+
+		if legacyRes != nil {
+			if fbIP == "" {
+				fbIP = remoteIP
+			}
+			if fbIP == "" {
+				fbIP = resolveIPWithTimeout(opts.Host, timeout)
+			}
+			var cipherID16 uint16
+			if legacyRes.NegotiatedSuite.ID <= math.MaxUint16 {
+				cipherID16 = uint16(legacyRes.NegotiatedSuite.ID)
+			}
+			fbNotes = append(fbNotes, fmt.Sprintf("Standard TLS handshake rejected; extracted server certificate chain via legacy %s cleartext handshake probe", verLabel))
+			return &ProbeResult{
+				ConnState: &tls.ConnectionState{
+					Version:          legacyRes.NegotiatedVersion,
+					CipherSuite:      cipherID16,
+					PeerCertificates: legacyRes.PeerCertificates,
+				},
+				LegacyCipherName: legacyRes.NegotiatedSuite.Name,
+				Host:             opts.Host,
+				Port:             opts.Port,
+				IP:               fbIP,
+				SNI:              CleanHostForSNI(sniHost),
+				Protocol:         protocolName,
+				ProbeType:        proto,
+				ProbeNotes:       fbNotes,
+			}, nil
+		}
+	}
+
+	if err != nil {
+		return nil, fmt.Errorf("probe failed for %s (%s): %w", target, protocolName, err)
 	}
 
 	if remoteIP == "" {
 		remoteIP = resolveIPWithTimeout(opts.Host, timeout)
-	}
-
-	protocolName := protocolNames[proto]
-	if protocolName == "" {
-		protocolName = "Direct TLS"
 	}
 
 	return &ProbeResult{
@@ -592,25 +645,49 @@ func Probe(opts ProbeOptions) (*ProbeResult, error) {
 // TestHandshake performs a protocol-aware TLS handshake using opts.TLSConfig
 // (without redundant DNS lookups) and returns nil if the server negotiated it.
 func TestHandshake(opts ProbeOptions) error {
-	timeout := opts.Timeout
-	if timeout <= 0 {
-		timeout = 5 * time.Second
-	}
-	proto := strings.ToLower(strings.TrimSpace(opts.Proto))
-	if proto == "" {
-		proto = detectProtocol(opts.Port)
-	} else if _, ok := protocolNames[proto]; !ok {
-		return fmt.Errorf("unsupported protocol %q", opts.Proto)
-	}
-	dialHost := cleanDialHost(opts.Host)
-	target := net.JoinHostPort(dialHost, opts.Port)
-	sniHost := dialHost
-	if strings.TrimSpace(opts.SNI) != "" {
-		sniHost = strings.TrimSpace(opts.SNI)
+	proto, target, sniHost, timeout, err := normalizeProbeTarget(opts)
+	if err != nil {
+		return err
 	}
 
-	_, _, _, err := runProtocolProbeWithCapture(proto, target, sniHost, timeout, opts.TLSConfig, false, nil)
+	_, _, _, err = runProtocolProbeWithCapture(proto, target, sniHost, timeout, opts.TLSConfig, false, nil)
 	return err
+}
+
+// openPreTLSStream dials target and completes any protocol-specific plaintext
+// upgrade (STARTTLS, X.224, TDS 0x12 PreLogin, MySQL SSLRequest, Postgres SSLRequest,
+// LDAP ExtendedRequest, or XMPP <starttls/>), returning both the underlying TCP
+// rawConn (for deadline/Close management) and the upgraded streamConn ready for
+// TLS/SSL handshake bytes. On error, rawConn is guaranteed to be closed.
+func openPreTLSStream(proto, target, hostname string, timeout time.Duration) (rawConn net.Conn, streamConn net.Conn, remoteIP string, notes []string, err error) {
+	switch proto {
+	case "smtp":
+		return openSMTPStartTLSStream(target, timeout)
+	case "rdp":
+		return openRDPTLSStream(target, timeout)
+	case "ldap":
+		return openLDAPStartTLSStream(target, timeout)
+	case "ftp":
+		return openFTPStartTLSStream(target, timeout)
+	case "pop3":
+		return openPOP3StartTLSStream(target, timeout)
+	case "imap":
+		return openIMAPStartTLSStream(target, timeout)
+	case "mssql":
+		raw, tds, ip, n, e := openMSSQLTLSStream(target, timeout)
+		if e != nil {
+			return nil, nil, ip, n, e
+		}
+		return raw, tds, ip, n, nil
+	case "mysql":
+		return openMySQLSSLStream(target, timeout)
+	case "postgres":
+		return openPostgresSSLStream(target, timeout)
+	case "xmpp":
+		return openXMPPStartTLSStream(target, hostname, timeout)
+	default:
+		return openDirectTLSStream(target, timeout)
+	}
 }
 
 func runProtocolProbeWithCapture(proto, target, host string, timeout time.Duration, tlsCfg *tls.Config, offerALPN bool, cap *tlsCapture) (*tls.ConnectionState, string, []string, error) {

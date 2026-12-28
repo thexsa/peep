@@ -348,3 +348,183 @@ func TestChainWrongOrderDualVerdictAndCAFirstNuance(t *testing.T) {
 		t.Errorf("expected CA-at-position-0 browser rejection detail, got Detail=%q Explain=%q", wrongOrder.Detail, wrongOrder.Explain)
 	}
 }
+
+func TestLegacySSLVersionAndProbeWarningsDualVerdictFail(t *testing.T) {
+	for _, code := range []string{"SSL_V2", "SSL_V3", "PROBE_SSLV2", "PROBE_SSLV3"} {
+		if BrowserSafeWarningCodes[code] {
+			t.Errorf("%s must NOT be in BrowserSafeWarningCodes (both verdicts must be FAIL)", code)
+		}
+		if PublicCAOnlyWarningCodes[code] {
+			t.Errorf("%s must NOT be in PublicCAOnlyWarningCodes", code)
+		}
+	}
+
+	handshakeCases := []struct {
+		version  string
+		cipher   string
+		wantCode string
+		wantRFC  string
+		wantCVE  string
+	}{
+		{
+			version:  "SSLv2",
+			cipher:   "SSL_CK_RC4_128_WITH_MD5",
+			wantCode: "SSL_V2",
+			wantRFC:  "RFC 6176",
+			wantCVE:  "CVE-2016-0800",
+		},
+		{
+			version:  "SSLv3",
+			cipher:   "SSL_RSA_WITH_3DES_EDE_CBC_SHA",
+			wantCode: "SSL_V3",
+			wantRFC:  "RFC 7568",
+			wantCVE:  "CVE-2014-3566",
+		},
+	}
+
+	for _, tc := range handshakeCases {
+		t.Run("handshake_"+tc.version, func(t *testing.T) {
+			report := &analyzer.DiagnosticReport{
+				Target: analyzer.TargetInfo{
+					Host:      "legacy.example.com",
+					Port:      "443",
+					ProbeType: "tls",
+				},
+				Handshake: analyzer.HandshakeAnalysis{
+					TLSVersion:   tc.version,
+					CipherSuite:  tc.cipher,
+					VersionGrade: analyzer.WrittenInCrayon,
+					CipherGrade:  analyzer.WrittenInCrayon,
+					OverallGrade: analyzer.WrittenInCrayon,
+				},
+				Chain: analyzer.ChainAnalysis{
+					ChainLength:        2,
+					ChainOrderCorrect:  true,
+					TrustStoreVerified: true,
+					OverallGrade:       analyzer.MainCharacterEnergy,
+					Certificates: []analyzer.CertAnalysis{
+						{
+							Depth:          0,
+							Role:           analyzer.RoleLeaf,
+							CommonName:     "legacy.example.com",
+							DaysRemaining:  90,
+							ValidityDays:   90,
+							ExpiryGrade:    analyzer.MainCharacterEnergy,
+							SignatureGrade: analyzer.MainCharacterEnergy,
+							KeyGrade:       analyzer.MainCharacterEnergy,
+							HostnameMatch:  true,
+							OverallGrade:   analyzer.MainCharacterEnergy,
+						},
+					},
+				},
+			}
+
+			for _, internalCA := range []bool{false, true} {
+				warnings := BuildWarnings(report, internalCA)
+				warnings = SuppressPublicCAOnlyWarnings(warnings)
+
+				var found *analyzer.Warning
+				var foundCipherInsecure bool
+				for i := range warnings {
+					if warnings[i].Code == tc.wantCode {
+						found = &warnings[i]
+					}
+					if warnings[i].Code == "CIPHER_INSECURE" {
+						foundCipherInsecure = true
+					}
+				}
+				if found == nil {
+					t.Fatalf("internalCA=%v: expected %s warning, got %+v", internalCA, tc.wantCode, warnings)
+				}
+				if !foundCipherInsecure {
+					t.Errorf("internalCA=%v: expected CIPHER_INSECURE alongside %s", internalCA, tc.wantCode)
+				}
+				if found.Severity != analyzer.WrittenInCrayon {
+					t.Errorf("%s severity = %v, want WrittenInCrayon", tc.wantCode, found.Severity)
+				}
+				if found.Why == "" {
+					t.Errorf("%s Why saying should not be empty", tc.wantCode)
+				}
+				for _, needle := range []string{tc.wantRFC, tc.wantCVE, "cryptographically broken", "unauthenticated cleartext SSL handshake"} {
+					if !strings.Contains(found.Explain, needle) {
+						t.Errorf("%s Explain missing %q: %q", tc.wantCode, needle, found.Explain)
+					}
+				}
+				if !strings.Contains(found.Fix, "ssl_protocols TLSv1.2 TLSv1.3;") || !strings.Contains(found.Fix, "-SSLv2 -SSLv3") {
+					t.Errorf("%s Fix missing nginx/Apache config snippet: %q", tc.wantCode, found.Fix)
+				}
+				if found.DocRef != "peep docs tls" {
+					t.Errorf("%s DocRef = %q, want %q", tc.wantCode, found.DocRef, "peep docs tls")
+				}
+
+				// Even with MainCharacterEnergy baseGrade, warning alone must force FAIL on both verdicts.
+				verdicts := EvaluateDualVerdict(analyzer.MainCharacterEnergy, warnings)
+				if verdicts.BrowserVerdict != analyzer.WrittenInCrayon || verdicts.ServiceVerdict != analyzer.WrittenInCrayon {
+					t.Fatalf("internalCA=%v: expected Browser=FAIL and Service=FAIL for %s, got %+v",
+						internalCA, tc.wantCode, verdicts)
+				}
+				if len(verdicts.RootCauses) != 0 {
+					t.Errorf("expected no verdict divergence for %s, got RootCauses=%v", tc.wantCode, verdicts.RootCauses)
+				}
+			}
+		})
+	}
+
+	probeRes := analyzer.CipherEnumResult{
+		TLSVersions: []analyzer.TLSVersionSupport{
+			{Version: "SSLv2", VersionID: 0x0002, Supported: true, Grade: analyzer.WrittenInCrayon},
+			{Version: "SSLv3", VersionID: 0x0300, Supported: true, Grade: analyzer.WrittenInCrayon},
+			{Version: "TLSv1.0", VersionID: 0x0301, Supported: false, Grade: analyzer.WrittenInCrayon},
+			{Version: "TLSv1.2", VersionID: 0x0303, Supported: true, Grade: analyzer.MainCharacterEnergy},
+			{Version: "TLSv1.3", VersionID: 0x0304, Supported: true, Grade: analyzer.MainCharacterEnergy},
+		},
+	}
+
+	probeWarnings := CheckTLSVersionProbeWarnings(probeRes)
+	if len(probeWarnings) != 2 {
+		t.Fatalf("expected 2 warnings (PROBE_SSLV2, PROBE_SSLV3), got %d: %+v", len(probeWarnings), probeWarnings)
+	}
+
+	probeByCode := make(map[string]analyzer.Warning, len(probeWarnings))
+	for _, w := range probeWarnings {
+		probeByCode[w.Code] = w
+	}
+
+	for _, want := range []struct {
+		code  string
+		title string
+		rfc   string
+		cve   string
+	}{
+		{"PROBE_SSLV2", "Server Supports SSL 2.0 (DROWN)", "RFC 6176", "CVE-2016-0800"},
+		{"PROBE_SSLV3", "Server Supports SSL 3.0 (POODLE)", "RFC 7568", "CVE-2014-3566"},
+	} {
+		w, ok := probeByCode[want.code]
+		if !ok {
+			t.Fatalf("missing expected warning %s in %+v", want.code, probeWarnings)
+		}
+		if w.Severity != analyzer.WrittenInCrayon {
+			t.Errorf("%s severity = %v, want WrittenInCrayon", want.code, w.Severity)
+		}
+		if w.Title != want.title {
+			t.Errorf("%s Title = %q, want %q", want.code, w.Title, want.title)
+		}
+		if w.Why == "" {
+			t.Errorf("%s Why saying should not be empty", want.code)
+		}
+		if !strings.Contains(w.Explain, want.rfc) || !strings.Contains(w.Explain, want.cve) {
+			t.Errorf("%s Explain missing %s / %s: %q", want.code, want.rfc, want.cve, w.Explain)
+		}
+		if !strings.Contains(w.Fix, "ssl_protocols TLSv1.2 TLSv1.3;") || !strings.Contains(w.Fix, "SSLProtocol all -SSLv2 -SSLv3 -TLSv1 -TLSv1.1") {
+			t.Errorf("%s Fix missing nginx/Apache directives: %q", want.code, w.Fix)
+		}
+		if w.DocRef != "peep docs tls" {
+			t.Errorf("%s DocRef = %q, want %q", want.code, w.DocRef, "peep docs tls")
+		}
+
+		verdicts := EvaluateDualVerdict(analyzer.MainCharacterEnergy, []analyzer.Warning{w})
+		if verdicts.BrowserVerdict != analyzer.WrittenInCrayon || verdicts.ServiceVerdict != analyzer.WrittenInCrayon {
+			t.Errorf("%s dual verdicts = %+v, want both WrittenInCrayon (FAIL)", want.code, verdicts)
+		}
+	}
+}

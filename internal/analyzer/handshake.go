@@ -2,16 +2,49 @@ package analyzer
 
 import (
 	"crypto/tls"
+	"regexp"
+	"strings"
+	"unicode"
+	"unicode/utf8"
+
+	"github.com/thexsa/peep/internal/probe"
 )
+
+var handshakeAnsiEscapeRe = regexp.MustCompile(`(?:\x1b\[|\x{009b})[0-9;?]*[ -/]*[@-~]|\x1b(?:\][^\x07\x1b]*(?:\x07|\x1b\\)|[PX^_][^\x1b]*\x1b\\|[@-Z\\-_])`)
+
+func sanitizeCipherText(s string) string {
+	if s == "" {
+		return ""
+	}
+	s = handshakeAnsiEscapeRe.ReplaceAllString(s, "")
+	var b strings.Builder
+	b.Grow(len(s))
+	for i := 0; i < len(s); {
+		r, size := utf8.DecodeRuneInString(s[i:])
+		i += size
+		if (r == utf8.RuneError && size == 1) || r < 0x20 || r == 0x7f || (r >= 0x80 && r <= 0x9f) || !unicode.IsPrint(r) {
+			continue
+		}
+		b.WriteRune(r)
+	}
+	return strings.TrimSpace(b.String())
+}
 
 // AnalyzeHandshake grades the TLS handshake parameters.
 func AnalyzeHandshake(state *tls.ConnectionState) HandshakeAnalysis {
-	return AnalyzeHandshakeWithClientAuth(state, false, false, nil)
+	return AnalyzeHandshakeWithLegacyCipher(state, "", false, false, nil)
 }
 
 // AnalyzeHandshakeWithClientAuth grades the TLS handshake parameters and records
 // passive ALPN and mutual-TLS CertificateRequest observations.
 func AnalyzeHandshakeWithClientAuth(state *tls.ConnectionState, clientCertRequested, clientCertRequired bool, acceptableCAs []string) HandshakeAnalysis {
+	return AnalyzeHandshakeWithLegacyCipher(state, "", clientCertRequested, clientCertRequired, acceptableCAs)
+}
+
+// AnalyzeHandshakeWithLegacyCipher grades the SSL/TLS handshake parameters,
+// resolving legacy SSLv2/SSLv3 cipher suite names and recording passive ALPN
+// and mutual-TLS CertificateRequest observations.
+func AnalyzeHandshakeWithLegacyCipher(state *tls.ConnectionState, legacyCipherName string, clientCertRequested, clientCertRequired bool, acceptableCAs []string) HandshakeAnalysis {
 	if state == nil {
 		return HandshakeAnalysis{
 			TLSVersion:          "Unknown",
@@ -41,10 +74,21 @@ func AnalyzeHandshakeWithClientAuth(state *tls.ConnectionState, clientCertReques
 		}
 	}
 
+	cleanLegacy := sanitizeCipherText(legacyCipherName)
+	cipherName := cleanLegacy
+	if cipherName == "" {
+		cipherName = tls.CipherSuiteName(state.CipherSuite)
+		if strings.HasPrefix(cipherName, "0x") {
+			if resolved := sanitizeCipherText(probe.SSLv3CipherName(state.CipherSuite)); resolved != "" {
+				cipherName = resolved
+			}
+		}
+	}
+
 	analysis := HandshakeAnalysis{
 		TLSVersion:          getTLSVersionName(state.Version),
 		TLSVersionRaw:       state.Version,
-		CipherSuite:         tls.CipherSuiteName(state.CipherSuite),
+		CipherSuite:         cipherName,
 		CipherSuiteRaw:      state.CipherSuite,
 		ALPN:                state.NegotiatedProtocol,
 		ClientCertRequested: clientCertRequested,
@@ -53,7 +97,7 @@ func AnalyzeHandshakeWithClientAuth(state *tls.ConnectionState, clientCertReques
 	}
 
 	analysis.VersionGrade = gradeTLSVersion(state.Version)
-	analysis.CipherGrade = gradeCipherSuite(state.CipherSuite)
+	analysis.CipherGrade = gradeCipherSuiteWithContext(state.Version, state.CipherSuite, cipherName, cleanLegacy != "")
 	analysis.OverallGrade = worstOf(analysis.VersionGrade, analysis.CipherGrade)
 
 	return analysis
@@ -87,7 +131,7 @@ func getTLSVersionName(v uint16) string {
 		return "TLSv1.0"
 	case tls.VersionSSL30:
 		return "SSLv3"
-	case 0x0200:
+	case probe.VersionSSL20, 0x0200:
 		return "SSLv2"
 	default:
 		return "Unknown"
@@ -106,11 +150,38 @@ func gradeTLSVersion(v uint16) HealthStatus {
 		return WrittenInCrayon
 	case tls.VersionSSL30: // SSLv3 -- POODLE vulnerable
 		return WrittenInCrayon
-	case 0x0200: // SSLv2 -- ancient, completely broken
+	case probe.VersionSSL20, 0x0200: // SSLv2 -- ancient, completely broken
 		return WrittenInCrayon
 	default:
 		return WrittenInCrayon
 	}
+}
+
+func isLegacyInsecureCipherName(name string) bool {
+	upper := strings.ToUpper(name)
+	if strings.HasPrefix(upper, "SSL_") || strings.HasPrefix(upper, "SSL2_") || strings.Contains(upper, "SSL_CK_") {
+		return true
+	}
+	for _, tok := range []string{"EXPORT", "NULL", "ANON", "_ADH_", "_AECDH_", "RC4", "RC2", "IDEA", "DES", "MD5", "CBC"} {
+		if strings.Contains(upper, tok) {
+			return true
+		}
+	}
+	return false
+}
+
+func gradeCipherSuiteWithContext(version, id uint16, cipherName string, explicitLegacy bool) HealthStatus {
+	if version == tls.VersionSSL30 || version == probe.VersionSSL20 || version == 0x0200 {
+		return WrittenInCrayon
+	}
+	if explicitLegacy && isLegacyInsecureCipherName(cipherName) {
+		return WrittenInCrayon
+	}
+	base := gradeCipherSuite(id)
+	if base == MallCopCredentials && isLegacyInsecureCipherName(cipherName) {
+		return WrittenInCrayon
+	}
+	return base
 }
 
 // gradeCipherSuite grades a cipher suite by its security properties.

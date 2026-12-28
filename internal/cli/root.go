@@ -553,8 +553,9 @@ func buildLiveDiagnosticReport(ep resolvedEndpoint) (*analyzer.DiagnosticReport,
 		return nil, false, err
 	}
 
-	handshake := analyzer.AnalyzeHandshakeWithClientAuth(
+	handshake := analyzer.AnalyzeHandshakeWithLegacyCipher(
 		result.ConnState,
+		result.LegacyCipherName,
 		result.ClientCertRequested,
 		result.ClientCertRequired,
 		result.AcceptableCAs,

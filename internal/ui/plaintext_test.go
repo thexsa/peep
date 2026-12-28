@@ -192,12 +192,24 @@ func TestPlainTextMappingsAndZeroEmojiHardRule(t *testing.T) {
 		"RenderCAOriginEvidence": RenderCAOriginEvidence(analyzer.DetectCAOrigin(sampleChain, nil, false)),
 		"RenderCipherEnum": RenderCipherEnum(analyzer.CipherEnumResult{
 			TLSVersions: []analyzer.TLSVersionSupport{
-				{Version: "TLSv1.3", Supported: true, Grade: analyzer.MainCharacterEnergy},
+				{Version: "SSLv2", Supported: false, Grade: analyzer.WrittenInCrayon},
+				{Version: "SSLv3", Supported: true, Grade: analyzer.WrittenInCrayon},
 				{Version: "TLSv1.0", Supported: true, Grade: analyzer.WrittenInCrayon},
+				{Version: "TLSv1.3", Supported: true, Grade: analyzer.MainCharacterEnergy},
 			},
 			SupportedSuites: []analyzer.CipherSuiteInfo{
 				{Name: "TLS_AES_256_GCM_SHA384", Version: "TLSv1.3", Grade: analyzer.MainCharacterEnergy},
-				{Name: "TLS_RSA_WITH_RC4_128_SHA", Version: "TLSv1.0", Grade: analyzer.WrittenInCrayon},
+				{Name: "TLS_RSA_WITH_RC4_128_SHA", Version: "SSLv3–TLSv1.2", Grade: analyzer.WrittenInCrayon},
+				{Name: "SSL_CK_DES_192_EDE3_CBC_WITH_MD5", Version: "SSLv2", Grade: analyzer.WrittenInCrayon},
+			},
+		}),
+		"RenderCipherEnum_SSLv2Supported_SSLv3NotSupported": RenderCipherEnum(analyzer.CipherEnumResult{
+			TLSVersions: []analyzer.TLSVersionSupport{
+				{Version: "SSLv2", Supported: true, Grade: analyzer.WrittenInCrayon},
+				{Version: "SSLv3", Supported: false, Grade: analyzer.WrittenInCrayon},
+			},
+			SupportedSuites: []analyzer.CipherSuiteInfo{
+				{Name: "SSL_CK_RC4_128_WITH_MD5", Version: "SSLv2", Grade: analyzer.WrittenInCrayon},
 			},
 		}),
 	}

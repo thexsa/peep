@@ -182,6 +182,28 @@ func BuildWarnings(report *analyzer.DiagnosticReport, internalCA bool) []analyze
 func checkTLSVersion(hs analyzer.HandshakeAnalysis) []analyzer.Warning {
 	var w []analyzer.Warning
 	switch hs.TLSVersion {
+	case "SSLv2":
+		w = append(w, analyzer.Warning{
+			Code:     "SSL_V2",
+			Severity: analyzer.WrittenInCrayon,
+			Title:    "Obsolete SSL Version: SSL 2.0 (DROWN)",
+			Detail:   "SSL 2.0 was prohibited by RFC 6176 in March 2011 and exposes servers to DROWN (CVE-2016-0800).",
+			Why:      pick(sslv2HandshakeSayings),
+			Explain:  "SSL 2.0 (from 1995) is cryptographically broken in every dimension: it lacks integrity protection on the handshake and cipher-suite list, relies on weak MD5 MAC constructions and 40-bit export ciphers, and enables cross-protocol Bleichenbacher RSA decryption attacks (DROWN, CVE-2016-0800). RFC 6176 formally prohibited SSL 2.0 in 2011. Note: because SSL 2.0 is cryptographically broken, peep did not execute SSLv2 encryption -- the certificate chain was inspected directly from the unauthenticated cleartext SSL handshake.",
+			Fix:      "Disable SSL 2.0 immediately on this service and every host sharing its RSA private key. Enable TLS 1.2 (minimum) or TLS 1.3 (preferred). In nginx: ssl_protocols TLSv1.2 TLSv1.3; In Apache: SSLProtocol all -SSLv2 -SSLv3 -TLSv1 -TLSv1.1. Rotate the RSA private key if SSL 2.0 was exposed to untrusted networks.",
+			DocRef:   "peep docs tls",
+		})
+	case "SSLv3":
+		w = append(w, analyzer.Warning{
+			Code:     "SSL_V3",
+			Severity: analyzer.WrittenInCrayon,
+			Title:    "Obsolete SSL Version: SSL 3.0 (POODLE)",
+			Detail:   "SSL 3.0 was prohibited by RFC 7568 in June 2015 and is vulnerable to POODLE (CVE-2014-3566).",
+			Why:      pick(sslv3HandshakeSayings),
+			Explain:  "SSL 3.0 (from 1996) is cryptographically broken. Its CBC-mode block padding is not authenticated by the MAC, allowing an active network attacker to recover encrypted bytes (such as session cookies or credentials) via padding-oracle queries (POODLE, CVE-2014-3566), and its only stream-cipher alternative is broken RC4 (RFC 7465). RFC 7568 prohibited SSL 3.0 in 2015. Note: because SSL 3.0 is cryptographically broken, peep did not execute SSLv3 encryption -- the certificate chain was inspected directly from the unauthenticated cleartext SSL handshake.",
+			Fix:      "Disable SSL 3.0 in your server configuration. Enable TLS 1.2 (minimum) or TLS 1.3 (preferred). In nginx: ssl_protocols TLSv1.2 TLSv1.3; In Apache: SSLProtocol all -SSLv2 -SSLv3 -TLSv1 -TLSv1.1. Verify with: peep scan <host>",
+			DocRef:   "peep docs tls",
+		})
 	case "TLSv1.0":
 		w = append(w, analyzer.Warning{
 			Code:     "TLS_V10",
@@ -1533,6 +1555,28 @@ func CheckTLSVersionProbeWarnings(result analyzer.CipherEnumResult) []analyzer.W
 			continue
 		}
 		switch v.Version {
+		case "SSLv2":
+			w = append(w, analyzer.Warning{
+				Code:     "PROBE_SSLV2",
+				Severity: analyzer.WrittenInCrayon,
+				Title:    "Server Supports SSL 2.0 (DROWN)",
+				Detail:   "SSL 2.0 is enabled on this server. It was prohibited in 2011 (RFC 6176) and enables DROWN attacks (CVE-2016-0800).",
+				Why:      pick(probeSSLv2Sayings),
+				Explain:  "Raw wire probing confirmed this server accepts Netscape SSL 2.0 connections. RFC 6176 (March 2011) strictly prohibited SSL 2.0 due to unauthenticated cipher negotiation, weak MD5 MACs, and 40-bit export ciphers. Worse, leaving SSL 2.0 enabled on any endpoint -- even an auxiliary mail or management port -- exposes modern TLS 1.2/1.3 servers sharing the same RSA private key to cross-protocol Bleichenbacher decryption (DROWN, CVE-2016-0800).",
+				Fix:      "Disable SSL 2.0 immediately across all listeners. In nginx: ssl_protocols TLSv1.2 TLSv1.3; In Apache: SSLProtocol all -SSLv2 -SSLv3 -TLSv1 -TLSv1.1. If this RSA key was exposed over SSL 2.0 on untrusted networks, generate a fresh key pair and reissue the certificate. Verify with: peep scan <host>",
+				DocRef:   "peep docs tls",
+			})
+		case "SSLv3":
+			w = append(w, analyzer.Warning{
+				Code:     "PROBE_SSLV3",
+				Severity: analyzer.WrittenInCrayon,
+				Title:    "Server Supports SSL 3.0 (POODLE)",
+				Detail:   "SSL 3.0 is enabled on this server. It was prohibited in 2015 (RFC 7568) due to POODLE (CVE-2014-3566).",
+				Why:      pick(probeSSLv3Sayings),
+				Explain:  "Raw wire probing confirmed this server accepts SSL 3.0 connections. RFC 7568 (June 2015) deprecated and prohibited SSL 3.0 permanently. Every CBC cipher in SSL 3.0 is vulnerable to POODLE padding-oracle plaintext recovery (CVE-2014-3566), and its non-CBC alternative is broken RC4 (RFC 7465). Every modern browser removed SSL 3.0 over a decade ago, and PCI-DSS, NIST SP 800-52, HIPAA, and FedRAMP strictly forbid it.",
+				Fix:      "Disable SSL 3.0 in your server configuration. In nginx: ssl_protocols TLSv1.2 TLSv1.3; In Apache: SSLProtocol all -SSLv2 -SSLv3 -TLSv1 -TLSv1.1. Minimum: TLS 1.2. Preferred: TLS 1.3. Verify with: peep scan <host>",
+				DocRef:   "peep docs tls",
+			})
 		case "TLSv1.0":
 			w = append(w, analyzer.Warning{
 				Code:     "PROBE_TLSV10",
@@ -1570,4 +1614,40 @@ var probeTlsOldSayings = []string{
 	"PCI-DSS, HIPAA, NIST, and FedRAMP all say no. Your server says yes. Somebody's wrong.",
 	"This version is a downgrade attack waiting to happen. Disable it.",
 	"Deprecated in 2021. Browsers killed it in 2020. Your server is running a zombie protocol.",
+}
+
+var sslv2HandshakeSayings = []string{
+	"SSL 2.0?! Netscape Navigator 1.1 called from 1995 and wants its handshake back.",
+	"This server ONLY speaks SSL 2.0. You didn't find a TLS endpoint -- you found a fossil.",
+	"RFC 6176 outlawed SSL 2.0 in 2011, and DROWN buried it in 2016. Turn this off today.",
+	"SSL 2.0 in production is the cryptographic equivalent of locking a vault with masking tape.",
+	"Forty-bit export ciphers and unauthenticated handshakes. The 1990s were wild, let them go.",
+	"Every modern TLS stack deleted SSL 2.0 years ago. peep had to speak raw wire bytes just to read the cert.",
+}
+
+var sslv3HandshakeSayings = []string{
+	"SSL 3.0?! POODLE chewed through this protocol in 2014 and RFC 7568 buried it in 2015.",
+	"This endpoint negotiated SSL 3.0 -- a protocol older than Google, Wi-Fi, and DVDs.",
+	"No modern browser or TLS library will touch SSL 3.0. peep extracted the cert in cleartext just to warn you.",
+	"SSL 3.0 only offers broken CBC padding or broken RC4. There is no safe cipher here.",
+	"RFC 7568 says SSL 3.0 MUST NOT be used under any circumstances. Your appliance missed the decade.",
+	"Running an SSL 3.0-only listener in production is a compliance audit heart attack.",
+}
+
+var probeSSLv2Sayings = []string{
+	"SSL 2.0 answered a raw wire ClientHello. DROWN (CVE-2016-0800) just entered the chat.",
+	"RFC 6176 banned SSL 2.0 in 2011. Leaving it open puts every server sharing this RSA key at risk.",
+	"Netscape retired SSL 2.0 in 1996. Thirty years later, your server is still keeping the porch light on.",
+	"Even if browsers pick TLS 1.3, an open SSL 2.0 port lets DROWN attack the shared RSA private key.",
+	"SSL 2.0 is still enabled. Your compliance auditor doesn't have a red pen big enough for this.",
+	"Prohibited by RFC 6176, exploited by DROWN, forgotten in a config file since the Windows NT era.",
+}
+
+var probeSSLv3Sayings = []string{
+	"SSL 3.0 answered the probe. POODLE (CVE-2014-3566) has been waiting for this moment since 2014.",
+	"RFC 7568 prohibited SSL 3.0 in 2015. Every major browser killed it over a decade ago.",
+	"Leaving SSL 3.0 enabled turns protocol downgrade attacks into cookie-stealing padding oracles.",
+	"SSL 3.0 is from 1996. It predates USB flash drives and has zero secure cipher suites.",
+	"PCI-DSS, NIST, and RFC 7568 all banned SSL 3.0 years ago. Add -SSLv3 and reload.",
+	"Your server still accepts SSL 3.0 handshakes. Let 1996 rest in peace.",
 }

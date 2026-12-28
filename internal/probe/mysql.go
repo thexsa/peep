@@ -10,40 +10,43 @@ import (
 	"time"
 )
 
-// probeMySQLSSL performs a MySQL SSL negotiation to extract TLS state.
-func probeMySQLSSL(target, hostname string, timeout time.Duration, customTLS *tls.Config, cap *tlsCapture) (*tls.ConnectionState, string, []string, error) {
+func openMySQLSSLStream(target string, timeout time.Duration) (net.Conn, net.Conn, string, []string, error) {
 	var notes []string
 
 	dialer := &net.Dialer{Timeout: timeout}
 	conn, err := dialer.Dial("tcp", target)
 	if err != nil {
-		return nil, "", notes, fmt.Errorf("TCP connection failed: %w", err)
+		return nil, nil, "", notes, fmt.Errorf("TCP connection failed: %w", err)
 	}
-	defer conn.Close()
 	remoteIP := peerIPFromConn(conn)
 
 	if err := conn.SetDeadline(time.Now().Add(timeout * 2)); err != nil {
-		return nil, remoteIP, notes, fmt.Errorf("failed to set deadline: %w", err)
+		_ = conn.Close()
+		return nil, nil, remoteIP, notes, fmt.Errorf("failed to set deadline: %w", err)
 	}
 
 	header := make([]byte, 4)
 	if _, err := io.ReadFull(conn, header); err != nil {
-		return nil, remoteIP, notes, fmt.Errorf("failed to read MySQL handshake header: %w", err)
+		_ = conn.Close()
+		return nil, nil, remoteIP, notes, fmt.Errorf("failed to read MySQL handshake header: %w", err)
 	}
 
 	payloadLen := int(header[0]) | (int(header[1]) << 8) | (int(header[2]) << 16)
 	if payloadLen == 0 || payloadLen > maxMySQLHandshakeBytes {
-		return nil, remoteIP, notes, fmt.Errorf("invalid or oversized MySQL handshake payload length: %d", payloadLen)
+		_ = conn.Close()
+		return nil, nil, remoteIP, notes, fmt.Errorf("invalid or oversized MySQL handshake payload length: %d", payloadLen)
 	}
 
 	payload := make([]byte, payloadLen)
 	if _, err := io.ReadFull(conn, payload); err != nil {
-		return nil, remoteIP, notes, fmt.Errorf("failed to read MySQL handshake payload: %w", err)
+		_ = conn.Close()
+		return nil, nil, remoteIP, notes, fmt.Errorf("failed to read MySQL handshake payload: %w", err)
 	}
 
 	if len(payload) > 0 && payload[0] == 0xFF {
+		_ = conn.Close()
 		if len(payload) < 3 {
-			return nil, remoteIP, notes, fmt.Errorf("MySQL server rejected connection (malformed ERR_Packet)")
+			return nil, nil, remoteIP, notes, fmt.Errorf("MySQL server rejected connection (malformed ERR_Packet)")
 		}
 		errCode := uint16(payload[1]) | (uint16(payload[2]) << 8)
 		rawMsg := string(payload[3:])
@@ -52,21 +55,23 @@ func probeMySQLSSL(target, hostname string, timeout time.Duration, customTLS *tl
 		}
 		errMsg := strings.TrimSpace(rawMsg)
 		if errMsg == "" {
-			return nil, remoteIP, notes, fmt.Errorf("MySQL server rejected connection (error %d)", errCode)
+			return nil, nil, remoteIP, notes, fmt.Errorf("MySQL server rejected connection (error %d)", errCode)
 		}
-		return nil, remoteIP, notes, fmt.Errorf("MySQL server rejected connection (error %d): %s", errCode, errMsg)
+		return nil, nil, remoteIP, notes, fmt.Errorf("MySQL server rejected connection (error %d): %s", errCode, errMsg)
 	}
 	if len(payload) < 1 || payload[0] != 10 {
 		var ver byte
 		if len(payload) > 0 {
 			ver = payload[0]
 		}
-		return nil, remoteIP, notes, fmt.Errorf("unsupported MySQL protocol version %d (expected 10)", ver)
+		_ = conn.Close()
+		return nil, nil, remoteIP, notes, fmt.Errorf("unsupported MySQL protocol version %d (expected 10)", ver)
 	}
 
 	nullIdx := bytes.IndexByte(payload[1:], 0x00)
 	if nullIdx == -1 {
-		return nil, remoteIP, notes, fmt.Errorf("malformed MySQL handshake: missing server version terminator")
+		_ = conn.Close()
+		return nil, nil, remoteIP, notes, fmt.Errorf("malformed MySQL handshake: missing server version terminator")
 	}
 	serverVersion := string(payload[1 : 1+nullIdx])
 	notes = append(notes, fmt.Sprintf("MySQL Server Version: %s", serverVersion))
@@ -77,7 +82,8 @@ func probeMySQLSSL(target, hostname string, timeout time.Duration, customTLS *tl
 	idx += 1               // Skip filler
 
 	if idx+2 > len(payload) {
-		return nil, remoteIP, notes, fmt.Errorf("malformed MySQL handshake: missing capability flags")
+		_ = conn.Close()
+		return nil, nil, remoteIP, notes, fmt.Errorf("malformed MySQL handshake: missing capability flags")
 	}
 
 	capsLower := uint32(payload[idx]) | (uint32(payload[idx+1]) << 8)
@@ -95,7 +101,8 @@ func probeMySQLSSL(target, hostname string, timeout time.Duration, customTLS *tl
 	// CLIENT_SSL is bit 11 (0x00000800)
 	if (capabilities & 0x0800) == 0 {
 		notes = append(notes, "[WARN] MySQL server does not support SSL (CLIENT_SSL capability flag not set)")
-		return nil, remoteIP, notes, fmt.Errorf("MySQL server does not support SSL")
+		_ = conn.Close()
+		return nil, nil, remoteIP, notes, fmt.Errorf("MySQL server does not support SSL")
 	}
 
 	notes = append(notes, "MySQL server supports SSL, sending SSL Request packet")
@@ -115,18 +122,29 @@ func probeMySQLSSL(target, hostname string, timeout time.Duration, customTLS *tl
 	sslReqPacket := append(sslReqHeader, sslReqPayload...)
 
 	if _, err := conn.Write(sslReqPacket); err != nil {
-		return nil, remoteIP, notes, fmt.Errorf("failed to send MySQL SSL Request: %w", err)
+		_ = conn.Close()
+		return nil, nil, remoteIP, notes, fmt.Errorf("failed to send MySQL SSL Request: %w", err)
 	}
 
 	_ = conn.SetDeadline(time.Now().Add(timeout))
-	tlsConf := buildTLSConfig(customTLS, hostname)
+	return conn, conn, remoteIP, notes, nil
+}
 
-	tlsConn := tls.Client(conn, tlsConf)
+// probeMySQLSSL performs a MySQL SSL negotiation to extract TLS state.
+func probeMySQLSSL(target, hostname string, timeout time.Duration, customTLS *tls.Config, cap *tlsCapture) (*tls.ConnectionState, string, []string, error) {
+	rawConn, streamConn, remoteIP, notes, err := openMySQLSSLStream(target, timeout)
+	if err != nil {
+		return nil, remoteIP, notes, err
+	}
+	defer rawConn.Close()
+
+	tlsConf := buildTLSConfig(customTLS, hostname)
+	tlsConn := tls.Client(streamConn, tlsConf)
 	if err := tlsConn.Handshake(); err != nil {
 		cap.recordPartialState(tlsConn.ConnectionState())
 		return nil, remoteIP, notes, fmt.Errorf("TLS handshake failed after MySQL SSL Request: %w", err)
 	}
-	peekMTLSAlert(conn, tlsConn, timeout, cap)
+	peekMTLSAlert(rawConn, tlsConn, timeout, cap)
 
 	state := tlsConn.ConnectionState()
 	notes = append(notes, "MySQL TLS upgrade successful — connection is now encrypted")

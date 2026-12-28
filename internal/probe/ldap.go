@@ -12,45 +12,55 @@ const maxLDAPResponseBytes = 8 * 1024
 
 // LDAP STARTTLS OID: 1.3.6.1.4.1.1466.20037
 
-// probeLDAPStartTLS performs an LDAP Extended Operation for STARTTLS,
-// then upgrades the connection to TLS.
-func probeLDAPStartTLS(target, hostname string, timeout time.Duration, customTLS *tls.Config, cap *tlsCapture) (*tls.ConnectionState, string, []string, error) {
+func openLDAPStartTLSStream(target string, timeout time.Duration) (net.Conn, net.Conn, string, []string, error) {
 	var notes []string
 
 	dialer := &net.Dialer{Timeout: timeout}
 	conn, err := dialer.Dial("tcp", target)
 	if err != nil {
-		return nil, "", notes, fmt.Errorf("TCP connection to LDAP service failed: %w", err)
+		return nil, nil, "", notes, fmt.Errorf("TCP connection to LDAP service failed: %w", err)
 	}
-	defer conn.Close()
 	remoteIP := peerIPFromConn(conn)
 
 	if err := conn.SetDeadline(time.Now().Add(timeout * 2)); err != nil {
-		return nil, remoteIP, notes, fmt.Errorf("failed to set deadline: %w", err)
+		_ = conn.Close()
+		return nil, nil, remoteIP, notes, fmt.Errorf("failed to set deadline: %w", err)
 	}
 
 	notes = append(notes, "Connected to LDAP service — sending STARTTLS Extended Request")
 
 	startTLSReq := buildLDAPStartTLSRequest()
 	if _, err := conn.Write(startTLSReq); err != nil {
-		return nil, remoteIP, notes, fmt.Errorf("failed to send LDAP STARTTLS request: %w", err)
+		_ = conn.Close()
+		return nil, nil, remoteIP, notes, fmt.Errorf("failed to send LDAP STARTTLS request: %w", err)
 	}
 
 	if err := readLDAPStartTLSResponse(conn); err != nil {
-		return nil, remoteIP, notes, fmt.Errorf("LDAP STARTTLS failed: %w", err)
+		_ = conn.Close()
+		return nil, nil, remoteIP, notes, fmt.Errorf("LDAP STARTTLS failed: %w", err)
 	}
 
 	notes = append(notes, "LDAP server accepted STARTTLS — upgrading connection")
+	_ = conn.SetDeadline(time.Now().Add(timeout))
+	return conn, conn, remoteIP, notes, nil
+}
+
+// probeLDAPStartTLS performs an LDAP Extended Operation for STARTTLS,
+// then upgrades the connection to TLS.
+func probeLDAPStartTLS(target, hostname string, timeout time.Duration, customTLS *tls.Config, cap *tlsCapture) (*tls.ConnectionState, string, []string, error) {
+	rawConn, streamConn, remoteIP, notes, err := openLDAPStartTLSStream(target, timeout)
+	if err != nil {
+		return nil, remoteIP, notes, err
+	}
+	defer rawConn.Close()
 
 	tlsConf := buildTLSConfig(customTLS, hostname)
-	_ = conn.SetDeadline(time.Now().Add(timeout))
-
-	tlsConn := tls.Client(conn, tlsConf)
+	tlsConn := tls.Client(streamConn, tlsConf)
 	if err := tlsConn.Handshake(); err != nil {
 		cap.recordPartialState(tlsConn.ConnectionState())
 		return nil, remoteIP, notes, fmt.Errorf("TLS handshake failed after LDAP STARTTLS: %w", err)
 	}
-	peekMTLSAlert(conn, tlsConn, timeout, cap)
+	peekMTLSAlert(rawConn, tlsConn, timeout, cap)
 
 	state := tlsConn.ConnectionState()
 	notes = append(notes, "LDAP STARTTLS upgrade successful — connection is now encrypted")

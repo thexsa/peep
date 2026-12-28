@@ -3,8 +3,20 @@ package probe
 import (
 	"crypto/tls"
 	"net"
+	"strings"
 	"time"
 )
+
+func openDirectTLSStream(target string, timeout time.Duration) (net.Conn, net.Conn, string, []string, error) {
+	dialer := &net.Dialer{Timeout: timeout}
+	rawConn, err := dialer.Dial("tcp", target)
+	if err != nil {
+		return nil, nil, "", nil, err
+	}
+	remoteIP := peerIPFromConn(rawConn)
+	_ = rawConn.SetDeadline(time.Now().Add(timeout))
+	return rawConn, rawConn, remoteIP, nil, nil
+}
 
 func probeDirectTLSWithOptions(target, hostname string, timeout time.Duration, customTLS *tls.Config, offerALPN bool, cap *tlsCapture) (*tls.ConnectionState, string, []string, error) {
 	var notes []string
@@ -12,9 +24,9 @@ func probeDirectTLSWithOptions(target, hostname string, timeout time.Duration, c
 	state, remoteIP, err := dialDirectTLSOnce(target, hostname, timeout, customTLS, offerALPN, cap)
 	if err != nil {
 		// If HTTP ALPN ("h2", "http/1.1") was offered and a custom-port non-HTTP TLS
-		// service rejected ALPN with a TLS alert (and did not abort for mTLS), retry
-		// once immediately without NextProtos.
-		if offerALPN && !cap.isRequested() && !isDialOrTimeoutError(err) {
+		// service rejected ALPN with a TLS alert (and did not abort for mTLS or legacy
+		// SSLv2/SSLv3 protocol version mismatch), retry once immediately without NextProtos.
+		if offerALPN && !cap.isRequested() && !isDialOrTimeoutError(err) && !isDefiniteLegacyVersionError(err) {
 			retryState, retryIP, retryErr := dialDirectTLSOnce(target, hostname, timeout, customTLS, false, cap)
 			if retryErr == nil {
 				notes = append(notes, "Server rejected HTTP ALPN probe; Direct TLS handshake succeeded without ALPN")
@@ -32,23 +44,27 @@ func probeDirectTLSWithOptions(target, hostname string, timeout time.Duration, c
 	return state, remoteIP, notes, nil
 }
 
+func isDefiniteLegacyVersionError(err error) bool {
+	if err == nil {
+		return false
+	}
+	lower := strings.ToLower(err.Error())
+	return strings.Contains(lower, "unsupported sslv2") || strings.Contains(lower, "protocol version")
+}
+
 func dialDirectTLSOnce(target, hostname string, timeout time.Duration, customTLS *tls.Config, offerALPN bool, cap *tlsCapture) (*tls.ConnectionState, string, error) {
-	dialer := &net.Dialer{Timeout: timeout}
-	rawConn, err := dialer.Dial("tcp", target)
+	rawConn, streamConn, remoteIP, _, err := openDirectTLSStream(target, timeout)
 	if err != nil {
 		return nil, "", err
 	}
 	defer rawConn.Close()
-
-	remoteIP := peerIPFromConn(rawConn)
-	_ = rawConn.SetDeadline(time.Now().Add(timeout))
 
 	conf := buildTLSConfig(customTLS, hostname)
 	if offerALPN && len(conf.NextProtos) == 0 {
 		conf.NextProtos = []string{"h2", "http/1.1"}
 	}
 
-	tlsConn := tls.Client(rawConn, conf)
+	tlsConn := tls.Client(streamConn, conf)
 	if err := tlsConn.Handshake(); err != nil {
 		cap.recordPartialState(tlsConn.ConnectionState())
 		return nil, remoteIP, err

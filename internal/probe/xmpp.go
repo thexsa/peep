@@ -17,26 +17,26 @@ var xmppAttrEscaper = strings.NewReplacer(
 	`"`, "&quot;",
 )
 
-// probeXMPPStartTLS performs an XMPP STARTTLS upgrade to extract TLS state.
-func probeXMPPStartTLS(target, hostname string, timeout time.Duration, customTLS *tls.Config, cap *tlsCapture) (*tls.ConnectionState, string, []string, error) {
+func openXMPPStartTLSStream(target, hostname string, timeout time.Duration) (net.Conn, net.Conn, string, []string, error) {
 	var notes []string
 
 	dialer := &net.Dialer{Timeout: timeout}
 	conn, err := dialer.Dial("tcp", target)
 	if err != nil {
-		return nil, "", notes, fmt.Errorf("TCP connection failed: %w", err)
+		return nil, nil, "", notes, fmt.Errorf("TCP connection failed: %w", err)
 	}
-	defer conn.Close()
 	remoteIP := peerIPFromConn(conn)
 
 	if err := conn.SetDeadline(time.Now().Add(timeout * 3)); err != nil {
-		return nil, remoteIP, notes, fmt.Errorf("failed to set deadline: %w", err)
+		_ = conn.Close()
+		return nil, nil, remoteIP, notes, fmt.Errorf("failed to set deadline: %w", err)
 	}
 
 	safeHost := xmppAttrEscaper.Replace(hostname)
 	streamOpen := fmt.Sprintf("<?xml version='1.0'?><stream:stream to='%s' xmlns='jabber:client' xmlns:stream='http://etherx.jabber.org/streams' version='1.0'>", safeHost)
 	if _, err := ioWriteString(conn, streamOpen); err != nil {
-		return nil, remoteIP, notes, fmt.Errorf("failed to send XMPP stream opening: %w", err)
+		_ = conn.Close()
+		return nil, nil, remoteIP, notes, fmt.Errorf("failed to send XMPP stream opening: %w", err)
 	}
 
 	buf := make([]byte, 4096)
@@ -48,39 +48,45 @@ func probeXMPPStartTLS(target, hostname string, timeout time.Duration, customTLS
 		n, err := conn.Read(buf)
 		if n > 0 {
 			if respBuf.Len()+n > maxControlResponseBytes {
-				return nil, remoteIP, notes, fmt.Errorf("XMPP stream features exceeded %d-byte safety limit", maxControlResponseBytes)
+				_ = conn.Close()
+				return nil, nil, remoteIP, notes, fmt.Errorf("XMPP stream features exceeded %d-byte safety limit", maxControlResponseBytes)
 			}
 			respBuf.Write(buf[:n])
 		}
 		cur := respBuf.String()
 		if hasCompleteXMPPStreamError(cur) {
-			return nil, remoteIP, notes, fmt.Errorf("XMPP server returned stream error: %s", strings.TrimSpace(cur))
+			_ = conn.Close()
+			return nil, nil, remoteIP, notes, fmt.Errorf("XMPP server returned stream error: %s", strings.TrimSpace(cur))
 		}
 		if hasCompleteXMPPFeatures(cur) {
 			break
 		}
 		if err != nil {
+			_ = conn.Close()
 			if strings.Contains(cur, "<stream:error") {
-				return nil, remoteIP, notes, fmt.Errorf("XMPP server returned stream error: %s", strings.TrimSpace(cur))
+				return nil, nil, remoteIP, notes, fmt.Errorf("XMPP server returned stream error: %s", strings.TrimSpace(cur))
 			}
-			return nil, remoteIP, notes, fmt.Errorf("failed to read XMPP features: %w", err)
+			return nil, nil, remoteIP, notes, fmt.Errorf("failed to read XMPP features: %w", err)
 		}
 	}
 
 	featuresXML := respBuf.String()
 	if strings.Contains(featuresXML, "<stream:error") {
-		return nil, remoteIP, notes, fmt.Errorf("XMPP server returned stream error: %s", strings.TrimSpace(featuresXML))
+		_ = conn.Close()
+		return nil, nil, remoteIP, notes, fmt.Errorf("XMPP server returned stream error: %s", strings.TrimSpace(featuresXML))
 	}
 	if !strings.Contains(featuresXML, "<starttls") {
 		notes = append(notes, "[WARN] XMPP server features do not include <starttls>")
-		return nil, remoteIP, notes, fmt.Errorf("XMPP server does not support STARTTLS")
+		_ = conn.Close()
+		return nil, nil, remoteIP, notes, fmt.Errorf("XMPP server does not support STARTTLS")
 	}
 
 	notes = append(notes, "XMPP server features include STARTTLS")
 
 	startTLSReq := "<starttls xmlns='urn:ietf:params:xml:ns:xmpp-tls'/>"
 	if _, err := ioWriteString(conn, startTLSReq); err != nil {
-		return nil, remoteIP, notes, fmt.Errorf("failed to send XMPP STARTTLS request: %w", err)
+		_ = conn.Close()
+		return nil, nil, remoteIP, notes, fmt.Errorf("failed to send XMPP STARTTLS request: %w", err)
 	}
 
 	respBuf.Reset()
@@ -90,7 +96,8 @@ func probeXMPPStartTLS(target, hostname string, timeout time.Duration, customTLS
 		n, err := conn.Read(buf)
 		if n > 0 {
 			if respBuf.Len()+n > maxControlResponseBytes {
-				return nil, remoteIP, notes, fmt.Errorf("XMPP STARTTLS response exceeded %d-byte safety limit", maxControlResponseBytes)
+				_ = conn.Close()
+				return nil, nil, remoteIP, notes, fmt.Errorf("XMPP STARTTLS response exceeded %d-byte safety limit", maxControlResponseBytes)
 			}
 			respBuf.Write(buf[:n])
 		}
@@ -105,35 +112,47 @@ func probeXMPPStartTLS(target, hostname string, timeout time.Duration, customTLS
 			break
 		}
 		if hasCompleteXMPPStreamError(cur) {
-			return nil, remoteIP, notes, fmt.Errorf("XMPP server returned stream error during STARTTLS: %s", strings.TrimSpace(cur))
+			_ = conn.Close()
+			return nil, nil, remoteIP, notes, fmt.Errorf("XMPP server returned stream error during STARTTLS: %s", strings.TrimSpace(cur))
 		}
 		if strings.Contains(cur, "<failure") {
 			break
 		}
 		if err != nil {
+			_ = conn.Close()
 			if strings.Contains(cur, "<stream:error") {
-				return nil, remoteIP, notes, fmt.Errorf("XMPP server returned stream error during STARTTLS: %s", strings.TrimSpace(cur))
+				return nil, nil, remoteIP, notes, fmt.Errorf("XMPP server returned stream error during STARTTLS: %s", strings.TrimSpace(cur))
 			}
-			return nil, remoteIP, notes, fmt.Errorf("failed to read XMPP STARTTLS response: %w", err)
+			return nil, nil, remoteIP, notes, fmt.Errorf("failed to read XMPP STARTTLS response: %w", err)
 		}
 	}
 
 	proceedXML := respBuf.String()
 	if !gotProceed {
-		return nil, remoteIP, notes, fmt.Errorf("XMPP server rejected STARTTLS: %s", strings.TrimSpace(proceedXML))
+		_ = conn.Close()
+		return nil, nil, remoteIP, notes, fmt.Errorf("XMPP server rejected STARTTLS: %s", strings.TrimSpace(proceedXML))
 	}
 
 	notes = append(notes, "STARTTLS <proceed> received, upgrading to TLS")
-
 	_ = conn.SetDeadline(time.Now().Add(timeout))
-	tlsConf := buildTLSConfig(customTLS, hostname)
+	return conn, wrapPrefixedConn(conn, leftover), remoteIP, notes, nil
+}
 
-	tlsConn := tls.Client(wrapPrefixedConn(conn, leftover), tlsConf)
+// probeXMPPStartTLS performs an XMPP STARTTLS upgrade to extract TLS state.
+func probeXMPPStartTLS(target, hostname string, timeout time.Duration, customTLS *tls.Config, cap *tlsCapture) (*tls.ConnectionState, string, []string, error) {
+	rawConn, streamConn, remoteIP, notes, err := openXMPPStartTLSStream(target, hostname, timeout)
+	if err != nil {
+		return nil, remoteIP, notes, err
+	}
+	defer rawConn.Close()
+
+	tlsConf := buildTLSConfig(customTLS, hostname)
+	tlsConn := tls.Client(streamConn, tlsConf)
 	if err := tlsConn.Handshake(); err != nil {
 		cap.recordPartialState(tlsConn.ConnectionState())
 		return nil, remoteIP, notes, fmt.Errorf("TLS handshake failed after XMPP STARTTLS: %w", err)
 	}
-	peekMTLSAlert(conn, tlsConn, timeout, cap)
+	peekMTLSAlert(rawConn, tlsConn, timeout, cap)
 
 	state := tlsConn.ConnectionState()
 	notes = append(notes, "XMPP TLS upgrade successful — connection is now encrypted")

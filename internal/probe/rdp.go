@@ -23,9 +23,7 @@ const (
 	protocolHybrid = 0x00000002
 )
 
-// probeRDP performs the RDP X.224 negotiation to upgrade to TLS and extract
-// the connection state.
-func probeRDP(target, hostname string, timeout time.Duration, customTLS *tls.Config, cap *tlsCapture) (*tls.ConnectionState, string, []string, error) {
+func openRDPTLSStream(target string, timeout time.Duration) (net.Conn, net.Conn, string, []string, error) {
 	var notes []string
 
 	notes = append(notes, "RDP is the diva of protocols — it won't just show you its cert if you knock on the door. You have to ask nicely in X.224 first. That's why openssl s_client doesn't work here.")
@@ -33,30 +31,33 @@ func probeRDP(target, hostname string, timeout time.Duration, customTLS *tls.Con
 	dialer := &net.Dialer{Timeout: timeout}
 	conn, err := dialer.Dial("tcp", target)
 	if err != nil {
-		return nil, "", notes, fmt.Errorf("TCP connection to RDP service failed: %w", err)
+		return nil, nil, "", notes, fmt.Errorf("TCP connection to RDP service failed: %w", err)
 	}
-	defer conn.Close()
 	remoteIP := peerIPFromConn(conn)
 
 	if err := conn.SetDeadline(time.Now().Add(timeout * 2)); err != nil {
-		return nil, remoteIP, notes, fmt.Errorf("failed to set deadline: %w", err)
+		_ = conn.Close()
+		return nil, nil, remoteIP, notes, fmt.Errorf("failed to set deadline: %w", err)
 	}
 
 	crPDU := buildRDPConnectionRequest()
 	if _, err := conn.Write(crPDU); err != nil {
-		return nil, remoteIP, notes, fmt.Errorf("failed to send X.224 Connection Request: %w", err)
+		_ = conn.Close()
+		return nil, nil, remoteIP, notes, fmt.Errorf("failed to send X.224 Connection Request: %w", err)
 	}
 
 	notes = append(notes, "X.224 Connection Request sent (requesting TLS security)")
 
 	proto, err := readRDPConnectionConfirm(conn)
 	if err != nil {
-		return nil, remoteIP, notes, fmt.Errorf("failed to read X.224 Connection Confirm: %w", err)
+		_ = conn.Close()
+		return nil, nil, remoteIP, notes, fmt.Errorf("failed to read X.224 Connection Confirm: %w", err)
 	}
 
 	if proto != protocolSSL && proto != protocolHybrid {
 		notes = append(notes, "[WARN] Server did not agree to TLS — it may be using RDP Security Layer (legacy, less secure)")
-		return nil, remoteIP, notes, fmt.Errorf("RDP server does not support TLS security (selected protocol: 0x%08X)", proto)
+		_ = conn.Close()
+		return nil, nil, remoteIP, notes, fmt.Errorf("RDP server does not support TLS security (selected protocol: 0x%08X)", proto)
 	}
 
 	protoName := "PROTOCOL_SSL"
@@ -65,15 +66,26 @@ func probeRDP(target, hostname string, timeout time.Duration, customTLS *tls.Con
 	}
 	notes = append(notes, fmt.Sprintf("Server agreed to %s — upgrading to TLS", protoName))
 
-	tlsConf := buildTLSConfig(customTLS, hostname)
 	_ = conn.SetDeadline(time.Now().Add(timeout))
+	return conn, conn, remoteIP, notes, nil
+}
 
-	tlsConn := tls.Client(conn, tlsConf)
+// probeRDP performs the RDP X.224 negotiation to upgrade to TLS and extract
+// the connection state.
+func probeRDP(target, hostname string, timeout time.Duration, customTLS *tls.Config, cap *tlsCapture) (*tls.ConnectionState, string, []string, error) {
+	rawConn, streamConn, remoteIP, notes, err := openRDPTLSStream(target, timeout)
+	if err != nil {
+		return nil, remoteIP, notes, err
+	}
+	defer rawConn.Close()
+
+	tlsConf := buildTLSConfig(customTLS, hostname)
+	tlsConn := tls.Client(streamConn, tlsConf)
 	if err := tlsConn.Handshake(); err != nil {
 		cap.recordPartialState(tlsConn.ConnectionState())
 		return nil, remoteIP, notes, fmt.Errorf("TLS handshake failed after X.224 negotiation: %w", err)
 	}
-	peekMTLSAlert(conn, tlsConn, timeout, cap)
+	peekMTLSAlert(rawConn, tlsConn, timeout, cap)
 
 	state := tlsConn.ConnectionState()
 	notes = append(notes, "RDP TLS handshake successful — certificate extracted")

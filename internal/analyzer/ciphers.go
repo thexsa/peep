@@ -3,6 +3,7 @@ package analyzer
 import (
 	"crypto/tls"
 	"fmt"
+	"math"
 	"sort"
 	"strings"
 	"time"
@@ -18,8 +19,10 @@ type CipherEnumResult struct {
 }
 
 // CipherSuiteInfo describes a single supported cipher suite.
+// ID is uint32 so both 16-bit TLS/SSLv3 IANA IDs and 24-bit SSLv2 cipher specs
+// (0x010080..0x0700C0) serialize losslessly as JSON integers without truncation.
 type CipherSuiteInfo struct {
-	ID      uint16       `json:"id"`
+	ID      uint32       `json:"id"`
 	Name    string       `json:"name"`
 	Version string       `json:"version"`
 	Secure  bool         `json:"secure"`
@@ -54,6 +57,80 @@ func EnumerateCiphersWithOptions(dialHost, dialPort, sniHost, proto string, time
 	}
 	result := CipherEnumResult{}
 
+	probeOpts := probe.ProbeOptions{
+		Host:    dialHost,
+		Port:    dialPort,
+		SNI:     sniHost,
+		Timeout: timeout,
+		Proto:   proto,
+	}
+
+	var firstTransportErr string
+	anySupportedVersion := false
+
+	// 1. Probe SSLv2 (single round-trip returns both protocol support and all advertised 24-bit suites).
+	var ssl2Suites []CipherSuiteInfo
+	ssl2Res, ssl2Err := probe.ProbeSSLv2(probeOpts)
+	ssl2Supported := ssl2Res != nil && ssl2Res.Supported
+	if ssl2Supported {
+		anySupportedVersion = true
+		seenSSL2 := make(map[uint32]bool, len(ssl2Res.AdvertisedSuites))
+		for _, s := range ssl2Res.AdvertisedSuites {
+			if seenSSL2[s.ID] {
+				continue
+			}
+			seenSSL2[s.ID] = true
+			name := sanitizeCipherText(s.Name)
+			if name == "" {
+				name = probe.SSLv2CipherName(s.ID)
+			}
+			ssl2Suites = append(ssl2Suites, CipherSuiteInfo{
+				ID:      s.ID,
+				Name:    name,
+				Version: "SSLv2",
+				Secure:  false,
+				Grade:   WrittenInCrayon,
+			})
+		}
+		if len(ssl2Suites) == 0 && ssl2Res.NegotiatedSuite.ID != 0 {
+			name := sanitizeCipherText(ssl2Res.NegotiatedSuite.Name)
+			if name == "" {
+				name = probe.SSLv2CipherName(ssl2Res.NegotiatedSuite.ID)
+			}
+			ssl2Suites = append(ssl2Suites, CipherSuiteInfo{
+				ID:      ssl2Res.NegotiatedSuite.ID,
+				Name:    name,
+				Version: "SSLv2",
+				Secure:  false,
+				Grade:   WrittenInCrayon,
+			})
+		}
+	} else if firstTransportErr == "" && isTransportDialError(ssl2Err) {
+		firstTransportErr = ssl2Err.Error()
+	}
+	result.TLSVersions = append(result.TLSVersions, TLSVersionSupport{
+		Version:   "SSLv2",
+		VersionID: probe.VersionSSL20,
+		Supported: ssl2Supported,
+		Grade:     WrittenInCrayon,
+	})
+
+	// 2. Probe SSLv3.
+	ssl3Res, ssl3Err := probe.ProbeSSLv3(probeOpts, nil, false)
+	ssl3Supported := ssl3Res != nil && ssl3Res.Supported
+	if ssl3Supported {
+		anySupportedVersion = true
+	} else if firstTransportErr == "" && isTransportDialError(ssl3Err) {
+		firstTransportErr = ssl3Err.Error()
+	}
+	result.TLSVersions = append(result.TLSVersions, TLSVersionSupport{
+		Version:   "SSLv3",
+		VersionID: tls.VersionSSL30,
+		Supported: ssl3Supported,
+		Grade:     WrittenInCrayon,
+	})
+
+	// 3. Probe TLS 1.0–1.3 via Go crypto/tls.
 	versions := []struct {
 		id   uint16
 		name string
@@ -64,8 +141,6 @@ func EnumerateCiphersWithOptions(dialHost, dialPort, sniHost, proto string, time
 		{tls.VersionTLS13, "TLSv1.3"},
 	}
 
-	var firstTransportErr string
-	anySupportedVersion := false
 	var minPre13, maxPre13 uint16
 
 	for _, v := range versions {
@@ -98,6 +173,55 @@ func EnumerateCiphersWithOptions(dialHost, dialPort, sniHost, proto string, time
 		if firstTransportErr == "" && suiteTransportErr != "" {
 			firstTransportErr = suiteTransportErr
 		}
+	}
+
+	// Enumerate individual SSLv3 cipher suites when SSLv3 is supported, deduplicating
+	// any 16-bit suite already discovered in TLS 1.0–1.2 by widening its Version range.
+	if ssl3Supported {
+		existingByID := make(map[uint32]int, len(result.SupportedSuites))
+		existingByName := make(map[string]int, len(result.SupportedSuites))
+		for idx, existing := range result.SupportedSuites {
+			existingByID[existing.ID] = idx
+			existingByName[existing.Name] = idx
+		}
+
+		for _, s := range probe.LegacySSLv3CipherSuites() {
+			if s.ID > math.MaxUint16 {
+				continue
+			}
+			suiteID := uint16(s.ID)
+			res, err := probe.ProbeSSLv3(probeOpts, []uint16{suiteID}, false)
+			if res != nil && res.Supported && (res.NegotiatedSuite.ID == 0 || res.NegotiatedSuite.ID == uint32(suiteID)) {
+				name := sanitizeCipherText(s.Name)
+				if name == "" {
+					name = probe.SSLv3CipherName(suiteID)
+				}
+				if idx, ok := existingByID[uint32(suiteID)]; ok {
+					result.SupportedSuites[idx].Version = mergeSSLv3VersionRange(result.SupportedSuites[idx].Version)
+					continue
+				}
+				if idx, ok := existingByName[name]; ok {
+					result.SupportedSuites[idx].Version = mergeSSLv3VersionRange(result.SupportedSuites[idx].Version)
+					continue
+				}
+				newIdx := len(result.SupportedSuites)
+				result.SupportedSuites = append(result.SupportedSuites, CipherSuiteInfo{
+					ID:      uint32(suiteID),
+					Name:    name,
+					Version: "SSLv3",
+					Secure:  false,
+					Grade:   WrittenInCrayon,
+				})
+				existingByID[uint32(suiteID)] = newIdx
+				existingByName[name] = newIdx
+			} else if firstTransportErr == "" && isTransportDialError(err) {
+				firstTransportErr = err.Error()
+			}
+		}
+	}
+
+	if len(ssl2Suites) > 0 {
+		result.SupportedSuites = append(result.SupportedSuites, ssl2Suites...)
 	}
 
 	for _, v := range result.TLSVersions {
@@ -197,7 +321,7 @@ func enumeratePreTLS13Ciphers(dialHost, dialPort, sniHost, proto string, minVer,
 		ok, err := testCipherSuite(dialHost, dialPort, sniHost, proto, suite.ID, minVer, maxVer, timeout)
 		if ok {
 			supported = append(supported, CipherSuiteInfo{
-				ID:      suite.ID,
+				ID:      uint32(suite.ID),
 				Name:    suite.Name,
 				Version: formatSuiteVersions(suite.SupportedVersions),
 				Secure:  true,
@@ -215,7 +339,7 @@ func enumeratePreTLS13Ciphers(dialHost, dialPort, sniHost, proto string, minVer,
 		ok, err := testCipherSuite(dialHost, dialPort, sniHost, proto, suite.ID, minVer, maxVer, timeout)
 		if ok {
 			supported = append(supported, CipherSuiteInfo{
-				ID:      suite.ID,
+				ID:      uint32(suite.ID),
 				Name:    suite.Name,
 				Version: formatSuiteVersions(suite.SupportedVersions),
 				Secure:  false,
@@ -251,9 +375,9 @@ func testCipherSuite(dialHost, dialPort, sniHost, proto string, suiteID, minVer,
 
 func getTLS13Suites() []CipherSuiteInfo {
 	return []CipherSuiteInfo{
-		{ID: tls.TLS_AES_128_GCM_SHA256, Name: "TLS_AES_128_GCM_SHA256", Version: "TLSv1.3", Secure: true, Grade: MainCharacterEnergy},
-		{ID: tls.TLS_AES_256_GCM_SHA384, Name: "TLS_AES_256_GCM_SHA384", Version: "TLSv1.3", Secure: true, Grade: MainCharacterEnergy},
-		{ID: tls.TLS_CHACHA20_POLY1305_SHA256, Name: "TLS_CHACHA20_POLY1305_SHA256", Version: "TLSv1.3", Secure: true, Grade: MainCharacterEnergy},
+		{ID: uint32(tls.TLS_AES_128_GCM_SHA256), Name: "TLS_AES_128_GCM_SHA256", Version: "TLSv1.3", Secure: true, Grade: MainCharacterEnergy},
+		{ID: uint32(tls.TLS_AES_256_GCM_SHA384), Name: "TLS_AES_256_GCM_SHA384", Version: "TLSv1.3", Secure: true, Grade: MainCharacterEnergy},
+		{ID: uint32(tls.TLS_CHACHA20_POLY1305_SHA256), Name: "TLS_CHACHA20_POLY1305_SHA256", Version: "TLSv1.3", Secure: true, Grade: MainCharacterEnergy},
 	}
 }
 
@@ -270,4 +394,17 @@ func formatSuiteVersions(versions []uint16) string {
 		result = fmt.Sprintf("%s–%s", names[0], names[len(names)-1])
 	}
 	return result
+}
+
+func mergeSSLv3VersionRange(existing string) string {
+	if existing == "" || existing == "SSLv3" || existing == "Unknown" {
+		return "SSLv3"
+	}
+	if strings.HasPrefix(existing, "SSLv3–") {
+		return existing
+	}
+	if parts := strings.Split(existing, "–"); len(parts) > 1 {
+		return fmt.Sprintf("SSLv3–%s", parts[len(parts)-1])
+	}
+	return fmt.Sprintf("SSLv3–%s", existing)
 }

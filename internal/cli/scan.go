@@ -25,7 +25,7 @@ var scanCmd = &cobra.Command{
   - CRL revocation check (fetch and parse the Certificate Revocation List)
   - Certificate Transparency verification (parse embedded SCTs)
   - Cipher suite enumeration (which ciphers does the server support?)
-  - SSL/TLS version probing (TLS 1.0-1.3)
+  - SSL/TLS version probing (SSLv2, SSLv3, TLS 1.0-1.3)
 
 CRL checks iterate all distribution points. LDAP endpoints (common with
 Microsoft AD CS) are detected and skipped -- HTTP endpoints are tried instead.
@@ -154,8 +154,9 @@ func runScan(cmd *cobra.Command, args []string) error {
 	}
 	fmt.Println(ui.RenderBannerWithTarget(targetInfo))
 
-	handshake := analyzer.AnalyzeHandshakeWithClientAuth(
+	handshake := analyzer.AnalyzeHandshakeWithLegacyCipher(
 		result.ConnState,
+		result.LegacyCipherName,
 		result.ClientCertRequested,
 		result.ClientCertRequired,
 		result.AcceptableCAs,
@@ -365,8 +366,9 @@ func renderScanWarningSummary(warnings []analyzer.Warning) string {
 }
 
 func runScanJSON(cmd *cobra.Command, result *probe.ProbeResult, ep resolvedEndpoint, keyMatch *analyzer.KeyMatchResult, timeout time.Duration, startTime time.Time) error {
-	handshake := analyzer.AnalyzeHandshakeWithClientAuth(
+	handshake := analyzer.AnalyzeHandshakeWithLegacyCipher(
 		result.ConnState,
+		result.LegacyCipherName,
 		result.ClientCertRequested,
 		result.ClientCertRequired,
 		result.AcceptableCAs,

@@ -343,16 +343,16 @@ func cipherSass(name string) string {
 		return PickSass(cipherExportSayings)
 	case strings.Contains(upper, "RC4"):
 		return PickSass(cipherRC4Sayings)
-	case strings.Contains(upper, "DES_CBC3") || strings.Contains(upper, "3DES"):
+	case strings.Contains(upper, "DES_CBC3") || strings.Contains(upper, "3DES") || strings.Contains(upper, "DES_192_EDE3"):
 		return PickSass(cipher3DESSayings)
 	case strings.Contains(upper, "DES"):
 		return PickSass(cipherDESSayings)
 	case strings.Contains(upper, "ANON") || strings.Contains(upper, "ADH") || strings.Contains(upper, "AECDH"):
 		return PickSass(cipherAnonSayings)
-	case strings.Contains(upper, "CBC"):
+	case strings.Contains(upper, "CBC") || strings.Contains(upper, "RC2") || strings.Contains(upper, "IDEA"):
 		return PickSass(cipherCBCSayings)
 	// RSA key exchange (no ECDHE/DHE) = no forward secrecy
-	case strings.HasPrefix(upper, "TLS_RSA_"):
+	case strings.HasPrefix(upper, "TLS_RSA_") || strings.HasPrefix(upper, "SSL_RSA_"):
 		return PickSass(cipherRSAKexSayings)
 	default:
 		return ""
@@ -443,6 +443,10 @@ var cipherRSAKexSayings = []string{
 func tlsVersionSass(version string, supported bool) string {
 	if !supported {
 		switch version {
+		case "SSLv2":
+			return PickSass(ssl2NotSupportedSayings)
+		case "SSLv3":
+			return PickSass(ssl3NotSupportedSayings)
 		case "TLSv1.0":
 			return PickSass(tls10NotSupportedSayings)
 		case "TLSv1.1":
@@ -452,6 +456,10 @@ func tlsVersionSass(version string, supported bool) string {
 		}
 	}
 	switch version {
+	case "SSLv2":
+		return PickSass(ssl2Sayings)
+	case "SSLv3":
+		return PickSass(ssl3Sayings)
 	case "TLSv1.0":
 		return PickSass(tls10Sayings)
 	case "TLSv1.1":
@@ -463,6 +471,38 @@ func tlsVersionSass(version string, supported bool) string {
 	default:
 		return ""
 	}
+}
+
+var ssl2Sayings = []string{
+	"← SSL 2.0?! DROWN (CVE-2016-0800) called from 1995. Kill this with fire.",
+	"← prohibited by RFC 6176 in 2011. This endangers every host sharing your RSA key.",
+	"← Netscape retired SSL 2.0 thirty years ago. Why is this port still answering?",
+	"← 40-bit export era relic. DROWN can use this to break your modern TLS traffic.",
+	"← older than CSS, JavaScript, and DVDs. Disable SSL 2.0 immediately.",
+	"← every compliance framework on Earth considers this an emergency.",
+}
+
+var ssl3Sayings = []string{
+	"← POODLE food (CVE-2014-3566). Prohibited by RFC 7568 in 2015.",
+	"← SSL 3.0 from 1996: zero AEAD ciphers, broken CBC padding, broken RC4.",
+	"← browsers buried SSL 3.0 over a decade ago. Turn it off.",
+	"← RFC 7568 says MUST NOT USE. POODLE steals session cookies here.",
+	"← older than Wi-Fi and still enabled. Your auditor just fainted.",
+	"← every cipher in SSL 3.0 is cryptographically broken. Disable it.",
+}
+
+var ssl2NotSupportedSayings = []string{
+	"← good. 1995 stays in 1995, and DROWN stays locked out.",
+	"← thankfully dead, just like Netscape Navigator.",
+	"← correct. RFC 6176 outlawed this relic in 2011.",
+	"← disabled, as every sane server has been for two decades.",
+}
+
+var ssl3NotSupportedSayings = []string{
+	"← good. No POODLE snacks on this server.",
+	"← correct. RFC 7568 buried SSL 3.0 in 2015.",
+	"← disabled. Let 1996 rest in peace.",
+	"← smart. Zero reason for SSL 3.0 to exist anymore.",
 }
 
 var tls10Sayings = []string{
