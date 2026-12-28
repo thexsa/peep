@@ -80,8 +80,7 @@ func probeSTARTTLS(target, hostname string, timeout time.Duration, customTLS *tl
 		return nil, remoteIP, notes, fmt.Errorf("TLS handshake failed after STARTTLS: %w", err)
 	}
 
-	_, _ = fmt.Fprintf(tlsConn, "QUIT\r\n")
-	peekMTLSAlert(conn, tlsConn, timeout, cap)
+	peekMTLSAlertWithQuit(conn, tlsConn, timeout, cap, "QUIT\r\n")
 
 	state := tlsConn.ConnectionState()
 	notes = append(notes, "SMTP STARTTLS upgrade successful — connection is now encrypted")

@@ -110,8 +110,7 @@ func probeIMAPStartTLS(target, hostname string, timeout time.Duration, customTLS
 		return nil, remoteIP, notes, fmt.Errorf("TLS handshake failed after STARTTLS: %w", err)
 	}
 
-	_, _ = fmt.Fprintf(tlsConn, "a003 LOGOUT\r\n")
-	peekMTLSAlert(conn, tlsConn, timeout, cap)
+	peekMTLSAlertWithQuit(conn, tlsConn, timeout, cap, "a003 LOGOUT\r\n")
 
 	state := tlsConn.ConnectionState()
 	notes = append(notes, "IMAP TLS upgrade successful — connection is now encrypted")

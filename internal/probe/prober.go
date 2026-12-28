@@ -183,6 +183,59 @@ func peekMTLSAlert(rawConn net.Conn, tlsConn *tls.Conn, timeout time.Duration, c
 	}
 }
 
+// peekMTLSAlertWithQuit detects TLS 1.3 post-handshake mandatory-mTLS alerts on
+// STARTTLS protocols that send a graceful logout/QUIT command. Peeking with a
+// short read before writing quitCmd prevents Windows Winsock from emitting a
+// TCP RST (WSAECONNRESET) and purging an unread certificate_required alert when
+// a mandatory-mTLS peer has already sent the alert and closed its socket.
+func peekMTLSAlertWithQuit(rawConn net.Conn, tlsConn *tls.Conn, timeout time.Duration, cap *tlsCapture, quitCmd string) {
+	if cap == nil || !cap.isRequested() || tlsConn.ConnectionState().Version != tls.VersionTLS13 {
+		if quitCmd != "" {
+			_, _ = io.WriteString(tlsConn, quitCmd)
+		}
+		return
+	}
+
+	totalWindow := 500 * time.Millisecond
+	if timeout > 0 && timeout < totalWindow {
+		totalWindow = timeout
+	}
+	preQuitWindow := 40 * time.Millisecond
+	if preQuitWindow > totalWindow {
+		preQuitWindow = totalWindow
+	}
+
+	// Phase 1: pre-QUIT read peek so mandatory-mTLS alerts are consumed before any write.
+	_ = rawConn.SetReadDeadline(time.Now().Add(preQuitWindow))
+	var one [1]byte
+	_, readErr := tlsConn.Read(one[:])
+	if readErr != nil && isMTLSAlertError(readErr) {
+		cap.markRequired(readErr.Error())
+		return
+	}
+	if readErr == nil {
+		return
+	}
+	var ne net.Error
+	if !errors.As(readErr, &ne) || !ne.Timeout() {
+		return
+	}
+
+	// Phase 2: Phase 1 timed out (optional-mTLS server awaiting QUIT, or >40ms RTT link).
+	if quitCmd != "" {
+		_, _ = io.WriteString(tlsConn, quitCmd)
+	}
+	remWindow := totalWindow - preQuitWindow
+	if remWindow <= 0 {
+		return
+	}
+	_ = rawConn.SetReadDeadline(time.Now().Add(remWindow))
+	_, readErr = tlsConn.Read(one[:])
+	if readErr != nil && isMTLSAlertError(readErr) {
+		cap.markRequired(readErr.Error())
+	}
+}
+
 func isMTLSAlertError(err error) bool {
 	if err == nil {
 		return false

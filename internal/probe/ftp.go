@@ -75,8 +75,7 @@ func probeFTPStartTLS(target, hostname string, timeout time.Duration, customTLS 
 		return nil, remoteIP, notes, fmt.Errorf("TLS handshake failed after AUTH TLS: %w", err)
 	}
 
-	_, _ = fmt.Fprintf(tlsConn, "QUIT\r\n")
-	peekMTLSAlert(conn, tlsConn, timeout, cap)
+	peekMTLSAlertWithQuit(conn, tlsConn, timeout, cap, "QUIT\r\n")
 
 	state := tlsConn.ConnectionState()
 	notes = append(notes, "FTP TLS upgrade successful — connection is now encrypted")
