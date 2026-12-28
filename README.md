@@ -72,7 +72,7 @@ peep incomplete-chain.badssl.com
 # Get explanations and fix recommendations for every finding
 peep incomplete-chain.badssl.com --explain
 
-# Full deep scan — ciphers, OCSP, CRL, CT logs, TLS version probing
+# Full deep scan — ciphers, OCSP, CRL, CT logs, SSLv2/SSLv3 & TLS 1.0–1.3 probing
 peep scan google.com
 
 # SMTP with STARTTLS
@@ -501,7 +501,7 @@ peep -P smtp mailrelay.internal:2525
 # Plain text output (no color, no emoji — easy to copy/paste)
 peep -p example.com
 
-# Deep scan (cipher enumeration, OCSP staple + live, CRL, CT logs, SSL/TLS version probing)
+# Deep scan (cipher enumeration, OCSP staple + live, CRL, CT logs, SSLv2/SSLv3 & TLS 1.0–1.3 probing)
 peep scan example.com
 
 # Deep scan with explanations and remediation advice
@@ -591,7 +591,7 @@ Use `--connect-to` like `curl --resolve` when you know the logical domain and wa
 | Command | Description |
 |---------|-------------|
 | `peep <host>[:<port>] [host2...]` | Quick TLS inspection, offline PEM/DER/CSR pre-flight, or multi-host batch & certificate drift check |
-| `peep scan <host>` | Deep scan with cipher enumeration, OCSP, CRL, CT logs |
+| `peep scan <host>` | Deep scan with cipher enumeration, SSLv2, SSLv3, TLS 1.0–1.3 probing, OCSP, CRL, CT logs |
 | `peep gen {init\|key\|csr\|self-signed\|ca\|sign\|bundle\|trust}` | **(Beta)** Pure-Go org/team defaults (`gen.yaml`), keys, CSRs (`--adcs`, `--from-live`, `--from-cert`), self-signed certs, local Root/Intermediate CAs, signing, `.p7b`/fullchain/HAProxy/DER/PKCS#12 bundles & OS trust-store management |
 | `peep acme {init\|test\|register\|issue\|renew\|status\|rollback\|revoke\|daemon\|schedule}` | **(Beta)** Closed-loop enterprise ACME automation with HashiCorp Vault `vault://` secrets, native DNS-01, RFC 9773 ARI, live verification, rollback & Prometheus metrics |
 | `peep portscan <host>` | TCP connect scan (top 50 ports by default, `--full` for all) |

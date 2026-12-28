@@ -499,7 +499,7 @@
                   <ul class="tree-list">
                     <li class="tree-overview-item"><a class="tree-cat-overview" href="./categories/reference.html" data-keywords="whats new overview changes release notes 1.x reference &amp; troubleshooting">Overview &amp; What&rsquo;s New (1.x)</a></li>
                     <li><a href="./complete-cli-flags-env-vars-and-easter-eggs.html" data-keywords="cli flags options reference env vars ssl_cert_file ssl_cert_dir peep_no_update_check peep_no_install_prompt peep_man_dir peep_install_dir peep_no_path peep_gen_config peep_acme_config peep_acme_dir peep_acme_log_file exit codes 0 1 2 subcommands gen acme easter eggs whytho shades blindfold stare polaroid blink show-me">All CLI Flags, Env Vars, Exit Codes &amp; Easter Eggs</a></li>
-                    <li><a href="./diagnostic-finding-codes-and-troubleshooting-index.html" data-keywords="finding codes index troubleshooting all 44 codes cert_expired chain_leaf_only chain_wrong_order cert_cn_only ocsp_revoked crl_revoked severity remediation">Complete Finding Codes Index (All 44 Codes)</a></li>
+                    <li><a href="./diagnostic-finding-codes-and-troubleshooting-index.html" data-keywords="finding codes index troubleshooting all 48 codes ssl_v2 ssl_v3 probe_sslv2 probe_sslv3 cert_expired chain_leaf_only chain_wrong_order cert_cn_only ocsp_revoked crl_revoked severity remediation">Complete Finding Codes Index (All 48 Codes)</a></li>
                   </ul>
                 </details>
 
@@ -723,7 +723,7 @@ Scan completed in 46ms</code></pre>
                         </details>
                       </div>
                       <p>
-                        In JSON output, <code>handshake.tls_version</code> reports the protocol name (<code>TLSv1.3</code>, <code>TLSv1.2</code>, <code>TLSv1.1</code>, or <code>TLSv1.0</code>), <code>handshake.cipher_suite</code> reports the IANA suite name (for example <code>TLS_AES_128_GCM_SHA256</code>), and <code>handshake.alpn</code> reports <code>h2</code> or <code>http/1.1</code> (omitted when the server declined ALPN).
+                        In JSON output, <code>handshake.tls_version</code> reports the protocol name (<code>TLSv1.3</code>, <code>TLSv1.2</code>, <code>TLSv1.1</code>, <code>TLSv1.0</code>, or legacy fallback <code>SSLv3</code> / <code>SSLv2</code>), <code>handshake.cipher_suite</code> reports the cipher suite name (for example <code>TLS_AES_128_GCM_SHA256</code>), and <code>handshake.alpn</code> reports <code>h2</code> or <code>http/1.1</code> (omitted when the server declined ALPN). When an older appliance rejects TLS 1.0+ completely, <code>peep &lt;host&gt;</code> automatically falls back to a pure-Go cleartext <code>SSLv3</code>/<code>SSLv2</code> probe to extract and audit the server's X.509 certificate chain without executing deprecated SSL encryption.
                       </p>
                     </section>
 
@@ -743,6 +743,16 @@ Scan completed in 46ms</code></pre>
                           </thead>
                           <tbody>
                             <tr>
+                              <td><code>SSL_V2</code></td>
+                              <td><code>fail</code></td>
+                              <td>Fell back to <code>SSLv2</code> (prohibited by RFC 6176; DROWN CVE-2016-0800)</td>
+                            </tr>
+                            <tr>
+                              <td><code>SSL_V3</code></td>
+                              <td><code>fail</code></td>
+                              <td>Fell back to <code>SSLv3</code> (prohibited by RFC 7568; POODLE CVE-2014-3566)</td>
+                            </tr>
+                            <tr>
                               <td><code>TLS_V10</code></td>
                               <td><code>fail</code></td>
                               <td>Negotiated <code>TLSv1.0</code> (deprecated by RFC 8996; BEAST/POODLE exposure)</td>
@@ -758,6 +768,11 @@ Scan completed in 46ms</code></pre>
                               <td>Negotiated an insecure suite (RC4, 3DES, CBC-mode, or static RSA suites; also breaks HTTP/2 cipher requirements)</td>
                             </tr>
                             <tr>
+                              <td><code>PROBE_SSLV2</code> / <code>PROBE_SSLV3</code></td>
+                              <td><code>fail</code></td>
+                              <td><code>peep scan</code> pure-Go wire probe confirmed the server accepts SSL 2.0 or SSL 3.0 connections</td>
+                            </tr>
+                            <tr>
                               <td><code>PROBE_TLSV10</code> / <code>PROBE_TLSV11</code></td>
                               <td><code>fail</code></td>
                               <td><code>peep scan</code> confirmed the server still accepts legacy TLS 1.0 or TLS 1.1 downgrade handshakes</td>
@@ -765,7 +780,7 @@ Scan completed in 46ms</code></pre>
                             <tr>
                               <td><code>CIPHER_ENUM_INSECURE</code></td>
                               <td><code>fail</code></td>
-                              <td><code>peep scan</code> found one or more weak TLS 1.2 cipher suites still enabled</td>
+                              <td><code>peep scan</code> found one or more weak cipher suites still enabled</td>
                             </tr>
                           </tbody>
                         </table>
@@ -778,7 +793,7 @@ Scan completed in 46ms</code></pre>
                     <section class="guide-section">
                       <h2 id="probe-legacy-versions-full-cipher-lists-with-peep-scan">3. Probe Legacy Versions &amp; Full Cipher Lists with <code>peep scan</code> <a class="heading-anchor" href="#probe-legacy-versions-full-cipher-lists-with-peep-scan" aria-label="Direct link to 3. Probe Legacy Versions &amp; Full Cipher Lists with peep scan" title="Copy link to this section"><svg class="icon-link" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.8 9.2a3.2 3.2 0 0 0 4.5 0l2-2a3.2 3.2 0 0 0-4.5-4.5L7.6 3.9"/><path d="M9.2 6.8a3.2 3.2 0 0 0-4.5 0l-2 2a3.2 3.2 0 0 0 4.5 4.5l1.2-1.2"/></svg><svg class="icon-check" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg><span class="heading-anchor-msg" aria-live="polite"></span></a></h2>
                       <p>
-                        A single default handshake only proves what the server picks when talking to a modern client. A host can negotiate <code>TLSv1.3</code> by default and still accept <code>TLSv1.0</code>, <code>TLSv1.1</code>, or weak CBC/3DES suites during a downgrade attack. Run <code>peep scan</code> to probe TLS 1.0 through TLS 1.3 individually and enumerate every accepted cipher suite:
+                        A single default handshake only proves what the server picks when talking to a modern client. A host can negotiate <code>TLSv1.3</code> by default and still accept <code>SSLv2</code>, <code>SSLv3</code>, <code>TLSv1.0</code>, <code>TLSv1.1</code>, or weak CBC/3DES suites during a downgrade attack. Run <code>peep scan</code> to probe SSLv2, SSLv3, and TLS 1.0 through TLS 1.3 individually and enumerate every accepted cipher suite:
                       </p>
                       <div class="cmd-example">
                         <p class="cmd-caption">Run a deep protocol and cipher audit with plain-English fixes for any weak TLS version or suite</p>
@@ -811,6 +826,8 @@ ALPN:              h2  [PASS]
 SUPPORTED CIPHER SUITES &amp; TLS VERSIONS
 
 TLS Versions:
+  SSLv2      not supported  &lt;- good. Let dead 1995 protocols stay buried.
+  SSLv3      not supported  &lt;- good. POODLE stays on a leash.
   TLSv1.0    not supported  &lt;- good. One less compliance finding to deal with.
   TLSv1.1    not supported  &lt;- good. Nobody was using it anyway.
   TLSv1.2    [PASS]  &lt;- the workhorse. Solid, if you've got the right ciphers backing it up.

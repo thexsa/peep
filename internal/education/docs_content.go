@@ -86,17 +86,20 @@ between your browser (or any client) and a server so nobody in between
 can read or tamper with it.
 
 QUICK HISTORY:
-  • SSL 2.0 (1995) — Broken. Never use.
-  • SSL 3.0 (1996) — Also broken (POODLE attack). Never use.
+  • SSL 2.0 (1995) — Broken (DROWN / RFC 6176). Never use.
+  • SSL 3.0 (1996) — Also broken (POODLE / RFC 7568). Never use.
   • TLS 1.0 (1999) — Deprecated 2021. Has known vulnerabilities.
   • TLS 1.1 (2006) — Deprecated 2021. Slightly better, still bad.
   • TLS 1.2 (2008) — Still good! Most of the Internet runs on this.
   • TLS 1.3 (2018) — The best. Faster handshakes, stronger security.
 
 WHAT YOU NEED TO KNOW:
-  1. If you see TLS 1.0 or 1.1 → That's a problem. Upgrade ASAP.
+  1. If you see SSLv2, SSLv3, TLS 1.0, or TLS 1.1 → That's a problem. Upgrade ASAP.
   2. TLS 1.2 is fine as long as the cipher suite is strong.
   3. TLS 1.3 is the current recommended target.
+  4. 'peep scan <host>' probes SSLv2, SSLv3, and TLS 1.0–1.3 in pure Go (and
+     'peep <host>' inspects cleartext cert chains from legacy SSLv2/SSLv3-only
+     appliances without executing deprecated SSLv2/SSLv3 encryption).
 
 TLS 1.2 vs TLS 1.3 — KEY DIFFERENCES:
   • TLS 1.2: 2 round-trips to complete handshake (slower)
@@ -495,7 +498,9 @@ WHY SPECIFIC CIPHERS ARE DANGEROUS
                                           TLS 1.0 CBC; client-side exploit
   AES-CBC         Lucky13          2013   Timing side-channel in CBC
                                           padding verification
-  SSLv3 + CBC     POODLE           2014   Padding oracle; killed SSL 3.0
+  SSLv2 (all)     DROWN            2016   Cross-protocol RSA oracle; banned
+                                          by RFC 6176 (2011)
+  SSLv3 + CBC     POODLE           2014   Padding oracle; killed SSL 3.0 (RFC 7568)
   3DES/Blowfish   Sweet32          2016   Birthday-bound collision after
                                           ~32 GB; practical in long sessions
   DES             Brute force      1999   56-bit key cracked in <24 hrs
@@ -660,8 +665,10 @@ NOT BROWSER-SAFE (both verdicts fail):
   CERT_HOSTNAME_MISMATCH     All clients reject hostname mismatches
   CERT_SELF_SIGNED           Browsers show scary interstitial
   CHAIN_MISSING_INTERMEDIATE Browsers try AIA fetching but it's unreliable
+  CIPHER_INSECURE            Insecure negotiated ciphers fail both scales
   CIPHER_ENUM_INSECURE       Insecure ciphers are rejected everywhere
-  PROBE_TLSV10/TLSV11        Legacy protocols are blocked by all modern clients
+  SSL_V2/SSL_V3/TLS_V10/11   Legacy negotiated SSL/TLS versions fail both scales
+  PROBE_SSLV2/SSLV3/TLSV10/11 Legacy protocols are blocked by all modern clients
   *_REVOKED                  Revoked certs are rejected universally
   *_MUST_STAPLE              Must-Staple violations are enforced by browsers
 
@@ -1034,10 +1041,10 @@ When something's wrong with TLS, here's your checklist:
    Look for: "[FAIL] Chain order is wrong"
    Fix: Re-concatenate your cert files: leaf cert first, then intermediate(s)
 
-5. OLD TLS VERSION?
-   Run: peep <host>
-   Look for: [FAIL] on TLS version
-   Fix: Disable TLS 1.0 and 1.1 in your server config
+5. OLD SSL/TLS VERSION?
+   Run: peep <host> (or peep scan <host> to probe SSLv2, SSLv3, and TLS 1.0–1.3)
+   Look for: [FAIL] on SSL/TLS version
+   Fix: Disable SSLv2, SSLv3, TLS 1.0, and TLS 1.1 in your server config
 
 6. WEAK CIPHER SUITE?
    Run: peep <host>

@@ -759,7 +759,7 @@
       "section_anchor": "cat-reference",
       "title": "Reference & Troubleshooting",
       "short_title": "Reference",
-      "description": "Encyclopedic lookup tables for all 44 diagnostic finding codes, every CLI flag, environment variable, exit code, and hidden Easter-egg alias.",
+      "description": "Encyclopedic lookup tables for all 48 diagnostic finding codes, every CLI flag, environment variable, exit code, and hidden Easter-egg alias.",
       "guides": [
         {
           "slug": "complete-cli-flags-env-vars-and-easter-eggs.html",
@@ -773,12 +773,12 @@
         },
         {
           "slug": "diagnostic-finding-codes-and-troubleshooting-index.html",
-          "tree_label": "Complete Finding Codes Index (All 44 Codes)",
-          "tag_html": "44 Finding Codes",
-          "title_html": "Complete Finding Codes Index (All 44 Codes)",
-          "desc_html": "Look up every <code>CERT_*</code>, <code>CHAIN_*</code>, <code>TRUST_*</code>, <code>TLS_*</code>, <code>OCSP_*</code>, <code>CRL_*</code>, and <code>CT_*</code> code with severity, impact, and remediation.",
+          "tree_label": "Complete Finding Codes Index (All 48 Codes)",
+          "tag_html": "48 Finding Codes",
+          "title_html": "Complete Finding Codes Index (All 48 Codes)",
+          "desc_html": "Look up every <code>SSL_*</code>, <code>TLS_*</code>, <code>PROBE_*</code>, <code>CERT_*</code>, <code>CHAIN_*</code>, <code>OCSP_*</code>, <code>CRL_*</code>, and <code>CT_*</code> code with severity, impact, and remediation.",
           "topics": "reference chains security",
-          "keywords": "finding codes index troubleshooting all 44 codes cert_expired chain_leaf_only chain_wrong_order cert_cn_only ocsp_revoked crl_revoked severity remediation",
+          "keywords": "finding codes index troubleshooting all 48 codes ssl_v2 ssl_v3 probe_sslv2 probe_sslv3 cert_expired chain_leaf_only chain_wrong_order cert_cn_only ocsp_revoked crl_revoked severity remediation",
           "since": "0.7.x"
         }
       ],

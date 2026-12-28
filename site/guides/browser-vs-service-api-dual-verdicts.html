@@ -499,7 +499,7 @@
                   <ul class="tree-list">
                     <li class="tree-overview-item"><a class="tree-cat-overview" href="./categories/reference.html" data-keywords="whats new overview changes release notes 1.x reference &amp; troubleshooting">Overview &amp; What&rsquo;s New (1.x)</a></li>
                     <li><a href="./complete-cli-flags-env-vars-and-easter-eggs.html" data-keywords="cli flags options reference env vars ssl_cert_file ssl_cert_dir peep_no_update_check peep_no_install_prompt peep_man_dir peep_install_dir peep_no_path peep_gen_config peep_acme_config peep_acme_dir peep_acme_log_file exit codes 0 1 2 subcommands gen acme easter eggs whytho shades blindfold stare polaroid blink show-me">All CLI Flags, Env Vars, Exit Codes &amp; Easter Eggs</a></li>
-                    <li><a href="./diagnostic-finding-codes-and-troubleshooting-index.html" data-keywords="finding codes index troubleshooting all 44 codes cert_expired chain_leaf_only chain_wrong_order cert_cn_only ocsp_revoked crl_revoked severity remediation">Complete Finding Codes Index (All 44 Codes)</a></li>
+                    <li><a href="./diagnostic-finding-codes-and-troubleshooting-index.html" data-keywords="finding codes index troubleshooting all 48 codes ssl_v2 ssl_v3 probe_sslv2 probe_sslv3 cert_expired chain_leaf_only chain_wrong_order cert_cn_only ocsp_revoked crl_revoked severity remediation">Complete Finding Codes Index (All 48 Codes)</a></li>
                   </ul>
                 </details>
 
@@ -658,7 +658,7 @@ openssl s_client -showcerts -connect example.com:443 -servername example.com &lt
                             <tr>
                               <td>Protocol &amp; Crypto</td>
                               <td>None — deprecated protocols and weak crypto fail both scales</td>
-                              <td><code>TLS_V10</code>, <code>TLS_V11</code>, <code>PROBE_TLSV10</code>, <code>PROBE_TLSV11</code>, <code>CIPHER_INSECURE</code>, <code>CIPHER_ENUM_INSECURE</code>, <code>CERT_WEAK_KEY</code>, <code>CERT_SHA1</code></td>
+                              <td><code>SSL_V2</code>, <code>SSL_V3</code>, <code>TLS_V10</code>, <code>TLS_V11</code>, <code>PROBE_SSLV2</code>, <code>PROBE_SSLV3</code>, <code>PROBE_TLSV10</code>, <code>PROBE_TLSV11</code>, <code>CIPHER_INSECURE</code>, <code>CIPHER_ENUM_INSECURE</code>, <code>CERT_WEAK_KEY</code>, <code>CERT_SHA1</code></td>
                             </tr>
                           </tbody>
                         </table>

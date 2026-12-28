@@ -667,7 +667,7 @@
 
                   <div class="rosetta-case">
                     <div class="rosetta-case-head">
-                      <h3 class="rosetta-case-title">Enumerate TLS 1.0&ndash;1.3 versions &amp; weak cipher suites</h3>
+                      <h3 class="rosetta-case-title">Enumerate SSLv2, SSLv3, TLS 1.0&ndash;1.3 &amp; weak cipher suites</h3>
                       <a class="rosetta-case-guide" href="./guides/audit-ciphers-ocsp-crl-and-mtls.html">Guide &rarr;</a>
                     </div>
                     <div class="rosetta-grid">
@@ -2128,7 +2128,7 @@ Audit Log: /etc/peep/acme/peep_acme.log</code></pre>
                       <tr>
                         <td><code>peep scan &lt;host&gt;[:&lt;port&gt;]</code></td>
                         <td><em>(all global flags)</em></td>
-                        <td>Deep scan: handshake, chain, OCSP staple, live OCSP, CRL (HTTP/HTTPS/AD LDAP), embedded CT SCTs, private CA origin scoring, and protocol-aware TLS 1.0–1.3 &amp; cipher enumeration.</td>
+                        <td>Deep scan: handshake, chain, OCSP staple, live OCSP, CRL (HTTP/HTTPS/AD LDAP), embedded CT SCTs, private CA origin scoring, and protocol-aware SSLv2, SSLv3, and TLS 1.0–1.3 &amp; cipher enumeration.</td>
                       </tr>
                       <tr>
                         <td><code>peep portscan &lt;host&gt;</code></td>
@@ -2429,7 +2429,7 @@ Audit Log: /etc/peep/acme/peep_acme.log</code></pre>
                   <li><strong>Passive ALPN &amp; Mutual-TLS (mTLS) Detection:</strong> Direct TLS probes passively negotiate ALPN (<code>h2</code>, <code>http/1.1</code>, with automatic non-ALPN fallback retry) and detect optional (<code>MTLS_CLIENT_CERT_REQUESTED</code>) vs. mandatory (<code>MTLS_CLIENT_CERT_REQUIRED</code>) client-certificate requests—decoding up to 16 <code>AcceptableCAs</code> Subject DNs and recovering the server certificate chain even when mandatory mTLS terminates the handshake.</li>
                   <li><strong>OCSP &amp; Must-Staple:</strong> Verifies stapled and live OCSP responses against the leaf certificate's exact serial number (<code>CertID</code>), checks freshness, and enforces RFC 7633 ASN.1 OCSP Must-Staple.</li>
                   <li><strong>CRL &amp; AD CS Detection:</strong> Fetches HTTP/HTTPS CRLs (verifying CA signatures against the issuer) and detects Active Directory <code>ldap://</code> CDPs with ready-to-run <code>ldapsearch</code> and Windows <code>certutil -URL</code> commands.</li>
-                  <li><strong>Certificate Transparency &amp; Cipher Enumeration:</strong> Parses embedded CT SCTs offline (zero external API calls) and probes TLS 1.0–1.3 plus cipher suites across all 11 protocols.</li>
+                  <li><strong>Certificate Transparency &amp; Cipher Enumeration:</strong> Parses embedded CT SCTs offline (zero external API calls) and probes SSLv2, SSLv3, and TLS 1.0–1.3 plus cipher suites across all 11 protocols in pure Go.</li>
                   <li><strong>Private CA &amp; Output Hardening:</strong> Confidence-scores private/enterprise PKI indicators (AD CS LDAP URIs, enterprise policy OIDs, internal suffixes) to suppress public-CA-only 398-day and CT warnings while still strictly requiring X.509 SANs. Untrusted X.509 fields and remote banners are sanitized against ANSI CSI/OSC/DCS escape injection in every output mode.</li>
                 </ul>
               </div>
@@ -2963,7 +2963,7 @@ go test ./...</code></pre>
             </a>
             <a class="index-row" href="./guides/audit-ciphers-ocsp-crl-and-mtls.html">
               <span class="index-row-title">Deep Scan: Ciphers, OCSP, CRL &amp; CT SCTs</span>
-              <span class="index-row-desc">Run protocol-aware TLS 1.0&ndash;1.3 cipher enumeration, OCSP/CRL revocation checks, ALPN, and passive mTLS detection.</span>
+              <span class="index-row-desc">Run protocol-aware SSLv2, SSLv3, and TLS 1.0&ndash;1.3 cipher enumeration, OCSP/CRL revocation checks, ALPN, and passive mTLS detection.</span>
               <span class="index-row-meta"><span>Revocation &amp; Security</span><span class="index-row-arrow" aria-hidden="true">&rarr;</span></span>
             </a>
             <a class="index-row" href="./guides/jq-recipes-certificates-sans-expiry-and-pems.html">

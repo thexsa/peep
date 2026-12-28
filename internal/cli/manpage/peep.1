@@ -136,7 +136,8 @@ verdict drift detection.
 .BR scan " " \fIhost\fR[:\fIport\fR]
 Deep TLS security scan.
 Runs all default checks plus cipher suite enumeration, SSL/TLS version probing
-(TLS 1.0 through TLS 1.3), OCSP stapling and live OCSP responder queries,
+(SSLv2, SSLv3, and TLS 1.0 through TLS 1.3), OCSP stapling and live OCSP
+responder queries,
 Certificate Revocation List (CRL) verification across distribution points
 (automatically detecting and skipping AD CS LDAP URLs in favor of HTTP),
 embedded Certificate Transparency (CT) SCT verification, and private/internal
