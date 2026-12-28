@@ -61,6 +61,13 @@ func newRoute53Provider(cfg ProviderConfig, resolver *secrets.Resolver) (*Route5
 
 func (p *Route53Provider) Name() string { return "route53" }
 
+// Close closes any idle HTTP connections held by the provider.
+func (p *Route53Provider) Close() {
+	if p != nil && p.httpClient != nil {
+		p.httpClient.CloseIdleConnections()
+	}
+}
+
 func (p *Route53Provider) resolveAWSCreds(ctx context.Context) (accessKey string, secretKey, sessionToken []byte, err error) {
 	accessKey, err = resolveSecretOrEnvString(ctx, p.resolver, p.cfg.AWSAccessKeyID, "AWS_ACCESS_KEY_ID")
 	if err != nil {
@@ -99,7 +106,11 @@ func (p *Route53Provider) doR53(ctx context.Context, method, path string, reqBod
 		req.Header.Set("Content-Type", "application/xml")
 	}
 
-	signAWSv4(req, reqBody, accessKey, secretKey, sessionToken, p.region, route53Service, p.nowFn().UTC())
+	signingRegion := p.region
+	if p.baseURL == defaultRoute53BaseURL {
+		signingRegion = defaultRoute53Region
+	}
+	signAWSv4(req, reqBody, accessKey, secretKey, sessionToken, signingRegion, route53Service, p.nowFn().UTC())
 
 	resp, err := p.httpClient.Do(req)
 	if err != nil {

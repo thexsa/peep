@@ -28,7 +28,7 @@ func PlanSchedule(opts ScheduleOptions) (*SchedulePlan, error) {
 	}
 	label := launchdLabel(norm.UnitName)
 	var plistDir string
-	if norm.SystemWide {
+	if norm.SystemWide && !norm.UserMode {
 		plistDir = "/Library/LaunchDaemons"
 	} else {
 		home, homeErr := os.UserHomeDir()

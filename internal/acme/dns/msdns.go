@@ -206,6 +206,13 @@ func buildWinRMEndpoint(rawHost string, port int, useHTTPS, allowInsecureHTTP bo
 
 func (p *MSDNSProvider) Name() string { return "msdns" }
 
+// Close closes any idle HTTP connections held by the WinRM transport.
+func (p *MSDNSProvider) Close() {
+	if p != nil && p.httpClient != nil {
+		p.httpClient.CloseIdleConnections()
+	}
+}
+
 // Mode returns the resolved execution mode ("powershell", "winrm", or "rfc2136").
 func (p *MSDNSProvider) Mode() string { return p.mode }
 

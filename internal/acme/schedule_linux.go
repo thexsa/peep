@@ -137,11 +137,14 @@ func RemoveSchedule(ctx context.Context, opts ScheduleOptions) error {
 			reloadArgs = append([]string{"--user"}, reloadArgs...)
 		}
 		_ = exec.CommandContext(ctx, systemctlBin, ctlArgs...).Run()
+		var firstErr error
 		for _, f := range plan.Files {
-			_ = os.Remove(f.Path)
+			if rmErr := os.Remove(f.Path); rmErr != nil && !os.IsNotExist(rmErr) && firstErr == nil {
+				firstErr = fmt.Errorf("remove systemd unit %q: %w", f.Path, rmErr)
+			}
 		}
 		_ = exec.CommandContext(ctx, systemctlBin, reloadArgs...).Run()
-		return nil
+		return firstErr
 	}
 	return removeCrontabEntry(ctx, plan.UnitName)
 }

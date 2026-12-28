@@ -63,9 +63,13 @@ func AcquireStateLock(stateDir string, waitTimeout time.Duration) (*StateLock, e
 	if err := ensureRestrictedDir(stateDir, 0700); err != nil {
 		return nil, fmt.Errorf("create ACME state directory %q: %w", stateDir, err)
 	}
-	lockPath, err := filepath.Abs(filepath.Join(stateDir, ".peep-acme.lock"))
+	resolvedDir := stateDir
+	if evalDir, evalErr := filepath.EvalSymlinks(stateDir); evalErr == nil && evalDir != "" {
+		resolvedDir = evalDir
+	}
+	lockPath, err := filepath.Abs(filepath.Join(resolvedDir, ".peep-acme.lock"))
 	if err != nil {
-		lockPath = filepath.Clean(filepath.Join(stateDir, ".peep-acme.lock"))
+		lockPath = filepath.Clean(filepath.Join(resolvedDir, ".peep-acme.lock"))
 	}
 
 	deadline := time.Now().Add(waitTimeout)
@@ -102,16 +106,17 @@ func acquireLockOnce(lockPath string) (*StateLock, error) {
 		releaseInProcess()
 		return nil, fmt.Errorf("open lock file %q: %w", lockPath, err)
 	}
-	if err := restrictPathPermissions(lockPath, 0600, false); err != nil {
-		_ = f.Close()
-		releaseInProcess()
-		return nil, fmt.Errorf("restrict lock file permissions %q: %w", lockPath, err)
-	}
 
 	if err := tryLockFile(f); err != nil {
 		_ = f.Close()
 		releaseInProcess()
 		return nil, err
+	}
+	if err := restrictPathPermissions(lockPath, 0600, false); err != nil {
+		_ = unlockFile(f)
+		_ = f.Close()
+		releaseInProcess()
+		return nil, fmt.Errorf("restrict lock file permissions %q: %w", lockPath, err)
 	}
 
 	// Best-effort diagnostic metadata (PID + timestamp, never secrets)
@@ -437,14 +442,34 @@ func (s *Store) StageAndSwap(
 		st = &CertState{Name: certName}
 	}
 
-	// Capture existing active generation before mutating anything on disk.
-	prevGen = st.ActiveGeneration
-	if prevGen == "" && fileExists(paths.Fullchain) && fileExists(paths.PrivKey) {
-		snapGen := makeGenerationID("0000-pre")
-		if snapErr := snapshotLiveToArchive(paths, snapGen); snapErr != nil {
-			return "", "", fmt.Errorf("snapshot existing live certificate before swap: %w", snapErr)
+	// When resuming an uncommitted first-issuance bundle (st.LastRenewed == nil),
+	// reuse its existing archive generation in place instead of creating duplicate
+	// archive generations or a 0000-pre snapshot of the same uncommitted certificate.
+	reuseGen := ""
+	if st.LastRenewed == nil {
+		if st.ActiveGeneration != "" && archiveMatchesBundle(filepath.Join(paths.ArchiveDir, st.ActiveGeneration), keyPEM, fullchainPEM) {
+			reuseGen = st.ActiveGeneration
+		} else if st.ActiveGeneration == "" {
+			if gens, lErr := s.listArchiveGenerations(paths.ArchiveDir); lErr == nil && len(gens) > 0 {
+				if archiveMatchesBundle(filepath.Join(paths.ArchiveDir, gens[0]), keyPEM, fullchainPEM) {
+					reuseGen = gens[0]
+				}
+			}
 		}
-		prevGen = snapGen
+	}
+
+	// Capture existing active generation before mutating anything on disk.
+	if reuseGen != "" {
+		prevGen = st.PreviousGeneration
+	} else {
+		prevGen = st.ActiveGeneration
+		if prevGen == "" && fileExists(paths.Fullchain) && fileExists(paths.PrivKey) {
+			snapGen := makeGenerationID("0000-pre")
+			if snapErr := snapshotLiveToArchive(paths, snapGen); snapErr != nil {
+				return "", "", fmt.Errorf("snapshot existing live certificate before swap: %w", snapErr)
+			}
+			prevGen = snapGen
+		}
 	}
 
 	// Pre-build ALL external deploy payloads (including PKCS#12 + Vault password resolution
@@ -455,19 +480,30 @@ func (s *Store) StageAndSwap(
 	}
 	defer prep.Zero()
 
-	newGen = makeGenerationID("")
+	if reuseGen != "" {
+		newGen = reuseGen
+	} else {
+		newGen = makeGenerationID("")
+	}
 	genDir := filepath.Join(paths.ArchiveDir, newGen)
 	if err := ensureRestrictedDir(genDir, 0700); err != nil {
 		return "", prevGen, fmt.Errorf("create archive generation dir: %w", err)
 	}
-	if err := writeCertBundleDir(genDir, keyPEM, leafPEM, chainPEM, fullchainPEM); err != nil {
-		_ = os.RemoveAll(genDir)
-		return "", prevGen, fmt.Errorf("write archive generation %s: %w", newGen, err)
+	if reuseGen == "" {
+		if err := writeCertBundleDir(genDir, keyPEM, leafPEM, chainPEM, fullchainPEM); err != nil {
+			_ = os.RemoveAll(genDir)
+			return "", prevGen, fmt.Errorf("write archive generation %s: %w", newGen, err)
+		}
 	}
 
 	// Swap live/ using per-file atomic writes. Once live/ is touched, return newGen on
 	// any subsequent error so the pipeline knows to roll back to prevGen.
 	if err := writeCertBundleDir(paths.LiveDir, keyPEM, leafPEM, chainPEM, fullchainPEM); err != nil {
+		if prevGen == "" && reuseGen == "" {
+			_ = os.RemoveAll(paths.LiveDir)
+			_ = os.RemoveAll(genDir)
+			return "", "", fmt.Errorf("swap live certificate files: %w", err)
+		}
 		return newGen, prevGen, fmt.Errorf("swap live certificate files: %w", err)
 	}
 
@@ -592,6 +628,9 @@ func (s *Store) RollbackTo(ctx context.Context, certName, targetGen string, depl
 	}
 	st.ActiveGeneration = targetGen
 	st.PreviousGeneration = s.findOlderGeneration(paths.ArchiveDir, targetGen)
+	st.ARIWindow = nil
+	st.LastARICheck = nil
+	st.CertURL = ""
 	if certs, loadErr := s.LoadLiveCert(certName); loadErr == nil && len(certs) > 0 {
 		leaf := analyzer.FindLeafCert(certs)
 		st.Serial = formatCertSerial(leaf)
@@ -1191,4 +1230,44 @@ func formatCertSerial(cert *x509.Certificate) string {
 		return ""
 	}
 	return fmt.Sprintf("%X", cert.SerialNumber)
+}
+
+func archiveMatchesBundle(genDir string, keyPEM, fullchainPEM []byte) bool {
+	archFullchain, err := os.ReadFile(filepath.Join(genDir, "fullchain.pem"))
+	if err != nil || !bytes.Equal(bytes.TrimSpace(archFullchain), bytes.TrimSpace(fullchainPEM)) {
+		return false
+	}
+	archKey, err := os.ReadFile(filepath.Join(genDir, "privkey.pem"))
+	if err != nil {
+		return false
+	}
+	defer zeroSecretBytes(archKey)
+	return bytes.Equal(bytes.TrimSpace(archKey), bytes.TrimSpace(keyPEM))
+}
+
+func liveKeyMatchesConfig(signer crypto.Signer, leaf *x509.Certificate, effectiveKeyAlg string) bool {
+	if signer == nil || leaf == nil || leaf.PublicKey == nil {
+		return false
+	}
+	sigPubDER, err1 := x509.MarshalPKIXPublicKey(signer.Public())
+	leafPubDER, err2 := x509.MarshalPKIXPublicKey(leaf.PublicKey)
+	if err1 != nil || err2 != nil || !bytes.Equal(sigPubDER, leafPubDER) {
+		return false
+	}
+	switch strings.ToLower(strings.TrimSpace(effectiveKeyAlg)) {
+	case "", "ecdsa-p256":
+		ek, ok := signer.(*ecdsa.PrivateKey)
+		return ok && ek.Curve == elliptic.P256()
+	case "ecdsa-p384":
+		ek, ok := signer.(*ecdsa.PrivateKey)
+		return ok && ek.Curve == elliptic.P384()
+	case "rsa-2048":
+		rk, ok := signer.(*rsa.PrivateKey)
+		return ok && rk.N != nil && rk.N.BitLen() == 2048
+	case "rsa-4096":
+		rk, ok := signer.(*rsa.PrivateKey)
+		return ok && rk.N != nil && rk.N.BitLen() == 4096
+	default:
+		return false
+	}
 }

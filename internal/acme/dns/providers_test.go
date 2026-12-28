@@ -1542,3 +1542,77 @@ func mustResolver(t *testing.T) *secrets.Resolver {
 	}
 	return r
 }
+
+type roundTripFunc func(*http.Request) (*http.Response, error)
+
+func (f roundTripFunc) RoundTrip(req *http.Request) (*http.Response, error) {
+	return f(req)
+}
+
+func TestSEC05_BUG31_BUG12_BUG25_InfobloxHTTPSIPv6AndRoute53GlobalSigningRegion(t *testing.T) {
+	// SEC-05: cleartext http:// Infoblox URL rejected unless allowInsecureHTTP is true
+	if _, err := buildInfobloxBaseURL("http://gm.corp.example.com", 0, false); err == nil {
+		t.Fatal("expected http:// Infoblox URL without allowInsecureHTTP to fail")
+	}
+	if _, err := buildInfobloxBaseURL("HTTP://gm.corp.example.com", 0, false); err == nil {
+		t.Fatal("expected uppercase HTTP:// Infoblox URL without allowInsecureHTTP to fail")
+	}
+	if got, err := buildInfobloxBaseURL("http://gm.corp.example.com/", 0, true); err != nil || got != "http://gm.corp.example.com" {
+		t.Fatalf("expected allowInsecureHTTP=true to allow http://, got (%q, %v)", got, err)
+	}
+
+	// BUG-31: uppercase HTTPS:// and bare IPv6 host with port==0 and port>0
+	if got, err := buildInfobloxBaseURL("HTTPS://gm.corp.example.com/", 0, false); err != nil || got != "https://gm.corp.example.com" {
+		t.Fatalf("uppercase HTTPS:// = (%q, %v), want https://gm.corp.example.com", got, err)
+	}
+	if got, err := buildInfobloxBaseURL("2001:db8::10", 0, false); err != nil || got != "https://[2001:db8::10]" {
+		t.Fatalf("bare IPv6 port=0 = (%q, %v), want https://[2001:db8::10]", got, err)
+	}
+	if got, err := buildInfobloxBaseURL("[2001:db8::10]", 0, false); err != nil || got != "https://[2001:db8::10]" {
+		t.Fatalf("bracketed IPv6 port=0 = (%q, %v), want https://[2001:db8::10]", got, err)
+	}
+	if got, err := buildInfobloxBaseURL("2001:db8::10", 8443, false); err != nil || got != "https://[2001:db8::10]:8443" {
+		t.Fatalf("bare IPv6 port=8443 = (%q, %v), want https://[2001:db8::10]:8443", got, err)
+	}
+
+	// BUG-12: Route53Provider targeting global defaultRoute53BaseURL MUST sign SigV4 with us-east-1 even when AWSRegion is eu-west-1
+	r53, err := newRoute53Provider(ProviderConfig{
+		Provider:           "route53",
+		AWSRegion:          "eu-west-1",
+		AWSAccessKeyID:     "AKIAIOSFODNN7EXAMPLE",
+		AWSSecretAccessKey: "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY",
+	}, mustResolver(t))
+	if err != nil {
+		t.Fatalf("newRoute53Provider: %v", err)
+	}
+	var capturedAuth string
+	r53.httpClient.Transport = roundTripFunc(func(req *http.Request) (*http.Response, error) {
+		capturedAuth = req.Header.Get("Authorization")
+		return &http.Response{
+			StatusCode: http.StatusOK,
+			Body:       io.NopCloser(strings.NewReader(`<ListHostedZonesResponse><HostedZones/></ListHostedZonesResponse>`)),
+			Header:     make(http.Header),
+		}, nil
+	})
+	if err := r53.CheckConfig(context.Background()); err != nil {
+		t.Fatalf("r53.CheckConfig: %v", err)
+	}
+	if !strings.Contains(capturedAuth, "/us-east-1/route53/aws4_request") {
+		t.Fatalf("BUG-12: expected global Route 53 SigV4 credential scope to use us-east-1, got: %s", capturedAuth)
+	}
+
+	// BUG-25: Close() exposed on all HTTP-based DNS providers
+	r53.Close()
+	if cf, err := newCloudflareProvider(ProviderConfig{Provider: "cloudflare", APIToken: "t"}, mustResolver(t)); err == nil {
+		cf.Close()
+	}
+	if do, err := newDigitalOceanProvider(ProviderConfig{Provider: "digitalocean", APIToken: "t"}, mustResolver(t)); err == nil {
+		do.Close()
+	}
+	if ibx, err := newInfobloxProvider(ProviderConfig{Provider: "infoblox", Host: "gm.corp.example"}, mustResolver(t)); err == nil {
+		ibx.Close()
+	}
+	if ms, err := newMSDNSProvider(ProviderConfig{Provider: "msdns", MSDNSMode: "winrm", Host: "dc01.corp.example"}, mustResolver(t)); err == nil {
+		ms.Close()
+	}
+}

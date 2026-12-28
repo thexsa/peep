@@ -255,11 +255,17 @@ func (m *Manager) ProcessCert(ctx context.Context, cert ManagedCert, opts RunOpt
 	s1Start := time.Now()
 	existingCerts, loadErr := m.store.LoadLiveCert(cert.Name)
 	var (
-		isFirstIssue bool
-		needsRenew   bool
-		reason       string
-		ariResp      *ARIResponse
+		isFirstIssue      bool
+		needsRenew        bool
+		resumeUncommitted bool
+		resumedKeyPEM     []byte
+		resumedCertURL    string
+		reason            string
+		ariResp           *ARIResponse
 	)
+	defer func() {
+		zeroSecretBytes(resumedKeyPEM)
+	}()
 
 	if loadErr != nil {
 		// Corrupted/unreadable existing cert -> re-issue cleanly
@@ -301,6 +307,32 @@ func (m *Manager) ProcessCert(ctx context.Context, cert ManagedCert, opts RunOpt
 			needsRenew = true
 			reason = fmt.Sprintf("SAN drift: existing certificate missing domain(s): %s", strings.Join(missing, ", "))
 		}
+
+		certState, stateErr := m.store.LoadCertState(cert.Name)
+		if stateErr == nil && (certState == nil || certState.LastRenewed == nil) {
+			if certState != nil {
+				resumedCertURL = certState.CertURL
+			}
+			if !needsRenew && !opts.Force {
+				if liveSigner, liveKeyBytes, keyErr := m.store.LoadLiveKey(cert.Name); keyErr == nil {
+					if liveKeyMatchesConfig(liveSigner, leaf, m.cfg.EffectiveKeyAlg(cert)) {
+						resumeUncommitted = true
+						isFirstIssue = true
+						resumedKeyPEM = liveKeyBytes
+						res.OldSerial = ""
+						reason = fmt.Sprintf("resuming uncommitted deployment for issued serial %s", formatCertSerial(leaf))
+					} else {
+						zeroSecretBytes(liveKeyBytes)
+						isFirstIssue = true
+						needsRenew = true
+						reason = fmt.Sprintf("key algorithm drift on uncommitted certificate (configured %s); issuing replacement", m.cfg.EffectiveKeyAlg(cert))
+					}
+				}
+			} else {
+				isFirstIssue = true
+				res.OldSerial = ""
+			}
+		}
 	}
 
 	if opts.Force {
@@ -317,7 +349,7 @@ func (m *Manager) ProcessCert(ctx context.Context, cert ManagedCert, opts RunOpt
 		DurationMs: time.Since(s1Start).Milliseconds(),
 	})
 
-	if !needsRenew {
+	if !needsRenew && !resumeUncommitted {
 		res.Action = "skipped"
 		return res
 	}
@@ -327,110 +359,145 @@ func (m *Manager) ProcessCert(ctx context.Context, cert ManagedCert, opts RunOpt
 	}
 
 	// --- STAGE 2: Acquire ---
-	s2Start := time.Now()
-	client, acctErr := m.ensureClientAndAccount(ctx, dirURL)
-	if acctErr != nil {
-		res.Error = acctErr.Error()
+	var (
+		keyPEM       []byte
+		leafPEM      []byte
+		chainPEM     []byte
+		fullchainPEM []byte
+		issuedLeaf   *x509.Certificate
+		na           time.Time
+		certURL      string
+	)
+	if resumeUncommitted {
+		keyPEM = resumedKeyPEM
+		resumedKeyPEM = nil
+		defer zeroSecretBytes(keyPEM)
+
+		leafPEM, chainPEM, fullchainPEM = EncodeCertChainPEM(existingCerts)
+		issuedLeaf = analyzer.FindLeafCert(existingCerts)
+		certURL = resumedCertURL
+		res.NewSerial = formatCertSerial(issuedLeaf)
+		na = issuedLeaf.NotAfter.UTC()
+		res.NotAfter = &na
+		res.DaysRemaining = computeDaysRemaining(issuedLeaf.NotAfter, m.nowFn())
+
 		res.Stages = append(res.Stages, StageEvent{
 			Stage:      2,
 			Name:       "acquire",
-			Status:     "failed",
-			Detail:     acctErr.Error(),
-			DurationMs: time.Since(s2Start).Milliseconds(),
+			Status:     "skipped",
+			Detail:     fmt.Sprintf("reusing uncommitted live certificate serial %s", res.NewSerial),
+			DurationMs: 0,
 		})
-		m.dispatchWebhook(ctx, res)
-		return res
-	}
-
-	var (
-		leafKey crypto.Signer
-		keyPEM  []byte
-	)
-	if cert.ReuseKey {
-		if existingKey, existingPEM, rkErr := m.store.LoadLiveKey(cert.Name); rkErr == nil {
-			leafKey = existingKey
-			keyPEM = existingPEM
-		}
-	}
-	if leafKey == nil {
-		var keyErr error
-		leafKey, keyPEM, keyErr = GeneratePrivateKey(m.cfg.EffectiveKeyAlg(cert))
-		if keyErr != nil {
-			res.Error = keyErr.Error()
+	} else {
+		s2Start := time.Now()
+		client, acctErr := m.ensureClientAndAccount(ctx, dirURL)
+		if acctErr != nil {
+			res.Error = acctErr.Error()
 			res.Stages = append(res.Stages, StageEvent{
 				Stage:      2,
 				Name:       "acquire",
 				Status:     "failed",
-				Detail:     keyErr.Error(),
+				Detail:     acctErr.Error(),
 				DurationMs: time.Since(s2Start).Milliseconds(),
 			})
 			m.dispatchWebhook(ctx, res)
 			return res
 		}
-	}
-	defer zeroSecretBytes(keyPEM)
+		defer client.HTTPClient().CloseIdleConnections()
 
-	csrDER, csrErr := CreateCSR(leafKey, cert.Domains)
-	if csrErr != nil {
-		res.Error = csrErr.Error()
+		var leafKey crypto.Signer
+		if cert.ReuseKey {
+			if existingKey, existingPEM, rkErr := m.store.LoadLiveKey(cert.Name); rkErr == nil {
+				leafKey = existingKey
+				keyPEM = existingPEM
+			}
+		}
+		if leafKey == nil {
+			var keyErr error
+			leafKey, keyPEM, keyErr = GeneratePrivateKey(m.cfg.EffectiveKeyAlg(cert))
+			if keyErr != nil {
+				res.Error = keyErr.Error()
+				res.Stages = append(res.Stages, StageEvent{
+					Stage:      2,
+					Name:       "acquire",
+					Status:     "failed",
+					Detail:     keyErr.Error(),
+					DurationMs: time.Since(s2Start).Milliseconds(),
+				})
+				m.dispatchWebhook(ctx, res)
+				return res
+			}
+		}
+		defer zeroSecretBytes(keyPEM)
+
+		csrDER, csrErr := CreateCSR(leafKey, cert.Domains)
+		if csrErr != nil {
+			res.Error = csrErr.Error()
+			res.Stages = append(res.Stages, StageEvent{
+				Stage:      2,
+				Name:       "acquire",
+				Status:     "failed",
+				Detail:     csrErr.Error(),
+				DurationMs: time.Since(s2Start).Milliseconds(),
+			})
+			m.dispatchWebhook(ctx, res)
+			return res
+		}
+
+		solver, solverErr := m.buildSolver(cert)
+		if solverErr != nil {
+			res.Error = solverErr.Error()
+			res.Stages = append(res.Stages, StageEvent{
+				Stage:      2,
+				Name:       "acquire",
+				Status:     "failed",
+				Detail:     solverErr.Error(),
+				DurationMs: time.Since(s2Start).Milliseconds(),
+			})
+			m.dispatchWebhook(ctx, res)
+			return res
+		}
+		if dnsSolver, ok := solver.(*DNS01Solver); ok {
+			if closer, ok := dnsSolver.Challenger.(interface{ Close() }); ok {
+				defer closer.Close()
+			}
+		}
+
+		bundle, issueErr := client.OrderAndIssue(ctx, IssueRequest{
+			Domains:        cert.Domains,
+			CSR:            csrDER,
+			Solver:         solver,
+			PreferredChain: m.cfg.EffectivePreferredChain(cert),
+		})
+		if issueErr != nil {
+			res.Error = issueErr.Error()
+			res.Stages = append(res.Stages, StageEvent{
+				Stage:      2,
+				Name:       "acquire",
+				Status:     "failed",
+				Detail:     issueErr.Error(),
+				DurationMs: time.Since(s2Start).Milliseconds(),
+			})
+			m.dispatchWebhook(ctx, res)
+			return res
+		}
+
+		leafPEM, chainPEM, fullchainPEM = EncodeCertChainPEM(bundle.Certs)
+		issuedLeaf = bundle.Certs[0]
+		certURL = bundle.CertURL
+		res.NewSerial = formatCertSerial(issuedLeaf)
+		na = issuedLeaf.NotAfter.UTC()
+		res.NotAfter = &na
+		res.DaysRemaining = computeDaysRemaining(issuedLeaf.NotAfter, m.nowFn())
+
 		res.Stages = append(res.Stages, StageEvent{
 			Stage:      2,
 			Name:       "acquire",
-			Status:     "failed",
-			Detail:     csrErr.Error(),
+			Status:     "ok",
+			Detail:     fmt.Sprintf("issued serial %s (chain length %d)", res.NewSerial, len(bundle.Certs)),
 			DurationMs: time.Since(s2Start).Milliseconds(),
 		})
-		m.dispatchWebhook(ctx, res)
-		return res
 	}
-
-	solver, solverErr := m.buildSolver(cert)
-	if solverErr != nil {
-		res.Error = solverErr.Error()
-		res.Stages = append(res.Stages, StageEvent{
-			Stage:      2,
-			Name:       "acquire",
-			Status:     "failed",
-			Detail:     solverErr.Error(),
-			DurationMs: time.Since(s2Start).Milliseconds(),
-		})
-		m.dispatchWebhook(ctx, res)
-		return res
-	}
-
-	bundle, issueErr := client.OrderAndIssue(ctx, IssueRequest{
-		Domains:        cert.Domains,
-		CSR:            csrDER,
-		Solver:         solver,
-		PreferredChain: m.cfg.EffectivePreferredChain(cert),
-	})
-	if issueErr != nil {
-		res.Error = issueErr.Error()
-		res.Stages = append(res.Stages, StageEvent{
-			Stage:      2,
-			Name:       "acquire",
-			Status:     "failed",
-			Detail:     issueErr.Error(),
-			DurationMs: time.Since(s2Start).Milliseconds(),
-		})
-		m.dispatchWebhook(ctx, res)
-		return res
-	}
-
-	leafPEM, chainPEM, fullchainPEM := EncodeCertChainPEM(bundle.Certs)
-	issuedLeaf := bundle.Certs[0]
-	res.NewSerial = formatCertSerial(issuedLeaf)
-	na := issuedLeaf.NotAfter.UTC()
-	res.NotAfter = &na
-	res.DaysRemaining = computeDaysRemaining(issuedLeaf.NotAfter, m.nowFn())
-
-	res.Stages = append(res.Stages, StageEvent{
-		Stage:      2,
-		Name:       "acquire",
-		Status:     "ok",
-		Detail:     fmt.Sprintf("issued serial %s (chain length %d)", res.NewSerial, len(bundle.Certs)),
-		DurationMs: time.Since(s2Start).Milliseconds(),
-	})
 
 	// --- STAGE 3: Offline Pre-Audit (strictly before touching live files) ---
 	s3Start := time.Now()
@@ -460,9 +527,14 @@ func (m *Manager) ProcessCert(ctx context.Context, cert ManagedCert, opts RunOpt
 
 	// Capture existing active generation explicitly BEFORE StageAndSwap so any
 	// Stage 4/5/6 failure rolls back specifically to prevGen.
-	var priorActiveGen string
-	if priorSt, priorErr := m.store.LoadCertState(cert.Name); priorErr == nil && priorSt != nil {
+	var (
+		priorActiveGen   string
+		priorArchiveGens []string
+	)
+	if priorSt, priorErr := m.store.LoadCertState(cert.Name); priorErr == nil && priorSt != nil && priorSt.LastRenewed != nil {
 		priorActiveGen = priorSt.ActiveGeneration
+	} else if isFirstIssue && !resumeUncommitted {
+		priorArchiveGens, _ = m.store.ListGenerations(cert.Name)
 	}
 
 	// --- STAGE 4: Atomic Swap + Archive Backup + Deploy ---
@@ -474,7 +546,9 @@ func (m *Manager) ProcessCert(ctx context.Context, cert ManagedCert, opts RunOpt
 		cert.Deploy,
 		m.resolver,
 	)
-	if prevGen == "" {
+	if isFirstIssue {
+		prevGen = ""
+	} else if prevGen == "" {
 		prevGen = priorActiveGen
 	}
 	if swapErr != nil {
@@ -596,16 +670,16 @@ func (m *Manager) ProcessCert(ctx context.Context, cert ManagedCert, opts RunOpt
 	st.Serial = res.NewSerial
 	st.NotBefore = &nb
 	st.NotAfter = &na
-	st.CertURL = bundle.CertURL
+	st.CertURL = certURL
 	st.LastRenewed = &renewedAt
 	st.ActiveGeneration = newGen
 	if prevGen != "" {
 		st.PreviousGeneration = prevGen
+	} else if isFirstIssue {
+		st.PreviousGeneration = ""
 	}
-	if res.ARIWindow != nil {
-		st.ARIWindow = res.ARIWindow
-		st.LastARICheck = &renewedAt
-	}
+	st.ARIWindow = nil
+	st.LastARICheck = nil
 	if saveErr := m.store.SaveCertState(cert.Name, st); saveErr != nil {
 		res.Action = "failed"
 		res.Error = fmt.Sprintf("commit certificate state failed: %v", saveErr)
@@ -618,6 +692,11 @@ func (m *Manager) ProcessCert(ctx context.Context, cert ManagedCert, opts RunOpt
 		})
 		m.dispatchWebhook(ctx, res)
 		return res
+	}
+	for _, oldUncommitted := range priorArchiveGens {
+		if oldUncommitted != "" && oldUncommitted != newGen {
+			_ = m.store.RemoveGeneration(cert.Name, oldUncommitted)
+		}
 	}
 	commitDetail := fmt.Sprintf("committed %s and pruned backups (keep=%d)", desiredAction, m.cfg.EffectiveKeepBackups())
 	if pruneErr := m.store.PruneBackups(cert.Name, m.cfg.EffectiveKeepBackups()); pruneErr != nil {
@@ -705,14 +784,21 @@ func (m *Manager) ensureClientAndAccount(ctx context.Context, dirURL string) (*C
 		return nil, err
 	}
 	existingURI := ""
+	var existingCreatedAt time.Time
 	if rec, loadErr := m.store.LoadAccountRecord(dirURL); loadErr == nil && rec != nil {
 		existingURI = rec.URI
+		existingCreatedAt = rec.CreatedAt
 	}
 	rec, err := client.Register(ctx, m.cfg.CA, m.resolver, existingURI)
 	if err != nil {
+		client.HTTPClient().CloseIdleConnections()
 		return nil, err
 	}
+	if existingURI != "" && rec.URI == existingURI && !existingCreatedAt.IsZero() {
+		rec.CreatedAt = existingCreatedAt
+	}
 	if err := m.store.SaveAccountRecord(dirURL, rec); err != nil {
+		client.HTTPClient().CloseIdleConnections()
 		return nil, fmt.Errorf("persist ACME account record: %w", err)
 	}
 	return client, nil
@@ -910,9 +996,10 @@ func (m *Manager) runLiveVerification(ctx context.Context, cert ManagedCert, exp
 	expectedSerial := formatCertSerial(expectedLeaf)
 
 	var lastErr error
+	var lastSerialMatched bool
 	for attempt := 1; attempt <= retries; attempt++ {
 		if err := ctx.Err(); err != nil {
-			return targetAddr, false, err
+			return targetAddr, lastSerialMatched, err
 		}
 
 		probeRes, err := probe.Probe(probe.ProbeOptions{
@@ -923,15 +1010,19 @@ func (m *Manager) runLiveVerification(ctx context.Context, cert ManagedCert, exp
 			Timeout: 10 * time.Second,
 		})
 		if err != nil {
+			lastSerialMatched = false
 			lastErr = err
 		} else if probeRes == nil || probeRes.ConnState == nil || len(probeRes.ConnState.PeerCertificates) == 0 {
+			lastSerialMatched = false
 			lastErr = fmt.Errorf("live endpoint presented no peer certificates")
 		} else {
 			wireLeaf := analyzer.FindLeafCert(probeRes.ConnState.PeerCertificates)
 			wireSerial := formatCertSerial(wireLeaf)
 			if wireSerial != expectedSerial || !bytes.Equal(wireLeaf.Raw, expectedLeaf.Raw) {
+				lastSerialMatched = false
 				lastErr = fmt.Errorf("live endpoint served serial %s (expected newly issued serial %s)", wireSerial, expectedSerial)
 			} else {
+				lastSerialMatched = true
 				chainAnalysis := analyzer.AnalyzeChain(probeRes.ConnState, verifyHost, skipTrust, verifyCA)
 				switch {
 				case !chainAnalysis.ChainOrderCorrect:
@@ -953,13 +1044,13 @@ func (m *Manager) runLiveVerification(ctx context.Context, cert ManagedCert, exp
 			select {
 			case <-ctx.Done():
 				timer.Stop()
-				return targetAddr, false, ctx.Err()
+				return targetAddr, lastSerialMatched, ctx.Err()
 			case <-timer.C:
 			}
 		}
 	}
 
-	return targetAddr, false, fmt.Errorf("after %d attempt(s): %w", retries, lastErr)
+	return targetAddr, lastSerialMatched, fmt.Errorf("after %d attempt(s): %w", retries, lastErr)
 }
 
 func (m *Manager) dispatchWebhook(ctx context.Context, res PipelineResult) {
@@ -1028,6 +1119,9 @@ func (m *Manager) dispatchWebhook(ctx context.Context, res PipelineResult) {
 	}
 	_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, 4096))
 	_ = resp.Body.Close()
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		logWebhookWarn(fmt.Sprintf("webhook returned HTTP %d", resp.StatusCode))
+	}
 }
 
 // RevokeCert revokes the currently active live certificate for certName with the ACME CA.
@@ -1120,6 +1214,7 @@ func (m *Manager) RevokeCert(ctx context.Context, certName string, reason xacme.
 		})
 		return err
 	}
+	defer client.HTTPClient().CloseIdleConnections()
 	if err := client.Revoke(ctx, leaf.Raw, nil, reason); err != nil {
 		res.Error = err.Error()
 		res.Stages = append(res.Stages, StageEvent{
@@ -1168,10 +1263,6 @@ func (m *Manager) RollbackCert(ctx context.Context, certName string, runHook boo
 	cert := selected[0]
 	res.Domains = append([]string(nil), cert.Domains...)
 
-	if curCerts, lErr := m.store.LoadLiveCert(cert.Name); lErr == nil && len(curCerts) > 0 {
-		res.OldSerial = formatCertSerial(analyzer.FindLeafCert(curCerts))
-	}
-
 	lock, err := m.store.Lock(15 * time.Second)
 	if err != nil {
 		wrapped := fmt.Errorf("acquire ACME state lock: %w", err)
@@ -1186,6 +1277,10 @@ func (m *Manager) RollbackCert(ctx context.Context, certName string, runHook boo
 		return "", wrapped
 	}
 	defer func() { _ = lock.Release() }()
+
+	if curCerts, lErr := m.store.LoadLiveCert(cert.Name); lErr == nil && len(curCerts) > 0 {
+		res.OldSerial = formatCertSerial(analyzer.FindLeafCert(curCerts))
+	}
 
 	rbStart := time.Now()
 	restoredGen, err := m.store.Rollback(ctx, cert.Name, cert.Deploy, m.resolver)
@@ -1270,6 +1365,9 @@ func CheckStatus(ctx context.Context, cfg *Config, liveCheck bool) ([]CertStatus
 
 	statuses := make([]CertStatus, 0, len(cfgCopy.Certificates))
 	for _, cert := range cfgCopy.Certificates {
+		if err := ctx.Err(); err != nil {
+			return statuses, err
+		}
 		st := CertStatus{
 			Name:      cert.Name,
 			Domains:   append([]string(nil), cert.Domains...),
@@ -1314,6 +1412,9 @@ func CheckStatus(ctx context.Context, cfg *Config, liveCheck bool) ([]CertStatus
 		}
 
 		if liveCheck && strings.TrimSpace(cert.VerifyTarget) != "" {
+			if err := ctx.Err(); err != nil {
+				return statuses, err
+			}
 			host, port := parseTargetHostPort(cert.VerifyTarget)
 			st.LiveChecked = true
 			st.LiveTarget = net.JoinHostPort(host, port)
@@ -1345,7 +1446,7 @@ func CheckStatus(ctx context.Context, cfg *Config, liveCheck bool) ([]CertStatus
 	return statuses, nil
 }
 
-// TestConfig performs comprehensive non-destructive preflight checks for `peep acme test`:
+// TestConfig runs non-destructive preflight checks for `peep acme test`:
 // config validation, ACME directory reachability/ARI detection, secret resolution (without
 // printing secret values), and DNS provider CheckConfig.
 func TestConfig(ctx context.Context, cfg *Config, resolver SecretResolver, dnsFactory DNSProviderFactory) (*PreflightTestReport, error) {
@@ -1387,6 +1488,7 @@ func TestConfig(ctx context.Context, cfg *Config, resolver SecretResolver, dnsFa
 				Error:     clientErr.Error(),
 			})
 		} else {
+			defer client.HTTPClient().CloseIdleConnections()
 			dirInfo, dirErr := client.CheckDirectory(ctx)
 			if dirErr != nil {
 				report.OK = false
@@ -1474,6 +1576,9 @@ func TestConfig(ctx context.Context, cfg *Config, resolver SecretResolver, dnsFa
 					OK:        true,
 					Detail:    "DNS provider credentials and zone configuration verified",
 				})
+			}
+			if closer, ok := prov.(interface{ Close() }); ok {
+				closer.Close()
 			}
 		}
 

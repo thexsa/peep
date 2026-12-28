@@ -8,6 +8,8 @@ import (
 	"io"
 	"net"
 	"os"
+	"path/filepath"
+	"runtime"
 	"strings"
 	"time"
 )
@@ -111,6 +113,16 @@ func readSecretFile(path string) ([]byte, error) {
 	if path == "" {
 		return nil, fmt.Errorf("invalid file:// secret reference: empty path")
 	}
+	if runtime.GOOS == "windows" && len(path) >= 3 && path[0] == '/' && path[2] == ':' {
+		path = path[1:]
+	}
+	if strings.HasPrefix(path, "~/") || (runtime.GOOS == "windows" && strings.HasPrefix(path, `~\`)) {
+		home, err := os.UserHomeDir()
+		if err != nil {
+			return nil, fmt.Errorf("cannot resolve home directory for secret file %q: %w", path, err)
+		}
+		path = filepath.Join(home, path[2:])
+	}
 	info, err := os.Stat(path)
 	if err != nil {
 		return nil, fmt.Errorf("cannot access secret file %q: %w", path, err)
@@ -211,7 +223,7 @@ func normalizeResolvers(resolvers []string) []string {
 			continue
 		}
 		if _, _, err := net.SplitHostPort(r); err != nil {
-			r = net.JoinHostPort(r, "53")
+			r = net.JoinHostPort(strings.Trim(r, "[]"), "53")
 		}
 		out = append(out, r)
 	}

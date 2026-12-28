@@ -359,10 +359,8 @@ func (c *Client) Register(ctx context.Context, cfg CAConfig, resolver SecretReso
 				CreatedAt:    time.Now().UTC(),
 			}, nil
 		}
-		if !errors.Is(err, xacme.ErrNoAccount) && err != nil {
-			// Fall through to Register attempt if lookup failed due to stale KID
-			c.raw.KID = ""
-		}
+		// Clear stale KID before falling through to Register attempt
+		c.raw.KID = ""
 	}
 
 	acctReq := &xacme.Account{}

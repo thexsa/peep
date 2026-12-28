@@ -96,6 +96,7 @@ type DNSConfig struct {
 	HookCommand           string   `json:"hook_command,omitempty" yaml:"hook_command,omitempty"`
 	MSDNSMode             string   `json:"msdns_mode,omitempty" yaml:"msdns_mode,omitempty"`
 	UseHTTPS              bool     `json:"use_https,omitempty" yaml:"use_https,omitempty"`
+	AllowInsecureHTTP     bool     `json:"allow_insecure_http,omitempty" yaml:"allow_insecure_http,omitempty"`
 	InsecureSkipVerify    bool     `json:"insecure_skip_verify,omitempty" yaml:"insecure_skip_verify,omitempty"`
 	CABundle              string   `json:"ca_bundle,omitempty" yaml:"ca_bundle,omitempty"`
 	CNAMEAlias            string   `json:"cname_alias,omitempty" yaml:"cname_alias,omitempty"`
@@ -658,6 +659,9 @@ func (c *Config) EffectiveDNS(cert ManagedCert) DNSConfig {
 	if o.UseHTTPS {
 		eff.UseHTTPS = true
 	}
+	if o.AllowInsecureHTTP {
+		eff.AllowInsecureHTTP = true
+	}
 	if o.InsecureSkipVerify {
 		eff.InsecureSkipVerify = true
 	}
@@ -924,7 +928,7 @@ func GeneratePresetConfig(preset string, opts PresetOptions) (*Config, string, e
 				TSIGKeyName:        "peep-acme-tsig.",
 				TSIGAlgorithm:      "hmac-sha256",
 				TSIGSecret:         "vault://secret/data/dns/infoblox#tsig_secret",
-				Resolvers:          []string{dnsHost + ":53"},
+				Resolvers:          normalizeResolvers([]string{dnsHost}),
 				PropagationTimeout: "2m",
 				PollingInterval:    "5s",
 				TTL:                60,
@@ -1033,7 +1037,7 @@ func GeneratePresetConfig(preset string, opts PresetOptions) (*Config, string, e
 				Password:           "vault://secret/data/dns/msdns#password",
 				UseHTTPS:           true,
 				CABundle:           "/etc/pki/corp-root-ca.pem",
-				Resolvers:          []string{dnsHost + ":53"},
+				Resolvers:          normalizeResolvers([]string{dnsHost}),
 				PropagationTimeout: "2m",
 				PollingInterval:    "5s",
 				TTL:                60,

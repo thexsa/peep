@@ -45,6 +45,13 @@ func newDigitalOceanProvider(cfg ProviderConfig, resolver *secrets.Resolver) (*D
 
 func (p *DigitalOceanProvider) Name() string { return "digitalocean" }
 
+// Close closes any idle HTTP connections held by the provider.
+func (p *DigitalOceanProvider) Close() {
+	if p != nil && p.httpClient != nil {
+		p.httpClient.CloseIdleConnections()
+	}
+}
+
 func (p *DigitalOceanProvider) resolveToken(ctx context.Context) ([]byte, error) {
 	tok, err := resolveSecretOrEnvBytes(ctx, p.resolver, p.cfg.APIToken, "PEEP_DNS_DO_TOKEN", "DO_AUTH_TOKEN")
 	if err != nil {

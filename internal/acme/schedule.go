@@ -85,6 +85,9 @@ func validateScheduleField(field, val string) error {
 }
 
 func normalizeScheduleOptions(opts ScheduleOptions) (ScheduleOptions, error) {
+	if opts.UserMode {
+		opts.SystemWide = false
+	}
 	if strings.TrimSpace(opts.UnitName) == "" {
 		opts.UnitName = "peep-acme-renew"
 	}
@@ -191,6 +194,7 @@ func resolveSystemBinary(name string, trustedPaths ...string) (string, error) {
 func quoteSystemdArg(s string) string {
 	clean := sanitizeInlineScheduleArg(s)
 	escaped := strings.ReplaceAll(clean, "%", "%%")
+	escaped = strings.ReplaceAll(escaped, "$", "$$")
 	return fmt.Sprintf("%q", escaped)
 }
 
@@ -279,7 +283,10 @@ Wants=network-online.target
 
 // RenderSystemdTimer generates a systemd timer unit with RandomizedDelaySec jitter.
 func RenderSystemdTimer(opts ScheduleOptions) string {
-	hours := int(math.Max(1, math.Round(opts.Interval.Hours())))
+	interval := opts.Interval
+	if interval <= 0 {
+		interval = 12 * time.Hour
+	}
 	jitter := opts.Jitter
 	if jitter == 0 {
 		jitter = 45 * time.Minute
@@ -293,12 +300,12 @@ Description=Periodic peep ACME certificate renewal
 
 [Timer]
 OnBootSec=5m
-OnUnitActiveSec=%dh
+OnUnitActiveSec=%s
 %sPersistent=true
 
 [Install]
 WantedBy=timers.target
-`, hours, jitterLine)
+`, formatScheduleDuration(interval), jitterLine)
 }
 
 // RenderLaunchdPlist generates a macOS launchd plist running peep acme renew on StartInterval.
@@ -376,7 +383,7 @@ func RenderSchtasksArgs(opts ScheduleOptions) []string {
 		"/MO", modifier,
 		"/TR", cmd,
 	}
-	if opts.SystemWide {
+	if opts.SystemWide && !opts.UserMode {
 		args = append(args, "/RU", "SYSTEM")
 	}
 	return args

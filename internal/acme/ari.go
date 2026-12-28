@@ -110,8 +110,7 @@ func ComputeCertID(cert *x509.Certificate) (string, error) {
 // FetchRenewalInfo queries the ACME CA's RFC 9773 renewalInfo endpoint for cert.
 // If the CA directory does not advertise "renewalInfo", FetchRenewalInfo returns (nil, nil).
 func FetchRenewalInfo(ctx context.Context, httpClient *http.Client, directoryURL string, cert *x509.Certificate) (*ARIResponse, error) {
-	allowInsecure := strings.HasPrefix(strings.ToLower(strings.TrimSpace(directoryURL)), "http://")
-	return fetchRenewalInfo(ctx, httpClient, directoryURL, cert, allowInsecure)
+	return fetchRenewalInfo(ctx, httpClient, directoryURL, cert, false)
 }
 
 func fetchRenewalInfo(ctx context.Context, httpClient *http.Client, directoryURL string, cert *x509.Certificate, allowInsecure bool) (*ARIResponse, error) {

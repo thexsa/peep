@@ -44,6 +44,13 @@ func newCloudflareProvider(cfg ProviderConfig, resolver *secrets.Resolver) (*Clo
 
 func (p *CloudflareProvider) Name() string { return "cloudflare" }
 
+// Close closes any idle HTTP connections held by the provider.
+func (p *CloudflareProvider) Close() {
+	if p != nil && p.httpClient != nil {
+		p.httpClient.CloseIdleConnections()
+	}
+}
+
 func (p *CloudflareProvider) resolveToken(ctx context.Context) ([]byte, error) {
 	tok, err := resolveSecretOrEnvBytes(ctx, p.resolver, p.cfg.APIToken, "PEEP_DNS_CF_TOKEN", "CF_DNS_API_TOKEN")
 	if err != nil {

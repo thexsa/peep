@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"strconv"
 	"strings"
 	"sync"
@@ -188,8 +189,27 @@ func OpenAuditLogger(path string, format AuditLogFormat) (*AuditLogger, error) {
 	}
 
 	cleaned := filepath.Clean(trimmed)
-	if info, statErr := os.Stat(cleaned); statErr == nil && info.IsDir() {
-		cleaned = filepath.Join(cleaned, DefaultAuditLogFilename)
+	if info, lErr := os.Lstat(cleaned); lErr == nil {
+		if info.Mode()&os.ModeSymlink != 0 {
+			return nil, fmt.Errorf("refusing to open symlink as audit log %q", cleaned)
+		}
+		if info.IsDir() {
+			cleaned = filepath.Join(cleaned, DefaultAuditLogFilename)
+			if fi, fErr := os.Lstat(cleaned); fErr == nil {
+				if fi.Mode()&os.ModeSymlink != 0 {
+					return nil, fmt.Errorf("refusing to open symlink as audit log %q", cleaned)
+				}
+				if !fi.Mode().IsRegular() {
+					return nil, fmt.Errorf("audit log %q is not a regular file", cleaned)
+				}
+			} else if !os.IsNotExist(fErr) {
+				return nil, fmt.Errorf("inspect audit log path %q: %w", cleaned, fErr)
+			}
+		} else if !info.Mode().IsRegular() {
+			return nil, fmt.Errorf("audit log %q is not a regular file", cleaned)
+		}
+	} else if !os.IsNotExist(lErr) {
+		return nil, fmt.Errorf("inspect audit log path %q: %w", cleaned, lErr)
 	}
 
 	parent := filepath.Dir(cleaned)
@@ -209,6 +229,21 @@ func OpenAuditLogger(path string, format AuditLogFormat) (*AuditLogger, error) {
 	f, err := os.OpenFile(cleaned, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0640)
 	if err != nil {
 		return nil, fmt.Errorf("open audit log %q: %w", cleaned, err)
+	}
+	fInfo, statErr := f.Stat()
+	if statErr != nil || !fInfo.Mode().IsRegular() {
+		_ = f.Close()
+		return nil, fmt.Errorf("audit log %q is not a regular file", cleaned)
+	}
+	if lInfo, lErr := os.Lstat(cleaned); lErr != nil || lInfo.Mode()&os.ModeSymlink != 0 || !os.SameFile(lInfo, fInfo) {
+		_ = f.Close()
+		return nil, fmt.Errorf("refusing to open symlink as audit log %q", cleaned)
+	}
+	if perm := fInfo.Mode().Perm(); runtime.GOOS != "windows" && perm&^0640 != 0 {
+		if chmodErr := f.Chmod(perm & 0640); chmodErr != nil {
+			_ = f.Close()
+			return nil, fmt.Errorf("restrict audit log permissions %q: %w", cleaned, chmodErr)
+		}
 	}
 	if err := restrictPathPermissions(cleaned, 0640, false); err != nil {
 		_ = f.Close()
@@ -492,14 +527,30 @@ func formatLogfmtValue(s string) string {
 // ancestor directory) is writable without creating stray files on disk.
 func checkAuditLogWritable(logPath string, format AuditLogFormat) PreflightCheckResult {
 	cleaned := filepath.Clean(logPath)
-	info, err := os.Stat(cleaned)
+	info, err := os.Lstat(cleaned)
 	if err == nil {
+		if info.Mode()&os.ModeSymlink != 0 {
+			return PreflightCheckResult{
+				Component: "logging",
+				Name:      "audit_log",
+				OK:        false,
+				Error:     fmt.Sprintf("refusing symlink as audit log %q", cleaned),
+			}
+		}
 		if info.IsDir() {
 			return PreflightCheckResult{
 				Component: "logging",
 				Name:      "audit_log",
 				OK:        false,
 				Error:     fmt.Sprintf("audit log path %q is a directory", cleaned),
+			}
+		}
+		if !info.Mode().IsRegular() {
+			return PreflightCheckResult{
+				Component: "logging",
+				Name:      "audit_log",
+				OK:        false,
+				Error:     fmt.Sprintf("audit log %q is not a regular file", cleaned),
 			}
 		}
 		f, openErr := os.OpenFile(cleaned, os.O_WRONLY|os.O_APPEND, 0640)
@@ -552,6 +603,20 @@ func checkAuditLogWritable(logPath string, format AuditLogFormat) PreflightCheck
 			OK:        true,
 			Detail:    fmt.Sprintf("writable (%s, format=%s)", cleaned, format),
 		}
+	} else if !os.IsNotExist(pErr) {
+		return PreflightCheckResult{
+			Component: "logging",
+			Name:      "audit_log",
+			OK:        false,
+			Error:     fmt.Sprintf("cannot access audit log parent %q: %v", parent, pErr),
+		}
+	} else if _, lErr := os.Lstat(parent); lErr == nil {
+		return PreflightCheckResult{
+			Component: "logging",
+			Name:      "audit_log",
+			OK:        false,
+			Error:     fmt.Sprintf("audit log parent %q is a broken symlink", parent),
+		}
 	}
 
 	ancestor := parent
@@ -561,7 +626,15 @@ func checkAuditLogWritable(logPath string, format AuditLogFormat) PreflightCheck
 			break
 		}
 		ancestor = next
-		if st, sErr := os.Stat(ancestor); sErr == nil && st.IsDir() {
+		if st, sErr := os.Stat(ancestor); sErr == nil {
+			if !st.IsDir() {
+				return PreflightCheckResult{
+					Component: "logging",
+					Name:      "audit_log",
+					OK:        false,
+					Error:     fmt.Sprintf("audit log ancestor %q is not a directory", ancestor),
+				}
+			}
 			if wErr := probeAuditDirWritable(ancestor); wErr != nil {
 				return PreflightCheckResult{
 					Component: "logging",
@@ -575,6 +648,20 @@ func checkAuditLogWritable(logPath string, format AuditLogFormat) PreflightCheck
 				Name:      "audit_log",
 				OK:        true,
 				Detail:    fmt.Sprintf("creatable under %s (%s, format=%s)", ancestor, cleaned, format),
+			}
+		} else if !os.IsNotExist(sErr) {
+			return PreflightCheckResult{
+				Component: "logging",
+				Name:      "audit_log",
+				OK:        false,
+				Error:     fmt.Sprintf("cannot access audit log ancestor %q: %v", ancestor, sErr),
+			}
+		} else if _, lErr := os.Lstat(ancestor); lErr == nil {
+			return PreflightCheckResult{
+				Component: "logging",
+				Name:      "audit_log",
+				OK:        false,
+				Error:     fmt.Sprintf("audit log ancestor %q is a broken symlink", ancestor),
 			}
 		}
 	}

@@ -33,7 +33,8 @@ type InfobloxProvider struct {
 }
 
 func newInfobloxProvider(cfg ProviderConfig, resolver *secrets.Resolver) (*InfobloxProvider, error) {
-	baseURL, err := buildInfobloxBaseURL(cfg.Host, cfg.Port)
+	allowInsecureHTTP := cfg.AllowInsecureHTTP || cfg.InsecureSkipVerify
+	baseURL, err := buildInfobloxBaseURL(cfg.Host, cfg.Port, allowInsecureHTTP)
 	if err != nil {
 		return nil, err
 	}
@@ -65,30 +66,45 @@ func newInfobloxProvider(cfg ProviderConfig, resolver *secrets.Resolver) (*Infob
 	}, nil
 }
 
-func buildInfobloxBaseURL(host string, port int) (string, error) {
+func buildInfobloxBaseURL(host string, port int, allowInsecureHTTP bool) (string, error) {
 	h := strings.TrimSpace(host)
 	if h == "" {
 		return "", errors.New("infoblox provider requires host (Grid Master hostname or URL)")
 	}
-	if strings.HasPrefix(h, "http://") || strings.HasPrefix(h, "https://") {
+	lower := strings.ToLower(h)
+	if strings.HasPrefix(lower, "http://") || strings.HasPrefix(lower, "https://") {
 		u, err := url.Parse(h)
-		if err != nil || u.Host == "" {
+		if err != nil || u.Host == "" || u.Hostname() == "" {
 			return "", fmt.Errorf("invalid infoblox host URL %q", host)
+		}
+		u.Scheme = strings.ToLower(u.Scheme)
+		if u.Scheme == "http" && !allowInsecureHTTP {
+			return "", errors.New("infoblox WAPI Basic Auth requires https:// (set insecure_skip_verify: true or allow_insecure_http: true only for insecure testing)")
 		}
 		if port > 0 && u.Port() == "" {
 			u.Host = net.JoinHostPort(u.Hostname(), strconv.Itoa(port))
 		}
 		return strings.TrimRight(u.String(), "/"), nil
 	}
+	h = strings.TrimRight(h, "/")
 	if port > 0 {
 		if _, _, err := net.SplitHostPort(h); err != nil {
 			h = net.JoinHostPort(strings.Trim(h, "[]"), strconv.Itoa(port))
 		}
+	} else if ip := net.ParseIP(strings.Trim(h, "[]")); ip != nil && ip.To4() == nil {
+		h = "[" + ip.String() + "]"
 	}
-	return "https://" + strings.TrimRight(h, "/"), nil
+	return "https://" + h, nil
 }
 
 func (p *InfobloxProvider) Name() string { return "infoblox" }
+
+// Close closes any idle HTTP connections held by the provider.
+func (p *InfobloxProvider) Close() {
+	if p != nil && p.httpClient != nil {
+		p.httpClient.CloseIdleConnections()
+	}
+}
 
 func (p *InfobloxProvider) wapiURL(path string) string {
 	trimmed := strings.TrimLeft(path, "/")
