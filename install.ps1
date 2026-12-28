@@ -29,6 +29,7 @@ function Install-Peep {
     function Write-Ok([string]$Msg)   { Write-Host "[OK] $Msg" -ForegroundColor Green }
     function Write-Warn([string]$Msg) { Write-Host "[WARN] $Msg" -ForegroundColor Yellow }
     function Write-Fail([string]$Msg) { Write-Host "[FAIL] $Msg" -ForegroundColor Red }
+    function Stop-Install([string]$Msg) { Write-Fail $Msg; throw $Msg }
 
     # Ensure TLS 1.2 is enabled for Windows PowerShell 5.1 on older systems.
     try {
@@ -42,7 +43,7 @@ function Install-Peep {
     if ($PSVersionTable.PSVersion.Major -ge 6 -and -not $IsWindows) {
         Write-Fail "install.ps1 is for Windows. On macOS, Linux, or AIX, run:"
         Write-Info "curl -sSfL https://raw.githubusercontent.com/$Repo/main/install.sh | sh"
-        return
+        throw "install.ps1 is only supported on Windows."
     }
 
     # Detect native OS CPU architecture (handles x64/x86 WOW64 emulation on Windows on ARM).
@@ -64,8 +65,7 @@ function Install-Peep {
             '*AMD64*' { $Arch = 'amd64' }
             '*x86_64*'{ $Arch = 'amd64' }
             default {
-                Write-Fail "Unsupported Windows architecture: $rawArch (supported: amd64, arm64)."
-                return
+                Stop-Install "Unsupported Windows architecture: $rawArch (supported: amd64, arm64)."
             }
         }
     }
@@ -80,7 +80,7 @@ function Install-Peep {
             $InstallDir = Join-Path $userHome '.local\bin'
         }
     }
-    $InstallDir = [System.IO.Path]::GetFullPath($InstallDir)
+    $InstallDir = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($InstallDir)
 
     Write-Host "Installing peep (user-scope, no admin required)..."
     Write-Host ""
@@ -99,15 +99,17 @@ function Install-Peep {
         } catch {
             Write-Fail "Could not determine latest peep release from GitHub: $($_.Exception.Message)"
             Write-Info "Check your network/proxy settings or visit https://github.com/$Repo/releases"
-            return
+            throw
         }
     } elseif (-not $Version.StartsWith('v')) {
         $Version = "v$Version"
     }
 
     if ([string]::IsNullOrWhiteSpace($Version)) {
-        Write-Fail "Could not resolve a release version tag."
-        return
+        Stop-Install "Could not resolve a release version tag."
+    }
+    if ($Version -notmatch '\Av[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?\z') {
+        Stop-Install "Invalid release version tag '$Version' (expected SemVer, e.g. v1.0.0)."
     }
 
     Write-Info "OS:          windows"
@@ -128,7 +130,7 @@ function Install-Peep {
         Write-Fail "Cannot write to '$InstallDir': $($_.Exception.Message)"
         Write-Info "Set a custom user-writable folder and re-run, for example:"
         Write-Info '  $env:PEEP_INSTALL_DIR = "$HOME\bin"'
-        return
+        throw
     }
 
     $BinaryName   = "peep-windows-$Arch.exe"
@@ -167,7 +169,7 @@ function Install-Peep {
         } catch {
             Write-Fail "Failed to download checksum file from $ChecksumsUrl"
             Write-Info "Aborting installation because SHA-256 integrity could not be verified."
-            return
+            throw
         }
 
         # Parse expected SHA-256 checksum for our exact binary.
@@ -186,8 +188,7 @@ function Install-Peep {
         }
 
         if ([string]::IsNullOrWhiteSpace($ExpectedHash)) {
-            Write-Fail "No SHA-256 entry found for $BinaryName in checksums-sha256.txt."
-            return
+            Stop-Install "No SHA-256 entry found for $BinaryName in checksums-sha256.txt."
         }
 
         # Reuse an already-downloaded local binary when its SHA-256 matches the release checksum.
@@ -212,7 +213,7 @@ function Install-Peep {
             } catch {
                 Write-Fail "Failed to download binary from $DownloadUrl"
                 Write-Info $_.Exception.Message
-                return
+                throw
             }
         }
 
@@ -221,7 +222,7 @@ function Install-Peep {
             Write-Fail "SHA-256 checksum mismatch for $BinaryName!"
             Write-Info "Expected: $ExpectedHash"
             Write-Info "Got:      $ActualHash"
-            return
+            throw "SHA-256 checksum mismatch for $BinaryName."
         }
         Write-Ok "SHA-256 checksum verified ($ActualHash)"
 
@@ -268,7 +269,7 @@ function Install-Peep {
             $normTarget = $InstallDir.TrimEnd('\')
 
             # 1. Update current PowerShell session immediately.
-            $sessionEntries = ($env:Path -split ';') | Where-Object { -not [string]::IsNullOrWhiteSpace($_) }
+            $sessionEntries = @(($env:Path -split ';') | Where-Object { -not [string]::IsNullOrWhiteSpace($_) })
             $inSession = $false
             foreach ($entry in $sessionEntries) {
                 if ($entry.Trim().TrimEnd('\').Equals($normTarget, [StringComparison]::OrdinalIgnoreCase)) {
@@ -290,7 +291,7 @@ function Install-Peep {
                     $rawUserPath = $envKey.GetValue('Path', '', [Microsoft.Win32.RegistryValueOptions]::DoNotExpandEnvironmentNames)
                     $userEntries = @()
                     if (-not [string]::IsNullOrWhiteSpace($rawUserPath)) {
-                        $userEntries = ($rawUserPath -split ';') | Where-Object { -not [string]::IsNullOrWhiteSpace($_) }
+                        $userEntries = @(($rawUserPath -split ';') | Where-Object { -not [string]::IsNullOrWhiteSpace($_) })
                     }
 
                     $inUserPath = $false

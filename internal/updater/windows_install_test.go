@@ -354,6 +354,14 @@ func TestIsNewer_SemVerPreReleaseAndNumericOrder(t *testing.T) {
 		{"0.9.0", "dev", false},
 		{"0.9.0", "99.0.0/../../evil", false},
 		{"0.9.0", "--help", false},
+		{"a1b2c3d", "0.10.0", false},
+		{"1670842", "0.10.0", false},
+		{"nightly", "1.0.0", false},
+		{"1.0", "1.0.1", false},
+		{"0.9.0-", "0.9.0", false},
+		{"0.9.0-../../evil", "0.9.0", false},
+		{"1.0.0+build.42", "1.0.0", false},
+		{"1.0.0+build.42", "1.0.1", true},
 	}
 	for _, tc := range cases {
 		if got := IsNewer(tc.current, tc.latest); got != tc.want {
@@ -489,15 +497,19 @@ func TestPinnedWindowsSystemBinariesAndPathRegExpandSZ(t *testing.T) {
 		}
 	})
 
-	t.Run("PowerShell user PATH snippet preserves REG_EXPAND_SZ without expanding env vars", func(t *testing.T) {
+	t.Run("PowerShell user PATH snippet preserves REG_EXPAND_SZ and wraps Where-Object in array subexpression", func(t *testing.T) {
 		for _, want := range []string{
 			"DoNotExpandEnvironmentNames",
 			"RegistryValueKind]::ExpandString",
 			"OpenSubKey('Environment', $true)",
+			"$parts = @(($cur -split ';') | Where-Object { -not [string]::IsNullOrWhiteSpace($_) })",
 		} {
 			if !strings.Contains(windowsUserPathPSCommand, want) {
 				t.Errorf("windowsUserPathPSCommand missing %q", want)
 			}
+		}
+		if strings.Contains(windowsUserPathPSCommand, "$parts = ($cur -split ';') | Where-Object") {
+			t.Error("windowsUserPathPSCommand must wrap Where-Object pipeline in @(...) so 1-entry user Path does not unwrap to a scalar string")
 		}
 		if strings.Contains(windowsUserPathPSCommand, "SetEnvironmentVariable") {
 			t.Error("windowsUserPathPSCommand must not use [Environment]::SetEnvironmentVariable (flattens REG_EXPAND_SZ)")

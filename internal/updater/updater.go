@@ -24,6 +24,7 @@ var (
 	githubAPIURL   = "https://api.github.com/repos/" + githubRepo + "/releases/latest"
 	releaseBaseURL = "https://github.com/" + githubRepo + "/releases/download"
 	semverTagRe    = regexp.MustCompile(`^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$`)
+	semverIdentRe  = regexp.MustCompile(`^[0-9A-Za-z.-]+$`)
 )
 
 const (
@@ -101,6 +102,7 @@ type UpdateInfo struct {
 	InstallMethod   InstallMethod `json:"install_method"`
 	Force           bool          `json:"-"`
 	InstalledPath   string        `json:"-"`
+	ETag            string        `json:"-"`
 }
 
 // CleanupOldBinary removes any leftover <executable>.old file left behind from
@@ -113,10 +115,21 @@ func CleanupOldBinary() {
 	if err != nil {
 		return
 	}
-	if strings.HasSuffix(strings.ToLower(execPath), ".old") {
+	cleanupOldBinaryAt(execPath)
+}
+
+func cleanupOldBinaryAt(execPath string) {
+	if execPath == "" {
 		return
 	}
-	_ = os.Remove(execPath + ".old")
+	if !strings.HasSuffix(strings.ToLower(execPath), ".old") {
+		_ = os.Remove(execPath + ".old")
+	}
+	if resolved, err := filepath.EvalSymlinks(execPath); err == nil && resolved != "" && resolved != execPath {
+		if !strings.HasSuffix(strings.ToLower(resolved), ".old") {
+			_ = os.Remove(resolved + ".old")
+		}
+	}
 }
 
 type githubRelease struct {
@@ -171,7 +184,95 @@ func CheckForUpdate(currentVersion string) (*UpdateInfo, error) {
 	info.LatestVersion = normLatest
 	info.ReleaseURL = release.HTMLURL
 	info.UpdateAvailable = IsNewer(info.CurrentVersion, info.LatestVersion)
+	info.ETag = strings.TrimSpace(resp.Header.Get("ETag"))
 
+	return info, nil
+}
+
+// CheckForUpdateWithCache queries the GitHub Releases API with conditional ETag
+// (If-None-Match) headers when a valid cached entry exists, refreshing the
+// local cache on 200 OK / 304 Not Modified and recording a 15-minute failure
+// backoff on network, HTTP, or payload errors.
+func CheckForUpdateWithCache(currentVersion string) (*UpdateInfo, error) {
+	method := DetectInstallMethod(currentVersion)
+	normCurrent := NormalizeVersion(currentVersion)
+
+	var cachedEntry *cacheEntry
+	if entry, err := readCache(); err == nil && entry != nil {
+		cachedEntry = entry
+	}
+
+	client := newUpdaterHTTPClient(updateTimeout)
+	defer client.CloseIdleConnections()
+	req, err := http.NewRequest("GET", githubAPIURL, nil)
+	if err != nil {
+		_ = RecordCheckFailure()
+		return nil, fmt.Errorf("failed to create request: %w", err)
+	}
+	req.Header.Set("Accept", "application/vnd.github.v3+json")
+	req.Header.Set("User-Agent", "peep/"+currentVersion)
+
+	var sentETag, cachedLatest string
+	if cachedEntry != nil {
+		etag := strings.TrimSpace(cachedEntry.ETag)
+		normCached := NormalizeVersion(cachedEntry.LatestVersion)
+		if etag != "" && IsValidSemVer(normCached) {
+			sentETag = etag
+			cachedLatest = normCached
+			req.Header.Set("If-None-Match", sentETag)
+		}
+	}
+
+	resp, err := client.Do(req)
+	if err != nil {
+		_ = RecordCheckFailure()
+		return nil, fmt.Errorf("failed to check for updates: %w", err)
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode == http.StatusNotModified && sentETag != "" {
+		etag := strings.TrimSpace(resp.Header.Get("ETag"))
+		if etag == "" {
+			etag = sentETag
+		}
+		info := &UpdateInfo{
+			CurrentVersion:  normCurrent,
+			LatestVersion:   cachedLatest,
+			UpdateAvailable: IsNewer(normCurrent, cachedLatest),
+			ReleaseURL:      cachedEntry.ReleaseURL,
+			InstallMethod:   method,
+			ETag:            etag,
+		}
+		_ = SaveCheckInfo(info)
+		return info, nil
+	}
+
+	if resp.StatusCode != http.StatusOK {
+		_ = RecordCheckFailure()
+		return nil, fmt.Errorf("GitHub API returned HTTP %d", resp.StatusCode)
+	}
+
+	var release githubRelease
+	if err := json.NewDecoder(io.LimitReader(resp.Body, maxChecksumsFileBytes)).Decode(&release); err != nil {
+		_ = RecordCheckFailure()
+		return nil, fmt.Errorf("failed to parse GitHub response: %w", err)
+	}
+
+	normLatest := NormalizeVersion(release.TagName)
+	if !IsValidSemVer(normLatest) {
+		_ = RecordCheckFailure()
+		return nil, fmt.Errorf("GitHub API returned invalid release version %q", release.TagName)
+	}
+
+	info := &UpdateInfo{
+		CurrentVersion:  normCurrent,
+		LatestVersion:   normLatest,
+		UpdateAvailable: IsNewer(normCurrent, normLatest),
+		ReleaseURL:      release.HTMLURL,
+		InstallMethod:   method,
+		ETag:            strings.TrimSpace(resp.Header.Get("ETag")),
+	}
+	_ = SaveCheckInfo(info)
 	return info, nil
 }
 
@@ -191,14 +292,24 @@ func DetectInstallMethod(currentVersion string) InstallMethod {
 		resolvedPath = execPath
 	}
 
-	lower := strings.ToLower(resolvedPath)
+	return detectInstallMethodForPath(currentVersion, runtime.GOOS, resolvedPath)
+}
 
-	// Homebrew paths: /opt/homebrew/Cellar/, /usr/local/Cellar/,
-	// /home/linuxbrew/.linuxbrew/Cellar/
-	if strings.Contains(lower, "cellar") ||
-		strings.Contains(lower, "homebrew") ||
-		strings.Contains(lower, "linuxbrew") {
-		return InstallHomebrew
+func detectInstallMethodForPath(currentVersion, goos, resolvedPath string) InstallMethod {
+	if currentVersion == "dev" || currentVersion == "" {
+		return InstallDevBuild
+	}
+	if goos != "windows" {
+		lower := strings.ToLower(filepath.ToSlash(resolvedPath))
+
+		// Homebrew paths: /opt/homebrew/Cellar/, /usr/local/Cellar/,
+		// /home/linuxbrew/.linuxbrew/Cellar/
+		if strings.Contains(lower, "/cellar/") ||
+			strings.Contains(lower, "/homebrew/") ||
+			strings.Contains(lower, "/linuxbrew/") ||
+			strings.Contains(lower, "/.linuxbrew/") {
+			return InstallHomebrew
+		}
 	}
 
 	return InstallGitHubBinary
@@ -448,8 +559,11 @@ func IsNewer(current, latest string) bool {
 		return false
 	}
 
-	cCore, cPre := splitSemVer(current)
-	lCore, lPre := splitSemVer(latest)
+	cCore, cPre, cOK := splitSemVer(current)
+	lCore, lPre, lOK := splitSemVer(latest)
+	if !cOK || !lOK {
+		return false
+	}
 
 	maxCore := len(cCore)
 	if len(lCore) > maxCore {
@@ -485,10 +599,17 @@ func IsNewer(current, latest string) bool {
 	return comparePreRelease(cPre, lPre) < 0
 }
 
-func splitSemVer(v string) ([]int, string) {
+func splitSemVer(v string) ([]int, string, bool) {
 	// Strip +build metadata per SemVer 2.0.0 §10
 	if plusIdx := strings.IndexByte(v, '+'); plusIdx != -1 {
+		meta := v[plusIdx+1:]
+		if meta == "" || !semverIdentRe.MatchString(meta) {
+			return nil, "", false
+		}
 		v = v[:plusIdx]
+	}
+	if !semverTagRe.MatchString(v) {
+		return nil, "", false
 	}
 	var pre string
 	if dashIdx := strings.IndexByte(v, '-'); dashIdx != -1 {
@@ -496,14 +617,18 @@ func splitSemVer(v string) ([]int, string) {
 		v = v[:dashIdx]
 	}
 	rawParts := strings.Split(v, ".")
+	if len(rawParts) != 3 {
+		return nil, "", false
+	}
 	nums := make([]int, len(rawParts))
 	for i, p := range rawParts {
 		n, err := strconv.Atoi(p)
-		if err == nil {
-			nums[i] = n
+		if err != nil || n < 0 {
+			return nil, "", false
 		}
+		nums[i] = n
 	}
-	return nums, pre
+	return nums, pre, true
 }
 
 // comparePreRelease returns -1 if a < b, 0 if a == b, +1 if a > b per SemVer 2.0.0 §11.

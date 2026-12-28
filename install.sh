@@ -70,11 +70,15 @@ detect_arch() {
 get_latest_version() {
   VERSION=$(curl -sSfL "https://api.github.com/repos/${REPO}/releases/latest" \
     | grep '"tag_name"' \
+    | head -n 1 \
     | sed 's/.*"tag_name"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/')
 
   if [ -z "${VERSION}" ]; then
     error "Could not determine the latest version. Check your internet connection or visit:
   https://github.com/${REPO}/releases"
+  fi
+  if ! printf '%s\n' "${VERSION}" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$'; then
+    error "Invalid release version tag returned by GitHub API: ${VERSION}"
   fi
 }
 
@@ -85,6 +89,15 @@ get_latest_version() {
 choose_install_dir() {
   if [ -n "${PEEP_INSTALL_DIR:-}" ]; then
     INSTALL_DIR="${PEEP_INSTALL_DIR}"
+    case "${INSTALL_DIR}" in
+      "~")
+        INSTALL_DIR="${HOME}"
+        ;;
+      "~/"*)
+        rest=${INSTALL_DIR#"~/"}
+        INSTALL_DIR="${HOME}/${rest}"
+        ;;
+    esac
     NEED_SUDO="false"
     if [ ! -d "${INSTALL_DIR}" ]; then
       mkdir -p "${INSTALL_DIR}" 2>/dev/null || {
@@ -115,7 +128,6 @@ choose_install_dir() {
     2)
       INSTALL_DIR="${HOME}/.local/bin"
       NEED_SUDO="false"
-      # Create directory if it doesn't exist.
       if [ ! -d "${INSTALL_DIR}" ]; then
         mkdir -p "${INSTALL_DIR}"
         info "Created ${INSTALL_DIR}"
@@ -132,9 +144,17 @@ choose_install_dir() {
       if [ -z "${custom_path}" ]; then
         error "No path provided."
       fi
+      case "${custom_path}" in
+        "~")
+          custom_path="${HOME}"
+          ;;
+        "~/"*)
+          rest=${custom_path#"~/"}
+          custom_path="${HOME}/${rest}"
+          ;;
+      esac
       INSTALL_DIR="${custom_path}"
       NEED_SUDO="false"
-      # Create directory if it doesn't exist.
       if [ ! -d "${INSTALL_DIR}" ]; then
         mkdir -p "${INSTALL_DIR}" 2>/dev/null || {
           error "Could not create directory: ${INSTALL_DIR}"
@@ -145,7 +165,6 @@ choose_install_dir() {
     # Default to option 1 (empty input or explicit "1").
     *)
       INSTALL_DIR="/usr/local/bin"
-      # Use sudo if not already root.
       if [ "$(id -u)" -ne 0 ]; then
         NEED_SUDO="true"
       else
@@ -219,6 +238,15 @@ install_manpage() {
   # Determine matching share/man/man1 directory.
   if [ -n "${PEEP_MAN_DIR:-}" ]; then
     MAN_DIR="${PEEP_MAN_DIR}"
+    case "${MAN_DIR}" in
+      "~")
+        MAN_DIR="${HOME}"
+        ;;
+      "~/"*)
+        rest=${MAN_DIR#"~/"}
+        MAN_DIR="${HOME}/${rest}"
+        ;;
+    esac
     MAN_NEED_SUDO="false"
   else
     case "${INSTALL_DIR}" in
@@ -258,7 +286,7 @@ install_manpage() {
   chmod 644 "${TMPDIR_INSTALL}/peep.1" 2>/dev/null || true
 
   if [ "${MAN_NEED_SUDO}" = "true" ]; then
-    if sudo mkdir -p "${MAN_DIR}" 2>/dev/null && sudo mv "${TMPDIR_INSTALL}/peep.1" "${MAN_DIR}/peep.1" 2>/dev/null; then
+    if sudo mkdir -p "${MAN_DIR}" 2>/dev/null && sudo chown 0:0 "${TMPDIR_INSTALL}/peep.1" 2>/dev/null && sudo mv "${TMPDIR_INSTALL}/peep.1" "${MAN_DIR}/peep.1" 2>/dev/null; then
       MAN_INSTALLED_PATH="${MAN_DIR}/peep.1"
     else
       warn "Could not install man page to ${MAN_DIR}/peep.1 (run 'peep man --install' later)."
@@ -305,7 +333,6 @@ main() {
   DOWNLOAD_URL="https://github.com/${REPO}/releases/download/${VERSION}/${BINARY_NAME}"
   CHECKSUMS_URL="https://github.com/${REPO}/releases/download/${VERSION}/checksums-sha256.txt"
 
-  # Ask user where to install.
   choose_install_dir
 
   # Create a temp directory for downloads (with POSIX/AIX fallback).
@@ -314,7 +341,6 @@ main() {
     mkdir -m 700 "${d}" && printf "%s" "${d}"
   })
 
-  # Download the binary.
   printf "\nDownloading %s...\n" "${BINARY_NAME}"
   curl -sSfL -o "${TMPDIR_INSTALL}/${BINARY_NAME}" "${DOWNLOAD_URL}" || \
     error "Failed to download binary from:
@@ -325,23 +351,23 @@ main() {
     error "Failed to download SHA-256 checksums from:
   ${CHECKSUMS_URL}"
 
-  # Verify checksum.
   verify_checksum "${TMPDIR_INSTALL}/${BINARY_NAME}" "${TMPDIR_INSTALL}/checksums-sha256.txt"
 
   # Make binary executable with explicit 0755 permissions (independent of umask).
   chmod 0755 "${TMPDIR_INSTALL}/${BINARY_NAME}"
 
-  # Move binary to install location.
   if [ "${NEED_SUDO}" = "true" ]; then
+    sudo mkdir -p "${INSTALL_DIR}"
+    sudo chown 0:0 "${TMPDIR_INSTALL}/${BINARY_NAME}"
     sudo mv "${TMPDIR_INSTALL}/${BINARY_NAME}" "${INSTALL_DIR}/peep"
   else
+    mkdir -p "${INSTALL_DIR}"
     mv "${TMPDIR_INSTALL}/${BINARY_NAME}" "${INSTALL_DIR}/peep"
   fi
 
   # Best-effort SHA-256-verified man page installation.
   install_manpage || true
 
-  # Success message.
   printf "\n✓ peep %s installed to %s/peep\n" "${VERSION}" "${INSTALL_DIR}"
   if [ -n "${MAN_INSTALLED_PATH:-}" ]; then
     printf "✓ man page installed to %s\n" "${MAN_INSTALLED_PATH}"
@@ -352,7 +378,6 @@ main() {
   printf "  peep man\n"
   printf "  peep --help\n"
 
-  # Warn if install directory is not in PATH.
   if ! in_path "${INSTALL_DIR}"; then
     printf "\n⚠ %s is not in your PATH. Add it with:\n" "${INSTALL_DIR}"
     printf "  export PATH=\"%s:\$PATH\"\n" "${INSTALL_DIR}"

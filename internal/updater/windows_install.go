@@ -387,7 +387,7 @@ const windowsUserPathPSCommand = `$target = $env:PEEP_TARGET_DIR.TrimEnd('\'); `
 	`if ($null -eq $key) { $key = [Microsoft.Win32.Registry]::CurrentUser.CreateSubKey('Environment') }; ` +
 	`try { ` +
 	`$cur = $key.GetValue('Path', '', [Microsoft.Win32.RegistryValueOptions]::DoNotExpandEnvironmentNames); ` +
-	`$parts = @(); if (-not [string]::IsNullOrWhiteSpace($cur)) { $parts = ($cur -split ';') | Where-Object { -not [string]::IsNullOrWhiteSpace($_) } }; ` +
+	`$parts = @(); if (-not [string]::IsNullOrWhiteSpace($cur)) { $parts = @(($cur -split ';') | Where-Object { -not [string]::IsNullOrWhiteSpace($_) }) }; ` +
 	`$exists = $false; foreach ($p in $parts) { ` +
 	`$raw = $p.Trim().TrimEnd('\'); $exp = [Environment]::ExpandEnvironmentVariables($p).Trim().TrimEnd('\'); ` +
 	`if ($raw.Equals($target, [StringComparison]::OrdinalIgnoreCase) -or $exp.Equals($target, [StringComparison]::OrdinalIgnoreCase)) { $exists = $true; break } ` +
