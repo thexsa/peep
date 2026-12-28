@@ -111,7 +111,7 @@ func resetACMETestState(t *testing.T) {
 		acmeIssueDeployKey = ""
 		acmeIssueDeployCombined = ""
 		acmeIssueDeployP12 = ""
-		acmeIssueDeployP12Password = ""
+		acmeIssueDeployP12SecretURI = ""
 		acmeIssueDeployP12Legacy = false
 		acmeIssuePostHook = ""
 		acmeIssueDeployHook = ""

@@ -103,7 +103,7 @@ var (
 	acmeIssueDeployKey            string
 	acmeIssueDeployCombined       string
 	acmeIssueDeployP12            string
-	acmeIssueDeployP12Password    string
+	acmeIssueDeployP12SecretURI   string
 	acmeIssueDeployP12Legacy      bool
 	acmeIssuePostHook             string
 	acmeIssueDeployHook           string
@@ -541,7 +541,7 @@ func init() {
 	acmeIssueCmd.Flags().StringVar(&acmeIssueDeployKey, "deploy-key", "", "Deploy private key PEM (0600) to `path`")
 	acmeIssueCmd.Flags().StringVar(&acmeIssueDeployCombined, "deploy-combined", "", "Deploy HAProxy-style combined fullchain+key PEM (0600) to `path`")
 	acmeIssueCmd.Flags().StringVar(&acmeIssueDeployP12, "deploy-p12", "", "Deploy PKCS#12 (.p12/.pfx) bundle to `path`")
-	acmeIssueCmd.Flags().StringVar(&acmeIssueDeployP12Password, "deploy-p12-password", "", "PKCS#12 encryption password (supports vault://, env://, file://)")
+	acmeIssueCmd.Flags().StringVar(&acmeIssueDeployP12SecretURI, "deploy-p12-password", "", "PKCS#12 encryption password (supports vault://, env://, file://)")
 	acmeIssueCmd.Flags().BoolVar(&acmeIssueDeployP12Legacy, "deploy-p12-legacy", false, "Use legacy RC2/3DES PKCS#12 encoding for older Java/Windows/IIS")
 	acmeIssueCmd.Flags().StringVar(&acmeIssuePostHook, "post-hook", "", "Reload command to execute after atomic deploy")
 	acmeIssueCmd.Flags().StringVar(&acmeIssueDeployHook, "deploy-hook", "", "Alias for --post-hook")
@@ -2180,7 +2180,7 @@ func buildManagedCertFromIssueFlags(cmd *cobra.Command, domains []string) acme.M
 			KeyPath:       expandTildePath(acmeIssueDeployKey),
 			CombinedPath:  expandTildePath(acmeIssueDeployCombined),
 			P12Path:       expandTildePath(acmeIssueDeployP12),
-			P12Password:   acmeIssueDeployP12Password,
+			P12Password:   acmeIssueDeployP12SecretURI,
 			P12Legacy:     acmeIssueDeployP12Legacy,
 		},
 		PostHook:     postHook,

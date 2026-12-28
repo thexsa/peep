@@ -864,7 +864,7 @@ func DeployFiles(
 func buildPKCS12(
 	ctx context.Context,
 	keyPEM, fullchainPEM []byte,
-	passwordRef string,
+	secretURI string,
 	legacy bool,
 	resolver SecretResolver,
 ) ([]byte, error) {
@@ -877,20 +877,20 @@ func buildPKCS12(
 		return nil, fmt.Errorf("parse certificate chain for PKCS#12: %w", err)
 	}
 
-	password := ""
-	if strings.TrimSpace(passwordRef) != "" {
-		pw, resErr := EnsureResolver(resolver).Resolve(ctx, passwordRef)
+	p12Secret := ""
+	if strings.TrimSpace(secretURI) != "" {
+		pw, resErr := EnsureResolver(resolver).Resolve(ctx, secretURI)
 		if resErr != nil {
 			return nil, fmt.Errorf("resolve p12_password: %w", resErr)
 		}
-		password = pw
+		p12Secret = pw
 	}
 
 	enc := pkcs12.Modern
 	if legacy {
 		enc = pkcs12.Legacy
 	}
-	pfxData, err := enc.Encode(privKey, certs[0], certs[1:], password)
+	pfxData, err := enc.Encode(privKey, certs[0], certs[1:], p12Secret)
 	if err != nil {
 		return nil, fmt.Errorf("PKCS#12 encode failed: %w", err)
 	}
