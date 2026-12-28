@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Audit TLS Ciphers, OCSP, CRLs, CT SCTs, ALPN &amp; mTLS | peep</title>
-  <meta name="description" content="Replace nmap ssl-enum-ciphers and openssl ocsp with peep scan. Audit TLS versions, weak ciphers, OCSP stapling, CRLs, CT SCTs, ALPN, and mTLS.">
+  <meta name="description" content="Combine nmap ssl-enum-ciphers and openssl ocsp workflows into peep scan. Audit TLS versions, weak ciphers, OCSP stapling, CRLs, CT SCTs, ALPN, and mTLS.">
   <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
   <meta name="color-scheme" content="dark">
   <meta name="theme-color" content="#0B0B0F">
@@ -19,7 +19,7 @@
   <meta property="og:type" content="article">
   <meta property="og:site_name" content="peep">
   <meta property="og:title" content="Audit TLS Ciphers, OCSP, CRLs, CT SCTs, ALPN &amp; mTLS | peep">
-  <meta property="og:description" content="Replace nmap ssl-enum-ciphers and openssl ocsp with peep scan. Audit TLS versions, weak ciphers, OCSP stapling, CRLs, CT SCTs, ALPN, and mTLS.">
+  <meta property="og:description" content="Combine nmap ssl-enum-ciphers and openssl ocsp workflows into peep scan. Audit TLS versions, weak ciphers, OCSP stapling, CRLs, CT SCTs, ALPN, and mTLS.">
   <meta property="og:url" content="https://peepcli.com/guides/audit-ciphers-ocsp-crl-and-mtls.html">
   <meta property="og:locale" content="en_US">
   <meta property="og:image" content="https://peepcli.com/og-card.png">
@@ -31,7 +31,7 @@
   <!-- X / Twitter Card -->
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Audit TLS Ciphers, OCSP, CRLs, CT SCTs, ALPN &amp; mTLS | peep">
-  <meta name="twitter:description" content="Replace nmap ssl-enum-ciphers and openssl ocsp with peep scan. Audit TLS versions, weak ciphers, OCSP stapling, CRLs, CT SCTs, ALPN, and mTLS.">
+  <meta name="twitter:description" content="Combine nmap ssl-enum-ciphers and openssl ocsp workflows into peep scan. Audit TLS versions, weak ciphers, OCSP stapling, CRLs, CT SCTs, ALPN, and mTLS.">
   <meta name="twitter:image" content="https://peepcli.com/og-card.png">
   <meta name="twitter:image:alt" content="peep scan auditing TLS versions, cipher suites, OCSP stapling, CRLs, Certificate Transparency SCTs, ALPN, and mTLS">
 
@@ -40,7 +40,7 @@
     "@context": "https://schema.org",
     "@type": "TechArticle",
     "headline": "Audit TLS Versions, Weak Ciphers, OCSP Stapling, CRLs, CT SCTs, ALPN & mTLS",
-    "description": "How to replace nmap --script ssl-enum-ciphers, openssl ocsp, and manual CRL scripts with peep scan to audit TLS versions, insecure ciphers, OCSP stapling and Must-Staple, CRL revocation, embedded CT SCTs, ALPN, and mTLS.",
+    "description": "How to combine nmap --script ssl-enum-ciphers, openssl ocsp, and manual CRL checks into one peep scan command to audit TLS versions, insecure ciphers, OCSP stapling and Must-Staple, CRL revocation, embedded CT SCTs, ALPN, and mTLS.",
     "url": "https://peepcli.com/guides/audit-ciphers-ocsp-crl-and-mtls.html",
     "image": "https://peepcli.com/og-card.png",
     "datePublished": "2026-12-23",
@@ -499,7 +499,7 @@
                   <ul class="tree-list">
                     <li class="tree-overview-item"><a class="tree-cat-overview" href="./categories/reference.html" data-keywords="whats new overview changes release notes 1.x reference &amp; troubleshooting">Overview &amp; What&rsquo;s New (1.x)</a></li>
                     <li><a href="./complete-cli-flags-env-vars-and-easter-eggs.html" data-keywords="cli flags options reference env vars ssl_cert_file ssl_cert_dir peep_no_update_check peep_no_install_prompt peep_man_dir peep_install_dir peep_no_path peep_gen_config peep_acme_config peep_acme_dir peep_acme_log_file exit codes 0 1 2 subcommands gen acme easter eggs whytho shades blindfold stare polaroid blink show-me">All CLI Flags, Env Vars, Exit Codes &amp; Easter Eggs</a></li>
-                    <li><a href="./diagnostic-finding-codes-and-troubleshooting-index.html" data-keywords="finding codes index troubleshooting all 45 codes cert_expired chain_leaf_only chain_wrong_order cert_cn_only ocsp_revoked crl_revoked severity remediation">Complete Finding Codes Index (All 45 Codes)</a></li>
+                    <li><a href="./diagnostic-finding-codes-and-troubleshooting-index.html" data-keywords="finding codes index troubleshooting all 44 codes cert_expired chain_leaf_only chain_wrong_order cert_cn_only ocsp_revoked crl_revoked severity remediation">Complete Finding Codes Index (All 44 Codes)</a></li>
                   </ul>
                 </details>
 
@@ -603,7 +603,7 @@ openssl ocsp -issuer chain.pem -cert leaf.pem -url "$(openssl x509 -noout -ocsp_
                             </div>
                           </div>
                           <p class="rosetta-takeaway">
-                            <strong>Why switch:</strong> One protocol-aware command probes SSLv3&ndash;TLS 1.3, enumerates ciphers, verifies stapled + live OCSP and signed CRLs, parses embedded CT SCTs offline, and detects ALPN and mTLS client-auth policies.
+                            <strong>Why switch:</strong> One protocol-aware command probes TLS 1.0&ndash;1.3, enumerates ciphers, verifies stapled + live OCSP and signed CRLs, parses embedded CT SCTs offline, and detects ALPN and mTLS client-auth policies.
                           </p>
                         </div>
                       </div>
@@ -612,7 +612,7 @@ openssl ocsp -issuer chain.pem -cert leaf.pem -url "$(openssl x509 -noout -ocsp_
                     <section class="guide-section">
                       <h2 id="tls-version-probing-cipher-enumeration-all-11-protocols">1. TLS Version Probing &amp; Cipher Enumeration (All 11 Protocols) <a class="heading-anchor" href="#tls-version-probing-cipher-enumeration-all-11-protocols" aria-label="Direct link to 1. TLS Version Probing &amp; Cipher Enumeration (All 11 Protocols)" title="Copy link to this section"><svg class="icon-link" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.8 9.2a3.2 3.2 0 0 0 4.5 0l2-2a3.2 3.2 0 0 0-4.5-4.5L7.6 3.9"/><path d="M9.2 6.8a3.2 3.2 0 0 0-4.5 0l-2 2a3.2 3.2 0 0 0 4.5 4.5l1.2-1.2"/></svg><svg class="icon-check" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg><span class="heading-anchor-msg" aria-live="polite"></span></a></h2>
                       <p>
-                        <code>peep scan</code> tests every TLS/SSL protocol version from <code>SSLv3</code> through <code>TLSv1.3</code> (flagging <code>PROBE_SSLV3</code>, <code>PROBE_TLSV10</code>, and <code>PROBE_TLSV11</code>) and enumerates supported TLS 1.2 and TLS 1.3 cipher suites, flagging weak suites (CBC, 3DES, RC4, static RSA) as <code>CIPHER_ENUM_INSECURE</code>. Unlike HTTPS-only scanners, cipher probing automatically runs through STARTTLS, RDP X.224, MS-TDS, PostgreSQL, and MySQL too:
+                        <code>peep scan</code> tests every TLS protocol version from <code>TLSv1.0</code> through <code>TLSv1.3</code> (flagging <code>PROBE_TLSV10</code> and <code>PROBE_TLSV11</code>) and enumerates supported TLS 1.2 and TLS 1.3 cipher suites, flagging weak suites (CBC, 3DES, RC4, static RSA) as <code>CIPHER_ENUM_INSECURE</code>. Unlike HTTPS-only scanners, cipher probing automatically runs through STARTTLS, RDP X.224, MS-TDS, PostgreSQL, and MySQL too:
                       </p>
                       <div class="cmd-example">
                         <p class="cmd-caption">Run a full TLS security audit (versions, ciphers, OCSP staple, live OCSP, CRL, and CT SCTs) with explanations</p>
@@ -681,7 +681,6 @@ Status:            Certificate has 2 embedded SCT(s)
 SUPPORTED CIPHER SUITES &amp; TLS VERSIONS
 
 TLS Versions:
-  SSLv3      not supported
   TLSv1.0    not supported
   TLSv1.1    not supported
   TLSv1.2    [PASS]
@@ -736,7 +735,6 @@ Cipher Suite:      TLS_AES_256_GCM_SHA384  [PASS]
 
 SUPPORTED CIPHER SUITES &amp; TLS VERSIONS
 TLS Versions:
-  SSLv3      not supported
   TLSv1.0    not supported
   TLSv1.1    not supported
   TLSv1.2    [PASS]
@@ -782,7 +780,6 @@ ALPN:              h2  [PASS]
 
 SUPPORTED CIPHER SUITES &amp; TLS VERSIONS
 TLS Versions:
-  SSLv3      not supported
   TLSv1.0    not supported
   TLSv1.1    not supported
   TLSv1.2    [PASS]
@@ -831,7 +828,6 @@ Status:            No embedded SCTs (expected for internal CA)
 
 SUPPORTED CIPHER SUITES &amp; TLS VERSIONS
 TLS Versions:
-  SSLv3      not supported
   TLSv1.0    not supported
   TLSv1.1    not supported
   TLSv1.2    [PASS]
@@ -1572,8 +1568,8 @@ Scan completed in 37ms</code></pre>
       }
 
       const RE_JSON = /("(?:\\.|[^"\\])*")(\s*:)|("(?:\\.|[^"\\])*")|\b(true|false|null)\b|(-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)/g;
-      const RE_YAML = /(#[^\n]*)|^(\s*\[[^\]]+\])|^(\s*(?:-\s+)?)([a-zA-Z0-9_.-]+)(:)|((?:vault|env|file):\/\/[^\s"'#]+(?:#[^\s"']+)?)|("(?:\\.|[^"\\]*)?"|'(?:\\.|[^'\\]*)?')|\b(true|false|null)\b|\b(\d+(?:[smhd%]|ms)?)\b/gm;
-      const RE_OUT = /(-----BEGIN [A-Z0-9 ]+-----|-----END [A-Z0-9 ]+-----)|(\[(?:PASS|OK)\]|Main Character Energy)|(\[(?:WARN|DRIFT)\]|Proceed With Side-Eye)|(\[(?:FAIL|ROLLBACK)\]|Written in Crayon|\bERROR:)|((?:vault|env|file):\/\/[^\s"'()]+)|(https?:\/\/[^\s"'()]+)|^(\s*[A-Za-z][A-Za-z0-9 _./-]{1,22}:)(?=\s)|\b(level=(?:INFO|WARN|ERROR)|outcome=[a-z_]+|status=[a-z_]+)\b/gm;
+      const RE_YAML = /(#[^\n]*)|^(\s*\[[^\]]+\])|^(\s*(?:-\s+)?)([a-zA-Z0-9_.-]+)(:)|((?:vault|env|file):\/\/[^\s"'#]+(?:#[^\s"']+)?)|("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')|\b(true|false|null)\b|\b(\d+(?:[smhd%]|ms)?)\b/gm;
+      const RE_OUT = /(-----BEGIN [A-Z0-9 ]+-----|-----END [A-Z0-9 ]+-----)|(\[(?:PASS|OK)\]|Main Character Energy)|(\[(?:WARN|DRIFT)\]|Mall Cop Credentials)|(\[(?:FAIL|ROLLBACK)\]|Written in Crayon|\bERROR:)|((?:vault|env|file):\/\/[^\s"'()]+)|(https?:\/\/[^\s"'()]+)|^(\s*[A-Za-z][A-Za-z0-9 _./-]{1,22}:)(?=\s)|\b(level=(?:INFO|WARN|ERROR)|outcome=[a-z_]+|status=[a-z_]+)\b/gm;
       const RE_SHELL = /(#[^\n]*)|("(?:\\.|[^"\\])*")|('(?:\\.|[^'\\])*')|((?:vault|env|file):\/\/[^\s"'|&;]+)|(\$(?:\{[A-Za-z0-9_:-]+\}|env:[A-Za-z0-9_]+|[A-Za-z_][A-Za-z0-9_]*))|(^|[ \t|&;(])(peep(?:\.exe)?|openssl|nmap|certbot|jq|curl|vault|systemctl|nginx|haproxy|docker|kubectl|oc|git|go|brew|python3|powershell(?:\.exe)?|pwsh|tail|export|chmod|sudo|schtasks(?:\.exe)?|launchctl|crontab|certutil(?:\.exe)?|security|Add-DnsServerResourceRecordTxt|Remove-DnsServerResourceRecord)(?=$|[\s;|&)])|(^|[\s(])(--?[a-zA-Z][a-zA-Z0-9-]*)(?==|\s|$|[|&;)])|(\|\||&&|\||\\$)/gm;
 
       function highlightBlock(codeEl) {

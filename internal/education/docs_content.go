@@ -650,7 +650,6 @@ These findings are suppressed when computing the Browser verdict:
 
   Validity:
     CERT_LONG_VALIDITY        Browsers warn but don't block on long validity
-    CERT_VALIDITY_PERIOD      Not enforced by most browsers
 
 NOT BROWSER-SAFE (both verdicts fail):
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -662,7 +661,7 @@ NOT BROWSER-SAFE (both verdicts fail):
   CERT_SELF_SIGNED           Browsers show scary interstitial
   CHAIN_MISSING_INTERMEDIATE Browsers try AIA fetching but it's unreliable
   CIPHER_ENUM_INSECURE       Insecure ciphers are rejected everywhere
-  PROBE_SSLV3/TLSV10/11     Legacy protocols are blocked by all modern clients
+  PROBE_TLSV10/TLSV11        Legacy protocols are blocked by all modern clients
   *_REVOKED                  Revoked certs are rejected universally
   *_MUST_STAPLE              Must-Staple violations are enforced by browsers
 
@@ -673,7 +672,7 @@ When the browser and service verdicts differ, peep shows root cause codes:
 
   VERDICTS
     [Browser]      Main Character Energy
-    [Service]      Mall Cop Credentials
+    [Service]      Written in Crayon
        -> CHAIN_WRONG_ORDER
 
 This tells you: your website works fine in browsers, but your API clients
@@ -701,7 +700,6 @@ suppressed — no need to pass --internal-ca:
     CT_NO_SCTS              Private CAs don't participate in CT
     CT_PARSE_ERROR          SCTs are a public CA concept
     CERT_LONG_VALIDITY      CA/B Forum 398-day limit is for public CAs only
-    CERT_VALIDITY_PERIOD    Internal certs commonly have longer validity
 
   [WARN] Note: Missing SANs (CERT_MISSING_SANS) and CN-only fallback (CERT_CN_ONLY)
      are NEVER suppressed for private/internal CAs — modern browsers and TLS
@@ -721,10 +719,10 @@ JSON OUTPUT
 In JSON mode, both verdicts appear:
 
   {
-    "overall_status": "warn",     // Service verdict (backwards compat)
+    "overall_status": "fail",     // Service verdict (backwards compat)
     "verdicts": {
       "browser_verdict": "pass",
-      "service_verdict": "warn",
+      "service_verdict": "fail",
       "root_causes": ["CHAIN_WRONG_ORDER"]
     }
   }

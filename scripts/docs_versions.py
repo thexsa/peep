@@ -616,8 +616,8 @@ UNIFIED_SCRIPT = """  <script>
       }
 
       const RE_JSON = /("(?:\\\\.|[^"\\\\])*")(\\s*:)|("(?:\\\\.|[^"\\\\])*")|\\b(true|false|null)\\b|(-?\\d+(?:\\.\\d+)?(?:[eE][+-]?\\d+)?)/g;
-      const RE_YAML = /(#[^\\n]*)|^(\\s*\\[[^\\]]+\\])|^(\\s*(?:-\\s+)?)([a-zA-Z0-9_.-]+)(:)|((?:vault|env|file):\\/\\/[^\\s"'#]+(?:#[^\\s"']+)?)|("(?:\\\\.|[^"\\\\]*)?"|'(?:\\\\.|[^'\\\\]*)?')|\\b(true|false|null)\\b|\\b(\\d+(?:[smhd%]|ms)?)\\b/gm;
-      const RE_OUT = /(-----BEGIN [A-Z0-9 ]+-----|-----END [A-Z0-9 ]+-----)|(\\[(?:PASS|OK)\\]|Main Character Energy)|(\\[(?:WARN|DRIFT)\\]|Proceed With Side-Eye)|(\\[(?:FAIL|ROLLBACK)\\]|Written in Crayon|\\bERROR:)|((?:vault|env|file):\\/\\/[^\\s"'()]+)|(https?:\\/\\/[^\\s"'()]+)|^(\\s*[A-Za-z][A-Za-z0-9 _./-]{1,22}:)(?=\\s)|\\b(level=(?:INFO|WARN|ERROR)|outcome=[a-z_]+|status=[a-z_]+)\\b/gm;
+      const RE_YAML = /(#[^\\n]*)|^(\\s*\\[[^\\]]+\\])|^(\\s*(?:-\\s+)?)([a-zA-Z0-9_.-]+)(:)|((?:vault|env|file):\\/\\/[^\\s"'#]+(?:#[^\\s"']+)?)|("(?:\\\\.|[^"\\\\])*"|'(?:\\\\.|[^'\\\\])*')|\\b(true|false|null)\\b|\\b(\\d+(?:[smhd%]|ms)?)\\b/gm;
+      const RE_OUT = /(-----BEGIN [A-Z0-9 ]+-----|-----END [A-Z0-9 ]+-----)|(\\[(?:PASS|OK)\\]|Main Character Energy)|(\\[(?:WARN|DRIFT)\\]|Mall Cop Credentials)|(\\[(?:FAIL|ROLLBACK)\\]|Written in Crayon|\\bERROR:)|((?:vault|env|file):\\/\\/[^\\s"'()]+)|(https?:\\/\\/[^\\s"'()]+)|^(\\s*[A-Za-z][A-Za-z0-9 _./-]{1,22}:)(?=\\s)|\\b(level=(?:INFO|WARN|ERROR)|outcome=[a-z_]+|status=[a-z_]+)\\b/gm;
       const RE_SHELL = /(#[^\\n]*)|("(?:\\\\.|[^"\\\\])*")|('(?:\\\\.|[^'\\\\])*')|((?:vault|env|file):\\/\\/[^\\s"'|&;]+)|(\\$(?:\\{[A-Za-z0-9_:-]+\\}|env:[A-Za-z0-9_]+|[A-Za-z_][A-Za-z0-9_]*))|(^|[ \\t|&;(])(peep(?:\\.exe)?|openssl|nmap|certbot|jq|curl|vault|systemctl|nginx|haproxy|docker|kubectl|oc|git|go|brew|python3|powershell(?:\\.exe)?|pwsh|tail|export|chmod|sudo|schtasks(?:\\.exe)?|launchctl|crontab|certutil(?:\\.exe)?|security|Add-DnsServerResourceRecordTxt|Remove-DnsServerResourceRecord)(?=$|[\\s;|&)])|(^|[\\s(])(--?[a-zA-Z][a-zA-Z0-9-]*)(?==|\\s|$|[|&;)])|(\\|\\||&&|\\||\\\\$)/gm;
 
       function highlightBlock(codeEl) {
@@ -721,7 +721,7 @@ def parse_line_key(ver_or_line: str) -> tuple[int, int, int]:
     m_zero_line = re.match(r"^v?0\.(\d+)\.x$", s, flags=re.IGNORECASE)
     if m_zero_line:
         return (0, int(m_zero_line.group(1)), 999999)
-    m_major_line = re.match(r"^v?([1-9]\d*)\.x$", s, flags=re.IGNORECASE)
+    m_major_line = re.match(r"^v?([1-9]\d*)(?:\.\d+)?\.x$", s, flags=re.IGNORECASE)
     if m_major_line:
         return (int(m_major_line.group(1)), 999999, 999999)
     return parse_semver(s)
@@ -2095,7 +2095,7 @@ def render_hub_page(manifest: dict, ver_obj: dict) -> str:
                     </tr>
                     <tr>
                       <td>JSON &amp; <code>jq</code> filtering</td>
-                      <td><code>awk</code> / <code>sed</code> scraping of <code>openssl x509</code> text</td>
+                      <td><code>awk</code> / <code>sed</code> text parsing of <code>openssl x509</code> output</td>
                       <td><code>peep -j example.com | jq '.chain.certificates[0]'</code></td>
                       <td><a href="{guides_rel}jq-recipes-certificates-sans-expiry-and-pems.html">jq Filter Recipes</a></td>
                     </tr>
@@ -3432,13 +3432,19 @@ def do_sync(manifest: dict) -> None:
         vcats.mkdir(parents=True, exist_ok=True)
         (vdir / "index.html").write_text(render_hub_page(manifest, v_obj), encoding="utf-8")
         prior_pages += 1
+        expected_vcats = set()
         for idx, cat in enumerate(manifest["categories"]):
             if not guides_for_version(cat, v_obj["version"]):
                 continue
-            (vcats / f"{cat['id']}.html").write_text(
+            fname = f"{cat['id']}.html"
+            expected_vcats.add(fname)
+            (vcats / fname).write_text(
                 render_category_page(manifest, v_obj, cat, idx), encoding="utf-8"
             )
             prior_pages += 1
+        for stale in vcats.glob("*.html"):
+            if stale.name not in expected_vcats:
+                stale.unlink()
 
     # 4. Sync all 50 individual guide pages
     synced_guides = sync_individual_guides(manifest)

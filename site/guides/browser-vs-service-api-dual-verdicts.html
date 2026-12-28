@@ -499,7 +499,7 @@
                   <ul class="tree-list">
                     <li class="tree-overview-item"><a class="tree-cat-overview" href="./categories/reference.html" data-keywords="whats new overview changes release notes 1.x reference &amp; troubleshooting">Overview &amp; What&rsquo;s New (1.x)</a></li>
                     <li><a href="./complete-cli-flags-env-vars-and-easter-eggs.html" data-keywords="cli flags options reference env vars ssl_cert_file ssl_cert_dir peep_no_update_check peep_no_install_prompt peep_man_dir peep_install_dir peep_no_path peep_gen_config peep_acme_config peep_acme_dir peep_acme_log_file exit codes 0 1 2 subcommands gen acme easter eggs whytho shades blindfold stare polaroid blink show-me">All CLI Flags, Env Vars, Exit Codes &amp; Easter Eggs</a></li>
-                    <li><a href="./diagnostic-finding-codes-and-troubleshooting-index.html" data-keywords="finding codes index troubleshooting all 45 codes cert_expired chain_leaf_only chain_wrong_order cert_cn_only ocsp_revoked crl_revoked severity remediation">Complete Finding Codes Index (All 45 Codes)</a></li>
+                    <li><a href="./diagnostic-finding-codes-and-troubleshooting-index.html" data-keywords="finding codes index troubleshooting all 44 codes cert_expired chain_leaf_only chain_wrong_order cert_cn_only ocsp_revoked crl_revoked severity remediation">Complete Finding Codes Index (All 44 Codes)</a></li>
                   </ul>
                 </details>
 
@@ -652,13 +652,13 @@ openssl s_client -showcerts -connect example.com:443 -servername example.com &lt
                             </tr>
                             <tr>
                               <td>Identity &amp; Validity</td>
-                              <td><code>CERT_LONG_VALIDITY</code>, <code>CERT_VALIDITY_PERIOD</code>, <code>CT_NO_SCTS</code>, <code>CT_PARSE_ERROR</code></td>
+                              <td><code>CERT_LONG_VALIDITY</code>, <code>CT_NO_SCTS</code>, <code>CT_PARSE_ERROR</code></td>
                               <td><code>CERT_EXPIRED</code>, <code>CERT_NOT_YET_VALID</code>, <code>CERT_SELF_SIGNED</code>, <code>CERT_MISSING_SANS</code>, <code>CERT_CN_ONLY</code>, <code>CERT_HOSTNAME_MISMATCH</code></td>
                             </tr>
                             <tr>
                               <td>Protocol &amp; Crypto</td>
                               <td>None — deprecated protocols and weak crypto fail both scales</td>
-                              <td><code>TLS_V10</code>, <code>TLS_V11</code>, <code>PROBE_SSLV3</code>, <code>CIPHER_INSECURE</code>, <code>CIPHER_ENUM_INSECURE</code>, <code>CERT_WEAK_KEY</code>, <code>CERT_SHA1</code></td>
+                              <td><code>TLS_V10</code>, <code>TLS_V11</code>, <code>PROBE_TLSV10</code>, <code>PROBE_TLSV11</code>, <code>CIPHER_INSECURE</code>, <code>CIPHER_ENUM_INSECURE</code>, <code>CERT_WEAK_KEY</code>, <code>CERT_SHA1</code></td>
                             </tr>
                           </tbody>
                         </table>
@@ -773,7 +773,6 @@ Status:            Certificate has 2 embedded SCT(s)
 SUPPORTED CIPHER SUITES &amp; TLS VERSIONS
 
 TLS Versions:
-  SSLv3      not supported
   TLSv1.0    not supported
   TLSv1.1    not supported
   TLSv1.2    [PASS]
@@ -834,7 +833,7 @@ HOW GRADING WORKS
                         </details>
                       </div>
                       <p>
-                        When <code>peep scan</code> detects a private/internal CA (or when you pass <code>--internal-ca</code>), public-CA-only rules (<code>CT_NO_SCTS</code>, <code>CT_PARSE_ERROR</code>, <code>CERT_LONG_VALIDITY</code>, <code>CERT_VALIDITY_PERIOD</code>) are automatically suppressed so enterprise PKI endpoints are not penalized on public CA/B Forum requirements.
+                        When <code>peep scan</code> detects a private/internal CA (or when you pass <code>--internal-ca</code>), public-CA-only rules (<code>CT_NO_SCTS</code>, <code>CT_PARSE_ERROR</code>, <code>CERT_LONG_VALIDITY</code>) are automatically suppressed so enterprise PKI endpoints are not penalized on public CA/B Forum requirements.
                       </p>
                       <div class="cmd-example">
                         <p class="cmd-caption">Gate CI/CD on the strict Service/API verdict (mirrors overall_status; exits with code 2 on fail)</p>
@@ -1488,8 +1487,8 @@ VERDICTS
       }
 
       const RE_JSON = /("(?:\\.|[^"\\])*")(\s*:)|("(?:\\.|[^"\\])*")|\b(true|false|null)\b|(-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)/g;
-      const RE_YAML = /(#[^\n]*)|^(\s*\[[^\]]+\])|^(\s*(?:-\s+)?)([a-zA-Z0-9_.-]+)(:)|((?:vault|env|file):\/\/[^\s"'#]+(?:#[^\s"']+)?)|("(?:\\.|[^"\\]*)?"|'(?:\\.|[^'\\]*)?')|\b(true|false|null)\b|\b(\d+(?:[smhd%]|ms)?)\b/gm;
-      const RE_OUT = /(-----BEGIN [A-Z0-9 ]+-----|-----END [A-Z0-9 ]+-----)|(\[(?:PASS|OK)\]|Main Character Energy)|(\[(?:WARN|DRIFT)\]|Proceed With Side-Eye)|(\[(?:FAIL|ROLLBACK)\]|Written in Crayon|\bERROR:)|((?:vault|env|file):\/\/[^\s"'()]+)|(https?:\/\/[^\s"'()]+)|^(\s*[A-Za-z][A-Za-z0-9 _./-]{1,22}:)(?=\s)|\b(level=(?:INFO|WARN|ERROR)|outcome=[a-z_]+|status=[a-z_]+)\b/gm;
+      const RE_YAML = /(#[^\n]*)|^(\s*\[[^\]]+\])|^(\s*(?:-\s+)?)([a-zA-Z0-9_.-]+)(:)|((?:vault|env|file):\/\/[^\s"'#]+(?:#[^\s"']+)?)|("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')|\b(true|false|null)\b|\b(\d+(?:[smhd%]|ms)?)\b/gm;
+      const RE_OUT = /(-----BEGIN [A-Z0-9 ]+-----|-----END [A-Z0-9 ]+-----)|(\[(?:PASS|OK)\]|Main Character Energy)|(\[(?:WARN|DRIFT)\]|Mall Cop Credentials)|(\[(?:FAIL|ROLLBACK)\]|Written in Crayon|\bERROR:)|((?:vault|env|file):\/\/[^\s"'()]+)|(https?:\/\/[^\s"'()]+)|^(\s*[A-Za-z][A-Za-z0-9 _./-]{1,22}:)(?=\s)|\b(level=(?:INFO|WARN|ERROR)|outcome=[a-z_]+|status=[a-z_]+)\b/gm;
       const RE_SHELL = /(#[^\n]*)|("(?:\\.|[^"\\])*")|('(?:\\.|[^'\\])*')|((?:vault|env|file):\/\/[^\s"'|&;]+)|(\$(?:\{[A-Za-z0-9_:-]+\}|env:[A-Za-z0-9_]+|[A-Za-z_][A-Za-z0-9_]*))|(^|[ \t|&;(])(peep(?:\.exe)?|openssl|nmap|certbot|jq|curl|vault|systemctl|nginx|haproxy|docker|kubectl|oc|git|go|brew|python3|powershell(?:\.exe)?|pwsh|tail|export|chmod|sudo|schtasks(?:\.exe)?|launchctl|crontab|certutil(?:\.exe)?|security|Add-DnsServerResourceRecordTxt|Remove-DnsServerResourceRecord)(?=$|[\s;|&)])|(^|[\s(])(--?[a-zA-Z][a-zA-Z0-9-]*)(?==|\s|$|[|&;)])|(\|\||&&|\||\\$)/gm;
 
       function highlightBlock(codeEl) {

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Audit Weak Keys, SHA-1 Signatures &amp; 398-Day Cert Lifetimes | peep</title>
-  <meta name="description" content="Replace openssl x509 -text parsing with peep. Catch weak RSA/ECDSA keys (CERT_WEAK_KEY), SHA-1 signatures (CERT_SHA1), and 398-day validity limits.">
+  <meta name="description" content="Audit certificate key strength and signature algorithms with peep instead of openssl x509 -text parsing. Catch CERT_WEAK_KEY, CERT_SHA1, and 398-day limits.">
   <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
   <meta name="color-scheme" content="dark">
   <meta name="theme-color" content="#0B0B0F">
@@ -19,7 +19,7 @@
   <meta property="og:type" content="article">
   <meta property="og:site_name" content="peep">
   <meta property="og:title" content="Audit Weak Keys, SHA-1 Signatures &amp; 398-Day Cert Lifetimes | peep">
-  <meta property="og:description" content="Replace openssl x509 -text parsing with peep. Catch weak RSA/ECDSA keys (CERT_WEAK_KEY), SHA-1 signatures (CERT_SHA1), and 398-day validity limits.">
+  <meta property="og:description" content="Audit certificate key strength and signature algorithms with peep instead of openssl x509 -text parsing. Catch CERT_WEAK_KEY, CERT_SHA1, and 398-day limits.">
   <meta property="og:url" content="https://peepcli.com/guides/audit-weak-keys-sha1-and-398-day-validity.html">
   <meta property="og:locale" content="en_US">
   <meta property="og:image" content="https://peepcli.com/og-card.png">
@@ -31,7 +31,7 @@
   <!-- X / Twitter Card -->
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Audit Weak Keys, SHA-1 Signatures &amp; 398-Day Cert Lifetimes | peep">
-  <meta name="twitter:description" content="Replace openssl x509 -text parsing with peep. Catch weak RSA/ECDSA keys (CERT_WEAK_KEY), SHA-1 signatures (CERT_SHA1), and 398-day validity limits.">
+  <meta name="twitter:description" content="Audit certificate key strength and signature algorithms with peep instead of openssl x509 -text parsing. Catch CERT_WEAK_KEY, CERT_SHA1, and 398-day limits.">
   <meta name="twitter:image" content="https://peepcli.com/og-card.png">
   <meta name="twitter:image:alt" content="peep CLI auditing weak certificate keys, SHA-1 signatures, 398-day lifetimes, and private CA origin scoring">
 
@@ -40,7 +40,7 @@
     "@context": "https://schema.org",
     "@type": "TechArticle",
     "headline": "Audit Weak Keys, SHA-1 Signatures & 398-Day Certificate Lifetimes",
-    "description": "How to replace openssl x509 -text grep pipelines with peep to audit RSA, ECDSA, and Ed25519 key strength (CERT_WEAK_KEY), SHA-1 and MD5 signatures (CERT_SHA1), the 398-day CA/Browser Forum maximum lifetime (CERT_LONG_VALIDITY), and private CA origin heuristic scoring.",
+    "description": "How to use peep instead of openssl x509 -text grep pipelines to audit RSA, ECDSA, and Ed25519 key strength (CERT_WEAK_KEY), SHA-1 and MD5 signatures (CERT_SHA1), the 398-day CA/Browser Forum maximum lifetime (CERT_LONG_VALIDITY), and private CA origin heuristic scoring.",
     "url": "https://peepcli.com/guides/audit-weak-keys-sha1-and-398-day-validity.html",
     "image": "https://peepcli.com/og-card.png",
     "datePublished": "2026-12-23",
@@ -499,7 +499,7 @@
                   <ul class="tree-list">
                     <li class="tree-overview-item"><a class="tree-cat-overview" href="./categories/reference.html" data-keywords="whats new overview changes release notes 1.x reference &amp; troubleshooting">Overview &amp; What&rsquo;s New (1.x)</a></li>
                     <li><a href="./complete-cli-flags-env-vars-and-easter-eggs.html" data-keywords="cli flags options reference env vars ssl_cert_file ssl_cert_dir peep_no_update_check peep_no_install_prompt peep_man_dir peep_install_dir peep_no_path peep_gen_config peep_acme_config peep_acme_dir peep_acme_log_file exit codes 0 1 2 subcommands gen acme easter eggs whytho shades blindfold stare polaroid blink show-me">All CLI Flags, Env Vars, Exit Codes &amp; Easter Eggs</a></li>
-                    <li><a href="./diagnostic-finding-codes-and-troubleshooting-index.html" data-keywords="finding codes index troubleshooting all 45 codes cert_expired chain_leaf_only chain_wrong_order cert_cn_only ocsp_revoked crl_revoked severity remediation">Complete Finding Codes Index (All 45 Codes)</a></li>
+                    <li><a href="./diagnostic-finding-codes-and-troubleshooting-index.html" data-keywords="finding codes index troubleshooting all 44 codes cert_expired chain_leaf_only chain_wrong_order cert_cn_only ocsp_revoked crl_revoked severity remediation">Complete Finding Codes Index (All 44 Codes)</a></li>
                   </ul>
                 </details>
 
@@ -1074,7 +1074,7 @@ Scan completed in 36ms</code></pre>
                           <span class="index-row-meta"><span class="index-row-arrow" aria-hidden="true">&rarr;</span></span>
                         </a>
                         <a class="index-row" href="./diagnostic-finding-codes-and-troubleshooting-index.html">
-                          <span class="index-row-title">All 45 Finding Codes</span>
+                          <span class="index-row-title">All 44 Finding Codes</span>
                           <span class="index-row-desc">Look up every peep diagnostic code, severity, and first-step fix.</span>
                           <span class="index-row-meta"><span class="index-row-arrow" aria-hidden="true">&rarr;</span></span>
                         </a>
@@ -1605,8 +1605,8 @@ Scan completed in 36ms</code></pre>
       }
 
       const RE_JSON = /("(?:\\.|[^"\\])*")(\s*:)|("(?:\\.|[^"\\])*")|\b(true|false|null)\b|(-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)/g;
-      const RE_YAML = /(#[^\n]*)|^(\s*\[[^\]]+\])|^(\s*(?:-\s+)?)([a-zA-Z0-9_.-]+)(:)|((?:vault|env|file):\/\/[^\s"'#]+(?:#[^\s"']+)?)|("(?:\\.|[^"\\]*)?"|'(?:\\.|[^'\\]*)?')|\b(true|false|null)\b|\b(\d+(?:[smhd%]|ms)?)\b/gm;
-      const RE_OUT = /(-----BEGIN [A-Z0-9 ]+-----|-----END [A-Z0-9 ]+-----)|(\[(?:PASS|OK)\]|Main Character Energy)|(\[(?:WARN|DRIFT)\]|Proceed With Side-Eye)|(\[(?:FAIL|ROLLBACK)\]|Written in Crayon|\bERROR:)|((?:vault|env|file):\/\/[^\s"'()]+)|(https?:\/\/[^\s"'()]+)|^(\s*[A-Za-z][A-Za-z0-9 _./-]{1,22}:)(?=\s)|\b(level=(?:INFO|WARN|ERROR)|outcome=[a-z_]+|status=[a-z_]+)\b/gm;
+      const RE_YAML = /(#[^\n]*)|^(\s*\[[^\]]+\])|^(\s*(?:-\s+)?)([a-zA-Z0-9_.-]+)(:)|((?:vault|env|file):\/\/[^\s"'#]+(?:#[^\s"']+)?)|("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')|\b(true|false|null)\b|\b(\d+(?:[smhd%]|ms)?)\b/gm;
+      const RE_OUT = /(-----BEGIN [A-Z0-9 ]+-----|-----END [A-Z0-9 ]+-----)|(\[(?:PASS|OK)\]|Main Character Energy)|(\[(?:WARN|DRIFT)\]|Mall Cop Credentials)|(\[(?:FAIL|ROLLBACK)\]|Written in Crayon|\bERROR:)|((?:vault|env|file):\/\/[^\s"'()]+)|(https?:\/\/[^\s"'()]+)|^(\s*[A-Za-z][A-Za-z0-9 _./-]{1,22}:)(?=\s)|\b(level=(?:INFO|WARN|ERROR)|outcome=[a-z_]+|status=[a-z_]+)\b/gm;
       const RE_SHELL = /(#[^\n]*)|("(?:\\.|[^"\\])*")|('(?:\\.|[^'\\])*')|((?:vault|env|file):\/\/[^\s"'|&;]+)|(\$(?:\{[A-Za-z0-9_:-]+\}|env:[A-Za-z0-9_]+|[A-Za-z_][A-Za-z0-9_]*))|(^|[ \t|&;(])(peep(?:\.exe)?|openssl|nmap|certbot|jq|curl|vault|systemctl|nginx|haproxy|docker|kubectl|oc|git|go|brew|python3|powershell(?:\.exe)?|pwsh|tail|export|chmod|sudo|schtasks(?:\.exe)?|launchctl|crontab|certutil(?:\.exe)?|security|Add-DnsServerResourceRecordTxt|Remove-DnsServerResourceRecord)(?=$|[\s;|&)])|(^|[\s(])(--?[a-zA-Z][a-zA-Z0-9-]*)(?==|\s|$|[|&;)])|(\|\||&&|\||\\$)/gm;
 
       function highlightBlock(codeEl) {

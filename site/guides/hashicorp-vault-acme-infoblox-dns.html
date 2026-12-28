@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>HashiCorp Vault PKI ACME &amp; Infoblox DNS (TSIG &amp; WAPI) Guide | peep</title>
-  <meta name="description" content="Replace multi-script Certbot and temp .ini files with peep acme: HashiCorp Vault PKI ACME, in-memory vault:// AppRole/K8s secrets, and native Infoblox TSIG or WAPI.">
+  <meta name="description" content="Consolidate multi-script Certbot and temp .ini workflows into peep acme: HashiCorp Vault PKI ACME, in-memory vault:// secrets, and native Infoblox TSIG or WAPI.">
   <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
   <meta name="color-scheme" content="dark">
   <meta name="theme-color" content="#0B0B0F">
@@ -19,7 +19,7 @@
   <meta property="og:type" content="article">
   <meta property="og:site_name" content="peep">
   <meta property="og:title" content="HashiCorp Vault PKI ACME &amp; Infoblox DNS (TSIG &amp; WAPI) Guide | peep">
-  <meta property="og:description" content="Replace multi-script Certbot and temp .ini files with peep acme: HashiCorp Vault PKI ACME, in-memory vault:// AppRole/K8s secrets, and native Infoblox TSIG or WAPI.">
+  <meta property="og:description" content="Consolidate multi-script Certbot and temp .ini workflows into peep acme: HashiCorp Vault PKI ACME, in-memory vault:// secrets, and native Infoblox TSIG or WAPI.">
   <meta property="og:url" content="https://peepcli.com/guides/hashicorp-vault-acme-infoblox-dns.html">
   <meta property="og:locale" content="en_US">
   <meta property="og:image" content="https://peepcli.com/og-card.png">
@@ -31,7 +31,7 @@
   <!-- X / Twitter Card -->
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="HashiCorp Vault PKI ACME &amp; Infoblox DNS (TSIG &amp; WAPI) Guide | peep">
-  <meta name="twitter:description" content="Replace multi-script Certbot and temp .ini files with peep acme: HashiCorp Vault PKI ACME, in-memory vault:// AppRole/K8s secrets, and native Infoblox TSIG or WAPI.">
+  <meta name="twitter:description" content="Consolidate multi-script Certbot and temp .ini workflows into peep acme: HashiCorp Vault PKI ACME, in-memory vault:// secrets, and native Infoblox TSIG or WAPI.">
   <meta name="twitter:image" content="https://peepcli.com/og-card.png">
   <meta name="twitter:image:alt" content="peep acme automating HashiCorp Vault PKI ACME with in-memory vault:// secrets and Infoblox RFC 2136 TSIG and WAPI REST">
 
@@ -40,7 +40,7 @@
     "@context": "https://schema.org",
     "@type": "TechArticle",
     "headline": "HashiCorp Vault PKI ACME & Infoblox DNS Automation",
-    "description": "Enterprise guide to replacing multi-script Certbot and plaintext .ini credential files with one peep acme YAML using HashiCorp Vault PKI ACME, in-memory vault:// AppRole and Kubernetes secret resolution, and native Infoblox RFC 2136 TSIG or WAPI REST.",
+    "description": "Enterprise guide to consolidating multi-script Certbot and plaintext .ini credential workflows into one peep acme YAML using HashiCorp Vault PKI ACME, in-memory vault:// AppRole and Kubernetes secret resolution, and native Infoblox RFC 2136 TSIG or WAPI REST.",
     "url": "https://peepcli.com/guides/hashicorp-vault-acme-infoblox-dns.html",
     "image": "https://peepcli.com/og-card.png",
     "datePublished": "2026-12-24",
@@ -505,7 +505,7 @@
                   <ul class="tree-list">
                     <li class="tree-overview-item"><a class="tree-cat-overview" href="./categories/reference.html" data-keywords="whats new overview changes release notes 1.x reference &amp; troubleshooting">Overview &amp; What&rsquo;s New (1.x)</a></li>
                     <li><a href="./complete-cli-flags-env-vars-and-easter-eggs.html" data-keywords="cli flags options reference env vars ssl_cert_file ssl_cert_dir peep_no_update_check peep_no_install_prompt peep_man_dir peep_install_dir peep_no_path peep_gen_config peep_acme_config peep_acme_dir peep_acme_log_file exit codes 0 1 2 subcommands gen acme easter eggs whytho shades blindfold stare polaroid blink show-me">All CLI Flags, Env Vars, Exit Codes &amp; Easter Eggs</a></li>
-                    <li><a href="./diagnostic-finding-codes-and-troubleshooting-index.html" data-keywords="finding codes index troubleshooting all 45 codes cert_expired chain_leaf_only chain_wrong_order cert_cn_only ocsp_revoked crl_revoked severity remediation">Complete Finding Codes Index (All 45 Codes)</a></li>
+                    <li><a href="./diagnostic-finding-codes-and-troubleshooting-index.html" data-keywords="finding codes index troubleshooting all 44 codes cert_expired chain_leaf_only chain_wrong_order cert_cn_only ocsp_revoked crl_revoked severity remediation">Complete Finding Codes Index (All 44 Codes)</a></li>
                   </ul>
                 </details>
 
@@ -1645,8 +1645,8 @@ Audit Log: /opt/peep-acme/logs/peep_acme.log</code></pre>
       }
 
       const RE_JSON = /("(?:\\.|[^"\\])*")(\s*:)|("(?:\\.|[^"\\])*")|\b(true|false|null)\b|(-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)/g;
-      const RE_YAML = /(#[^\n]*)|^(\s*\[[^\]]+\])|^(\s*(?:-\s+)?)([a-zA-Z0-9_.-]+)(:)|((?:vault|env|file):\/\/[^\s"'#]+(?:#[^\s"']+)?)|("(?:\\.|[^"\\]*)?"|'(?:\\.|[^'\\]*)?')|\b(true|false|null)\b|\b(\d+(?:[smhd%]|ms)?)\b/gm;
-      const RE_OUT = /(-----BEGIN [A-Z0-9 ]+-----|-----END [A-Z0-9 ]+-----)|(\[(?:PASS|OK)\]|Main Character Energy)|(\[(?:WARN|DRIFT)\]|Proceed With Side-Eye)|(\[(?:FAIL|ROLLBACK)\]|Written in Crayon|\bERROR:)|((?:vault|env|file):\/\/[^\s"'()]+)|(https?:\/\/[^\s"'()]+)|^(\s*[A-Za-z][A-Za-z0-9 _./-]{1,22}:)(?=\s)|\b(level=(?:INFO|WARN|ERROR)|outcome=[a-z_]+|status=[a-z_]+)\b/gm;
+      const RE_YAML = /(#[^\n]*)|^(\s*\[[^\]]+\])|^(\s*(?:-\s+)?)([a-zA-Z0-9_.-]+)(:)|((?:vault|env|file):\/\/[^\s"'#]+(?:#[^\s"']+)?)|("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')|\b(true|false|null)\b|\b(\d+(?:[smhd%]|ms)?)\b/gm;
+      const RE_OUT = /(-----BEGIN [A-Z0-9 ]+-----|-----END [A-Z0-9 ]+-----)|(\[(?:PASS|OK)\]|Main Character Energy)|(\[(?:WARN|DRIFT)\]|Mall Cop Credentials)|(\[(?:FAIL|ROLLBACK)\]|Written in Crayon|\bERROR:)|((?:vault|env|file):\/\/[^\s"'()]+)|(https?:\/\/[^\s"'()]+)|^(\s*[A-Za-z][A-Za-z0-9 _./-]{1,22}:)(?=\s)|\b(level=(?:INFO|WARN|ERROR)|outcome=[a-z_]+|status=[a-z_]+)\b/gm;
       const RE_SHELL = /(#[^\n]*)|("(?:\\.|[^"\\])*")|('(?:\\.|[^'\\])*')|((?:vault|env|file):\/\/[^\s"'|&;]+)|(\$(?:\{[A-Za-z0-9_:-]+\}|env:[A-Za-z0-9_]+|[A-Za-z_][A-Za-z0-9_]*))|(^|[ \t|&;(])(peep(?:\.exe)?|openssl|nmap|certbot|jq|curl|vault|systemctl|nginx|haproxy|docker|kubectl|oc|git|go|brew|python3|powershell(?:\.exe)?|pwsh|tail|export|chmod|sudo|schtasks(?:\.exe)?|launchctl|crontab|certutil(?:\.exe)?|security|Add-DnsServerResourceRecordTxt|Remove-DnsServerResourceRecord)(?=$|[\s;|&)])|(^|[\s(])(--?[a-zA-Z][a-zA-Z0-9-]*)(?==|\s|$|[|&;)])|(\|\||&&|\||\\$)/gm;
 
       function highlightBlock(codeEl) {

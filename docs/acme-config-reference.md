@@ -75,7 +75,7 @@ vault:
   k8s_role: peep-acme-k8s                 # Kubernetes auth role (fallback: $PEEP_VAULT_K8S_ROLE)
   k8s_mount: kubernetes                   # Kubernetes auth mount path (default: kubernetes)
   k8s_jwt_path: /var/run/secrets/kubernetes.io/serviceaccount/token # Projected SA JWT path
-  follow_standby_redirects: false         # Opt-in for Vault HA standby 307 HTTPS redirects (cross-origin & https->http downgrades always blocked)
+  follow_standby_redirects: false         # Opt-in for cross-origin Vault HA standby 307/308 HTTPS redirects (non-307/308 & https->http downgrades always blocked)
   insecure_skip_verify: false             # Skip Vault TLS verification (NOT recommended in production)
 
 # ---------------------------------------------------------------------------
@@ -103,7 +103,8 @@ dns:
   gcp_service_account_json: vault://secret/data/gcp/sa#json # Inline JSON or file path to GCP service account key
   hook_command: /usr/local/bin/dns-hook.sh # External executable for provider: hook (no shell interpolation)
   msdns_mode: auto                        # auto | powershell | winrm | rfc2136 (provider: msdns)
-  use_https: true                         # WinRM HTTPS transport (port 5986; set false with port 5985 for HTTP)
+  use_https: true                         # WinRM HTTPS transport (port 5986; port 5985 HTTP also requires allow_insecure_http: true)
+  allow_insecure_http: false              # Opt-in for cleartext WinRM HTTP on port 5985 (local testing ONLY)
   insecure_skip_verify: false             # Skip TLS verification for WAPI/WinRM/cloud HTTPS endpoints
   ca_bundle: /etc/pki/corp-root-ca.pem    # Custom CA bundle for DNS provider HTTPS endpoints
   cname_alias: app.acme-auth.corp.example.com # Explicit CNAME delegation target FQDN
@@ -225,6 +226,7 @@ certificates:
     "hook_command": "/usr/local/bin/dns-hook.sh",
     "msdns_mode": "auto",
     "use_https": true,
+    "allow_insecure_http": false,
     "insecure_skip_verify": false,
     "ca_bundle": "/etc/pki/corp-root-ca.pem",
     "cname_alias": "app.acme-auth.corp.example.com",
@@ -322,7 +324,7 @@ certificates:
 
 Duration fields (`renew_before`, `propagation_timeout`, `polling_interval`, `verify_delay`, `hook_timeout`, `--interval`, `--jitter`) accept standard Go durations (`5s`, `2m`, `12h`, `720h`) plus day (`d`) and week (`w`) suffixes (`30d`, `2w`, `0.5d`).
 
-`renew_before` additionally accepts a lifetime percentage (`1%`–`99%`, default `33%`):
+`renew_before` also accepts a lifetime percentage (`1%`–`99%`, default `33%`):
 - On a 90-day cert, `33%` triggers renewal at ~29.7 days remaining.
 - On a short-lived 72-hour Vault PKI cert, `33%` automatically adapts to ~24 hours remaining without manual tuning.
 - When RFC 9773 ARI is advertised by the CA, an active ARI `suggestedWindow` always supersedes `renew_before` for earlier rotation.
@@ -361,9 +363,9 @@ When `vault.auth` is omitted or set to `auto`, `peep` selects the first matching
 
 Dynamic `approle` and `kubernetes` tokens are cached in memory with a safety margin (`10%` of lease duration, capped at `30s`) and zeroed on `Resolver.Close()` / process exit.
 
-**Vault HA standby redirects (`vault.follow_standby_redirects`):** By default (`false`), the Vault HTTP client does not follow HTTP redirects so `X-Vault-Token` and `X-Vault-Namespace` headers or AppRole/Kubernetes auth request bodies can never be forwarded unexpectedly. Set `vault.follow_standby_redirects: true` only when pointing `vault.addr` at HashiCorp Vault HA standby nodes that return `307 Temporary Redirect` HTTPS responses to the active node; cross-origin redirects and `https://` -> `http://` downgrades are always blocked.
+**Vault HA standby redirects (`vault.follow_standby_redirects`):** By default (`false`), the Vault HTTP client blocks cross-origin HTTP redirects (same-origin redirects up to 3 hops are permitted) so `X-Vault-Token` and `X-Vault-Namespace` headers or AppRole/Kubernetes auth request bodies can never be forwarded to another host unexpectedly. Set `vault.follow_standby_redirects: true` only when pointing `vault.addr` at HashiCorp Vault HA standby nodes that return cross-origin HTTPS `307`/`308` redirects to the active node; non-307/308 cross-origin redirects and `https://` -> `http://` downgrades are always blocked.
 
-> **Custom CA bundle note:** `vault.ca_bundle` (and `dns.ca_bundle`) appends the configured PEM/DER root certificate(s) to the host OS system root pool rather than replacing it (unlike `VAULT_CACERT` in the Vault CLI or `--ca-bundle` in `peep` diagnostics, which pin exclusively).
+> **Custom CA bundle note:** `vault.ca_bundle` and `dns.ca_bundle` append the configured PEM root certificate(s) to the host OS system root pool rather than replacing it (`ca.ca_bundle` also falls back to a single DER certificate; unlike `VAULT_CACERT` in the Vault CLI or `--ca-bundle` in `peep` diagnostics, which pin exclusively).
 
 ---
 
@@ -445,7 +447,7 @@ Full human-readable or `--json` output is always written to stdout cleanly befor
 
 ## On-Disk State Layout & File Permissions
 
-Every file written by `peep acme` uses atomic temp-file creation: on Unix, temporary files are opened directly at the exact target mode (`0600`/`0640`/`0644`) via `O_CREATE|O_EXCL` before writing payload bytes (with no post-creation `chmod` window), followed by `fsync` and atomic `rename`. On Windows, restricted files and directories (`0600`/`0700`/`0640`/`0750`) receive an explicit Owner, `SYSTEM`, and `Administrators`-only NTFS DACL.
+Atomic state, config, and deployed certificate files use same-directory temp-file creation (`os.CreateTemp`, `O_CREATE|O_EXCL` mode `0600`), `chmod` to target mode (`0600`/`0644`) prior to writing payload bytes, `fsync`, and atomic `rename` (the append-only audit log `peep_acme.log` is opened directly with `O_CREATE|O_WRONLY|O_APPEND` mode `0640`). On Windows, restricted files and directories (`0600`/`0700`/`0640`/`0750`) receive an explicit Owner, `SYSTEM`, and `Administrators`-only NTFS DACL.
 
 ```text
 <state_dir>/                                  (0700)

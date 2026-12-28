@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Inspect Raw X.509 Fields, Key Usage, EKUs &amp; Non-Host SANs | peep</title>
-  <meta name="description" content="Replace openssl x509 -noout -text with peep -d, -v, and -r. Inspect Key Usage, EKUs, AKI/SKI, Basic Constraints, and URI/SPIFFE, email, and otherName SANs.">
+  <meta name="description" content="Inspect X.509 Key Usage, EKUs, AKI/SKI, Basic Constraints, and URI/SPIFFE, email, and otherName SANs with peep -d, -v, and -r alongside or without openssl x509.">
   <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
   <meta name="color-scheme" content="dark">
   <meta name="theme-color" content="#0B0B0F">
@@ -19,7 +19,7 @@
   <meta property="og:type" content="article">
   <meta property="og:site_name" content="peep">
   <meta property="og:title" content="Inspect Raw X.509 Fields, Key Usage, EKUs &amp; Non-Host SANs | peep">
-  <meta property="og:description" content="Replace openssl x509 -noout -text with peep -d, -v, and -r. Inspect Key Usage, EKUs, AKI/SKI, Basic Constraints, and URI/SPIFFE, email, and otherName SANs.">
+  <meta property="og:description" content="Inspect X.509 Key Usage, EKUs, AKI/SKI, Basic Constraints, and URI/SPIFFE, email, and otherName SANs with peep -d, -v, and -r alongside or without openssl x509.">
   <meta property="og:url" content="https://peepcli.com/guides/inspect-x509-extensions-and-san-types.html">
   <meta property="og:locale" content="en_US">
   <meta property="og:image" content="https://peepcli.com/og-card.png">
@@ -31,7 +31,7 @@
   <!-- X / Twitter Card -->
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Inspect Raw X.509 Fields, Key Usage, EKUs &amp; Non-Host SANs | peep">
-  <meta name="twitter:description" content="Replace openssl x509 -noout -text with peep -d, -v, and -r. Inspect Key Usage, EKUs, AKI/SKI, Basic Constraints, and URI/SPIFFE, email, and otherName SANs.">
+  <meta name="twitter:description" content="Inspect X.509 Key Usage, EKUs, AKI/SKI, Basic Constraints, and URI/SPIFFE, email, and otherName SANs with peep -d, -v, and -r alongside or without openssl x509.">
   <meta name="twitter:image" content="https://peepcli.com/og-card.png">
   <meta name="twitter:image:alt" content="peep CLI inspecting raw X.509 extensions, Key Usage, Extended Key Usage, and URI/SPIFFE, email, and otherName SANs">
 
@@ -40,7 +40,7 @@
     "@context": "https://schema.org",
     "@type": "TechArticle",
     "headline": "Inspect Raw X.509 Fields, Key Usage, EKUs & Non-Host SANs (URI/SPIFFE, Email, otherName)",
-    "description": "How to replace openssl x509 -noout -text with peep -d, -v, and -r to inspect X.509v3 extensions (Basic Constraints, Key Usage, EKU, AKI, SKI) and parse DNS, IP, URI/SPIFFE, email, and raw ASN.1 otherName SANs across the full chain.",
+    "description": "How to use peep -d, -v, and -r as a structured alternative to openssl x509 -noout -text to inspect X.509v3 extensions (Basic Constraints, Key Usage, EKU, AKI, SKI) and parse DNS, IP, URI/SPIFFE, email, and raw ASN.1 otherName SANs across the full chain.",
     "url": "https://peepcli.com/guides/inspect-x509-extensions-and-san-types.html",
     "image": "https://peepcli.com/og-card.png",
     "datePublished": "2026-12-24",
@@ -499,7 +499,7 @@
                   <ul class="tree-list">
                     <li class="tree-overview-item"><a class="tree-cat-overview" href="./categories/reference.html" data-keywords="whats new overview changes release notes 1.x reference &amp; troubleshooting">Overview &amp; What&rsquo;s New (1.x)</a></li>
                     <li><a href="./complete-cli-flags-env-vars-and-easter-eggs.html" data-keywords="cli flags options reference env vars ssl_cert_file ssl_cert_dir peep_no_update_check peep_no_install_prompt peep_man_dir peep_install_dir peep_no_path peep_gen_config peep_acme_config peep_acme_dir peep_acme_log_file exit codes 0 1 2 subcommands gen acme easter eggs whytho shades blindfold stare polaroid blink show-me">All CLI Flags, Env Vars, Exit Codes &amp; Easter Eggs</a></li>
-                    <li><a href="./diagnostic-finding-codes-and-troubleshooting-index.html" data-keywords="finding codes index troubleshooting all 45 codes cert_expired chain_leaf_only chain_wrong_order cert_cn_only ocsp_revoked crl_revoked severity remediation">Complete Finding Codes Index (All 45 Codes)</a></li>
+                    <li><a href="./diagnostic-finding-codes-and-troubleshooting-index.html" data-keywords="finding codes index troubleshooting all 44 codes cert_expired chain_leaf_only chain_wrong_order cert_cn_only ocsp_revoked crl_revoked severity remediation">Complete Finding Codes Index (All 44 Codes)</a></li>
                   </ul>
                 </details>
 
@@ -775,7 +775,7 @@ Scan completed in 45ms</code></pre>
                         <li><strong>Basic Constraints:</strong> Displays <code>CA:true</code> or <code>CA:false</code> along with any <code>pathlen</code> constraint—confirming immediately whether a cert is an end-entity leaf or a CA allowed to sign subordinates.</li>
                         <li><strong>Key Usage:</strong> Decodes bitmask flags such as <code>Digital Signature</code>, <code>Key Encipherment</code>, <code>Key Agreement</code>, <code>Certificate Sign</code>, and <code>CRL Sign</code>.</li>
                         <li><strong>Extended Key Usage (EKU):</strong> Shows purpose constraints including <code>TLS Web Server Authentication</code>, <code>TLS Web Client Authentication</code>, <code>Code Signing</code>, <code>E-mail Protection</code>, <code>Time Stamping</code>, and <code>OCSP Signing</code>—critical when debugging mTLS client certs or servers mistakenly issued with client-only EKUs.</li>
-                        <li><strong>Authority Key Identifier (AKI) &amp; Subject Key Identifier (SKI):</strong> Prints uppercase colon-separated hex key IDs so you can verify at a glance that the leaf's AKI matches the intermediate's SKI (catching re-keyed CAs with identical Subject DNs).</li>
+                        <li><strong>Authority Key Identifier (AKI) &amp; Subject Key Identifier (SKI):</strong> Prints uppercase colon-separated hex key IDs so you can confirm directly that the leaf's AKI matches the intermediate's SKI (catching re-keyed CAs with identical Subject DNs).</li>
                         <li><strong>Revocation &amp; AIA Pointers:</strong> Lists every <code>CRL Distribution Point</code>, <code>OCSP - URI</code>, and <code>CA Issuers - URI</code> embedded in the certificate.</li>
                       </ul>
                     </section>
@@ -1439,8 +1439,8 @@ Scan completed in 45ms</code></pre>
       }
 
       const RE_JSON = /("(?:\\.|[^"\\])*")(\s*:)|("(?:\\.|[^"\\])*")|\b(true|false|null)\b|(-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)/g;
-      const RE_YAML = /(#[^\n]*)|^(\s*\[[^\]]+\])|^(\s*(?:-\s+)?)([a-zA-Z0-9_.-]+)(:)|((?:vault|env|file):\/\/[^\s"'#]+(?:#[^\s"']+)?)|("(?:\\.|[^"\\]*)?"|'(?:\\.|[^'\\]*)?')|\b(true|false|null)\b|\b(\d+(?:[smhd%]|ms)?)\b/gm;
-      const RE_OUT = /(-----BEGIN [A-Z0-9 ]+-----|-----END [A-Z0-9 ]+-----)|(\[(?:PASS|OK)\]|Main Character Energy)|(\[(?:WARN|DRIFT)\]|Proceed With Side-Eye)|(\[(?:FAIL|ROLLBACK)\]|Written in Crayon|\bERROR:)|((?:vault|env|file):\/\/[^\s"'()]+)|(https?:\/\/[^\s"'()]+)|^(\s*[A-Za-z][A-Za-z0-9 _./-]{1,22}:)(?=\s)|\b(level=(?:INFO|WARN|ERROR)|outcome=[a-z_]+|status=[a-z_]+)\b/gm;
+      const RE_YAML = /(#[^\n]*)|^(\s*\[[^\]]+\])|^(\s*(?:-\s+)?)([a-zA-Z0-9_.-]+)(:)|((?:vault|env|file):\/\/[^\s"'#]+(?:#[^\s"']+)?)|("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')|\b(true|false|null)\b|\b(\d+(?:[smhd%]|ms)?)\b/gm;
+      const RE_OUT = /(-----BEGIN [A-Z0-9 ]+-----|-----END [A-Z0-9 ]+-----)|(\[(?:PASS|OK)\]|Main Character Energy)|(\[(?:WARN|DRIFT)\]|Mall Cop Credentials)|(\[(?:FAIL|ROLLBACK)\]|Written in Crayon|\bERROR:)|((?:vault|env|file):\/\/[^\s"'()]+)|(https?:\/\/[^\s"'()]+)|^(\s*[A-Za-z][A-Za-z0-9 _./-]{1,22}:)(?=\s)|\b(level=(?:INFO|WARN|ERROR)|outcome=[a-z_]+|status=[a-z_]+)\b/gm;
       const RE_SHELL = /(#[^\n]*)|("(?:\\.|[^"\\])*")|('(?:\\.|[^'\\])*')|((?:vault|env|file):\/\/[^\s"'|&;]+)|(\$(?:\{[A-Za-z0-9_:-]+\}|env:[A-Za-z0-9_]+|[A-Za-z_][A-Za-z0-9_]*))|(^|[ \t|&;(])(peep(?:\.exe)?|openssl|nmap|certbot|jq|curl|vault|systemctl|nginx|haproxy|docker|kubectl|oc|git|go|brew|python3|powershell(?:\.exe)?|pwsh|tail|export|chmod|sudo|schtasks(?:\.exe)?|launchctl|crontab|certutil(?:\.exe)?|security|Add-DnsServerResourceRecordTxt|Remove-DnsServerResourceRecord)(?=$|[\s;|&)])|(^|[\s(])(--?[a-zA-Z][a-zA-Z0-9-]*)(?==|\s|$|[|&;)])|(\|\||&&|\||\\$)/gm;
 
       function highlightBlock(codeEl) {

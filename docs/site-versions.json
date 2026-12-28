@@ -370,7 +370,7 @@
               "tree_label": "Origin IPs Behind CDNs (--connect-to vs --sni)",
               "tag_html": "CDN &amp; Origin Routing",
               "title_html": "Origin IPs Behind CDNs (<code>--connect-to</code> vs <code>--sni</code>)",
-              "desc_html": "Probe backend IPs before DNS cutover without editing <code>/etc/hosts</code>—replacing <code>openssl -servername</code> and <code>curl --resolve</code>.",
+              "desc_html": "Probe backend IPs before DNS cutover without editing <code>/etc/hosts</code>—a non-HTTP alternative to <code>openssl -servername</code> and <code>curl --resolve</code>.",
               "topics": "networking",
               "keywords": "origin ip cdn cloudflare fastly akamai alb --connect-to --sni curl --resolve openssl -servername /etc/hosts",
               "since": "0.9.x"
@@ -733,7 +733,7 @@
               "tree_label": "Discover TLS Ports (find-certs) &amp; Fleet Drift",
               "tag_html": "Discovery &amp; Drift",
               "title_html": "Discover TLS Ports (<code>find-certs</code>) &amp; Fleet Drift",
-              "desc_html": "Replace unprivileged <code>nmap --script ssl-cert</code> sweeps and bash loops with <code>peep find-certs</code>, <code>portscan</code>, and <code>--targets</code>.",
+              "desc_html": "Run unprivileged TLS port discovery and fleet drift checks with <code>peep find-certs</code>, <code>portscan</code>, and <code>--targets</code> alongside or without <code>nmap</code>.",
               "topics": "scripting cicd",
               "keywords": "find-certs portscan nmap ssl-cert targets fleet drift serial mismatch load balancer multi-node",
               "since": "0.7.x"
@@ -759,7 +759,7 @@
       "section_anchor": "cat-reference",
       "title": "Reference & Troubleshooting",
       "short_title": "Reference",
-      "description": "Encyclopedic lookup tables for all 45 diagnostic finding codes, every CLI flag, environment variable, exit code, and hidden Easter-egg alias.",
+      "description": "Encyclopedic lookup tables for all 44 diagnostic finding codes, every CLI flag, environment variable, exit code, and hidden Easter-egg alias.",
       "guides": [
         {
           "slug": "complete-cli-flags-env-vars-and-easter-eggs.html",
@@ -773,12 +773,12 @@
         },
         {
           "slug": "diagnostic-finding-codes-and-troubleshooting-index.html",
-          "tree_label": "Complete Finding Codes Index (All 45 Codes)",
-          "tag_html": "45 Finding Codes",
-          "title_html": "Complete Finding Codes Index (All 45 Codes)",
+          "tree_label": "Complete Finding Codes Index (All 44 Codes)",
+          "tag_html": "44 Finding Codes",
+          "title_html": "Complete Finding Codes Index (All 44 Codes)",
           "desc_html": "Look up every <code>CERT_*</code>, <code>CHAIN_*</code>, <code>TRUST_*</code>, <code>TLS_*</code>, <code>OCSP_*</code>, <code>CRL_*</code>, and <code>CT_*</code> code with severity, impact, and remediation.",
           "topics": "reference chains security",
-          "keywords": "finding codes index troubleshooting all 45 codes cert_expired chain_leaf_only chain_wrong_order cert_cn_only ocsp_revoked crl_revoked severity remediation",
+          "keywords": "finding codes index troubleshooting all 44 codes cert_expired chain_leaf_only chain_wrong_order cert_cn_only ocsp_revoked crl_revoked severity remediation",
           "since": "0.7.x"
         }
       ],
@@ -1022,7 +1022,7 @@
           {
             "category": "reference",
             "title": "Built-In `peep docs gen` & `peep docs acme` Offline Guides",
-            "detail": "added comprehensive offline reference topics covering PKI generation workflows **(Beta)** and enterprise ACME auto-rotation **(Beta)**, bringing `peep docs` to 14 offline topics synchronized with `docs.json` and the embedded `peep.1` / `peep man` manual page.",
+            "detail": "added offline reference topics covering PKI generation workflows **(Beta)** and enterprise ACME auto-rotation **(Beta)**, bringing `peep docs` to 14 offline topics synchronized with `docs.json` and the embedded `peep.1` / `peep man` manual page.",
             "revision": "v1.0.0"
           }
         ],
@@ -1036,7 +1036,7 @@
           {
             "category": "acme-automation",
             "title": "Suppressed Background Update Checks in Automation Subcommands",
-            "detail": "`peep gen` and `peep acme` skip unsolicited 24-hour GitHub update checks and interactive Windows setup prompts so `--stdout` piping, air-gapped PKI runs, and cron/daemon renewals remain clean and deterministic.",
+            "detail": "`peep gen` and `peep acme` skip unsolicited background GitHub update checks and interactive Windows setup prompts so `--stdout` piping, air-gapped PKI runs, and cron/daemon renewals remain clean and deterministic.",
             "revision": "v1.0.0"
           }
         ],
@@ -1112,7 +1112,7 @@
           "changed": true,
           "headline": "Expanded offline `peep docs` to 14 topics (`gen` & `acme`) and updated `peep(1)` manual and CLI reference for `v1.0.0`.",
           "bullets": [
-            "Built-In `peep docs gen` & `peep docs acme` Offline Guides: added comprehensive offline reference topics covering PKI generation **(Beta)** and enterprise ACME auto-rotation **(Beta)**, bringing `peep docs` to 14 topics synchronized with `docs.json` and `peep man`.",
+            "Built-In `peep docs gen` & `peep docs acme` Offline Guides: added offline reference topics covering PKI generation **(Beta)** and enterprise ACME auto-rotation **(Beta)**, bringing `peep docs` to 14 topics synchronized with `docs.json` and `peep man`.",
             "Updated CLI flags, environment variables (`PEEP_GEN_CONFIG`, `PEEP_ACME_CONFIG`, `PEEP_ACME_DIR`, `PEEP_ACME_LOG_FILE`, `PEEP_VAULT_*`, `PEEP_DNS_*`, hook `PEEP_*`), and ACME exit-code `2` triggers across `peep(1)` and the CLI reference."
           ],
           "version_notes": ""
@@ -1492,7 +1492,7 @@
       "previous_version": "0.7.x",
       "previous_revision": "v0.7.0",
       "release_date": "2026-11-10",
-      "summary": "A landmark cross-OS parity line (v0.8.0 & v0.8.1) bringing deterministic missing-SAN and CN-only detection, wire-complete intermediate verification across macOS/Windows/Linux/AIX, protocol-aware cipher enumeration across all 11 protocols, full IPv6 support, strict 7-bit ASCII plain-text output, non-admin Windows/AIX installers, and guided zero-admin Windows PATH setup.",
+      "summary": "Cross-OS parity release (v0.8.0 & v0.8.1) adding deterministic missing-SAN and CN-only detection, wire-complete intermediate verification across macOS/Windows/Linux/AIX, protocol-aware cipher enumeration across all 11 protocols, full IPv6 support, strict 7-bit ASCII plain-text output, non-admin Windows/AIX installers, and guided Windows user PATH setup.",
       "highlights": [
         "Guided non-admin Windows setup (v0.8.1) installs peep.exe into %LOCALAPPDATA%\\Programs\\peep and configures user PATH automatically, with peep update --install, -SourceBinary local SHA-256 reuse, and PEEP_NO_INSTALL_PROMPT=1.",
         "Deterministically flags missing-SAN and CN-only fallback certificates (CERT_MISSING_SANS, CERT_CN_ONLY) and catches omitted intermediates hidden by macOS SecTrust or Windows CryptoAPI AIA caches.",
@@ -1702,7 +1702,7 @@
             "category": "protocols",
             "revision": "v0.7.0",
             "title": "TCP Connectivity Check (-c / --connect)",
-            "detail": "Added TCP-only reachability testing as a built-in replacement for telnet or netcat with peep's structured diagnostics and --json output."
+            "detail": "Added TCP-only reachability testing as a built-in alternative when telnet or netcat are unavailable, with peep's structured diagnostics and --json output."
           },
           {
             "category": "protocols",

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Batch Fleet Audits, Cron Monitors &amp; CSV/Markdown Reports | peep</title>
-  <meta name="description" content="Replace sequential openssl loops with concurrent peep --targets fleet checks. Verify LB pools with --connect-to, catch serial drift, and export CSV.">
+  <meta name="description" content="Run concurrent multi-host TLS checks with peep --targets instead of sequential openssl loops. Verify LB pools via --connect-to, catch drift, and export CSV.">
   <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
   <meta name="color-scheme" content="dark">
   <meta name="theme-color" content="#0B0B0F">
@@ -19,7 +19,7 @@
   <meta property="og:type" content="article">
   <meta property="og:site_name" content="peep">
   <meta property="og:title" content="Batch Fleet Audits, Cron Monitors &amp; CSV/Markdown Reports | peep">
-  <meta property="og:description" content="Replace sequential openssl loops with concurrent peep --targets fleet checks. Verify LB pools with --connect-to, catch serial drift, and export CSV.">
+  <meta property="og:description" content="Run concurrent multi-host TLS checks with peep --targets instead of sequential openssl loops. Verify LB pools via --connect-to, catch drift, and export CSV.">
   <meta property="og:url" content="https://peepcli.com/guides/batch-fleet-audits-cron-monitors-and-csv-reports.html">
   <meta property="og:locale" content="en_US">
   <meta property="og:image" content="https://peepcli.com/og-card.png">
@@ -31,7 +31,7 @@
   <!-- X / Twitter Card -->
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Batch Fleet Audits, Cron Monitors &amp; CSV/Markdown Reports | peep">
-  <meta name="twitter:description" content="Replace sequential openssl loops with concurrent peep --targets fleet checks. Verify LB pools with --connect-to, catch serial drift, and export CSV.">
+  <meta name="twitter:description" content="Run concurrent multi-host TLS checks with peep --targets instead of sequential openssl loops. Verify LB pools via --connect-to, catch drift, and export CSV.">
   <meta name="twitter:image" content="https://peepcli.com/og-card.png">
   <meta name="twitter:image:alt" content="Batch TLS fleet auditing with peep --targets, load balancer backend verification, cron and systemd timers, and jq CSV reports">
 
@@ -40,7 +40,7 @@
     "@context": "https://schema.org",
     "@type": "TechArticle",
     "headline": "Batch Fleet Audits, Cron Monitors & CSV/Markdown Expiry Reports",
-    "description": "How to replace sequential openssl for-loops with concurrent peep --targets fleet audits, verify 4 load-balancer backend IPs against a VIP with --connect-to, generate timestamped CSV and Markdown expiry reports via jq, and schedule daily cron or systemd timers with 30/14-day escalation.",
+    "description": "How to run concurrent peep --targets fleet audits instead of sequential openssl for-loops, verify 4 load-balancer backend IPs against a VIP with --connect-to, generate timestamped CSV and Markdown expiry reports via jq, and schedule daily cron or systemd timers with 30/14-day escalation.",
     "url": "https://peepcli.com/guides/batch-fleet-audits-cron-monitors-and-csv-reports.html",
     "image": "https://peepcli.com/og-card.png",
     "datePublished": "2026-12-23",
@@ -499,7 +499,7 @@
                   <ul class="tree-list">
                     <li class="tree-overview-item"><a class="tree-cat-overview" href="./categories/reference.html" data-keywords="whats new overview changes release notes 1.x reference &amp; troubleshooting">Overview &amp; What&rsquo;s New (1.x)</a></li>
                     <li><a href="./complete-cli-flags-env-vars-and-easter-eggs.html" data-keywords="cli flags options reference env vars ssl_cert_file ssl_cert_dir peep_no_update_check peep_no_install_prompt peep_man_dir peep_install_dir peep_no_path peep_gen_config peep_acme_config peep_acme_dir peep_acme_log_file exit codes 0 1 2 subcommands gen acme easter eggs whytho shades blindfold stare polaroid blink show-me">All CLI Flags, Env Vars, Exit Codes &amp; Easter Eggs</a></li>
-                    <li><a href="./diagnostic-finding-codes-and-troubleshooting-index.html" data-keywords="finding codes index troubleshooting all 45 codes cert_expired chain_leaf_only chain_wrong_order cert_cn_only ocsp_revoked crl_revoked severity remediation">Complete Finding Codes Index (All 45 Codes)</a></li>
+                    <li><a href="./diagnostic-finding-codes-and-troubleshooting-index.html" data-keywords="finding codes index troubleshooting all 44 codes cert_expired chain_leaf_only chain_wrong_order cert_cn_only ocsp_revoked crl_revoked severity remediation">Complete Finding Codes Index (All 44 Codes)</a></li>
                   </ul>
                 </details>
 
@@ -560,7 +560,7 @@
                       <p class="section-kicker">Scripting with peep / Shell, PowerShell &amp; Python</p>
                       <h1>Batch Fleet Audits, Cron Monitors &amp; CSV/Markdown Reports</h1>
                       <p class="hero-lead">
-                        Auditing dozens of TLS endpoints one by one in a sequential <code>openssl</code> loop takes minutes, misses non-HTTPS protocols, and leaves you comparing certificate serial numbers by eye. Replace the loop with concurrent <code>peep --targets hosts.txt</code> batch runs, load-balancer backend checks via <code>--connect-to</code>, and scheduled cron or systemd jobs that emit timestamped CSV and Markdown reports.
+                        Auditing dozens of TLS endpoints one by one in a sequential <code>openssl</code> loop takes minutes, misses non-HTTPS protocols, and leaves you comparing certificate serial numbers by eye. Run multi-host audits with concurrent <code>peep --targets hosts.txt</code> batch checks, load-balancer backend probes via <code>--connect-to</code>, and scheduled cron or systemd jobs that emit timestamped CSV and Markdown reports.
                       </p>
                     </header>
 
@@ -1605,8 +1605,8 @@ Fri 2026-12-25 06:17:42 UTC 23h left      Thu 2026-12-24 06:18:14 UTC 2s ago pee
       }
 
       const RE_JSON = /("(?:\\.|[^"\\])*")(\s*:)|("(?:\\.|[^"\\])*")|\b(true|false|null)\b|(-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)/g;
-      const RE_YAML = /(#[^\n]*)|^(\s*\[[^\]]+\])|^(\s*(?:-\s+)?)([a-zA-Z0-9_.-]+)(:)|((?:vault|env|file):\/\/[^\s"'#]+(?:#[^\s"']+)?)|("(?:\\.|[^"\\]*)?"|'(?:\\.|[^'\\]*)?')|\b(true|false|null)\b|\b(\d+(?:[smhd%]|ms)?)\b/gm;
-      const RE_OUT = /(-----BEGIN [A-Z0-9 ]+-----|-----END [A-Z0-9 ]+-----)|(\[(?:PASS|OK)\]|Main Character Energy)|(\[(?:WARN|DRIFT)\]|Proceed With Side-Eye)|(\[(?:FAIL|ROLLBACK)\]|Written in Crayon|\bERROR:)|((?:vault|env|file):\/\/[^\s"'()]+)|(https?:\/\/[^\s"'()]+)|^(\s*[A-Za-z][A-Za-z0-9 _./-]{1,22}:)(?=\s)|\b(level=(?:INFO|WARN|ERROR)|outcome=[a-z_]+|status=[a-z_]+)\b/gm;
+      const RE_YAML = /(#[^\n]*)|^(\s*\[[^\]]+\])|^(\s*(?:-\s+)?)([a-zA-Z0-9_.-]+)(:)|((?:vault|env|file):\/\/[^\s"'#]+(?:#[^\s"']+)?)|("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')|\b(true|false|null)\b|\b(\d+(?:[smhd%]|ms)?)\b/gm;
+      const RE_OUT = /(-----BEGIN [A-Z0-9 ]+-----|-----END [A-Z0-9 ]+-----)|(\[(?:PASS|OK)\]|Main Character Energy)|(\[(?:WARN|DRIFT)\]|Mall Cop Credentials)|(\[(?:FAIL|ROLLBACK)\]|Written in Crayon|\bERROR:)|((?:vault|env|file):\/\/[^\s"'()]+)|(https?:\/\/[^\s"'()]+)|^(\s*[A-Za-z][A-Za-z0-9 _./-]{1,22}:)(?=\s)|\b(level=(?:INFO|WARN|ERROR)|outcome=[a-z_]+|status=[a-z_]+)\b/gm;
       const RE_SHELL = /(#[^\n]*)|("(?:\\.|[^"\\])*")|('(?:\\.|[^'\\])*')|((?:vault|env|file):\/\/[^\s"'|&;]+)|(\$(?:\{[A-Za-z0-9_:-]+\}|env:[A-Za-z0-9_]+|[A-Za-z_][A-Za-z0-9_]*))|(^|[ \t|&;(])(peep(?:\.exe)?|openssl|nmap|certbot|jq|curl|vault|systemctl|nginx|haproxy|docker|kubectl|oc|git|go|brew|python3|powershell(?:\.exe)?|pwsh|tail|export|chmod|sudo|schtasks(?:\.exe)?|launchctl|crontab|certutil(?:\.exe)?|security|Add-DnsServerResourceRecordTxt|Remove-DnsServerResourceRecord)(?=$|[\s;|&)])|(^|[\s(])(--?[a-zA-Z][a-zA-Z0-9-]*)(?==|\s|$|[|&;)])|(\|\||&&|\||\\$)/gm;
 
       function highlightBlock(codeEl) {

@@ -540,7 +540,7 @@
                   <ul class="tree-list">
                     <li class="tree-overview-item"><a class="tree-cat-overview" href="../categories/reference.html" data-keywords="whats new overview changes release notes 1.x reference &amp; troubleshooting">Overview &amp; What&rsquo;s New (1.x)</a></li>
                     <li><a href="../complete-cli-flags-env-vars-and-easter-eggs.html" data-keywords="cli flags options reference env vars ssl_cert_file ssl_cert_dir peep_no_update_check peep_no_install_prompt peep_man_dir peep_install_dir peep_no_path peep_gen_config peep_acme_config peep_acme_dir peep_acme_log_file exit codes 0 1 2 subcommands gen acme easter eggs whytho shades blindfold stare polaroid blink show-me">All CLI Flags, Env Vars, Exit Codes &amp; Easter Eggs</a></li>
-                    <li><a href="../diagnostic-finding-codes-and-troubleshooting-index.html" data-keywords="finding codes index troubleshooting all 45 codes cert_expired chain_leaf_only chain_wrong_order cert_cn_only ocsp_revoked crl_revoked severity remediation">Complete Finding Codes Index (All 45 Codes)</a></li>
+                    <li><a href="../diagnostic-finding-codes-and-troubleshooting-index.html" data-keywords="finding codes index troubleshooting all 44 codes cert_expired chain_leaf_only chain_wrong_order cert_cn_only ocsp_revoked crl_revoked severity remediation">Complete Finding Codes Index (All 44 Codes)</a></li>
                   </ul>
                 </details>
 
@@ -699,7 +699,7 @@
                   </div>
                   <div class="release-row-body">
                     <h3>Built-In <code>peep docs gen</code> &amp; <code>peep docs acme</code> Offline Guides</h3>
-                    <p>added comprehensive offline reference topics covering PKI generation workflows <strong>(Beta)</strong> and enterprise ACME auto-rotation <strong>(Beta)</strong>, bringing <code>peep docs</code> to 14 offline topics synchronized with <code>docs.json</code> and the embedded <code>peep.1</code> / <code>peep man</code> manual page.</p>
+                    <p>added offline reference topics covering PKI generation workflows <strong>(Beta)</strong> and enterprise ACME auto-rotation <strong>(Beta)</strong>, bringing <code>peep docs</code> to 14 offline topics synchronized with <code>docs.json</code> and the embedded <code>peep.1</code> / <code>peep man</code> manual page.</p>
                   </div>
                 </article>
               </div>
@@ -727,7 +727,7 @@
                   </div>
                   <div class="release-row-body">
                     <h3>Suppressed Background Update Checks in Automation Subcommands</h3>
-                    <p><code>peep gen</code> and <code>peep acme</code> skip unsolicited 24-hour GitHub update checks and interactive Windows setup prompts so <code>--stdout</code> piping, air-gapped PKI runs, and cron/daemon renewals remain clean and deterministic.</p>
+                    <p><code>peep gen</code> and <code>peep acme</code> skip unsolicited background GitHub update checks and interactive Windows setup prompts so <code>--stdout</code> piping, air-gapped PKI runs, and cron/daemon renewals remain clean and deterministic.</p>
                   </div>
                 </article>
               </div>
@@ -872,12 +872,12 @@
                 </div>
                 <p class="whats-new-headline">Expanded offline <code>peep docs</code> to 14 topics (<code>gen</code> &amp; <code>acme</code>) and updated <code>peep(1)</code> manual and CLI reference for <code>v1.0.0</code>.</p>
                 <ul class="whats-new-list">
-                  <li>Built-In <code>peep docs gen</code> &amp; <code>peep docs acme</code> Offline Guides: added comprehensive offline reference topics covering PKI generation <strong>(Beta)</strong> and enterprise ACME auto-rotation <strong>(Beta)</strong>, bringing <code>peep docs</code> to 14 topics synchronized with <code>docs.json</code> and <code>peep man</code>.</li>
+                  <li>Built-In <code>peep docs gen</code> &amp; <code>peep docs acme</code> Offline Guides: added offline reference topics covering PKI generation <strong>(Beta)</strong> and enterprise ACME auto-rotation <strong>(Beta)</strong>, bringing <code>peep docs</code> to 14 topics synchronized with <code>docs.json</code> and <code>peep man</code>.</li>
                   <li>Updated CLI flags, environment variables (<code>PEEP_GEN_CONFIG</code>, <code>PEEP_ACME_CONFIG</code>, <code>PEEP_ACME_DIR</code>, <code>PEEP_ACME_LOG_FILE</code>, <code>PEEP_VAULT_*</code>, <code>PEEP_DNS_*</code>, hook <code>PEEP_*</code>), and ACME exit-code <code>2</code> triggers across <code>peep(1)</code> and the CLI reference.</li>
                 </ul>
                 <p class="release-tech-label">Technical changes in this category:</p>
                 <ul class="release-tech-list">
-                  <li><strong>[ADDED] Built-In <code>peep docs gen</code> &amp; <code>peep docs acme</code> Offline Guides:</strong> added comprehensive offline reference topics covering PKI generation workflows <strong>(Beta)</strong> and enterprise ACME auto-rotation <strong>(Beta)</strong>, bringing <code>peep docs</code> to 14 offline topics synchronized with <code>docs.json</code> and the embedded <code>peep.1</code> / <code>peep man</code> manual page.</li>
+                  <li><strong>[ADDED] Built-In <code>peep docs gen</code> &amp; <code>peep docs acme</code> Offline Guides:</strong> added offline reference topics covering PKI generation workflows <strong>(Beta)</strong> and enterprise ACME auto-rotation <strong>(Beta)</strong>, bringing <code>peep docs</code> to 14 offline topics synchronized with <code>docs.json</code> and the embedded <code>peep.1</code> / <code>peep man</code> manual page.</li>
                   <li><strong>[CHANGED] Pre-Release Verification Gate (<code>verify</code> Job in Release CI):</strong> added a dedicated pre-release <code>verify</code> job running <code>go vet ./...</code>, <code>go test -race -count=1 ./...</code>, manpage parity checks, and <code>python3 scripts/docs_versions.py --check</code> before building and publishing release artifacts.</li>
                 </ul>
               </div>
@@ -916,7 +916,7 @@
                   <li><strong>[ADDED] Native Enterprise &amp; Cloud DNS-01 Providers &amp; Challenges:</strong> supports HTTP-01 standalone, webroot, TLS-ALPN-01, and DNS-01 across Infoblox NIOS WAPI REST, RFC 2136 Dynamic DNS with RFC 8945 TSIG, Microsoft Active Directory DNS (<code>auto</code>, PowerShell/Kerberos, WinRM over HTTPS, and RFC 2136), Cloudflare, AWS Route 53, DigitalOcean, Google Cloud DNS, external <code>--dns-hook</code> executables, and <code>manual</code> mode, with CNAME alias delegation (<code>--dns-alias</code>) and authoritative TXT propagation polling.</li>
                   <li><strong>[ADDED] 7-Stage Closed-Loop Rotation Pipeline, RFC 9773 ARI &amp; Automatic Rollback:</strong> executes pre-flight checks (SAN drift, RFC 9773 ACME Renewal Information early-renewal windows, percentage/duration renewal thresholds), ACME order acquisition, offline pre-audit (wire-order chain, SANs, trust store, key match), atomic file swap with archived backups and PEM/combined-PEM/PKCS#12 deployment, timeout-bounded reload hooks (<code>PEEP_*</code> environment variables), live TLS wire serial verification against <code>verify_target</code>, and automatic rollback with reload hook re-execution if reload or live verification fails.</li>
                   <li><strong>[ADDED] ACME Pre-Flight Doctor, Live Drift Status, Prometheus Daemon &amp; OS Schedules:</strong> added <code>peep acme test</code> for non-destructive Vault/ACME/DNS/hook/directory verification, <code>peep acme status --live --fail --min-days &lt;N&gt;</code> for disk-vs-wire serial drift gating, <code>peep acme daemon --metrics-addr</code> exposing Prometheus <code>/metrics</code> (<code>peep_acme_cert_expiry_seconds</code>, <code>peep_acme_live_match</code>, <code>peep_acme_renewals_total</code>, <code>peep_acme_errors_total</code>) and <code>/healthz</code>, and <code>peep acme schedule {install, status, remove}</code> for native <code>systemd</code> timers, <code>launchd</code> plists, Windows Task Scheduler, and POSIX <code>crontab</code>.</li>
-                  <li><strong>[CHANGED] Suppressed Background Update Checks in Automation Subcommands:</strong> <code>peep gen</code> and <code>peep acme</code> skip unsolicited 24-hour GitHub update checks and interactive Windows setup prompts so <code>--stdout</code> piping, air-gapped PKI runs, and cron/daemon renewals remain clean and deterministic.</li>
+                  <li><strong>[CHANGED] Suppressed Background Update Checks in Automation Subcommands:</strong> <code>peep gen</code> and <code>peep acme</code> skip unsolicited background GitHub update checks and interactive Windows setup prompts so <code>--stdout</code> piping, air-gapped PKI runs, and cron/daemon renewals remain clean and deterministic.</li>
                 </ul>
               </div>
               </div>
@@ -1439,8 +1439,8 @@
       }
 
       const RE_JSON = /("(?:\\.|[^"\\])*")(\s*:)|("(?:\\.|[^"\\])*")|\b(true|false|null)\b|(-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)/g;
-      const RE_YAML = /(#[^\n]*)|^(\s*\[[^\]]+\])|^(\s*(?:-\s+)?)([a-zA-Z0-9_.-]+)(:)|((?:vault|env|file):\/\/[^\s"'#]+(?:#[^\s"']+)?)|("(?:\\.|[^"\\]*)?"|'(?:\\.|[^'\\]*)?')|\b(true|false|null)\b|\b(\d+(?:[smhd%]|ms)?)\b/gm;
-      const RE_OUT = /(-----BEGIN [A-Z0-9 ]+-----|-----END [A-Z0-9 ]+-----)|(\[(?:PASS|OK)\]|Main Character Energy)|(\[(?:WARN|DRIFT)\]|Proceed With Side-Eye)|(\[(?:FAIL|ROLLBACK)\]|Written in Crayon|\bERROR:)|((?:vault|env|file):\/\/[^\s"'()]+)|(https?:\/\/[^\s"'()]+)|^(\s*[A-Za-z][A-Za-z0-9 _./-]{1,22}:)(?=\s)|\b(level=(?:INFO|WARN|ERROR)|outcome=[a-z_]+|status=[a-z_]+)\b/gm;
+      const RE_YAML = /(#[^\n]*)|^(\s*\[[^\]]+\])|^(\s*(?:-\s+)?)([a-zA-Z0-9_.-]+)(:)|((?:vault|env|file):\/\/[^\s"'#]+(?:#[^\s"']+)?)|("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')|\b(true|false|null)\b|\b(\d+(?:[smhd%]|ms)?)\b/gm;
+      const RE_OUT = /(-----BEGIN [A-Z0-9 ]+-----|-----END [A-Z0-9 ]+-----)|(\[(?:PASS|OK)\]|Main Character Energy)|(\[(?:WARN|DRIFT)\]|Mall Cop Credentials)|(\[(?:FAIL|ROLLBACK)\]|Written in Crayon|\bERROR:)|((?:vault|env|file):\/\/[^\s"'()]+)|(https?:\/\/[^\s"'()]+)|^(\s*[A-Za-z][A-Za-z0-9 _./-]{1,22}:)(?=\s)|\b(level=(?:INFO|WARN|ERROR)|outcome=[a-z_]+|status=[a-z_]+)\b/gm;
       const RE_SHELL = /(#[^\n]*)|("(?:\\.|[^"\\])*")|('(?:\\.|[^'\\])*')|((?:vault|env|file):\/\/[^\s"'|&;]+)|(\$(?:\{[A-Za-z0-9_:-]+\}|env:[A-Za-z0-9_]+|[A-Za-z_][A-Za-z0-9_]*))|(^|[ \t|&;(])(peep(?:\.exe)?|openssl|nmap|certbot|jq|curl|vault|systemctl|nginx|haproxy|docker|kubectl|oc|git|go|brew|python3|powershell(?:\.exe)?|pwsh|tail|export|chmod|sudo|schtasks(?:\.exe)?|launchctl|crontab|certutil(?:\.exe)?|security|Add-DnsServerResourceRecordTxt|Remove-DnsServerResourceRecord)(?=$|[\s;|&)])|(^|[\s(])(--?[a-zA-Z][a-zA-Z0-9-]*)(?==|\s|$|[|&;)])|(\|\||&&|\||\\$)/gm;
 
       function highlightBlock(codeEl) {

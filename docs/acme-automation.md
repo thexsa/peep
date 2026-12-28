@@ -314,7 +314,7 @@ dns:
 
 #### Google Cloud DNS (`provider: gcloud`, Pure-Go RS256 Service Account JWT)
 
-`gcp_service_account_json` accepts either a path to the JSON key file (`file:///etc/peep/gcp-dns-sa.json` or `env://GOOGLE_APPLICATION_CREDENTIALS`) or inline JSON resolved directly from Vault (`vault://secret/data/gcp/dns-sa#json`):
+`gcp_service_account_json` accepts a `file://` URI or plain path to the JSON key file (`/etc/peep/gcp-dns-sa.json`), or inline JSON via `vault://` / `env://` (for example `vault://secret/data/gcp/dns-sa#json`). To use `GOOGLE_APPLICATION_CREDENTIALS` (which holds a file path), omit `gcp_service_account_json` so `peep` reads it automatically:
 
 ```yaml
 dns:
@@ -389,7 +389,7 @@ Manual DNS-01 action required: create the following TXT record:
 
 A common enterprise internal PKI pattern: Vault PKI acts as the internal ACME CA (no static PKI tokens required for cert issuance), Vault AppRole authenticates `peep` in memory to read the Infoblox RFC 8945 TSIG key, and `peep` validates DNS-01 over TCP RFC 2136 directly against your Infoblox Grid.
 
-> **Vault HA clusters (`vault.follow_standby_redirects`):** By default (`false`), the Vault HTTP client does not follow HTTP redirects so `X-Vault-Token` headers and auth bodies cannot be forwarded unexpectedly. If `vault.addr` points at Vault HA standby nodes that return `307 Temporary Redirect` HTTPS responses to the active node, set `vault.follow_standby_redirects: true`. Cross-origin redirects and `https://` -> `http://` downgrades are always blocked.
+> **Vault HA clusters (`vault.follow_standby_redirects`):** By default (`false`), the Vault HTTP client blocks cross-origin HTTP redirects (same-origin redirects up to 3 hops are permitted) so `X-Vault-Token` headers and auth bodies cannot be forwarded to another host unexpectedly. If `vault.addr` points at Vault HA standby nodes that return cross-origin HTTPS `307`/`308` redirects to the active node, set `vault.follow_standby_redirects: true`. Non-307/308 cross-origin redirects and `https://` -> `http://` downgrades are always blocked.
 
 ### Step 1: Minimal Vault Policy & AppRole Setup
 
@@ -1369,6 +1369,8 @@ Writes `~/Library/LaunchAgents/io.github.thexsa.peep-acme-renew.plist` (or `/Lib
     <string>renew</string>
     <string>--config</string>
     <string>/etc/peep/acme.yaml</string>
+    <string>--jitter</string>
+    <string>45m</string>
   </array>
   <key>StartInterval</key>
   <integer>43200</integer>
@@ -1383,7 +1385,7 @@ Writes `~/Library/LaunchAgents/io.github.thexsa.peep-acme-renew.plist` (or `/Lib
 Registers a Task Scheduler job (`peep-acme-renew`, running as `SYSTEM` when elevated):
 
 ```powershell
-schtasks.exe /Create /F /TN peep-acme-renew /SC HOURLY /MO 12 /TR "\"C:\Program Files\peep\peep.exe\" acme renew --config \"C:\ProgramData\peep\acme.yaml\"" /RU SYSTEM
+schtasks.exe /Create /F /TN peep-acme-renew /SC HOURLY /MO 12 /TR "\"C:\Program Files\peep\peep.exe\" acme renew --config \"C:\ProgramData\peep\acme.yaml\" --jitter 45m" /RU SYSTEM
 ```
 
 #### AIX / BSD / Non-Systemd Linux (POSIX `cron`)
@@ -1391,7 +1393,7 @@ schtasks.exe /Create /F /TN peep-acme-renew /SC HOURLY /MO 12 /TR "\"C:\Program 
 Upserts an idempotent, marker-tagged, POSIX/AIX-portable entry into `crontab`:
 
 ```cron
-17 0,12 * * * '/usr/local/bin/peep' acme renew --config '/etc/peep/acme.yaml' --jitter '45m0s' # peep-acme-managed:peep-acme-renew
+17 0,12 * * * '/usr/local/bin/peep' acme renew --config '/etc/peep/acme.yaml' --jitter 45m # peep-acme-managed:peep-acme-renew
 ```
 
 ### Foreground Daemon Mode, Prometheus `/metrics` & Webhooks (`peep acme daemon`)

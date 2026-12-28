@@ -1285,11 +1285,11 @@ peep ./api.corp.example.com-fullchain.pem \
 
 | Platform | Default Scope (System-Wide, Admin/Root) | `--user` Scope (No Root/Admin Required) |
 |----------|------------------------------------------|------------------------------------------|
-| **macOS (`darwin`)** | `/Library/Keychains/System.keychain` (`security add-trusted-cert -d -r trustRoot`) | `~/Library/Keychains/login.keychain-db` (`security add-trusted-cert -r trustRoot`) |
-| **Linux (Debian/Ubuntu)** | `/usr/local/share/ca-certificates/peep-<slug>.crt` + `update-ca-certificates` (`--fresh` on uninstall) | Unsupported (system store only; `--user` returns an error) |
-| **Linux (RHEL/Fedora/CentOS)** | `/etc/pki/ca-trust/source/anchors/peep-<slug>.pem` + `update-ca-trust extract` | Unsupported (system store only; `--user` returns an error) |
-| **Linux (SUSE)** | `/etc/pki/trust/anchors/peep-<slug>.pem` + `update-ca-certificates` | Unsupported (system store only; `--user` returns an error) |
-| **Linux (Arch)** | `/etc/ca-certificates/trust-source/anchors/peep-<slug>.crt` + `update-ca-trust` | Unsupported (system store only; `--user` returns an error) |
+| **macOS (`darwin`)** | `/Library/Keychains/System.keychain` (`/usr/bin/security add-trusted-cert -d -r trustRoot`, or `trustAsRoot` for intermediate CAs) | `~/Library/Keychains/login.keychain-db` (`/usr/bin/security add-trusted-cert -r trustRoot`, or `trustAsRoot` for intermediate CAs) |
+| **Linux (Debian/Ubuntu)** | `/usr/local/share/ca-certificates/peep-<slug>-<sha256-8>.crt` + `update-ca-certificates` (`--fresh` on uninstall) | Unsupported (system store only; `--user` returns an error) |
+| **Linux (RHEL/Fedora/CentOS)** | `/etc/pki/ca-trust/source/anchors/peep-<slug>-<sha256-8>.pem` + `update-ca-trust extract` | Unsupported (system store only; `--user` returns an error) |
+| **Linux (SUSE)** | `/etc/pki/trust/anchors/peep-<slug>-<sha256-8>.pem` + `update-ca-certificates` | Unsupported (system store only; `--user` returns an error) |
+| **Linux (Arch)** | `/etc/ca-certificates/trust-source/anchors/peep-<slug>-<sha256-8>.crt` + `update-ca-trust` | Unsupported (system store only; `--user` returns an error) |
 | **Windows** | `LocalMachine\Root` (`certutil -addstore -f Root` / `-delstore Root <SHA1>`) | `CurrentUser\Root` (`certutil -user -addstore -f Root` / `-user -delstore Root <SHA1>`) |
 | **AIX & other Unix** | Manual guidance: `--ca-bundle <path>` or `SSL_CERT_FILE=<path>` / `SSL_CERT_DIR` | Same (`--ca-bundle` / `SSL_CERT_FILE`) |
 
@@ -1317,7 +1317,7 @@ peep gen trust uninstall ./root-ca.pem --user
   Store:             /Library/Keychains/System.keychain
   Subject:           CN=Example Corp Root CA,O=Example Corp
   SHA-256:           A846:21D7:77D3:20B2:4AC4:8A1B:127E:0F17:03EC:266C:EB58:EBD9:CC14:C6BB:83FB:0F7B
-  Command:           security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain /etc/pki/root-ca.pem
+  Command:           /usr/bin/security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain /etc/pki/root-ca.pem
   Admin Required:    true
   Notes:             Adds CA to the macOS System keychain (requires sudo/administrator privileges). Use --user to install in your login keychain instead.
 ```
@@ -1329,7 +1329,7 @@ peep gen trust uninstall ./root-ca.pem --user
   "action": "gen-trust-install",
   "applied": false,
   "command": [
-    "security",
+    "/usr/bin/security",
     "add-trusted-cert",
     "-r",
     "trustRoot",

@@ -79,12 +79,12 @@ COMMANDS
 
      scan host[:port]
             Deep TLS security scan.  Runs all default checks plus cipher suite
-            enumeration, SSL/TLS version probing (SSLv3 through TLS 1.3), OCSP
-            stapling and live OCSP responder queries, Certificate Revocation
-            List (CRL) verification across distribution points (automatically
-            detecting and skipping AD CS LDAP URLs in favor of HTTP), embedded
-            Certificate Transparency (CT) SCT verification, and
-            private/internal CA origin assessment.  Also supports offline
+            enumeration, SSL/TLS version probing (TLS 1.0 through TLS 1.3),
+            OCSP stapling and live OCSP responder queries, Certificate
+            Revocation List (CRL) verification across distribution points
+            (automatically detecting and skipping AD CS LDAP URLs in favor of
+            HTTP), embedded Certificate Transparency (CT) SCT verification,
+            and private/internal CA origin assessment.  Also supports offline
             local certificate files via positional path or -f.
 
      gen subcommand (Beta)
@@ -744,10 +744,10 @@ ENVIRONMENT
             reload commands during Stage 5 deployment and rollback.
 
      PEEP_NO_UPDATE_CHECK
-            When set to any non-empty value, disables the automatic 24-hour
+            When set to any non-empty value, disables the automatic hourly
             background GitHub Releases update check (also disabled
-            automatically in --json mode and across all peep gen and peep acme
-            commands).
+            automatically in --json mode, offline local-file checks, and
+            across all peep gen, peep acme, and peep find-certs commands).
 
      PEEP_NO_INSTALL_PROMPT
             On Windows, when set to any non-empty value, suppresses the

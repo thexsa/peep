@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Inspect SMTP, IMAP &amp; POP3 Mail TLS Certs in Terminal | peep</title>
-  <meta name="description" content="Audit SMTP (25, 587, 465), IMAP (143, 993), and POP3 (110, 995) mail TLS certificates and STARTTLS ciphers with peep—replacing openssl -starttls and nmap ssl-cert.">
+  <meta name="description" content="Audit SMTP (25, 587, 465), IMAP (143, 993), and POP3 (110, 995) mail TLS certificates and STARTTLS ciphers in one peep command without extra -starttls flags.">
   <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
   <meta name="color-scheme" content="dark">
   <meta name="theme-color" content="#0B0B0F">
@@ -19,7 +19,7 @@
   <meta property="og:type" content="article">
   <meta property="og:site_name" content="peep">
   <meta property="og:title" content="Inspect SMTP, IMAP &amp; POP3 Mail TLS Certs in Terminal | peep">
-  <meta property="og:description" content="Audit SMTP (25, 587, 465), IMAP (143, 993), and POP3 (110, 995) mail TLS certificates and STARTTLS ciphers with peep—replacing openssl -starttls and nmap ssl-cert.">
+  <meta property="og:description" content="Audit SMTP (25, 587, 465), IMAP (143, 993), and POP3 (110, 995) mail TLS certificates and STARTTLS ciphers in one peep command without extra -starttls flags.">
   <meta property="og:url" content="https://peepcli.com/guides/check-smtp-imap-pop3-mail-tls.html">
   <meta property="og:locale" content="en_US">
   <meta property="og:image" content="https://peepcli.com/og-card.png">
@@ -31,7 +31,7 @@
   <!-- X / Twitter Card -->
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Inspect SMTP, IMAP &amp; POP3 Mail TLS Certs in Terminal | peep">
-  <meta name="twitter:description" content="Audit SMTP (25, 587, 465), IMAP (143, 993), and POP3 (110, 995) mail TLS certificates and STARTTLS ciphers with peep—replacing openssl -starttls and nmap ssl-cert.">
+  <meta name="twitter:description" content="Audit SMTP (25, 587, 465), IMAP (143, 993), and POP3 (110, 995) mail TLS certificates and STARTTLS ciphers in one peep command without extra -starttls flags.">
   <meta name="twitter:image" content="https://peepcli.com/og-card.png">
   <meta name="twitter:image:alt" content="peep CLI inspecting SMTP, IMAP, and POP3 STARTTLS and implicit mail TLS certificates">
 
@@ -40,7 +40,7 @@
     "@context": "https://schema.org",
     "@type": "TechArticle",
     "headline": "Inspect SMTP (25/587/465), IMAP (143/993) & POP3 (110/995) Mail TLS",
-    "description": "How to replace openssl s_client -starttls smtp/imap/pop3 and nmap ssl-cert with automatic mail STARTTLS and implicit TLS inspection, cipher enumeration over STARTTLS, and multi-port mail drift checks using peep.",
+    "description": "How to inspect mail STARTTLS and implicit TLS across SMTP, IMAP, and POP3, enumerate ciphers over STARTTLS, and check multi-port mail drift in one peep command instead of separate openssl s_client -starttls or nmap ssl-cert invocations.",
     "url": "https://peepcli.com/guides/check-smtp-imap-pop3-mail-tls.html",
     "image": "https://peepcli.com/og-card.png",
     "datePublished": "2026-12-24",
@@ -499,7 +499,7 @@
                   <ul class="tree-list">
                     <li class="tree-overview-item"><a class="tree-cat-overview" href="./categories/reference.html" data-keywords="whats new overview changes release notes 1.x reference &amp; troubleshooting">Overview &amp; What&rsquo;s New (1.x)</a></li>
                     <li><a href="./complete-cli-flags-env-vars-and-easter-eggs.html" data-keywords="cli flags options reference env vars ssl_cert_file ssl_cert_dir peep_no_update_check peep_no_install_prompt peep_man_dir peep_install_dir peep_no_path peep_gen_config peep_acme_config peep_acme_dir peep_acme_log_file exit codes 0 1 2 subcommands gen acme easter eggs whytho shades blindfold stare polaroid blink show-me">All CLI Flags, Env Vars, Exit Codes &amp; Easter Eggs</a></li>
-                    <li><a href="./diagnostic-finding-codes-and-troubleshooting-index.html" data-keywords="finding codes index troubleshooting all 45 codes cert_expired chain_leaf_only chain_wrong_order cert_cn_only ocsp_revoked crl_revoked severity remediation">Complete Finding Codes Index (All 45 Codes)</a></li>
+                    <li><a href="./diagnostic-finding-codes-and-troubleshooting-index.html" data-keywords="finding codes index troubleshooting all 44 codes cert_expired chain_leaf_only chain_wrong_order cert_cn_only ocsp_revoked crl_revoked severity remediation">Complete Finding Codes Index (All 44 Codes)</a></li>
                   </ul>
                 </details>
 
@@ -630,7 +630,7 @@ nmap -p 587 --script ssl-cert mail.example.com</code></pre>
                             <tr>
                               <td><code>25</code>, <code>587</code></td>
                               <td>SMTP Relay / Submission</td>
-                              <td>Reads RFC 5321 <code>220</code> banner &rarr; sends <code>EHLO peep</code> &rarr; verifies advertised <code>STARTTLS</code> &rarr; sends <code>STARTTLS</code> &rarr; confirms <code>220</code> &rarr; TLS handshake + <code>QUIT</code></td>
+                              <td>Reads RFC 5321 <code>220</code> banner &rarr; sends <code>EHLO peep.localhost</code> &rarr; verifies advertised <code>STARTTLS</code> &rarr; sends <code>STARTTLS</code> &rarr; confirms <code>220</code> &rarr; TLS handshake + <code>QUIT</code></td>
                               <td><code>smtp</code></td>
                             </tr>
                             <tr>
@@ -674,7 +674,7 @@ nmap -p 587 --script ssl-cert mail.example.com</code></pre>
                     <section class="guide-section">
                       <h2 id="enumerate-ciphers-legacy-tls-versions-over-starttls">2. Enumerate Ciphers &amp; Legacy TLS Versions Over STARTTLS <a class="heading-anchor" href="#enumerate-ciphers-legacy-tls-versions-over-starttls" aria-label="Direct link to 2. Enumerate Ciphers &amp; Legacy TLS Versions Over STARTTLS" title="Copy link to this section"><svg class="icon-link" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.8 9.2a3.2 3.2 0 0 0 4.5 0l2-2a3.2 3.2 0 0 0-4.5-4.5L7.6 3.9"/><path d="M9.2 6.8a3.2 3.2 0 0 0-4.5 0l-2 2a3.2 3.2 0 0 0 4.5 4.5l1.2-1.2"/></svg><svg class="icon-check" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg><span class="heading-anchor-msg" aria-live="polite"></span></a></h2>
                       <p>
-                        Postfix, Exim, Exchange, and Dovecot listeners frequently keep legacy TLS 1.0/1.1 or weak CBC/3DES ciphers enabled long after HTTPS frontends are hardened. <code>peep scan</code> runs protocol-aware version probes (<code>SSLv3</code> through <code>TLSv1.3</code>), cipher suite enumeration, OCSP stapling, live OCSP, CRL, and CT SCT verification <em>through</em> the STARTTLS upgrade:
+                        Postfix, Exim, Exchange, and Dovecot listeners frequently keep legacy TLS 1.0/1.1 or weak CBC/3DES ciphers enabled long after HTTPS frontends are hardened. <code>peep scan</code> runs protocol-aware version probes (<code>TLSv1.0</code> through <code>TLSv1.3</code>), cipher suite enumeration, OCSP stapling, live OCSP, CRL, and CT SCT verification <em>through</em> the STARTTLS upgrade:
                       </p>
                       <div class="cmd-example">
                         <p class="cmd-caption">Enumerate TLS versions, cipher suites, OCSP, CRL, and CT SCTs over SMTP STARTTLS</p>
@@ -719,7 +719,6 @@ CHAIN OF TRUST
 SUPPORTED CIPHER SUITES &amp; TLS VERSIONS
 
 TLS Versions:
-  SSLv3      not supported
   TLSv1.0    not supported
   TLSv1.1    not supported
   TLSv1.2    [PASS]
@@ -768,7 +767,6 @@ SMTP/STARTTLS handshake completed
 SUPPORTED CIPHER SUITES &amp; TLS VERSIONS
 
 TLS Versions:
-  SSLv3      not supported
   TLSv1.0    [FAIL]  &lt;- PCI DSS banned this in 2018. You're late.
   TLSv1.1    [FAIL]  &lt;- deprecated in RFC 8996 (2021). Not even a controversial decision.
   TLSv1.2    [PASS]
@@ -1542,8 +1540,8 @@ PROTOCOLS THAT USE IMPLICIT TLS (no STARTTLS needed):
       }
 
       const RE_JSON = /("(?:\\.|[^"\\])*")(\s*:)|("(?:\\.|[^"\\])*")|\b(true|false|null)\b|(-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)/g;
-      const RE_YAML = /(#[^\n]*)|^(\s*\[[^\]]+\])|^(\s*(?:-\s+)?)([a-zA-Z0-9_.-]+)(:)|((?:vault|env|file):\/\/[^\s"'#]+(?:#[^\s"']+)?)|("(?:\\.|[^"\\]*)?"|'(?:\\.|[^'\\]*)?')|\b(true|false|null)\b|\b(\d+(?:[smhd%]|ms)?)\b/gm;
-      const RE_OUT = /(-----BEGIN [A-Z0-9 ]+-----|-----END [A-Z0-9 ]+-----)|(\[(?:PASS|OK)\]|Main Character Energy)|(\[(?:WARN|DRIFT)\]|Proceed With Side-Eye)|(\[(?:FAIL|ROLLBACK)\]|Written in Crayon|\bERROR:)|((?:vault|env|file):\/\/[^\s"'()]+)|(https?:\/\/[^\s"'()]+)|^(\s*[A-Za-z][A-Za-z0-9 _./-]{1,22}:)(?=\s)|\b(level=(?:INFO|WARN|ERROR)|outcome=[a-z_]+|status=[a-z_]+)\b/gm;
+      const RE_YAML = /(#[^\n]*)|^(\s*\[[^\]]+\])|^(\s*(?:-\s+)?)([a-zA-Z0-9_.-]+)(:)|((?:vault|env|file):\/\/[^\s"'#]+(?:#[^\s"']+)?)|("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')|\b(true|false|null)\b|\b(\d+(?:[smhd%]|ms)?)\b/gm;
+      const RE_OUT = /(-----BEGIN [A-Z0-9 ]+-----|-----END [A-Z0-9 ]+-----)|(\[(?:PASS|OK)\]|Main Character Energy)|(\[(?:WARN|DRIFT)\]|Mall Cop Credentials)|(\[(?:FAIL|ROLLBACK)\]|Written in Crayon|\bERROR:)|((?:vault|env|file):\/\/[^\s"'()]+)|(https?:\/\/[^\s"'()]+)|^(\s*[A-Za-z][A-Za-z0-9 _./-]{1,22}:)(?=\s)|\b(level=(?:INFO|WARN|ERROR)|outcome=[a-z_]+|status=[a-z_]+)\b/gm;
       const RE_SHELL = /(#[^\n]*)|("(?:\\.|[^"\\])*")|('(?:\\.|[^'\\])*')|((?:vault|env|file):\/\/[^\s"'|&;]+)|(\$(?:\{[A-Za-z0-9_:-]+\}|env:[A-Za-z0-9_]+|[A-Za-z_][A-Za-z0-9_]*))|(^|[ \t|&;(])(peep(?:\.exe)?|openssl|nmap|certbot|jq|curl|vault|systemctl|nginx|haproxy|docker|kubectl|oc|git|go|brew|python3|powershell(?:\.exe)?|pwsh|tail|export|chmod|sudo|schtasks(?:\.exe)?|launchctl|crontab|certutil(?:\.exe)?|security|Add-DnsServerResourceRecordTxt|Remove-DnsServerResourceRecord)(?=$|[\s;|&)])|(^|[\s(])(--?[a-zA-Z][a-zA-Z0-9-]*)(?==|\s|$|[|&;)])|(\|\||&&|\||\\$)/gm;
 
       function highlightBlock(codeEl) {

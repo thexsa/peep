@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Verify HTTP/HTTPS CRLs &amp; Active Directory ldap:// CDPs | peep</title>
-  <meta name="description" content="Replace curl and openssl crl -verify scripts with peep scan. Verify CA-signed HTTP/HTTPS CRLs and inspect Active Directory ldap:// CDPs with certutil.">
+  <meta name="description" content="Automate CA-signed HTTP/HTTPS CRL verification and Active Directory ldap:// CDP hints with peep scan instead of multi-step curl and openssl crl -verify scripts.">
   <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
   <meta name="color-scheme" content="dark">
   <meta name="theme-color" content="#0B0B0F">
@@ -19,7 +19,7 @@
   <meta property="og:type" content="article">
   <meta property="og:site_name" content="peep">
   <meta property="og:title" content="Verify HTTP/HTTPS CRLs &amp; Active Directory ldap:// CDPs | peep">
-  <meta property="og:description" content="Replace curl and openssl crl -verify scripts with peep scan. Verify CA-signed HTTP/HTTPS CRLs and inspect Active Directory ldap:// CDPs with certutil.">
+  <meta property="og:description" content="Automate CA-signed HTTP/HTTPS CRL verification and Active Directory ldap:// CDP hints with peep scan instead of multi-step curl and openssl crl -verify scripts.">
   <meta property="og:url" content="https://peepcli.com/guides/verify-crl-and-adcs-ldap-revocation.html">
   <meta property="og:locale" content="en_US">
   <meta property="og:image" content="https://peepcli.com/og-card.png">
@@ -31,7 +31,7 @@
   <!-- X / Twitter Card -->
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Verify HTTP/HTTPS CRLs &amp; Active Directory ldap:// CDPs | peep">
-  <meta name="twitter:description" content="Replace curl and openssl crl -verify scripts with peep scan. Verify CA-signed HTTP/HTTPS CRLs and inspect Active Directory ldap:// CDPs with certutil.">
+  <meta name="twitter:description" content="Automate CA-signed HTTP/HTTPS CRL verification and Active Directory ldap:// CDP hints with peep scan instead of multi-step curl and openssl crl -verify scripts.">
   <meta name="twitter:image" content="https://peepcli.com/og-card.png">
   <meta name="twitter:image:alt" content="peep scan verifying CA-signed HTTP/HTTPS CRLs and Active Directory ldap:// CRL Distribution Points">
 
@@ -499,7 +499,7 @@
                   <ul class="tree-list">
                     <li class="tree-overview-item"><a class="tree-cat-overview" href="./categories/reference.html" data-keywords="whats new overview changes release notes 1.x reference &amp; troubleshooting">Overview &amp; What&rsquo;s New (1.x)</a></li>
                     <li><a href="./complete-cli-flags-env-vars-and-easter-eggs.html" data-keywords="cli flags options reference env vars ssl_cert_file ssl_cert_dir peep_no_update_check peep_no_install_prompt peep_man_dir peep_install_dir peep_no_path peep_gen_config peep_acme_config peep_acme_dir peep_acme_log_file exit codes 0 1 2 subcommands gen acme easter eggs whytho shades blindfold stare polaroid blink show-me">All CLI Flags, Env Vars, Exit Codes &amp; Easter Eggs</a></li>
-                    <li><a href="./diagnostic-finding-codes-and-troubleshooting-index.html" data-keywords="finding codes index troubleshooting all 45 codes cert_expired chain_leaf_only chain_wrong_order cert_cn_only ocsp_revoked crl_revoked severity remediation">Complete Finding Codes Index (All 45 Codes)</a></li>
+                    <li><a href="./diagnostic-finding-codes-and-troubleshooting-index.html" data-keywords="finding codes index troubleshooting all 44 codes cert_expired chain_leaf_only chain_wrong_order cert_cn_only ocsp_revoked crl_revoked severity remediation">Complete Finding Codes Index (All 44 Codes)</a></li>
                   </ul>
                 </details>
 
@@ -560,7 +560,7 @@
                       <p class="section-kicker">Revocation, Ciphers &amp; Security / Deep Scan, OCSP &amp; CRL</p>
                       <h1>Verify HTTP/HTTPS CRLs &amp; Active Directory <code>ldap://</code> CRL Distribution Points</h1>
                       <p class="hero-lead">
-                        Checking a Certificate Revocation List manually means grepping CRL Distribution Points out of <code>openssl x509</code>, downloading DER blobs with <code>curl</code>, converting them to PEM, verifying the signature with <code>openssl crl</code>, and hunting down serial numbers—and breaking completely when Microsoft AD CS embeds <code>ldap://</code> URIs. <code>peep scan</code> automates every HTTP/HTTPS CDP check and prints safe Unix and Windows AD commands for LDAP endpoints.
+                        Checking a Certificate Revocation List manually requires extracting CRL Distribution Points from <code>openssl x509</code>, downloading DER files with <code>curl</code>, converting formats, verifying signatures with <code>openssl crl</code>, and switching to LDAP tools when Microsoft AD CS embeds <code>ldap://</code> URIs. <code>peep scan</code> automates every HTTP/HTTPS CDP check and prints safe Unix and Windows AD commands for LDAP endpoints.
                       </p>
                     </header>
 
@@ -1479,8 +1479,8 @@ CertUtil: -URL command completed successfully.</code></pre>
       }
 
       const RE_JSON = /("(?:\\.|[^"\\])*")(\s*:)|("(?:\\.|[^"\\])*")|\b(true|false|null)\b|(-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)/g;
-      const RE_YAML = /(#[^\n]*)|^(\s*\[[^\]]+\])|^(\s*(?:-\s+)?)([a-zA-Z0-9_.-]+)(:)|((?:vault|env|file):\/\/[^\s"'#]+(?:#[^\s"']+)?)|("(?:\\.|[^"\\]*)?"|'(?:\\.|[^'\\]*)?')|\b(true|false|null)\b|\b(\d+(?:[smhd%]|ms)?)\b/gm;
-      const RE_OUT = /(-----BEGIN [A-Z0-9 ]+-----|-----END [A-Z0-9 ]+-----)|(\[(?:PASS|OK)\]|Main Character Energy)|(\[(?:WARN|DRIFT)\]|Proceed With Side-Eye)|(\[(?:FAIL|ROLLBACK)\]|Written in Crayon|\bERROR:)|((?:vault|env|file):\/\/[^\s"'()]+)|(https?:\/\/[^\s"'()]+)|^(\s*[A-Za-z][A-Za-z0-9 _./-]{1,22}:)(?=\s)|\b(level=(?:INFO|WARN|ERROR)|outcome=[a-z_]+|status=[a-z_]+)\b/gm;
+      const RE_YAML = /(#[^\n]*)|^(\s*\[[^\]]+\])|^(\s*(?:-\s+)?)([a-zA-Z0-9_.-]+)(:)|((?:vault|env|file):\/\/[^\s"'#]+(?:#[^\s"']+)?)|("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')|\b(true|false|null)\b|\b(\d+(?:[smhd%]|ms)?)\b/gm;
+      const RE_OUT = /(-----BEGIN [A-Z0-9 ]+-----|-----END [A-Z0-9 ]+-----)|(\[(?:PASS|OK)\]|Main Character Energy)|(\[(?:WARN|DRIFT)\]|Mall Cop Credentials)|(\[(?:FAIL|ROLLBACK)\]|Written in Crayon|\bERROR:)|((?:vault|env|file):\/\/[^\s"'()]+)|(https?:\/\/[^\s"'()]+)|^(\s*[A-Za-z][A-Za-z0-9 _./-]{1,22}:)(?=\s)|\b(level=(?:INFO|WARN|ERROR)|outcome=[a-z_]+|status=[a-z_]+)\b/gm;
       const RE_SHELL = /(#[^\n]*)|("(?:\\.|[^"\\])*")|('(?:\\.|[^'\\])*')|((?:vault|env|file):\/\/[^\s"'|&;]+)|(\$(?:\{[A-Za-z0-9_:-]+\}|env:[A-Za-z0-9_]+|[A-Za-z_][A-Za-z0-9_]*))|(^|[ \t|&;(])(peep(?:\.exe)?|openssl|nmap|certbot|jq|curl|vault|systemctl|nginx|haproxy|docker|kubectl|oc|git|go|brew|python3|powershell(?:\.exe)?|pwsh|tail|export|chmod|sudo|schtasks(?:\.exe)?|launchctl|crontab|certutil(?:\.exe)?|security|Add-DnsServerResourceRecordTxt|Remove-DnsServerResourceRecord)(?=$|[\s;|&)])|(^|[\s(])(--?[a-zA-Z][a-zA-Z0-9-]*)(?==|\s|$|[|&;)])|(\|\||&&|\||\\$)/gm;
 
       function highlightBlock(codeEl) {

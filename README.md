@@ -261,7 +261,7 @@ Detects Windows `amd64` or `arm64` (even under x64 emulation), verifies the SHA-
 go install github.com/thexsa/peep/cmd/peep@latest
 ```
 
-Requires Go 1.23+.
+Requires Go 1.27+.
 
 ### Download a Binary
 
@@ -289,7 +289,7 @@ sudo mv peep-darwin-arm64 /usr/local/bin/peep
 
 ### Build from Source
 
-Requires **Go 1.23+**. No CGO, no OpenSSL, no external runtime dependencies.
+Requires **Go 1.27+**. No CGO, no OpenSSL, no external runtime dependencies.
 
 ```bash
 git clone https://github.com/thexsa/peep.git
@@ -308,7 +308,7 @@ _(On IBM AIX `ppc64`, omit `-s -w` because AIX XCOFF binaries cannot be stripped
 
 ## Features
 
-### 🔍 Smart Protocol Detection
+### Smart Protocol Detection
 Just give peep a host and port. It figures out the rest.
 
 | Port | Protocol | What peep does |
@@ -358,29 +358,29 @@ peep --targets hosts.txt --json | jq '{drift_detected, unique_serials, failed}'
 - **Mutual-TLS (mTLS):** Passively detects TLS `CertificateRequest` frames, distinguishing optional client auth (`MTLS_CLIENT_CERT_REQUESTED`) from mandatory client auth (`MTLS_CLIENT_CERT_REQUIRED`), decoding up to 16 `AcceptableCAs` Distinguished Names, and still capturing the server's certificate chain even when mandatory mTLS terminates the handshake.
 - **Exact AIA Remediation:** When an intermediate CA is omitted on the wire or in a local bundle and an HTTP(S) AIA `CA Issuers` URL is present, `--explain` prints a sanitized `curl -sL '...' | openssl x509 -inform DER -outform PEM` command to download and append the exact intermediate without silently auto-chasing it during verification.
 
-### 🔗 Chain of Trust Visualization
+### Chain of Trust Visualization
 See exactly who signed what, whether the chain is complete, and what role each cert plays — with serial numbers and SHA-256 fingerprints.
 
-### 📖 `--explain` Mode
+### `--explain` Mode
 Don't just show the problem — explain it, recommend a fix, and link to the relevant built-in docs:
 ```bash
 $ peep --explain example.com
 
-┃  [FAIL] No Issuing CA in Server Response
-┃       The server did not include the issuing CA certificate ...
-┃
-┃       Why this matters:
-┃       During the TLS handshake, the server is expected to send the
-┃       complete certificate chain ...
-┃
-┃       Recommended fix:
-┃       Add the issuing CA (intermediate) certificate to the server's
-┃       cert chain. Concatenate them: cat leaf.crt intermediate.crt > fullchain.crt ...
-┃
-┃       📖 Learn more:  peep docs chain
+  [FAIL] No Issuing CA in Server Response
+       The server did not include the issuing CA certificate ...
+
+       Why this matters:
+       During the TLS handshake, the server is expected to send the
+       complete certificate chain ...
+
+       Recommended fix:
+       Add the issuing CA (intermediate) certificate to the server's
+       cert chain. Concatenate them: cat leaf.crt intermediate.crt > fullchain.crt ...
+
+       Learn more:  peep docs chain
 ```
 
-### 📚 Built-in TLS Reference & Manual Page
+### Built-in TLS Reference & Manual Page
 Learn TLS concepts or read the full CLI manual without leaving the terminal (or browse the online guides at [peepcli.com](https://peepcli.com/)):
 ```bash
 peep man                   # Full embedded manual page (works on every OS, including Windows)
@@ -402,7 +402,7 @@ peep docs gen              # Pure-Go key, CSR, CA, signing & bundle generation (
 peep docs acme             # Enterprise ACME auto-rotation, Vault, DNS-01 & ARI (Beta)
 ```
 
-### 📊 JSON Output & Exit Codes
+### JSON Output & Exit Codes
 Pipe to `jq`, feed into monitoring, or gate deployments in CI/CD:
 ```bash
 peep --json example.com | jq '.overall_status'
@@ -418,7 +418,7 @@ peep scan --json example.com | jq '{ocsp: .ocsp.status_text, crl: .crl.status_te
   - **`1`:** Operational, connection, file/key read/parse, ACME acquisition, or CLI validation error (unreachable target/probe failure, failed `-c` TCP check, invalid target/port/`--timeout`/`--min-days`/config schema, missing or encrypted `--key`/`--file`, `--save` error, Vault/ACME/DNS network or challenge solve failure during `acme issue`/`renew`/`daemon --run-once`, state lock contention, revocation error, `update` error, unknown `docs` topic, or any unreachable host in a multi-target batch).
   - **`2`:** Policy gate, verification, pre-flight, or rollback failure: `--fail` (`overall_status == "fail"`, failed CSR PoP/key check, failed `peep gen` self-audit, or missing/expired/drifted cert in `peep acme status`), `--min-days <N>` (`CERT_EXPIRING_THRESHOLD`), failed `peep acme test` check, Stage 3 `pre_audit` / Stage 5 `reload_hook` / Stage 6 `live_verify` / automatic rollback tripped during `peep acme issue`, `renew`, or `daemon --run-once`, or post-rollback verification error in `peep acme rollback`. Full human or `--json` output is emitted cleanly to stdout before exiting `2`.
 
-### 💡 Contextual Examples (`--examples`)
+### Contextual Examples (`--examples`)
 Not sure how to use a command? Add `--examples` to any command for graduated usage examples — from simple to advanced — always ending with JSON + `jq` extraction queries:
 ```bash
 peep --examples               # Examples for the root command
@@ -431,20 +431,20 @@ peep docs --examples           # Examples for the docs browser
 peep update --examples         # Examples for self-update
 ```
 
-### 🔒 CRL & Revocation Intelligence
+### CRL & Revocation Intelligence
 The deep scan checks CRL revocation by fetching the Certificate Revocation List and verifying the certificate serial is not present.
 
 **LDAP distribution points** (common with Microsoft AD CS) are automatically detected and skipped — peep will try HTTP endpoints instead and provide both `ldapsearch` (Linux/macOS/AIX) and `certutil -URL` (Windows) commands for manual verification from a domain-joined machine.
 
 **TLS endpoint warnings**: If the CRL endpoint has a certificate error (e.g., hostname mismatch), peep still fetches and verifies the CRL data (it's signed by the CA, so transport-layer TLS isn't required for integrity), but warns you.
 
-### 🌶️ Sarcastic Commentary
+### Sarcastic Commentary
 Every finding comes with rotating sarcastic remarks. Because debugging TLS should at least be entertaining.
 
-### 🔄 Self-Update
-peep checks for updates automatically (once every 24 hours) and notifies you after scan output:
+### Self-Update
+peep checks for updates automatically (once per hour, using conditional ETag caching) and notifies you after scan output:
 ```
-  💡 Update available: v1.3.0 → v1.4.0 (run `peep update` to upgrade)
+  Update available: v1.3.0 -> v1.4.0 (run `peep update` to upgrade)
 ```
 
 Update with a single command — peep auto-detects whether you installed via Homebrew or GitHub binary, verifies the SHA-256 checksum against `checksums-sha256.txt` before replacing binaries, and on Windows offers user-scope `peep.exe` + `PATH` setup if you're still running a standalone `peep-windows-*.exe`:
@@ -454,7 +454,7 @@ peep update --check      # Just check, don't install
 peep update --install    # Windows: run user-scope PATH setup (no admin required)
 ```
 
-Disable automatic checks: set `PEEP_NO_UPDATE_CHECK=1` in your environment (checks are also automatically skipped in `--json` mode; set `PEEP_NO_INSTALL_PROMPT=1` on Windows to skip the interactive PATH setup offer).
+Disable automatic checks: set `PEEP_NO_UPDATE_CHECK=1` in your environment (checks are also automatically skipped on offline local-file checks and in `--json` mode; set `PEEP_NO_INSTALL_PROMPT=1` on Windows to skip the interactive PATH setup offer).
 
 ---
 
@@ -664,7 +664,7 @@ The only outbound network requests peep makes are:
 2. **TCP connections** to ports on the target host (when using `portscan` or `find-certs` / `find-cert` / `-c`)
 3. **OCSP/CRL checks** to the CA's responder (in `scan` mode only, to verify revocation status)
 4. **ACME CA, HashiCorp Vault, DNS-01 & webhook endpoints** strictly configured by you in `peep acme` (never contacted by inspection or `peep gen` commands; `peep gen` and `peep acme` also disable background GitHub update checks)
-5. **Update checks** to the GitHub Releases API (once every 24 hours for interactive diagnostic commands; skipped automatically in `--json`, `peep gen`, `peep acme`, or when `PEEP_NO_UPDATE_CHECK=1`)
+5. **Update checks** to the GitHub Releases API (once per hour using conditional ETag caching for interactive diagnostic commands; skipped automatically on offline local-file checks, in `--json`, `peep gen`, `peep acme`, `peep find-certs`, or when `PEEP_NO_UPDATE_CHECK=1`)
 
 No hostnames, certificates, private keys, Vault secrets, or scan results are sent to any third party. Ever. Offline certificate/CSR/key checks (`peep ./fullchain.pem -k ./privkey.pem`, `peep ./certnew.p7b -k ./app.key`, `peep ./app.csr -k ./app.key`) and `peep gen` (unless you explicitly pass `--from-live <host[:port]>`) open zero network sockets and never print or serialize private key bytes. Vault `vault://` secrets in `peep acme` are resolved strictly in memory, zeroed after use, and never written to disk or printed to stdout/stderr.
 

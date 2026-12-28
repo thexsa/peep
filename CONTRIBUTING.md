@@ -4,7 +4,7 @@ Thanks for your interest in contributing! peep is a small project and every cont
 
 ## Prerequisites
 
-- **Go 1.23+**
+- **Go 1.27+**
 - **git**
 
 ## Getting Started

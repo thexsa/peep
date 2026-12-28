@@ -499,7 +499,7 @@
                   <ul class="tree-list">
                     <li class="tree-overview-item"><a class="tree-cat-overview" href="./categories/reference.html" data-keywords="whats new overview changes release notes 1.x reference &amp; troubleshooting">Overview &amp; What&rsquo;s New (1.x)</a></li>
                     <li><a href="./complete-cli-flags-env-vars-and-easter-eggs.html" data-keywords="cli flags options reference env vars ssl_cert_file ssl_cert_dir peep_no_update_check peep_no_install_prompt peep_man_dir peep_install_dir peep_no_path peep_gen_config peep_acme_config peep_acme_dir peep_acme_log_file exit codes 0 1 2 subcommands gen acme easter eggs whytho shades blindfold stare polaroid blink show-me">All CLI Flags, Env Vars, Exit Codes &amp; Easter Eggs</a></li>
-                    <li><a href="./diagnostic-finding-codes-and-troubleshooting-index.html" data-keywords="finding codes index troubleshooting all 45 codes cert_expired chain_leaf_only chain_wrong_order cert_cn_only ocsp_revoked crl_revoked severity remediation">Complete Finding Codes Index (All 45 Codes)</a></li>
+                    <li><a href="./diagnostic-finding-codes-and-troubleshooting-index.html" data-keywords="finding codes index troubleshooting all 44 codes cert_expired chain_leaf_only chain_wrong_order cert_cn_only ocsp_revoked crl_revoked severity remediation">Complete Finding Codes Index (All 44 Codes)</a></li>
                   </ul>
                 </details>
 
@@ -560,7 +560,7 @@
                       <p class="section-kicker">Networking &amp; Offline Pre-Flight / Offline Bundles, Keys &amp; Rollouts</p>
                       <h1>Pre-Flight nginx, Apache &amp; HAProxy Certificate Bundles Offline Before Reloading</h1>
                       <p class="hero-lead">
-                        Running separate <code>openssl x509</code>, <code>openssl verify</code>, and <code>openssl rsa -modulus</code> commands still misses reversed <code>[Intermediate, Leaf]</code> chains, ECDSA/Ed25519 keys, and combined HAProxy PEM quirks. Audit the exact file on disk—zero network sockets, zero private-key bytes printed—before running <code>nginx -s reload</code> or restarting HAProxy.
+                        Running separate <code>openssl x509</code>, <code>openssl verify</code>, and <code>openssl rsa -modulus</code> commands still misses reversed <code>[Intermediate, Leaf]</code> chains, ECDSA/Ed25519 keys, and combined HAProxy PEM quirks. Audit the file on disk offline (without opening sockets or printing private key bytes) before running <code>nginx -s reload</code> or restarting HAProxy.
                       </p>
                     </header>
 
@@ -614,7 +614,7 @@ diff &lt;(openssl x509 -noout -modulus -in fullchain.pem) \
                     <section class="guide-section">
                       <h2 id="exact-bundle-order-auditing-catching-reversed-intermediate-leaf-files">1. Exact Bundle Order Auditing: Catching Reversed <code>[Intermediate, Leaf]</code> Files <a class="heading-anchor" href="#exact-bundle-order-auditing-catching-reversed-intermediate-leaf-files" aria-label="Direct link to 1. Exact Bundle Order Auditing: Catching Reversed [Intermediate, Leaf] Files" title="Copy link to this section"><svg class="icon-link" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.8 9.2a3.2 3.2 0 0 0 4.5 0l2-2a3.2 3.2 0 0 0-4.5-4.5L7.6 3.9"/><path d="M9.2 6.8a3.2 3.2 0 0 0-4.5 0l-2 2a3.2 3.2 0 0 0 4.5 4.5l1.2-1.2"/></svg><svg class="icon-check" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg><span class="heading-anchor-msg" aria-live="polite"></span></a></h2>
                       <p>
-                        Both nginx (<code>ssl_certificate</code>) and Apache 2.4.8+ (<code>SSLCertificateFile</code>) require a concatenated full chain with the <strong>leaf certificate first</strong>, followed by each issuing intermediate in signing order (<code>cat leaf.crt intermediate.crt &gt; fullchain.pem</code>). When a renewal script concatenates files backwards as <code>[Intermediate, Leaf]</code>, <code>openssl x509</code> silently reads block #1 (the intermediate) and misleads you, while nginx fails with <code>SSL_CTX_use_PrivateKey_file: key values mismatch</code> or serves an out-of-order chain that breaks Go, Java, and OpenSSL clients.
+                        Both nginx (<code>ssl_certificate</code>) and Apache 2.4.8+ (<code>SSLCertificateFile</code>) require a concatenated full chain with the <strong>leaf certificate first</strong>, followed by each issuing intermediate in signing order (<code>cat leaf.crt intermediate.crt &gt; fullchain.pem</code>). When a renewal script concatenates files backwards as <code>[Intermediate, Leaf]</code>, <code>openssl x509</code> reads only block #1 (the intermediate) unless you inspect each block individually, while nginx fails with <code>SSL_CTX_use_PrivateKey_file: key values mismatch</code> or serves an out-of-order chain that breaks Go, Java, and OpenSSL clients.
                       </p>
                       <p>
                         <code>peep</code> preserves exact block order from disk—never auto-sorting before inspection—and flags reversed or incomplete bundles immediately:
@@ -1467,8 +1467,8 @@ nginx: configuration file /etc/nginx/nginx.conf test is successful</code></pre>
       }
 
       const RE_JSON = /("(?:\\.|[^"\\])*")(\s*:)|("(?:\\.|[^"\\])*")|\b(true|false|null)\b|(-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)/g;
-      const RE_YAML = /(#[^\n]*)|^(\s*\[[^\]]+\])|^(\s*(?:-\s+)?)([a-zA-Z0-9_.-]+)(:)|((?:vault|env|file):\/\/[^\s"'#]+(?:#[^\s"']+)?)|("(?:\\.|[^"\\]*)?"|'(?:\\.|[^'\\]*)?')|\b(true|false|null)\b|\b(\d+(?:[smhd%]|ms)?)\b/gm;
-      const RE_OUT = /(-----BEGIN [A-Z0-9 ]+-----|-----END [A-Z0-9 ]+-----)|(\[(?:PASS|OK)\]|Main Character Energy)|(\[(?:WARN|DRIFT)\]|Proceed With Side-Eye)|(\[(?:FAIL|ROLLBACK)\]|Written in Crayon|\bERROR:)|((?:vault|env|file):\/\/[^\s"'()]+)|(https?:\/\/[^\s"'()]+)|^(\s*[A-Za-z][A-Za-z0-9 _./-]{1,22}:)(?=\s)|\b(level=(?:INFO|WARN|ERROR)|outcome=[a-z_]+|status=[a-z_]+)\b/gm;
+      const RE_YAML = /(#[^\n]*)|^(\s*\[[^\]]+\])|^(\s*(?:-\s+)?)([a-zA-Z0-9_.-]+)(:)|((?:vault|env|file):\/\/[^\s"'#]+(?:#[^\s"']+)?)|("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')|\b(true|false|null)\b|\b(\d+(?:[smhd%]|ms)?)\b/gm;
+      const RE_OUT = /(-----BEGIN [A-Z0-9 ]+-----|-----END [A-Z0-9 ]+-----)|(\[(?:PASS|OK)\]|Main Character Energy)|(\[(?:WARN|DRIFT)\]|Mall Cop Credentials)|(\[(?:FAIL|ROLLBACK)\]|Written in Crayon|\bERROR:)|((?:vault|env|file):\/\/[^\s"'()]+)|(https?:\/\/[^\s"'()]+)|^(\s*[A-Za-z][A-Za-z0-9 _./-]{1,22}:)(?=\s)|\b(level=(?:INFO|WARN|ERROR)|outcome=[a-z_]+|status=[a-z_]+)\b/gm;
       const RE_SHELL = /(#[^\n]*)|("(?:\\.|[^"\\])*")|('(?:\\.|[^'\\])*')|((?:vault|env|file):\/\/[^\s"'|&;]+)|(\$(?:\{[A-Za-z0-9_:-]+\}|env:[A-Za-z0-9_]+|[A-Za-z_][A-Za-z0-9_]*))|(^|[ \t|&;(])(peep(?:\.exe)?|openssl|nmap|certbot|jq|curl|vault|systemctl|nginx|haproxy|docker|kubectl|oc|git|go|brew|python3|powershell(?:\.exe)?|pwsh|tail|export|chmod|sudo|schtasks(?:\.exe)?|launchctl|crontab|certutil(?:\.exe)?|security|Add-DnsServerResourceRecordTxt|Remove-DnsServerResourceRecord)(?=$|[\s;|&)])|(^|[\s(])(--?[a-zA-Z][a-zA-Z0-9-]*)(?==|\s|$|[|&;)])|(\|\||&&|\||\\$)/gm;
 
       function highlightBlock(codeEl) {

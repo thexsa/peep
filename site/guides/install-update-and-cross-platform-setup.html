@@ -499,7 +499,7 @@
                   <ul class="tree-list">
                     <li class="tree-overview-item"><a class="tree-cat-overview" href="./categories/reference.html" data-keywords="whats new overview changes release notes 1.x reference &amp; troubleshooting">Overview &amp; What&rsquo;s New (1.x)</a></li>
                     <li><a href="./complete-cli-flags-env-vars-and-easter-eggs.html" data-keywords="cli flags options reference env vars ssl_cert_file ssl_cert_dir peep_no_update_check peep_no_install_prompt peep_man_dir peep_install_dir peep_no_path peep_gen_config peep_acme_config peep_acme_dir peep_acme_log_file exit codes 0 1 2 subcommands gen acme easter eggs whytho shades blindfold stare polaroid blink show-me">All CLI Flags, Env Vars, Exit Codes &amp; Easter Eggs</a></li>
-                    <li><a href="./diagnostic-finding-codes-and-troubleshooting-index.html" data-keywords="finding codes index troubleshooting all 45 codes cert_expired chain_leaf_only chain_wrong_order cert_cn_only ocsp_revoked crl_revoked severity remediation">Complete Finding Codes Index (All 45 Codes)</a></li>
+                    <li><a href="./diagnostic-finding-codes-and-troubleshooting-index.html" data-keywords="finding codes index troubleshooting all 44 codes cert_expired chain_leaf_only chain_wrong_order cert_cn_only ocsp_revoked crl_revoked severity remediation">Complete Finding Codes Index (All 44 Codes)</a></li>
                   </ul>
                 </details>
 
@@ -560,7 +560,7 @@
                       <p class="section-kicker">Getting Started &amp; CLI Essentials</p>
                       <h1>Install, Update &amp; Cross-Platform Setup (macOS, Linux, Windows &amp; AIX)</h1>
                       <p class="hero-lead">
-                        OpenSSL flags, default trust stores, and output formatting drift wildly between macOS LibreSSL, Linux OpenSSL 1.1/3.x, Windows jump boxes, and IBM AIX hosts. <code>peep</code> compiles to a single static, zero-dependency pure-Go binary (<code>CGO_ENABLED=0</code>) with identical behavior and SHA-256 verified installs across every platform.
+                        Available CLI flags, default trust stores, and output formats differ across macOS LibreSSL, Linux OpenSSL 1.1/3.x, Windows jump boxes, and IBM AIX hosts. <code>peep</code> compiles to a single static, zero-dependency pure-Go binary (<code>CGO_ENABLED=0</code>) with identical behavior and SHA-256 verified installs across every platform.
                       </p>
                     </header>
 
@@ -667,7 +667,7 @@ Updated peep to v0.10.0!</code></pre>
                         </details>
                       </div>
 
-                      <h3>Go Toolchain (Requires Go 1.23.4+)</h3>
+                      <h3>Go Toolchain (Requires Go 1.27+)</h3>
                       <div class="cmd-example">
                         <p class="cmd-caption">Compile directly from source into <code>$(go env GOPATH)/bin</code></p>
                         <div class="guide-cmd">
@@ -1214,7 +1214,7 @@ Updated peep to v0.10.0!</code></pre>
                       </div>
 
                       <div class="cmd-example">
-                        <p class="cmd-caption">Disable the 24-hour background GitHub Releases check for air-gapped hosts and CI runners</p>
+                        <p class="cmd-caption">Disable the hourly background GitHub Releases check for air-gapped hosts and CI runners</p>
                         <div class="guide-cmd">
                           <pre><code id="g01-no-update">export PEEP_NO_UPDATE_CHECK=1</code></pre>
                           <span class="copy-wrap">
@@ -1233,7 +1233,7 @@ Updated peep to v0.10.0!</code></pre>
                         </details>
                       </div>
                       <p>
-                        By default, release builds perform a lightweight non-blocking update check at most once every 24 hours, caching the result with <code>0600</code> permissions in <code>~/.peep/update_check.json</code>. The background check is <strong>automatically disabled</strong> in <code>--json</code> mode, <code>--examples</code>, <code>dev</code> builds, and utility commands (<code>update</code>, <code>completion</code>, <code>docs</code>, <code>version</code>, <code>man</code>). Setting <code>PEEP_NO_UPDATE_CHECK=1</code> disables it globally for air-gapped networks and zero-egress CI runners.
+                        By default, release builds perform a lightweight non-blocking update check at most once per hour (using conditional <code>ETag</code> / <code>304 Not Modified</code> requests with a 15-minute failure backoff), caching the result with <code>0600</code> permissions in <code>~/.peep/update_check.json</code>. The background check is <strong>automatically disabled</strong> on offline local-file checks (<code>-f</code> or local cert paths), in <code>--json</code> mode, <code>--examples</code>, <code>dev</code> builds, and subcommands (<code>find-certs</code>, <code>gen</code>, <code>acme</code>, <code>update</code>, <code>completion</code>, <code>docs</code>, <code>version</code>, <code>man</code>). Setting <code>PEEP_NO_UPDATE_CHECK=1</code> disables it globally for air-gapped networks and zero-egress CI runners.
                       </p>
                     </section>
 
@@ -1803,8 +1803,8 @@ Updated peep to v0.10.0!</code></pre>
       }
 
       const RE_JSON = /("(?:\\.|[^"\\])*")(\s*:)|("(?:\\.|[^"\\])*")|\b(true|false|null)\b|(-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)/g;
-      const RE_YAML = /(#[^\n]*)|^(\s*\[[^\]]+\])|^(\s*(?:-\s+)?)([a-zA-Z0-9_.-]+)(:)|((?:vault|env|file):\/\/[^\s"'#]+(?:#[^\s"']+)?)|("(?:\\.|[^"\\]*)?"|'(?:\\.|[^'\\]*)?')|\b(true|false|null)\b|\b(\d+(?:[smhd%]|ms)?)\b/gm;
-      const RE_OUT = /(-----BEGIN [A-Z0-9 ]+-----|-----END [A-Z0-9 ]+-----)|(\[(?:PASS|OK)\]|Main Character Energy)|(\[(?:WARN|DRIFT)\]|Proceed With Side-Eye)|(\[(?:FAIL|ROLLBACK)\]|Written in Crayon|\bERROR:)|((?:vault|env|file):\/\/[^\s"'()]+)|(https?:\/\/[^\s"'()]+)|^(\s*[A-Za-z][A-Za-z0-9 _./-]{1,22}:)(?=\s)|\b(level=(?:INFO|WARN|ERROR)|outcome=[a-z_]+|status=[a-z_]+)\b/gm;
+      const RE_YAML = /(#[^\n]*)|^(\s*\[[^\]]+\])|^(\s*(?:-\s+)?)([a-zA-Z0-9_.-]+)(:)|((?:vault|env|file):\/\/[^\s"'#]+(?:#[^\s"']+)?)|("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')|\b(true|false|null)\b|\b(\d+(?:[smhd%]|ms)?)\b/gm;
+      const RE_OUT = /(-----BEGIN [A-Z0-9 ]+-----|-----END [A-Z0-9 ]+-----)|(\[(?:PASS|OK)\]|Main Character Energy)|(\[(?:WARN|DRIFT)\]|Mall Cop Credentials)|(\[(?:FAIL|ROLLBACK)\]|Written in Crayon|\bERROR:)|((?:vault|env|file):\/\/[^\s"'()]+)|(https?:\/\/[^\s"'()]+)|^(\s*[A-Za-z][A-Za-z0-9 _./-]{1,22}:)(?=\s)|\b(level=(?:INFO|WARN|ERROR)|outcome=[a-z_]+|status=[a-z_]+)\b/gm;
       const RE_SHELL = /(#[^\n]*)|("(?:\\.|[^"\\])*")|('(?:\\.|[^'\\])*')|((?:vault|env|file):\/\/[^\s"'|&;]+)|(\$(?:\{[A-Za-z0-9_:-]+\}|env:[A-Za-z0-9_]+|[A-Za-z_][A-Za-z0-9_]*))|(^|[ \t|&;(])(peep(?:\.exe)?|openssl|nmap|certbot|jq|curl|vault|systemctl|nginx|haproxy|docker|kubectl|oc|git|go|brew|python3|powershell(?:\.exe)?|pwsh|tail|export|chmod|sudo|schtasks(?:\.exe)?|launchctl|crontab|certutil(?:\.exe)?|security|Add-DnsServerResourceRecordTxt|Remove-DnsServerResourceRecord)(?=$|[\s;|&)])|(^|[\s(])(--?[a-zA-Z][a-zA-Z0-9-]*)(?==|\s|$|[|&;)])|(\|\||&&|\||\\$)/gm;
 
       function highlightBlock(codeEl) {

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Inspect TLS 1.2/1.3 Version, Cipher &amp; ALPN (h2) | peep</title>
-  <meta name="description" content="Replace openssl s_client -alpn grep pipelines with peep. Inspect negotiated TLS 1.2/1.3 versions, cipher suites, passive HTTP/2 ALPN, and deep probes.">
+  <meta name="description" content="Inspect negotiated TLS 1.2/1.3 versions, cipher suites, passive HTTP/2 ALPN, and protocol probes in one peep command instead of openssl s_client -alpn pipes.">
   <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
   <meta name="color-scheme" content="dark">
   <meta name="theme-color" content="#0B0B0F">
@@ -19,7 +19,7 @@
   <meta property="og:type" content="article">
   <meta property="og:site_name" content="peep">
   <meta property="og:title" content="Inspect TLS 1.2/1.3 Version, Cipher &amp; ALPN (h2) | peep">
-  <meta property="og:description" content="Replace openssl s_client -alpn grep pipelines with peep. Inspect negotiated TLS 1.2/1.3 versions, cipher suites, passive HTTP/2 ALPN, and deep probes.">
+  <meta property="og:description" content="Inspect negotiated TLS 1.2/1.3 versions, cipher suites, passive HTTP/2 ALPN, and protocol probes in one peep command instead of openssl s_client -alpn pipes.">
   <meta property="og:url" content="https://peepcli.com/guides/inspect-tls-handshake-version-and-alpn.html">
   <meta property="og:locale" content="en_US">
   <meta property="og:image" content="https://peepcli.com/og-card.png">
@@ -31,7 +31,7 @@
   <!-- X / Twitter Card -->
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Inspect TLS 1.2/1.3 Version, Cipher &amp; ALPN (h2) | peep">
-  <meta name="twitter:description" content="Replace openssl s_client -alpn grep pipelines with peep. Inspect negotiated TLS 1.2/1.3 versions, cipher suites, passive HTTP/2 ALPN, and deep probes.">
+  <meta name="twitter:description" content="Inspect negotiated TLS 1.2/1.3 versions, cipher suites, passive HTTP/2 ALPN, and protocol probes in one peep command instead of openssl s_client -alpn pipes.">
   <meta name="twitter:image" content="https://peepcli.com/og-card.png">
   <meta name="twitter:image:alt" content="peep CLI inspecting TLS 1.2 and TLS 1.3 handshake versions, cipher suites, and HTTP/2 ALPN negotiation">
 
@@ -40,7 +40,7 @@
     "@context": "https://schema.org",
     "@type": "TechArticle",
     "headline": "Inspect TLS 1.2/1.3 Version, Cipher Suite & ALPN (h2 / http/1.1)",
-    "description": "How to replace openssl s_client -alpn grep pipelines with peep to inspect negotiated TLS protocol versions, cipher suites, passive HTTP/2 ALPN with automatic non-ALPN fallback, weak protocol grading, and deep version probing.",
+    "description": "How to use peep instead of openssl s_client -alpn grep pipelines to inspect negotiated TLS protocol versions, cipher suites, passive HTTP/2 ALPN with automatic non-ALPN fallback, weak protocol grading, and deep version probing.",
     "url": "https://peepcli.com/guides/inspect-tls-handshake-version-and-alpn.html",
     "image": "https://peepcli.com/og-card.png",
     "datePublished": "2026-12-24",
@@ -499,7 +499,7 @@
                   <ul class="tree-list">
                     <li class="tree-overview-item"><a class="tree-cat-overview" href="./categories/reference.html" data-keywords="whats new overview changes release notes 1.x reference &amp; troubleshooting">Overview &amp; What&rsquo;s New (1.x)</a></li>
                     <li><a href="./complete-cli-flags-env-vars-and-easter-eggs.html" data-keywords="cli flags options reference env vars ssl_cert_file ssl_cert_dir peep_no_update_check peep_no_install_prompt peep_man_dir peep_install_dir peep_no_path peep_gen_config peep_acme_config peep_acme_dir peep_acme_log_file exit codes 0 1 2 subcommands gen acme easter eggs whytho shades blindfold stare polaroid blink show-me">All CLI Flags, Env Vars, Exit Codes &amp; Easter Eggs</a></li>
-                    <li><a href="./diagnostic-finding-codes-and-troubleshooting-index.html" data-keywords="finding codes index troubleshooting all 45 codes cert_expired chain_leaf_only chain_wrong_order cert_cn_only ocsp_revoked crl_revoked severity remediation">Complete Finding Codes Index (All 45 Codes)</a></li>
+                    <li><a href="./diagnostic-finding-codes-and-troubleshooting-index.html" data-keywords="finding codes index troubleshooting all 44 codes cert_expired chain_leaf_only chain_wrong_order cert_cn_only ocsp_revoked crl_revoked severity remediation">Complete Finding Codes Index (All 44 Codes)</a></li>
                   </ul>
                 </details>
 
@@ -560,7 +560,7 @@
                       <p class="section-kicker">TLS &amp; Certificate Inspection / Handshake, Expiry &amp; Extensions</p>
                       <h1>Inspect TLS 1.2/1.3 Version, Cipher Suite &amp; ALPN (<code>h2</code> / <code>http/1.1</code>)</h1>
                       <p class="hero-lead">
-                        Checking whether a load balancer negotiates TLS 1.3, AEAD ciphers, and HTTP/2 should not require grepping <code>openssl s_client -alpn</code> output across OpenSSL 1.1 and 3.x formatting quirks. <code>peep example.com</code> passively negotiates ALPN, grades the negotiated protocol and cipher automatically, and returns clean JSON via <code>-j</code>.
+                        Checking whether a load balancer negotiates TLS 1.3, AEAD ciphers, and HTTP/2 is much faster without parsing <code>openssl s_client -alpn</code> text across OpenSSL 1.1 and 3.x formatting differences. <code>peep example.com</code> passively negotiates ALPN, grades the negotiated protocol and cipher automatically, and returns clean JSON via <code>-j</code>.
                       </p>
                     </header>
 
@@ -723,7 +723,7 @@ Scan completed in 46ms</code></pre>
                         </details>
                       </div>
                       <p>
-                        In JSON output, <code>handshake.tls_version</code> reports the protocol name (<code>TLSv1.3</code>, <code>TLSv1.2</code>, <code>TLSv1.1</code>, <code>TLSv1.0</code>, or <code>SSLv3</code>), <code>handshake.cipher_suite</code> reports the IANA suite name (for example <code>TLS_AES_128_GCM_SHA256</code>), and <code>handshake.alpn</code> reports <code>h2</code> or <code>http/1.1</code> (omitted when the server declined ALPN).
+                        In JSON output, <code>handshake.tls_version</code> reports the protocol name (<code>TLSv1.3</code>, <code>TLSv1.2</code>, <code>TLSv1.1</code>, or <code>TLSv1.0</code>), <code>handshake.cipher_suite</code> reports the IANA suite name (for example <code>TLS_AES_128_GCM_SHA256</code>), and <code>handshake.alpn</code> reports <code>h2</code> or <code>http/1.1</code> (omitted when the server declined ALPN).
                       </p>
                     </section>
 
@@ -758,9 +758,9 @@ Scan completed in 46ms</code></pre>
                               <td>Negotiated an insecure suite (RC4, 3DES, CBC-mode, or static RSA suites; also breaks HTTP/2 cipher requirements)</td>
                             </tr>
                             <tr>
-                              <td><code>PROBE_SSLV3</code> / <code>PROBE_TLSV10</code> / <code>PROBE_TLSV11</code></td>
+                              <td><code>PROBE_TLSV10</code> / <code>PROBE_TLSV11</code></td>
                               <td><code>fail</code></td>
-                              <td><code>peep scan</code> confirmed the server still accepts legacy SSLv3, TLS 1.0, or TLS 1.1 downgrade handshakes</td>
+                              <td><code>peep scan</code> confirmed the server still accepts legacy TLS 1.0 or TLS 1.1 downgrade handshakes</td>
                             </tr>
                             <tr>
                               <td><code>CIPHER_ENUM_INSECURE</code></td>
@@ -778,7 +778,7 @@ Scan completed in 46ms</code></pre>
                     <section class="guide-section">
                       <h2 id="probe-legacy-versions-full-cipher-lists-with-peep-scan">3. Probe Legacy Versions &amp; Full Cipher Lists with <code>peep scan</code> <a class="heading-anchor" href="#probe-legacy-versions-full-cipher-lists-with-peep-scan" aria-label="Direct link to 3. Probe Legacy Versions &amp; Full Cipher Lists with peep scan" title="Copy link to this section"><svg class="icon-link" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.8 9.2a3.2 3.2 0 0 0 4.5 0l2-2a3.2 3.2 0 0 0-4.5-4.5L7.6 3.9"/><path d="M9.2 6.8a3.2 3.2 0 0 0-4.5 0l-2 2a3.2 3.2 0 0 0 4.5 4.5l1.2-1.2"/></svg><svg class="icon-check" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg><span class="heading-anchor-msg" aria-live="polite"></span></a></h2>
                       <p>
-                        A single default handshake only proves what the server picks when talking to a modern client. A host can negotiate <code>TLSv1.3</code> by default and still accept <code>TLSv1.0</code>, <code>TLSv1.1</code>, or weak CBC/3DES suites during a downgrade attack. Run <code>peep scan</code> to probe SSLv3 through TLS 1.3 individually and enumerate every accepted cipher suite:
+                        A single default handshake only proves what the server picks when talking to a modern client. A host can negotiate <code>TLSv1.3</code> by default and still accept <code>TLSv1.0</code>, <code>TLSv1.1</code>, or weak CBC/3DES suites during a downgrade attack. Run <code>peep scan</code> to probe TLS 1.0 through TLS 1.3 individually and enumerate every accepted cipher suite:
                       </p>
                       <div class="cmd-example">
                         <p class="cmd-caption">Run a deep protocol and cipher audit with plain-English fixes for any weak TLS version or suite</p>
@@ -811,7 +811,6 @@ ALPN:              h2  [PASS]
 SUPPORTED CIPHER SUITES &amp; TLS VERSIONS
 
 TLS Versions:
-  SSLv3      not supported  &lt;- good. This should never see the light of day.
   TLSv1.0    not supported  &lt;- good. One less compliance finding to deal with.
   TLSv1.1    not supported  &lt;- good. Nobody was using it anyway.
   TLSv1.2    [PASS]  &lt;- the workhorse. Solid, if you've got the right ciphers backing it up.
@@ -1481,8 +1480,8 @@ Scan completed in 341ms
       }
 
       const RE_JSON = /("(?:\\.|[^"\\])*")(\s*:)|("(?:\\.|[^"\\])*")|\b(true|false|null)\b|(-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)/g;
-      const RE_YAML = /(#[^\n]*)|^(\s*\[[^\]]+\])|^(\s*(?:-\s+)?)([a-zA-Z0-9_.-]+)(:)|((?:vault|env|file):\/\/[^\s"'#]+(?:#[^\s"']+)?)|("(?:\\.|[^"\\]*)?"|'(?:\\.|[^'\\]*)?')|\b(true|false|null)\b|\b(\d+(?:[smhd%]|ms)?)\b/gm;
-      const RE_OUT = /(-----BEGIN [A-Z0-9 ]+-----|-----END [A-Z0-9 ]+-----)|(\[(?:PASS|OK)\]|Main Character Energy)|(\[(?:WARN|DRIFT)\]|Proceed With Side-Eye)|(\[(?:FAIL|ROLLBACK)\]|Written in Crayon|\bERROR:)|((?:vault|env|file):\/\/[^\s"'()]+)|(https?:\/\/[^\s"'()]+)|^(\s*[A-Za-z][A-Za-z0-9 _./-]{1,22}:)(?=\s)|\b(level=(?:INFO|WARN|ERROR)|outcome=[a-z_]+|status=[a-z_]+)\b/gm;
+      const RE_YAML = /(#[^\n]*)|^(\s*\[[^\]]+\])|^(\s*(?:-\s+)?)([a-zA-Z0-9_.-]+)(:)|((?:vault|env|file):\/\/[^\s"'#]+(?:#[^\s"']+)?)|("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')|\b(true|false|null)\b|\b(\d+(?:[smhd%]|ms)?)\b/gm;
+      const RE_OUT = /(-----BEGIN [A-Z0-9 ]+-----|-----END [A-Z0-9 ]+-----)|(\[(?:PASS|OK)\]|Main Character Energy)|(\[(?:WARN|DRIFT)\]|Mall Cop Credentials)|(\[(?:FAIL|ROLLBACK)\]|Written in Crayon|\bERROR:)|((?:vault|env|file):\/\/[^\s"'()]+)|(https?:\/\/[^\s"'()]+)|^(\s*[A-Za-z][A-Za-z0-9 _./-]{1,22}:)(?=\s)|\b(level=(?:INFO|WARN|ERROR)|outcome=[a-z_]+|status=[a-z_]+)\b/gm;
       const RE_SHELL = /(#[^\n]*)|("(?:\\.|[^"\\])*")|('(?:\\.|[^'\\])*')|((?:vault|env|file):\/\/[^\s"'|&;]+)|(\$(?:\{[A-Za-z0-9_:-]+\}|env:[A-Za-z0-9_]+|[A-Za-z_][A-Za-z0-9_]*))|(^|[ \t|&;(])(peep(?:\.exe)?|openssl|nmap|certbot|jq|curl|vault|systemctl|nginx|haproxy|docker|kubectl|oc|git|go|brew|python3|powershell(?:\.exe)?|pwsh|tail|export|chmod|sudo|schtasks(?:\.exe)?|launchctl|crontab|certutil(?:\.exe)?|security|Add-DnsServerResourceRecordTxt|Remove-DnsServerResourceRecord)(?=$|[\s;|&)])|(^|[\s(])(--?[a-zA-Z][a-zA-Z0-9-]*)(?==|\s|$|[|&;)])|(\|\||&&|\||\\$)/gm;
 
       function highlightBlock(codeEl) {

@@ -51,7 +51,7 @@
     "applicationCategory": "DeveloperApplication",
     "operatingSystem": "macOS, Linux, Windows, IBM AIX, FreeBSD",
     "programmingLanguage": "Go",
-    "runtimePlatform": "Go 1.23.4+",
+    "runtimePlatform": "Go 1.27+",
     "isAccessibleForFree": true,
     "license": "https://www.apache.org/licenses/LICENSE-2.0",
     "author": {
@@ -73,7 +73,7 @@
     "codeRepository": "https://github.com/thexsa/peep",
     "version": "1.0.0",
     "programmingLanguage": "Go",
-    "runtimePlatform": "Go 1.23.4+",
+    "runtimePlatform": "Go 1.27+",
     "targetProduct": {
       "@type": "SoftwareApplication",
       "name": "peep",
@@ -108,7 +108,7 @@
         "name": "How does peep compare to openssl s_client for certificate chain checks?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "Unlike openssl s_client piped into openssl x509—which requires manual piping, suppresses errors, and parses only the first leaf certificate—peep audits the full peer certificate chain in wire order using a single pure-Go binary with zero OpenSSL or CGO dependencies. It detects omitted, out-of-order, or re-keyed intermediates even when macOS Keychain or Windows CryptoAPI hides them via AIA chasing or local caching."
+          "text": "Whereas piping openssl s_client into openssl x509 requires manual shell plumbing, often discards stderr diagnostics when redirected, and parses only the first leaf certificate, peep audits the full peer certificate chain in wire order using a single pure-Go binary with no OpenSSL or CGO dependencies. It detects omitted, out-of-order, or re-keyed intermediates even when macOS Keychain or Windows CryptoAPI hides them via AIA chasing or local caching."
         }
       },
       {
@@ -148,7 +148,7 @@
         "name": "How does peep acme automate certificates with HashiCorp Vault, Infoblox, and Active Directory DNS?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "peep acme (beta) replaces multi-script Certbot and plaintext .ini credential files with one declarative YAML or JSON config. Run peep acme init --preset vault-infoblox-tsig (or vault-infoblox-wapi, vault-msdns, letsencrypt-cloudflare, letsencrypt-route53), validate connectivity with peep acme test, and test against --staging or --dry-run before running peep acme issue to execute the 7-stage closed-loop pipeline: offline pre-audit, atomic swap, reload hook, live TLS serial verification, and automatic rollback on failure—resolving all vault:// secrets strictly in memory."
+          "text": "peep acme (beta) consolidates multi-script Certbot and plaintext .ini credential workflows into one declarative YAML or JSON config. Run peep acme init --preset vault-infoblox-tsig (or vault-infoblox-wapi, vault-msdns, letsencrypt-cloudflare, letsencrypt-route53), validate connectivity with peep acme test, and test against --staging or --dry-run before running peep acme issue to execute the 7-stage closed-loop pipeline: offline pre-audit, atomic swap, reload hook, live TLS serial verification, and automatic rollback on failure—resolving all vault:// secrets strictly in memory."
         }
       }
     ]
@@ -251,7 +251,7 @@
           </div>
 
           <p class="hero-meta">
-            <span>Go 1.23.4+ (<code>CGO_ENABLED=0</code>)</span>
+            <span>Go 1.27+ (<code>CGO_ENABLED=0</code>)</span>
             <span>&middot;</span>
             <span>macOS, Linux, Windows, AIX, FreeBSD</span>
             <span>&middot;</span>
@@ -766,7 +766,7 @@
 
                   <div class="rosetta-case">
                     <div class="rosetta-case-head">
-                      <h3 class="rosetta-case-title">Unprivileged TCP port scan (<code>nmap -sT</code> replacement)</h3>
+                      <h3 class="rosetta-case-title">Unprivileged TCP port scan (<code>nmap -sT</code> equivalent)</h3>
                       <a class="rosetta-case-guide" href="./guides/unprivileged-tcp-portscan-vs-nmap.html">Guide &rarr;</a>
                     </div>
                     <div class="rosetta-grid">
@@ -1169,7 +1169,7 @@ openssl s_client -connect apps.cluster.example.com:443 -servername apps.cluster.
                       </div>
                     </div>
                     <p class="rosetta-takeaway">
-                      <strong>Why it&rsquo;s simpler:</strong> Native pure-Go Infoblox NIOS WAPI REST client (<code>api_version: v2.12</code>, configurable DNS <code>view</code>, corporate <code>ca_bundle</code>, and <code>vault://</code> credentials) replaces bespoke <code>curl</code>/<code>jq</code> auth and cleanup hooks.
+                      <strong>Why it&rsquo;s simpler:</strong> Native pure-Go Infoblox NIOS WAPI REST client (<code>api_version: v2.12</code>, configurable DNS <code>view</code>, corporate <code>ca_bundle</code>, and <code>vault://</code> credentials) replaces custom <code>curl</code>/<code>jq</code> auth and cleanup hooks.
                     </p>
                   </div>
 
@@ -1669,7 +1669,7 @@ openssl s_client -connect apps.cluster.example.com:443 -servername apps.cluster.
 
        Recommended fix:
        Reissue the certificate with a Subject Alternative Name (SAN) extension containing every
-       DNS hostname (DNS:example.com) or IP address (IP:10.0.0.1) clients connect to — even if
+       DNS hostname (DNS:example.com) or IP address (IP:192.0.2.10) clients connect to — even if
        that name is already in the Common Name. With OpenSSL: openssl req -new -key server.key
        -subj '/CN=example.com' -addext 'subjectAltName = DNS:example.com'. Verify with: peep -d
        &lt;host&gt;
@@ -2128,7 +2128,7 @@ Audit Log: /etc/peep/acme/peep_acme.log</code></pre>
                       <tr>
                         <td><code>peep scan &lt;host&gt;[:&lt;port&gt;]</code></td>
                         <td><em>(all global flags)</em></td>
-                        <td>Deep scan: handshake, chain, OCSP staple, live OCSP, CRL (HTTP/HTTPS/AD LDAP), embedded CT SCTs, private CA origin scoring, and protocol-aware SSLv3/TLS 1.0–1.3 &amp; cipher enumeration.</td>
+                        <td>Deep scan: handshake, chain, OCSP staple, live OCSP, CRL (HTTP/HTTPS/AD LDAP), embedded CT SCTs, private CA origin scoring, and protocol-aware TLS 1.0–1.3 &amp; cipher enumeration.</td>
                       </tr>
                       <tr>
                         <td><code>peep portscan &lt;host&gt;</code></td>
@@ -2373,7 +2373,7 @@ Audit Log: /etc/peep/acme/peep_acme.log</code></pre>
                       <tr>
                         <td><code>smtp</code></td>
                         <td><code>25</code>, <code>587</code></td>
-                        <td>Plaintext SMTP banner &rarr; <code>EHLO peep</code> &rarr; <code>STARTTLS</code> upgrade</td>
+                        <td>Plaintext SMTP banner &rarr; <code>EHLO peep.localhost</code> &rarr; <code>STARTTLS</code> upgrade</td>
                       </tr>
                       <tr>
                         <td><code>rdp</code></td>
@@ -2429,7 +2429,7 @@ Audit Log: /etc/peep/acme/peep_acme.log</code></pre>
                   <li><strong>Passive ALPN &amp; Mutual-TLS (mTLS) Detection:</strong> Direct TLS probes passively negotiate ALPN (<code>h2</code>, <code>http/1.1</code>, with automatic non-ALPN fallback retry) and detect optional (<code>MTLS_CLIENT_CERT_REQUESTED</code>) vs. mandatory (<code>MTLS_CLIENT_CERT_REQUIRED</code>) client-certificate requests—decoding up to 16 <code>AcceptableCAs</code> Subject DNs and recovering the server certificate chain even when mandatory mTLS terminates the handshake.</li>
                   <li><strong>OCSP &amp; Must-Staple:</strong> Verifies stapled and live OCSP responses against the leaf certificate's exact serial number (<code>CertID</code>), checks freshness, and enforces RFC 7633 ASN.1 OCSP Must-Staple.</li>
                   <li><strong>CRL &amp; AD CS Detection:</strong> Fetches HTTP/HTTPS CRLs (verifying CA signatures against the issuer) and detects Active Directory <code>ldap://</code> CDPs with ready-to-run <code>ldapsearch</code> and Windows <code>certutil -URL</code> commands.</li>
-                  <li><strong>Certificate Transparency &amp; Cipher Enumeration:</strong> Parses embedded CT SCTs offline (zero external API calls) and probes SSLv3 and TLS 1.0–1.3 plus cipher suites across all 11 protocols.</li>
+                  <li><strong>Certificate Transparency &amp; Cipher Enumeration:</strong> Parses embedded CT SCTs offline (zero external API calls) and probes TLS 1.0–1.3 plus cipher suites across all 11 protocols.</li>
                   <li><strong>Private CA &amp; Output Hardening:</strong> Confidence-scores private/enterprise PKI indicators (AD CS LDAP URIs, enterprise policy OIDs, internal suffixes) to suppress public-CA-only 398-day and CT warnings while still strictly requiring X.509 SANs. Untrusted X.509 fields and remote banners are sanitized against ANSI CSI/OSC/DCS escape injection in every output mode.</li>
                 </ul>
               </div>
@@ -2455,7 +2455,7 @@ Audit Log: /etc/peep/acme/peep_acme.log</code></pre>
                     <h4>Trust Store &amp; Runtime Env Vars</h4>
                     <ul>
                       <li><code>SSL_CERT_FILE</code> / <code>SSL_CERT_DIR</code>: Custom root CA file or directory list honored on all OSes (including macOS &amp; Windows).</li>
-                      <li><code>PEEP_NO_UPDATE_CHECK=1</code> / <code>PEEP_NO_INSTALL_PROMPT=1</code>: Disable the 24-hour GitHub Releases check and interactive Windows <code>PATH</code> prompt.</li>
+                      <li><code>PEEP_NO_UPDATE_CHECK=1</code> / <code>PEEP_NO_INSTALL_PROMPT=1</code>: Disable the hourly GitHub Releases check and interactive Windows <code>PATH</code> prompt.</li>
                       <li><code>PEEP_GEN_CONFIG</code>: Override default <code>gen.yaml</code>/<code>gen.json</code> path for <code>peep gen</code> org/team defaults.</li>
                       <li><code>PEEP_ACME_CONFIG</code>, <code>PEEP_ACME_DIR</code>, <code>PEEP_ACME_LOG_FILE</code>: Override <code>peep acme</code> config, state directory, and audit log paths (plus <code>PEEP_VAULT_*</code>, <code>PEEP_DNS_*</code>, and outbound hook <code>PEEP_*</code> vars).</li>
                     </ul>
@@ -2521,7 +2521,7 @@ Audit Log: /etc/peep/acme/peep_acme.log</code></pre>
                   <div class="sub-box">
                     <h4>Zero-Telemetry Local Architecture</h4>
                     <p>
-                      <code>peep</code> collects zero telemetry, zero analytics, and zero scan history. Offline bundle and private-key checks (<code>-f</code>, <code>-k</code>) open zero network sockets and never print or serialize private key bytes; live probes connect solely to the target endpoint you specify (plus CA OCSP/CRL responders during <code>peep scan</code>, and a 24-hour GitHub Releases version check skipped automatically in <code>--json</code> mode or when <code>PEEP_NO_UPDATE_CHECK=1</code> is set).
+                      <code>peep</code> does not collect telemetry, analytics, or scan history. Offline bundle and private-key checks (<code>-f</code>, <code>-k</code>) never open network sockets or print private key bytes; live probes connect only to the target you specify (plus CA OCSP/CRL responders during <code>peep scan</code>, and an hourly <code>ETag</code>-cached GitHub Releases version check skipped automatically on offline file checks, in <code>--json</code> mode, or when <code>PEEP_NO_UPDATE_CHECK=1</code> is set).
                     </p>
                   </div>
                   <div class="sub-box">
@@ -2541,14 +2541,14 @@ Audit Log: /etc/peep/acme/peep_acme.log</code></pre>
               </summary>
               <div class="drawer-body">
                 <p>
-                  Single static pure-Go binary with zero external runtime dependencies—no OpenSSL, no CGO, and no root or Administrator privileges required.
+                  Single static pure-Go binary with no OpenSSL, CGO, or root/Administrator requirements.
                 </p>
 
                 <div class="sub-grid">
                   <div class="sub-box">
                     <h4>Go Install &amp; Reproducible Source Build</h4>
                     <div class="snippet-bar">
-                      <strong>Go Install (Go 1.23.4+)</strong>
+                      <strong>Go Install (Go 1.27+)</strong>
                       <span class="copy-wrap">
                         <button type="button" class="copy-btn copy-btn-subtle" command="--copy" commandfor="cmd-go-install">
                           <span class="copy-label">Copy</span>
@@ -2682,7 +2682,7 @@ go test ./...</code></pre>
               </summary>
               <div class="drawer-body faq-body">
                 <p>
-                  Unlike <code>openssl s_client</code> piped into <code>openssl x509</code>—which requires manual piping, suppresses errors, and parses only the first leaf certificate—<code>peep</code> audits the full peer certificate chain in wire order using a single pure-Go binary with zero OpenSSL or CGO dependencies. It detects omitted, out-of-order, or re-keyed intermediates even when macOS Keychain or Windows CryptoAPI hides them via AIA chasing or local caching.
+                  Whereas piping <code>openssl s_client</code> into <code>openssl x509</code> requires manual shell plumbing, often discards stderr diagnostics when redirected, and parses only the first leaf certificate, <code>peep</code> audits the full peer certificate chain in wire order using a single pure-Go binary with no OpenSSL or CGO dependencies. It detects omitted, out-of-order, or re-keyed intermediates even when macOS Keychain or Windows CryptoAPI hides them via AIA chasing or local caching.
                 </p>
                 <div class="cmd-example">
                   <p class="cmd-caption">Audit the full peer certificate chain in wire order:</p>
@@ -2887,7 +2887,7 @@ go test ./...</code></pre>
               </summary>
               <div class="drawer-body faq-body">
                 <p>
-                  <code>peep acme</code> (beta) replaces multi-script Certbot and plaintext <code>.ini</code> credential files with one declarative YAML or JSON config. Run <code>peep acme init --preset vault-infoblox-tsig</code> (or <code>vault-infoblox-wapi</code>, <code>vault-msdns</code>, <code>letsencrypt-cloudflare</code>, <code>letsencrypt-route53</code>), validate connectivity with <code>peep acme test</code>, and test against <code>--staging</code> or <code>--dry-run</code> before running <code>peep acme issue</code> to execute the 7-stage closed-loop pipeline: offline pre-audit, atomic swap, reload hook, live TLS serial verification, and automatic rollback on failure—resolving all <code>vault://</code> secrets strictly in memory.
+                  <code>peep acme</code> (beta) consolidates multi-script Certbot and plaintext <code>.ini</code> credential workflows into one declarative YAML or JSON config. Run <code>peep acme init --preset vault-infoblox-tsig</code> (or <code>vault-infoblox-wapi</code>, <code>vault-msdns</code>, <code>letsencrypt-cloudflare</code>, <code>letsencrypt-route53</code>), validate connectivity with <code>peep acme test</code>, and test against <code>--staging</code> or <code>--dry-run</code> before running <code>peep acme issue</code> to execute the 7-stage closed-loop pipeline: offline pre-audit, atomic swap, reload hook, live TLS serial verification, and automatic rollback on failure—resolving all <code>vault://</code> secrets strictly in memory.
                 </p>
                 <div class="cmd-example">
                   <p class="cmd-caption">Scaffold a Vault PKI ACME + Infoblox RFC 2136 TSIG config:</p>
@@ -2948,7 +2948,7 @@ go test ./...</code></pre>
             </a>
             <a class="index-row" href="./guides/hashicorp-vault-acme-infoblox-dns.html">
               <span class="index-row-title">HashiCorp Vault PKI ACME &amp; Infoblox DNS (<code>peep acme</code>, Beta)</span>
-              <span class="index-row-desc">Replace multi-script Certbot and temp <code>.ini</code> files with in-memory <code>vault://</code> secrets, native Infoblox TSIG/WAPI, live wire verify, and auto-rollback.</span>
+              <span class="index-row-desc">Consolidate multi-script Certbot and temp <code>.ini</code> workflows with in-memory <code>vault://</code> secrets, native Infoblox TSIG/WAPI, live wire verify, and auto-rollback.</span>
               <span class="index-row-meta"><span>ACME Automation (Beta)</span><span class="index-row-arrow" aria-hidden="true">&rarr;</span></span>
             </a>
             <a class="index-row" href="./guides/missing-intermediate-aia.html">
@@ -2993,7 +2993,7 @@ go test ./...</code></pre>
               <h2>Inspect your next TLS handshake in 30 seconds.</h2>
             </div>
             <p>
-              Install the single static Go binary—zero OpenSSL dependencies, zero telemetry, Apache-2.0 licensed.
+              Single static Go binary. No OpenSSL dependency, no telemetry, Apache-2.0 licensed.
             </p>
           </div>
           <div class="hero-cta-row">
@@ -3320,8 +3320,8 @@ go test ./...</code></pre>
       }
 
       const RE_JSON = /("(?:\\.|[^"\\])*")(\s*:)|("(?:\\.|[^"\\])*")|\b(true|false|null)\b|(-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)/g;
-      const RE_YAML = /(#[^\n]*)|^(\s*\[[^\]]+\])|^(\s*(?:-\s+)?)([a-zA-Z0-9_.-]+)(:)|((?:vault|env|file):\/\/[^\s"'#]+(?:#[^\s"']+)?)|("(?:\\.|[^"\\]*)?"|'(?:\\.|[^'\\]*)?')|\b(true|false|null)\b|\b(\d+(?:[smhd%]|ms)?)\b/gm;
-      const RE_OUT = /(-----BEGIN [A-Z0-9 ]+-----|-----END [A-Z0-9 ]+-----)|(\[(?:PASS|OK)\]|Main Character Energy)|(\[(?:WARN|DRIFT)\]|Proceed With Side-Eye)|(\[(?:FAIL|ROLLBACK)\]|Written in Crayon|\bERROR:)|((?:vault|env|file):\/\/[^\s"'()]+)|(https?:\/\/[^\s"'()]+)|^(\s*[A-Za-z][A-Za-z0-9 _./-]{1,22}:)(?=\s)|\b(level=(?:INFO|WARN|ERROR)|outcome=[a-z_]+|status=[a-z_]+)\b/gm;
+      const RE_YAML = /(#[^\n]*)|^(\s*\[[^\]]+\])|^(\s*(?:-\s+)?)([a-zA-Z0-9_.-]+)(:)|((?:vault|env|file):\/\/[^\s"'#]+(?:#[^\s"']+)?)|("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')|\b(true|false|null)\b|\b(\d+(?:[smhd%]|ms)?)\b/gm;
+      const RE_OUT = /(-----BEGIN [A-Z0-9 ]+-----|-----END [A-Z0-9 ]+-----)|(\[(?:PASS|OK)\]|Main Character Energy)|(\[(?:WARN|DRIFT)\]|Mall Cop Credentials)|(\[(?:FAIL|ROLLBACK)\]|Written in Crayon|\bERROR:)|((?:vault|env|file):\/\/[^\s"'()]+)|(https?:\/\/[^\s"'()]+)|^(\s*[A-Za-z][A-Za-z0-9 _./-]{1,22}:)(?=\s)|\b(level=(?:INFO|WARN|ERROR)|outcome=[a-z_]+|status=[a-z_]+)\b/gm;
       const RE_SHELL = /(#[^\n]*)|("(?:\\.|[^"\\])*")|('(?:\\.|[^'\\])*')|((?:vault|env|file):\/\/[^\s"'|&;]+)|(\$(?:\{[A-Za-z0-9_:-]+\}|env:[A-Za-z0-9_]+|[A-Za-z_][A-Za-z0-9_]*))|(^|[ \t|&;(])(peep(?:\.exe)?|openssl|nmap|certbot|jq|curl|vault|systemctl|nginx|haproxy|docker|kubectl|oc|git|go|brew|python3|powershell(?:\.exe)?|pwsh|tail|export|chmod|sudo|schtasks(?:\.exe)?|launchctl|crontab|certutil(?:\.exe)?|security|Add-DnsServerResourceRecordTxt|Remove-DnsServerResourceRecord)(?=$|[\s;|&)])|(^|[\s(])(--?[a-zA-Z][a-zA-Z0-9-]*)(?==|\s|$|[|&;)])|(\|\||&&|\||\\$)/gm;
 
       function highlightBlock(codeEl) {

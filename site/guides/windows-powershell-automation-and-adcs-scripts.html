@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Windows PowerShell Automation, AD CS &amp; Task Scheduler Scripts | peep</title>
-  <meta name="description" content="Replace .NET SslStream and certutil PowerShell scripts with peep -j | ConvertFrom-Json. Zero-admin install, RDP/LDAPS/MSSQL audits, and Export-Csv.">
+  <meta name="description" content="Automate PowerShell TLS checks with peep -j | ConvertFrom-Json instead of .NET SslStream and certutil scripts. Non-admin install, RDP/LDAPS/MSSQL, Export-Csv.">
   <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
   <meta name="color-scheme" content="dark">
   <meta name="theme-color" content="#0B0B0F">
@@ -19,7 +19,7 @@
   <meta property="og:type" content="article">
   <meta property="og:site_name" content="peep">
   <meta property="og:title" content="Windows PowerShell Automation, AD CS &amp; Task Scheduler Scripts | peep">
-  <meta property="og:description" content="Replace .NET SslStream and certutil PowerShell scripts with peep -j | ConvertFrom-Json. Zero-admin install, RDP/LDAPS/MSSQL audits, and Export-Csv.">
+  <meta property="og:description" content="Automate PowerShell TLS checks with peep -j | ConvertFrom-Json instead of .NET SslStream and certutil scripts. Non-admin install, RDP/LDAPS/MSSQL, Export-Csv.">
   <meta property="og:url" content="https://peepcli.com/guides/windows-powershell-automation-and-adcs-scripts.html">
   <meta property="og:locale" content="en_US">
   <meta property="og:image" content="https://peepcli.com/og-card.png">
@@ -31,7 +31,7 @@
   <!-- X / Twitter Card -->
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Windows PowerShell Automation, AD CS &amp; Task Scheduler Scripts | peep">
-  <meta name="twitter:description" content="Replace .NET SslStream and certutil PowerShell scripts with peep -j | ConvertFrom-Json. Zero-admin install, RDP/LDAPS/MSSQL audits, and Export-Csv.">
+  <meta name="twitter:description" content="Automate PowerShell TLS checks with peep -j | ConvertFrom-Json instead of .NET SslStream and certutil scripts. Non-admin install, RDP/LDAPS/MSSQL, Export-Csv.">
   <meta name="twitter:image" content="https://peepcli.com/og-card.png">
   <meta name="twitter:image:alt" content="Windows PowerShell TLS certificate automation and AD CS auditing for RDP, LDAPS, MSSQL, and IIS using peep">
 
@@ -40,7 +40,7 @@
     "@context": "https://schema.org",
     "@type": "TechArticle",
     "headline": "Windows PowerShell Automation, AD CS & Task Scheduler Scripts",
-    "description": "How to replace .NET SslStream and certutil PowerShell boilerplate with peep -j | ConvertFrom-Json, install peep without Administrator privileges, audit Windows RDP (3389), LDAPS (636), MSSQL (1433), and IIS (443) with --internal-ca and --ca-bundle, export fleet reports via Export-Csv, and schedule unattended Windows Task Scheduler runs.",
+    "description": "How to automate PowerShell TLS checks with peep -j | ConvertFrom-Json instead of .NET SslStream and certutil scripts, install peep without Administrator privileges, audit Windows RDP (3389), LDAPS (636), MSSQL (1433), and IIS (443) with --internal-ca and --ca-bundle, export fleet reports via Export-Csv, and schedule unattended Windows Task Scheduler runs.",
     "url": "https://peepcli.com/guides/windows-powershell-automation-and-adcs-scripts.html",
     "image": "https://peepcli.com/og-card.png",
     "datePublished": "2026-12-23",
@@ -499,7 +499,7 @@
                   <ul class="tree-list">
                     <li class="tree-overview-item"><a class="tree-cat-overview" href="./categories/reference.html" data-keywords="whats new overview changes release notes 1.x reference &amp; troubleshooting">Overview &amp; What&rsquo;s New (1.x)</a></li>
                     <li><a href="./complete-cli-flags-env-vars-and-easter-eggs.html" data-keywords="cli flags options reference env vars ssl_cert_file ssl_cert_dir peep_no_update_check peep_no_install_prompt peep_man_dir peep_install_dir peep_no_path peep_gen_config peep_acme_config peep_acme_dir peep_acme_log_file exit codes 0 1 2 subcommands gen acme easter eggs whytho shades blindfold stare polaroid blink show-me">All CLI Flags, Env Vars, Exit Codes &amp; Easter Eggs</a></li>
-                    <li><a href="./diagnostic-finding-codes-and-troubleshooting-index.html" data-keywords="finding codes index troubleshooting all 45 codes cert_expired chain_leaf_only chain_wrong_order cert_cn_only ocsp_revoked crl_revoked severity remediation">Complete Finding Codes Index (All 45 Codes)</a></li>
+                    <li><a href="./diagnostic-finding-codes-and-troubleshooting-index.html" data-keywords="finding codes index troubleshooting all 44 codes cert_expired chain_leaf_only chain_wrong_order cert_cn_only ocsp_revoked crl_revoked severity remediation">Complete Finding Codes Index (All 44 Codes)</a></li>
                   </ul>
                 </details>
 
@@ -570,7 +570,7 @@
                           <div class="rosetta-grid">
                             <div class="rosetta-pane">
                               <div class="rosetta-pane-head">
-                                <span class="rosetta-label">Before &middot; .NET SslStream + certutil boilerplate</span>
+                                <span class="rosetta-label">Before &middot; .NET SslStream + certutil script</span>
                                 <span class="copy-wrap">
                                   <button type="button" class="copy-btn copy-btn-subtle" command="--copy" commandfor="g43-before">
                                     <svg class="icon-copy" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5h2"/></svg>
@@ -1019,7 +1019,7 @@ Register-ScheduledTask `
                       <div class="index-list index-list-compact">
                         <a class="index-row" href="./rdp-mssql-tls-cert-cli.html">
                           <span class="index-row-title">RDP (3389) &amp; MSSQL (1433) TLS</span>
-                          <span class="index-row-desc">Deep dive into RDP X.224 and SQL Server MS-TDS certificate checks.</span>
+                          <span class="index-row-desc">Inspect RDP X.224 and SQL Server MS-TDS TLS certificates directly.</span>
                           <span class="index-row-meta"><span class="index-row-arrow" aria-hidden="true">&rarr;</span></span>
                         </a>
                         <a class="index-row" href="./check-ldap-ldaps-and-adcs-certs.html">
@@ -1559,8 +1559,8 @@ Register-ScheduledTask `
       }
 
       const RE_JSON = /("(?:\\.|[^"\\])*")(\s*:)|("(?:\\.|[^"\\])*")|\b(true|false|null)\b|(-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)/g;
-      const RE_YAML = /(#[^\n]*)|^(\s*\[[^\]]+\])|^(\s*(?:-\s+)?)([a-zA-Z0-9_.-]+)(:)|((?:vault|env|file):\/\/[^\s"'#]+(?:#[^\s"']+)?)|("(?:\\.|[^"\\]*)?"|'(?:\\.|[^'\\]*)?')|\b(true|false|null)\b|\b(\d+(?:[smhd%]|ms)?)\b/gm;
-      const RE_OUT = /(-----BEGIN [A-Z0-9 ]+-----|-----END [A-Z0-9 ]+-----)|(\[(?:PASS|OK)\]|Main Character Energy)|(\[(?:WARN|DRIFT)\]|Proceed With Side-Eye)|(\[(?:FAIL|ROLLBACK)\]|Written in Crayon|\bERROR:)|((?:vault|env|file):\/\/[^\s"'()]+)|(https?:\/\/[^\s"'()]+)|^(\s*[A-Za-z][A-Za-z0-9 _./-]{1,22}:)(?=\s)|\b(level=(?:INFO|WARN|ERROR)|outcome=[a-z_]+|status=[a-z_]+)\b/gm;
+      const RE_YAML = /(#[^\n]*)|^(\s*\[[^\]]+\])|^(\s*(?:-\s+)?)([a-zA-Z0-9_.-]+)(:)|((?:vault|env|file):\/\/[^\s"'#]+(?:#[^\s"']+)?)|("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')|\b(true|false|null)\b|\b(\d+(?:[smhd%]|ms)?)\b/gm;
+      const RE_OUT = /(-----BEGIN [A-Z0-9 ]+-----|-----END [A-Z0-9 ]+-----)|(\[(?:PASS|OK)\]|Main Character Energy)|(\[(?:WARN|DRIFT)\]|Mall Cop Credentials)|(\[(?:FAIL|ROLLBACK)\]|Written in Crayon|\bERROR:)|((?:vault|env|file):\/\/[^\s"'()]+)|(https?:\/\/[^\s"'()]+)|^(\s*[A-Za-z][A-Za-z0-9 _./-]{1,22}:)(?=\s)|\b(level=(?:INFO|WARN|ERROR)|outcome=[a-z_]+|status=[a-z_]+)\b/gm;
       const RE_SHELL = /(#[^\n]*)|("(?:\\.|[^"\\])*")|('(?:\\.|[^'\\])*')|((?:vault|env|file):\/\/[^\s"'|&;]+)|(\$(?:\{[A-Za-z0-9_:-]+\}|env:[A-Za-z0-9_]+|[A-Za-z_][A-Za-z0-9_]*))|(^|[ \t|&;(])(peep(?:\.exe)?|openssl|nmap|certbot|jq|curl|vault|systemctl|nginx|haproxy|docker|kubectl|oc|git|go|brew|python3|powershell(?:\.exe)?|pwsh|tail|export|chmod|sudo|schtasks(?:\.exe)?|launchctl|crontab|certutil(?:\.exe)?|security|Add-DnsServerResourceRecordTxt|Remove-DnsServerResourceRecord)(?=$|[\s;|&)])|(^|[\s(])(--?[a-zA-Z][a-zA-Z0-9-]*)(?==|\s|$|[|&;)])|(\|\||&&|\||\\$)/gm;
 
       function highlightBlock(codeEl) {

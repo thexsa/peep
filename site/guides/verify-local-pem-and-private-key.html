@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Verify Local PEM/DER Cert Bundles &amp; Private Key Match Offline | peep</title>
-  <meta name="description" content="Replace openssl x509 -modulus and openssl pkey -pubout checks with peep. Verify RSA, ECDSA, and Ed25519 private-key matches, SANs, and reversed PEM chains offline.">
+  <meta name="description" content="Verify RSA, ECDSA, and Ed25519 private-key matches, SANs, and reversed PEM chains offline with peep—a single-command alternative to openssl x509 and pkey checks.">
   <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
   <meta name="color-scheme" content="dark">
   <meta name="theme-color" content="#0B0B0F">
@@ -19,7 +19,7 @@
   <meta property="og:type" content="article">
   <meta property="og:site_name" content="peep">
   <meta property="og:title" content="Verify Local PEM/DER Cert Bundles &amp; Private Key Match Offline | peep">
-  <meta property="og:description" content="Replace openssl x509 -modulus and openssl pkey -pubout checks with peep. Verify RSA, ECDSA, and Ed25519 private-key matches, SANs, and reversed PEM chains offline.">
+  <meta property="og:description" content="Verify RSA, ECDSA, and Ed25519 private-key matches, SANs, and reversed PEM chains offline with peep—a single-command alternative to openssl x509 and pkey checks.">
   <meta property="og:url" content="https://peepcli.com/guides/verify-local-pem-and-private-key.html">
   <meta property="og:locale" content="en_US">
   <meta property="og:image" content="https://peepcli.com/og-card.png">
@@ -31,7 +31,7 @@
   <!-- X / Twitter Card -->
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Verify Local PEM/DER Cert Bundles &amp; Private Key Match Offline | peep">
-  <meta name="twitter:description" content="Replace openssl x509 -modulus and openssl pkey -pubout checks with peep. Verify RSA, ECDSA, and Ed25519 private-key matches, SANs, and reversed PEM chains offline.">
+  <meta name="twitter:description" content="Verify RSA, ECDSA, and Ed25519 private-key matches, SANs, and reversed PEM chains offline with peep—a single-command alternative to openssl x509 and pkey checks.">
   <meta name="twitter:image" content="https://peepcli.com/og-card.png">
   <meta name="twitter:image:alt" content="peep CLI verifying local PEM and DER certificate chains and private key matches offline">
 
@@ -499,7 +499,7 @@
                   <ul class="tree-list">
                     <li class="tree-overview-item"><a class="tree-cat-overview" href="./categories/reference.html" data-keywords="whats new overview changes release notes 1.x reference &amp; troubleshooting">Overview &amp; What&rsquo;s New (1.x)</a></li>
                     <li><a href="./complete-cli-flags-env-vars-and-easter-eggs.html" data-keywords="cli flags options reference env vars ssl_cert_file ssl_cert_dir peep_no_update_check peep_no_install_prompt peep_man_dir peep_install_dir peep_no_path peep_gen_config peep_acme_config peep_acme_dir peep_acme_log_file exit codes 0 1 2 subcommands gen acme easter eggs whytho shades blindfold stare polaroid blink show-me">All CLI Flags, Env Vars, Exit Codes &amp; Easter Eggs</a></li>
-                    <li><a href="./diagnostic-finding-codes-and-troubleshooting-index.html" data-keywords="finding codes index troubleshooting all 45 codes cert_expired chain_leaf_only chain_wrong_order cert_cn_only ocsp_revoked crl_revoked severity remediation">Complete Finding Codes Index (All 45 Codes)</a></li>
+                    <li><a href="./diagnostic-finding-codes-and-troubleshooting-index.html" data-keywords="finding codes index troubleshooting all 44 codes cert_expired chain_leaf_only chain_wrong_order cert_cn_only ocsp_revoked crl_revoked severity remediation">Complete Finding Codes Index (All 44 Codes)</a></li>
                   </ul>
                 </details>
 
@@ -560,7 +560,7 @@
                       <p class="section-kicker">Networking &amp; Offline Pre-Flight / Offline Bundles, Keys &amp; Rollouts</p>
                       <h1>Verify Local PEM/DER Bundles &amp; Private Key Match Offline</h1>
                       <p class="hero-lead">
-                        Reloading nginx, HAProxy, Envoy, or a Kubernetes TLS secret with a mismatched key or reversed chain triggers an instant outage. Pre-flight local <code>.pem</code>, <code>.crt</code>, <code>.cer</code>, and <code>.der</code> files completely offline—zero network sockets, zero key leakage—in one command.
+                        Reloading nginx, HAProxy, Envoy, or a Kubernetes TLS secret with a mismatched key or reversed chain causes an immediate outage. Pre-flight local <code>.pem</code>, <code>.crt</code>, <code>.cer</code>, and <code>.der</code> files offline in one command without opening network sockets or printing key material.
                       </p>
                     </header>
 
@@ -611,10 +611,10 @@ diff &lt;(openssl x509 -noout -pubkey -in fullchain.pem) &lt;(openssl pkey -pubo
                     </section>
 
                     <section class="guide-section">
-                      <h2 id="why-openssl-x509-modulus-breaks-on-modern-certificates">Why <code>openssl x509 -modulus</code> Breaks on Modern Certificates <a class="heading-anchor" href="#why-openssl-x509-modulus-breaks-on-modern-certificates" aria-label="Direct link to Why openssl x509 -modulus Breaks on Modern Certificates" title="Copy link to this section"><svg class="icon-link" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.8 9.2a3.2 3.2 0 0 0 4.5 0l2-2a3.2 3.2 0 0 0-4.5-4.5L7.6 3.9"/><path d="M9.2 6.8a3.2 3.2 0 0 0-4.5 0l-2 2a3.2 3.2 0 0 0 4.5 4.5l1.2-1.2"/></svg><svg class="icon-check" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg><span class="heading-anchor-msg" aria-live="polite"></span></a></h2>
+                      <h2 id="why-openssl-x509-modulus-breaks-on-modern-certificates">Limits of <code>openssl x509 -modulus</code> on Modern Certificates <a class="heading-anchor" href="#why-openssl-x509-modulus-breaks-on-modern-certificates" aria-label="Direct link to Limits of openssl x509 -modulus on Modern Certificates" title="Copy link to this section"><svg class="icon-link" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.8 9.2a3.2 3.2 0 0 0 4.5 0l2-2a3.2 3.2 0 0 0-4.5-4.5L7.6 3.9"/><path d="M9.2 6.8a3.2 3.2 0 0 0-4.5 0l-2 2a3.2 3.2 0 0 0 4.5 4.5l1.2-1.2"/></svg><svg class="icon-check" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg><span class="heading-anchor-msg" aria-live="polite"></span></a></h2>
                       <ul>
                         <li><strong>ECDSA and Ed25519 have no modulus:</strong> Most Let's Encrypt and modern ACME renewals now issue ECDSA P-256/P-384 certificates where <code>openssl rsa -modulus</code> fails immediately.</li>
-                        <li><strong>Silent reversed-bundle blindness:</strong> If someone concatenated <code>intermediate.crt</code> before <code>leaf.crt</code>, <code>openssl x509</code> reads only block #1 (the intermediate) and misreports both the public key and the SANs.</li>
+                        <li><strong>First-block-only bundle parsing:</strong> If someone concatenated <code>intermediate.crt</code> before <code>leaf.crt</code>, <code>openssl x509</code> reads only block #1 (the intermediate) by design, returning that CA's public key and extensions rather than the leaf's.</li>
                         <li><strong>Zero chain or expiry feedback:</strong> Comparing public keys tells you nothing about omitted intermediates, unnecessary root certificates, missing SANs, or an expiring issuing CA.</li>
                       </ul>
                     </section>
@@ -1464,8 +1464,8 @@ Scan completed in 4ms</code></pre>
       }
 
       const RE_JSON = /("(?:\\.|[^"\\])*")(\s*:)|("(?:\\.|[^"\\])*")|\b(true|false|null)\b|(-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)/g;
-      const RE_YAML = /(#[^\n]*)|^(\s*\[[^\]]+\])|^(\s*(?:-\s+)?)([a-zA-Z0-9_.-]+)(:)|((?:vault|env|file):\/\/[^\s"'#]+(?:#[^\s"']+)?)|("(?:\\.|[^"\\]*)?"|'(?:\\.|[^'\\]*)?')|\b(true|false|null)\b|\b(\d+(?:[smhd%]|ms)?)\b/gm;
-      const RE_OUT = /(-----BEGIN [A-Z0-9 ]+-----|-----END [A-Z0-9 ]+-----)|(\[(?:PASS|OK)\]|Main Character Energy)|(\[(?:WARN|DRIFT)\]|Proceed With Side-Eye)|(\[(?:FAIL|ROLLBACK)\]|Written in Crayon|\bERROR:)|((?:vault|env|file):\/\/[^\s"'()]+)|(https?:\/\/[^\s"'()]+)|^(\s*[A-Za-z][A-Za-z0-9 _./-]{1,22}:)(?=\s)|\b(level=(?:INFO|WARN|ERROR)|outcome=[a-z_]+|status=[a-z_]+)\b/gm;
+      const RE_YAML = /(#[^\n]*)|^(\s*\[[^\]]+\])|^(\s*(?:-\s+)?)([a-zA-Z0-9_.-]+)(:)|((?:vault|env|file):\/\/[^\s"'#]+(?:#[^\s"']+)?)|("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')|\b(true|false|null)\b|\b(\d+(?:[smhd%]|ms)?)\b/gm;
+      const RE_OUT = /(-----BEGIN [A-Z0-9 ]+-----|-----END [A-Z0-9 ]+-----)|(\[(?:PASS|OK)\]|Main Character Energy)|(\[(?:WARN|DRIFT)\]|Mall Cop Credentials)|(\[(?:FAIL|ROLLBACK)\]|Written in Crayon|\bERROR:)|((?:vault|env|file):\/\/[^\s"'()]+)|(https?:\/\/[^\s"'()]+)|^(\s*[A-Za-z][A-Za-z0-9 _./-]{1,22}:)(?=\s)|\b(level=(?:INFO|WARN|ERROR)|outcome=[a-z_]+|status=[a-z_]+)\b/gm;
       const RE_SHELL = /(#[^\n]*)|("(?:\\.|[^"\\])*")|('(?:\\.|[^'\\])*')|((?:vault|env|file):\/\/[^\s"'|&;]+)|(\$(?:\{[A-Za-z0-9_:-]+\}|env:[A-Za-z0-9_]+|[A-Za-z_][A-Za-z0-9_]*))|(^|[ \t|&;(])(peep(?:\.exe)?|openssl|nmap|certbot|jq|curl|vault|systemctl|nginx|haproxy|docker|kubectl|oc|git|go|brew|python3|powershell(?:\.exe)?|pwsh|tail|export|chmod|sudo|schtasks(?:\.exe)?|launchctl|crontab|certutil(?:\.exe)?|security|Add-DnsServerResourceRecordTxt|Remove-DnsServerResourceRecord)(?=$|[\s;|&)])|(^|[\s(])(--?[a-zA-Z][a-zA-Z0-9-]*)(?==|\s|$|[|&;)])|(\|\||&&|\||\\$)/gm;
 
       function highlightBlock(codeEl) {
