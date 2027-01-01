@@ -37,7 +37,7 @@
   --radius-md: 6px;
   --radius-lg: 8px;
   --scrollbar-track: #111119;
-  --scrollbar-thumb: #6E6E8A;
+  --scrollbar-thumb: #7C7C9C;
   --scrollbar-thumb-hover: #A78BFA;
   accent-color: var(--accent);
   scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
@@ -1218,13 +1218,16 @@ h3 {
 }
 
 .tab-panels {
-  display: grid;
+  display: block;
 }
 
 /* Keep [role="tabpanel"] free of direct padding/borders/bg so hidden="until-found" collapses cleanly */
 .tab-panel {
-  grid-area: 1 / 1;
   min-width: 0;
+}
+
+.tab-panel[hidden] {
+  pointer-events: none;
 }
 
 .panel-inner {
@@ -1269,11 +1272,94 @@ h3 {
 }
 
 .terminal-viewport {
-  max-height: 450px;
+  position: relative;
+  max-height: 500px;
   overflow: auto;
   -webkit-overflow-scrolling: touch;
+  container-type: scroll-state;
   scrollbar-width: thin;
   scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+}
+
+.terminal-viewport::before,
+.terminal-viewport::after {
+  content: "";
+  display: block;
+  position: sticky;
+  inset-inline-start: 0;
+  width: 100%;
+  block-size: 1.75rem;
+  z-index: 2;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.18s ease;
+}
+
+.terminal-viewport::before {
+  inset-block-start: 0;
+  margin-block-end: -1.75rem;
+  background:
+    radial-gradient(farthest-side at 50% 0, rgba(167, 139, 250, 0.2), transparent 85%),
+    linear-gradient(to bottom, rgba(7, 7, 10, 0.92), transparent);
+}
+
+.terminal-viewport::after {
+  inset-block-end: 0;
+  margin-block-start: -1.75rem;
+  background:
+    radial-gradient(farthest-side at 50% 100%, rgba(167, 139, 250, 0.24), transparent 85%),
+    linear-gradient(to top, rgba(7, 7, 10, 0.94), transparent);
+}
+
+@container scroll-state(scrollable: block-start) {
+  .terminal-viewport::before {
+    opacity: 1;
+  }
+}
+
+@container scroll-state(scrollable: block-end) {
+  .terminal-viewport::after {
+    opacity: 1;
+  }
+}
+
+@supports not (container-type: scroll-state) {
+  .terminal-viewport::before,
+  .terminal-viewport::after {
+    animation: show-scroll-shadow linear both;
+    animation-timeline: scroll();
+  }
+
+  .terminal-viewport::before {
+    animation-range: 0 2rem;
+  }
+
+  .terminal-viewport::after {
+    animation-direction: reverse;
+    animation-range: calc(100% - 2rem) 100%;
+  }
+}
+
+@supports not ((container-type: scroll-state) or (animation-timeline: scroll())) {
+  .terminal-viewport::before,
+  .terminal-viewport::after {
+    display: none;
+  }
+
+  .terminal-viewport {
+    background:
+      linear-gradient(var(--bg-code) 30%, transparent) top / 100% 2.5rem no-repeat local,
+      linear-gradient(transparent, var(--bg-code) 70%) bottom / 100% 2.5rem no-repeat local,
+      radial-gradient(farthest-side at 50% 0, rgba(167, 139, 250, 0.2), transparent) top / 100% 1rem no-repeat,
+      radial-gradient(farthest-side at 50% 100%, rgba(167, 139, 250, 0.24), transparent) bottom / 100% 1rem no-repeat,
+      var(--bg-code);
+  }
+}
+
+@keyframes show-scroll-shadow {
+  to {
+    opacity: 1;
+  }
 }
 
 @supports not (scrollbar-color: auto) {
@@ -2383,11 +2469,13 @@ tr:last-child td {
 }
 
 .cmd-output pre {
+  position: relative;
   margin: 0;
-  padding: 0.72rem 0.9rem;
-  max-height: 270px;
+  padding: 0;
+  max-height: 360px;
   overflow: auto;
   -webkit-overflow-scrolling: touch;
+  container-type: scroll-state;
   border: 0;
   border-radius: 0 0 var(--radius-sm) var(--radius-sm);
   background: transparent;
@@ -2396,6 +2484,81 @@ tr:last-child td {
   color: var(--text-soft);
   scrollbar-width: thin;
   scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+}
+
+.cmd-output pre::before,
+.cmd-output pre::after {
+  content: "";
+  display: block;
+  position: sticky;
+  inset-inline-start: 0;
+  width: 100%;
+  block-size: 1.35rem;
+  z-index: 2;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.18s ease;
+}
+
+.cmd-output pre::before {
+  inset-block-start: 0;
+  margin-block-end: -1.35rem;
+  background:
+    radial-gradient(farthest-side at 50% 0, rgba(167, 139, 250, 0.18), transparent 85%),
+    linear-gradient(to bottom, rgba(5, 5, 8, 0.92), transparent);
+}
+
+.cmd-output pre::after {
+  inset-block-end: 0;
+  margin-block-start: -1.35rem;
+  background:
+    radial-gradient(farthest-side at 50% 100%, rgba(167, 139, 250, 0.22), transparent 85%),
+    linear-gradient(to top, rgba(5, 5, 8, 0.94), transparent);
+}
+
+@container scroll-state(scrollable: block-start) {
+  .cmd-output pre::before {
+    opacity: 1;
+  }
+}
+
+@container scroll-state(scrollable: block-end) {
+  .cmd-output pre::after {
+    opacity: 1;
+  }
+}
+
+@supports not (container-type: scroll-state) {
+  .cmd-output pre::before,
+  .cmd-output pre::after {
+    animation: show-scroll-shadow linear both;
+    animation-timeline: scroll();
+  }
+
+  .cmd-output pre::before {
+    animation-range: 0 2rem;
+  }
+
+  .cmd-output pre::after {
+    animation-direction: reverse;
+    animation-range: calc(100% - 2rem) 100%;
+  }
+}
+
+@supports not ((container-type: scroll-state) or (animation-timeline: scroll())) {
+  .cmd-output pre::before,
+  .cmd-output pre::after {
+    display: none;
+  }
+
+  .cmd-output pre {
+    background:
+      linear-gradient(#050508 30%, transparent) top / 100% 2.2rem no-repeat local,
+      linear-gradient(transparent, #050508 70%) bottom / 100% 2.2rem no-repeat local,
+      radial-gradient(farthest-side at 50% 0, rgba(167, 139, 250, 0.18), transparent) top / 100% 0.85rem no-repeat,
+      radial-gradient(farthest-side at 50% 100%, rgba(167, 139, 250, 0.22), transparent) bottom / 100% 0.85rem no-repeat,
+      #050508;
+  }
 }
 
 @supports not (scrollbar-color: auto) {
@@ -2417,6 +2580,7 @@ tr:last-child td {
 
 .cmd-output pre code {
   display: block;
+  padding: 0.72rem 0.9rem;
   white-space: pre;
   word-break: normal;
   overflow-wrap: normal;
@@ -5133,8 +5297,12 @@ a.docs-cat-pill:focus-visible {
   }
 
   .cmd-output pre {
-    padding: 0.64rem 0.72rem;
+    padding: 0;
     font-size: 0.76rem;
+  }
+
+  .cmd-output pre code {
+    padding: 0.64rem 0.72rem;
   }
 
   .drawer-body {

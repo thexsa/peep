@@ -699,7 +699,7 @@ WIRE_TRACE_ENGINE_JS = r"""
         const TH = 36;
         const FLIGHT_MS = 1050;
         const GAP_MS = 240;
-        const READ_PAUSE_MS = 2400;
+        const READ_PAUSE_MS = 2600;
 
         const TONES = {
           accent: { stroke: "#A78BFA", soft: "#C4B5FD", fill: "rgba(167,139,250,0.18)", dark: "#221A3D", led: "#A78BFA" },
@@ -1605,6 +1605,7 @@ WIRE_TRACE_ENGINE_JS = r"""
           let mode = "stage";
           let playing = false;
           let reducedMotion = Boolean(prefersReduced && prefersReduced.matches);
+          let autoLoopAllowed = !isStudio && !reducedMotion;
           let motionCamera = !reducedMotion;
           let sceneAlone = false;
           let overviewAll = false;
@@ -2007,7 +2008,10 @@ WIRE_TRACE_ENGINE_JS = r"""
             if (!rect.width || !rect.height) return;
             const dx = e.clientX - dragState.startX;
             const dy = e.clientY - dragState.startY;
-            if (Math.abs(dx) > 3 || Math.abs(dy) > 3) dragState.moved = true;
+            if (Math.abs(dx) > 3 || Math.abs(dy) > 3) {
+              if (!dragState.moved) stopAutoPlay(true);
+              dragState.moved = true;
+            }
             if (!dragState.moved) return;
             const ux = dx * (cam.w / rect.width);
             const uy = dy * (cam.h / rect.height);
@@ -2027,6 +2031,7 @@ WIRE_TRACE_ENGINE_JS = r"""
           svgWrap.addEventListener("pointercancel", endDrag);
           svgWrap.addEventListener("dblclick", (e) => {
             if (e.target.closest(".wt-actor, button, .wt-hud-top, .wt-hud-bottom, .wt-hud-zoom")) return;
+            stopAutoPlay(true);
             animateCamTo(FULL_CAM, 360);
           });
 
@@ -2057,8 +2062,9 @@ WIRE_TRACE_ENGINE_JS = r"""
             }
           }
 
-          function stopAutoPlay() {
+          function stopAutoPlay(byUser) {
             playing = false;
+            if (byUser !== false) autoLoopAllowed = false;
             clearTimeout(autoTimer);
             autoTimer = null;
             playBtn.textContent = "▶ Play";
@@ -2258,23 +2264,23 @@ WIRE_TRACE_ENGINE_JS = r"""
               }
             });
             autoTimer = setTimeout(() => {
-              if (!playing || offscreen || document.hidden) return;
-              if (stepIdx < flow.steps.length - 1) {
-                stepIdx += 1;
-                renderStep(false, true);
-                scheduleAutoAdvance();
-              } else {
-                stopAutoPlay();
+              if (!playing || offscreen || document.hidden || mode !== "stage" || overviewAll) return;
+              const curFlow = getFlow();
+              if (curFlow.steps.length > 1) {
+                stepIdx = (stepIdx + 1) % curFlow.steps.length;
               }
+              renderStep(false, true);
+              scheduleAutoAdvance();
             }, dwell);
           }
 
-          function startAutoPlay() {
+          function startAutoPlay(preserveStep) {
             const flow = getFlow();
             overviewAll = false;
             hudLayersBtn.setAttribute("aria-pressed", "false");
-            if (stepIdx >= flow.steps.length - 1) stepIdx = 0;
+            if (!preserveStep && flow.steps.length > 1 && stepIdx >= flow.steps.length - 1) stepIdx = 0;
             playing = true;
+            if (!isStudio) autoLoopAllowed = true;
             playBtn.textContent = "❚❚ Pause";
             playBtn.setAttribute("aria-label", "Pause walkthrough");
             renderStep(false, true);
@@ -2513,6 +2519,7 @@ WIRE_TRACE_ENGINE_JS = r"""
               }
 
               const toggleInspect = () => {
+                stopAutoPlay(true);
                 inspectedActorId = inspectedActorId === a.id ? null : a.id;
                 renderInspector();
               };
@@ -2763,6 +2770,7 @@ WIRE_TRACE_ENGINE_JS = r"""
           });
 
           hudFitBtn.addEventListener("click", () => {
+            stopAutoPlay(true);
             animateCamTo(FULL_CAM, 420);
           });
 
@@ -2785,8 +2793,8 @@ WIRE_TRACE_ENGINE_JS = r"""
           hudNextBtn.addEventListener("click", stepNext);
           prevBtn.addEventListener("click", stepPrev);
           nextBtn.addEventListener("click", stepNext);
-          zoomOutBtn.addEventListener("click", () => zoomBy(1.22));
-          zoomInBtn.addEventListener("click", () => zoomBy(0.82));
+          zoomOutBtn.addEventListener("click", () => { stopAutoPlay(true); zoomBy(1.22); });
+          zoomInBtn.addEventListener("click", () => { stopAutoPlay(true); zoomBy(0.82); });
 
           stageModeBtn.addEventListener("click", () => setMode("stage", false));
           logModeBtn.addEventListener("click", () => setMode("log", false));
@@ -2854,8 +2862,10 @@ WIRE_TRACE_ENGINE_JS = r"""
                 offscreen = !ent.isIntersecting;
                 lab.classList.toggle("is-paused", offscreen || document.hidden);
                 if (offscreen) {
-                  if (playing) stopAutoPlay();
+                  if (playing) stopAutoPlay(false);
                   cancelFlightAnimation();
+                } else if (autoLoopAllowed && !playing && !reducedMotion && !document.hidden && mode === "stage" && !overviewAll) {
+                  startAutoPlay(true);
                 }
               }
             }, { threshold: 0.15 });
@@ -2864,8 +2874,10 @@ WIRE_TRACE_ENGINE_JS = r"""
 
           document.addEventListener("visibilitychange", () => {
             if (document.hidden) {
-              if (playing) stopAutoPlay();
+              if (playing) stopAutoPlay(false);
               settleScene(activeScene);
+            } else if (autoLoopAllowed && !playing && !offscreen && !reducedMotion && mode === "stage" && !overviewAll) {
+              startAutoPlay(true);
             }
             lab.classList.toggle("is-paused", offscreen || document.hidden);
           });
@@ -2874,9 +2886,10 @@ WIRE_TRACE_ENGINE_JS = r"""
             prefersReduced.addEventListener("change", (ev) => {
               reducedMotion = ev.matches;
               if (reducedMotion) {
+                autoLoopAllowed = false;
                 motionCamera = false;
                 hudMotionBtn.setAttribute("aria-pressed", "false");
-                if (playing) stopAutoPlay();
+                if (playing) stopAutoPlay(true);
                 applyCam(FULL_CAM);
                 settleScene(activeScene);
               }
@@ -2884,8 +2897,12 @@ WIRE_TRACE_ENGINE_JS = r"""
           }
 
           renderStepPills();
-          renderStep(false, !reducedMotion);
           renderLogView();
+          if (autoLoopAllowed && !offscreen && !document.hidden) {
+            startAutoPlay(true);
+          } else {
+            renderStep(false, !reducedMotion);
+          }
 
           return {
             loadSpec(nextSpec) {
