@@ -186,6 +186,7 @@
         <span class="version-pill">v1.2.0</span>
       </a>
       <nav class="site-nav" aria-label="Primary">
+        <a href="#wire-trace">Wire Lab</a>
         <a href="#why-peep">Why peep</a>
         <a href="#compare">Compare</a>
         <a href="#output">Output</a>
@@ -259,6 +260,343 @@
           </p>
         </div>
 
+        <div id="wire-trace" class="hero-wire-lab">
+          <div class="hero-wire-lab-head">
+            <span class="hero-wire-lab-kicker">Interactive 3D Wire-Trace Lab</span>
+            <span class="hero-wire-lab-hint">Switch scenarios, click any 3D actor, or press Play</span>
+          </div>
+<div class="wt-lab" data-wt-lab="homepage-flagship">
+          <script type="application/json" class="wt-spec">
+{
+  "ariaLabel": "Interactive peep TLS wire-trace scenarios",
+  "flows": [
+    {
+      "tab": "Silent AIA Trap",
+      "title": "Why Chrome Shows Green While Go, curl & APIs Break",
+      "subtitle": "Server omits its intermediate cert on the wire; browsers silently chase HTTP AIA while strict clients reject.",
+      "tone": "warn",
+      "badge": "DUAL VERDICT",
+      "actors": [
+        { "id": "browser", "model": "browser", "label": "Chrome / Safari", "sub": "AIA-chasing browser", "gx": 0.4, "gy": 2.4, "tone": "info", "detail": "Desktop browsers silently download missing intermediates over HTTP AIA or reuse OS Keychain caches." },
+        { "id": "ca", "model": "ca", "label": "Public CA AIA", "sub": "http://ca.example/int.der", "gx": 1.5, "gy": 0.2, "tone": "accent", "detail": "Authority Information Access HTTP endpoint hosting the missing intermediate certificate." },
+        { "id": "service", "model": "service", "label": "Go / curl / API", "sub": "strict TLS client", "gx": 0.7, "gy": 4.4, "tone": "fail", "detail": "Programmatic stacks (crypto/tls, OpenSSL, Java, Python, curl) never chase HTTP AIA URLs." },
+        { "id": "server", "model": "server", "label": "Nginx Edge", "sub": "example.com:443", "gx": 4.4, "gy": 0.9, "tone": "warn", "detail": "Misconfigured ssl_certificate pointing to leaf.crt instead of fullchain.pem." },
+        { "id": "peep", "model": "peep", "label": "peep CLI", "sub": "wire-order auditor", "gx": 3.5, "gy": 3.5, "tone": "accent", "detail": "Audits exact wire-order peer certificates and grades separate Browser vs. Service/API verdicts." }
+      ],
+      "steps": [
+        {
+          "short": "Leaf-Only Wire",
+          "title": "Server sends only leaf.crt on the wire",
+          "badge": "CHAIN_LEAF_ONLY",
+          "tone": "warn",
+          "arrows": [
+            { "from": "browser", "to": "server", "label": "ClientHello + SNI", "tone": "accent", "curve": -22 },
+            { "from": "server", "to": "browser", "label": "leaf.crt ONLY (no intermediate)", "tone": "warn", "dashed": true, "curve": 24 }
+          ],
+          "pops": { "server": { "text": "LEAF ONLY", "tone": "warn" } },
+          "notes": { "server": { "text": "missing intermediate", "tone": "warn" } },
+          "say": "Nginx was pointed at leaf.crt instead of fullchain.pem. During TLS 1.3 handshake, it sends a single certificate with no issuing intermediate.",
+          "idea": "RFC 8446 requires the server to transmit every intermediate up to (but excluding) the trusted Root CA.",
+          "cmd": "peep example.com",
+          "output": "Target:   example.com:443 (192.0.2.10)\nTLS:      TLS 1.3 (TLS_AES_128_GCM_SHA256)\nChain:    1 cert presented on wire (leaf only)\nFinding:  [WARN] CHAIN_LEAF_ONLY"
+        },
+        {
+          "short": "Browser AIA Mask",
+          "title": "Browser silently chases HTTP AIA and hides the bug",
+          "badge": "AIA MASKED",
+          "tone": "info",
+          "arrows": [
+            { "from": "browser", "to": "ca", "label": "HTTP GET /int.der (AIA)", "tone": "info", "dashed": true, "curve": -20 },
+            { "from": "ca", "to": "browser", "label": "Intermediate DER", "tone": "pass", "dashed": true, "curve": 22 }
+          ],
+          "pops": { "browser": { "text": "GREEN LOCK", "tone": "pass" }, "ca": { "text": "AIA FETCH", "tone": "info" } },
+          "notes": { "browser": { "text": "bug masked!", "tone": "warn" } },
+          "say": "Chrome inspects the leaf's AIA CA Issuers URI, quietly downloads the missing intermediate over plain HTTP in the background, and displays a healthy padlock.",
+          "idea": "A green padlock in Chrome or Safari does not prove your server sent a valid certificate chain.",
+          "cmd": "peep example.com",
+          "output": "Browser Verdict:  [WARN] May succeed via AIA chasing or OS cache\nAIA CA Issuers:   http://ca.example/int.der"
+        },
+        {
+          "short": "API Breaks",
+          "title": "Strict Service/API clients reject the handshake",
+          "badge": "HANDSHAKE FAIL",
+          "tone": "fail",
+          "arrows": [
+            { "from": "service", "to": "server", "label": "ClientHello (Go / curl)", "tone": "accent", "curve": -16 },
+            { "from": "server", "to": "service", "label": "leaf.crt ONLY -> unknown authority", "tone": "fail", "dashed": true, "curve": 24 }
+          ],
+          "pops": { "service": { "text": "X509 FAIL", "tone": "fail" }, "server": { "text": "BROKEN CHAIN", "tone": "fail" } },
+          "notes": { "service": { "text": "no AIA chasing", "tone": "fail" } },
+          "say": "Go microservices, curl, Python, Java, and mobile SDKs never fetch untrusted HTTP AIA links during a TLS handshake—they immediately abort with unknown authority.",
+          "idea": "This mismatch is why deploys look fine in a developer browser and then page on-call minutes later.",
+          "cmd": "curl -fsS https://example.com",
+          "output": "curl: (60) SSL certificate problem: unable to get local issuer certificate\nGo crypto/tls: x509: certificate signed by unknown authority"
+        },
+        {
+          "short": "peep Dual Audit",
+          "title": "peep catches exact wire order & prints the exact fix",
+          "badge": "DUAL VERDICT",
+          "tone": "pass",
+          "arrows": [
+            { "from": "peep", "to": "server", "label": "Direct wire-order audit", "tone": "accent", "curve": -20 },
+            { "from": "server", "to": "peep", "label": "1 cert -> CHAIN_LEAF_ONLY", "tone": "pass", "dashed": true, "curve": 22 }
+          ],
+          "pops": { "peep": { "text": "EXACT FIX", "tone": "pass" }, "server": { "text": "BROWSER:WARN / API:FAIL", "tone": "warn" } },
+          "notes": { "peep": { "text": "exit 2 with --fail", "tone": "pass" } },
+          "say": "peep inspects the raw wire order without relying on OS caches, grades Browser vs. Service/API separately, and --explain outputs the exact sanitized curl command to assemble fullchain.pem.",
+          "idea": "Gate CI/CD with peep --fail example.com so missing intermediates never reach production.",
+          "cmd": "peep --explain --fail example.com",
+          "output": "Browser Verdict:  [WARN] CHAIN_LEAF_ONLY (browser may mask via AIA)\nService Verdict:  [FAIL] Strict clients reject missing intermediate\nRemediation:      curl -fsSL http://ca.example/int.der | openssl x509 -inform DER >> fullchain.pem\nExit Code:        2 (CI gate blocked)"
+        }
+      ]
+    },
+    {
+      "tab": "Closed-Loop ACME",
+      "title": "7-Stage Closed-Loop ACME Rotation & Auto-Rollback",
+      "subtitle": "In-memory Vault secrets, DNS-01 issuance, atomic swap, live wire serial verification, and instant rollback on failure.",
+      "tone": "pass",
+      "badge": "PEEP ACME",
+      "actors": [
+        { "id": "vault", "model": "vault", "label": "HashiCorp Vault", "sub": "vault:// RAM-only", "gx": 0.4, "gy": 2.0, "tone": "accent", "detail": "Resolves vault://AppRole/KV credentials strictly in process memory—zero plaintext .ini files on disk." },
+        { "id": "ca", "model": "ca", "label": "ACME CA", "sub": "Vault PKI / Let's Encrypt", "gx": 2.0, "gy": 0.4, "tone": "info", "detail": "Validates DNS-01 authorization and signs the new X.509 leaf and intermediate chain." },
+        { "id": "dns", "model": "dns", "label": "Enterprise DNS", "sub": "Infoblox / AD / Route53", "gx": 0.7, "gy": 4.4, "tone": "info", "detail": "Publishes and cleans up _acme-challenge TXT records via TSIG, WAPI, AD DNS, or cloud API." },
+        { "id": "target", "model": "server", "label": "Nginx / DB / Mail", "sub": "live TLS :443", "gx": 4.4, "gy": 0.7, "tone": "pass", "detail": "Target daemon receiving atomic PEM/HAProxy/PKCS#12 bundle swap and SIGHUP/reload hook." },
+        { "id": "peep", "model": "peep", "label": "peep acme", "sub": "7-stage pipeline", "gx": 3.4, "gy": 3.4, "tone": "accent", "detail": "Orchestrates pre-audit, atomic deployment, live wire serial match, and automatic rollback." }
+      ],
+      "steps": [
+        {
+          "short": "RAM Secrets",
+          "title": "Stage 1: Resolve vault:// secrets strictly in memory",
+          "badge": "RAM ONLY",
+          "tone": "accent",
+          "arrows": [
+            { "from": "peep", "to": "vault", "label": "AppRole / Token auth", "tone": "accent", "curve": -18 },
+            { "from": "vault", "to": "peep", "label": "DNS & EAB creds (RAM only)", "tone": "pass", "dashed": true, "curve": 20 }
+          ],
+          "pops": { "vault": { "text": "ZERO DISK", "tone": "accent" }, "peep": { "text": "STAGE 1/7", "tone": "accent" } },
+          "notes": { "vault": { "text": "no .ini files", "tone": "pass" } },
+          "say": "peep acme authenticates to HashiCorp Vault and fetches DNS-01 and ACME EAB secrets directly into memory—nothing sensitive is ever written to plaintext config files.",
+          "idea": "Eliminates credential sprawl across Certbot .ini files and ad-hoc cron shell wrappers.",
+          "cmd": "peep acme renew -c /etc/peep/acme.yaml",
+          "output": "level=INFO stage=1/7 msg=\"vault:// secrets resolved in memory\"\nlevel=INFO stage=1/7 ari_window=due_now domain=web.corp.example.com"
+        },
+        {
+          "short": "DNS-01 Challenge",
+          "title": "Stage 2–3: Publish TXT record & complete ACME issuance",
+          "badge": "DNS-01 VERIFIED",
+          "tone": "info",
+          "arrows": [
+            { "from": "peep", "to": "dns", "label": "SET _acme-challenge TXT", "tone": "info", "curve": -16 },
+            { "from": "ca", "to": "dns", "label": "Verify TXT propagation", "tone": "info", "dashed": true, "curve": -14 },
+            { "from": "ca", "to": "peep", "label": "Signed fullchain (0x7F1E)", "tone": "pass", "dashed": true, "curve": 22 }
+          ],
+          "pops": { "dns": { "text": "TXT LIVE", "tone": "info" }, "ca": { "text": "ISSUED 0x7F1E", "tone": "pass" } },
+          "say": "peep publishes the DNS-01 TXT record via Infoblox TSIG/WAPI, Microsoft AD DNS, Cloudflare, or Route 53, waits for authoritative propagation, and downloads the signed chain.",
+          "idea": "Works behind air-gapped firewalls and issues wildcard certificates without exposing port 80.",
+          "cmd": "peep acme renew -c /etc/peep/acme.yaml",
+          "output": "level=INFO stage=2/7 provider=infoblox-tsig txt=_acme-challenge.web.corp.example.com\nlevel=INFO stage=3/7 status=issued leaf_serial=7F:1E:9A:02 days=90"
+        },
+        {
+          "short": "Pre-Audit & Swap",
+          "title": "Stage 4–5: Offline pre-audit, atomic swap & reload hook",
+          "badge": "ATOMIC SWAP",
+          "tone": "accent",
+          "arrows": [
+            { "from": "peep", "to": "target", "label": "Atomic rename + reload hook", "tone": "accent", "curve": -18 }
+          ],
+          "pops": { "peep": { "text": "PRE-AUDIT OK", "tone": "pass" }, "target": { "text": "RELOADING", "tone": "accent" } },
+          "notes": { "target": { "text": "archived gen #41", "tone": "info" } },
+          "say": "Before touching live files, Stage 4 audits key-cert match, wire-order chain, and SANs offline. Stage 5 archives generation #41, atomically swaps fullchain + key, and runs post_hook.",
+          "idea": "A malformed or mismatched certificate can never overwrite a working production bundle.",
+          "cmd": "peep acme renew -c /etc/peep/acme.yaml",
+          "output": "level=INFO stage=4/7 offline_audit=[PASS] key_match=true chain_order=valid\nlevel=INFO stage=5/7 archive=gen-0041 hook=\"systemctl reload nginx\" rc=0"
+        },
+        {
+          "short": "Wire Drift Caught",
+          "title": "Stage 6: Live wire probe catches stale serial on socket",
+          "badge": "SERIAL DRIFT",
+          "tone": "fail",
+          "arrows": [
+            { "from": "peep", "to": "target", "label": "Live TLS probe :443", "tone": "warn", "curve": -22 },
+            { "from": "target", "to": "peep", "label": "Old serial 0x3C12 != 0x7F1E", "tone": "fail", "dashed": true, "curve": 24 }
+          ],
+          "pops": { "target": { "text": "STALE 0x3C12", "tone": "fail" }, "peep": { "text": "DRIFT DETECTED", "tone": "fail" } },
+          "notes": { "target": { "text": "missed SIGHUP!", "tone": "fail" } },
+          "say": "Writing to disk doesn't guarantee a daemon reloaded. Stage 6 dials the live TLS socket (across 11 protocols) and catches that Nginx is still serving stale serial 0x3C12.",
+          "idea": "Traditional ACME tools exit 0 after writing files—leaving broken reloads undiscovered until expiry.",
+          "cmd": "peep acme status -c /etc/peep/acme.yaml --live --fail",
+          "output": "level=ERROR stage=6/7 status=drift expected_serial=7F:1E:9A:02 live_serial=3C:12:44:08\nlevel=WARN  stage=7/7 action=triggering_automatic_rollback"
+        },
+        {
+          "short": "Auto-Rollback",
+          "title": "Stage 7: Automatic rollback restores healthy generation #41",
+          "badge": "ROLLBACK SAFE",
+          "tone": "pass",
+          "arrows": [
+            { "from": "peep", "to": "target", "label": "Restore gen #41 + re-verify", "tone": "pass", "curve": -20 },
+            { "from": "target", "to": "peep", "label": "Live handshake verified", "tone": "pass", "dashed": true, "curve": 22 }
+          ],
+          "pops": { "target": { "text": "GEN #41 SAFE", "tone": "pass" }, "peep": { "text": "ROLLED BACK", "tone": "warn" } },
+          "notes": { "peep": { "text": "webhook + exit 2", "tone": "warn" } },
+          "say": "Stage 7 atomically restores archived generation #41, re-runs post_hook, confirms the live endpoint stays healthy, dispatches your alert webhook, and exits 2 for monitoring.",
+          "idea": "Closed-loop verification turns risky automated renewals into self-healing, auditable operations.",
+          "cmd": "peep acme renew -c /etc/peep/acme.yaml",
+          "output": "level=WARN  stage=7/7 outcome=rolled_back restored=gen-0041 webhook=200\nExit Code: 2 (safe rollback complete; operator alerted)"
+        }
+      ]
+    },
+    {
+      "tab": "Origin SNI Bypass",
+      "title": "Bypass CDN Edge to Audit Expiring Origin Certs",
+      "subtitle": "Inspect any backend IP behind Cloudflare/Fastly/NLB with --connect-to and --sni—zero /etc/hosts edits, zero HTTP requests.",
+      "tone": "info",
+      "badge": "SNI BYPASS",
+      "actors": [
+        { "id": "client", "model": "browser", "label": "Normal Client", "sub": "DNS -> Edge VIP", "gx": 0.7, "gy": 4.1, "tone": "info", "detail": "Follows public DNS straight to the CDN edge PoP; never sees the origin certificate." },
+        { "id": "cdn", "model": "cdn", "label": "CDN Edge PoP", "sub": "203.0.113.50:443", "gx": 1.0, "gy": 1.0, "tone": "pass", "detail": "Terminates public TLS with an auto-renewed edge cert (valid 82 days), hiding origin expiry." },
+        { "id": "origin", "model": "server", "label": "Origin Server", "sub": "192.0.2.10:443", "gx": 4.1, "gy": 0.7, "tone": "fail", "detail": "Backend server behind CDN; its api.example.com cert expires in 3 days." },
+        { "id": "peep", "model": "peep", "label": "peep --connect-to", "sub": "direct origin dial", "gx": 3.5, "gy": 3.5, "tone": "accent", "detail": "Decouples TCP dial IP (192.0.2.10) from TLS SNI & SAN verification (api.example.com)." }
+      ],
+      "steps": [
+        {
+          "short": "Public DNS Hits CDN",
+          "title": "Default check only sees the healthy CDN edge cert",
+          "badge": "EDGE ONLY",
+          "tone": "info",
+          "arrows": [
+            { "from": "client", "to": "cdn", "label": "TLS SNI: api.example.com", "tone": "info", "curve": -18 },
+            { "from": "cdn", "to": "client", "label": "Edge cert (82d left)", "tone": "pass", "dashed": true, "curve": 20 }
+          ],
+          "pops": { "cdn": { "text": "EDGE 82d OK", "tone": "pass" }, "origin": { "text": "3d LEFT!", "tone": "fail" } },
+          "notes": { "origin": { "text": "hidden behind CDN", "tone": "warn" } },
+          "say": "Running a normal check on api.example.com resolves to the CDN edge (203.0.113.50), returning a healthy 82-day edge certificate while the origin behind it silently approaches expiry.",
+          "idea": "Monitoring only public DNS leaves CDN-to-origin strict TLS mode blind to imminent 526 outages.",
+          "cmd": "peep api.example.com",
+          "output": "Target:   api.example.com:443 (203.0.113.50 CDN Edge)\nExpires:  in 82 days [PASS]\nNote:     Origin 192.0.2.10 was never inspected"
+        },
+        {
+          "short": "Direct Origin Dial",
+          "title": "peep dials 192.0.2.10 directly with SNI api.example.com",
+          "badge": "CONNECT-TO",
+          "tone": "accent",
+          "arrows": [
+            { "from": "peep", "to": "origin", "label": "TCP 192.0.2.10 + SNI api.example.com", "tone": "accent", "curve": -22 }
+          ],
+          "pops": { "peep": { "text": "ZERO HTTP", "tone": "accent" }, "cdn": { "text": "BYPASSED", "tone": "muted" } },
+          "notes": { "peep": { "text": "no /etc/hosts edit", "tone": "info" } },
+          "say": "--connect-to overrides the TCP dial destination to 192.0.2.10 while still sending SNI api.example.com and verifying RFC 6125 SANs against api.example.com—with zero HTTP requests.",
+          "idea": "Safe against WAFs and mutating API routes because peep completes only the TLS handshake.",
+          "cmd": "peep api.example.com --connect-to 192.0.2.10 --min-days 14 --fail",
+          "output": "Dial:     192.0.2.10:443 (override via --connect-to)\nSNI:      api.example.com\nVerify:   RFC 6125 SAN match against api.example.com"
+        },
+        {
+          "short": "Expiring Origin Caught",
+          "title": "Origin expiry caught days before CDN 526 outage",
+          "badge": "EXPIRING 3d",
+          "tone": "fail",
+          "arrows": [
+            { "from": "origin", "to": "peep", "label": "Origin leaf (3d left < 14d)", "tone": "fail", "dashed": true, "curve": 24 }
+          ],
+          "pops": { "origin": { "text": "3 DAYS LEFT", "tone": "fail" }, "peep": { "text": "EXIT 2 GATE", "tone": "warn" } },
+          "notes": { "peep": { "text": "prevented 526!", "tone": "pass" } },
+          "say": "The origin presents its backend certificate expiring in 3 days. peep flags the expiry below --min-days 14 and exits 2 so your pipeline alerts before the CDN breaks.",
+          "idea": "Audit every origin node IP in a pool with --targets or --connect-to to eliminate silent backend drift.",
+          "cmd": "peep api.example.com --connect-to 192.0.2.10 --min-days 14 --fail",
+          "output": "Target:   api.example.com -> 192.0.2.10:443\nExpires:  in 3 days [WARN] (below --min-days 14)\nSANs:     api.example.com [OK]\nExit Code: 2 (renewal alerted before CDN 526)"
+        }
+      ]
+    },
+    {
+      "tab": "TLS 1.3 & mTLS",
+      "title": "TLS 1.3 Handshake & Passive Mutual TLS (mTLS) Inspection",
+      "subtitle": "How peep inspects server chains AND decodes optional vs. mandatory client-cert AcceptableCAs without needing a client key.",
+      "tone": "accent",
+      "badge": "TLS 1.3 + mTLS",
+      "actors": [
+        { "id": "client", "model": "service", "label": "API Caller", "sub": "no client key", "gx": 0.7, "gy": 4.1, "tone": "info", "detail": "Caller probing an mTLS gateway without presenting a client private key." },
+        { "id": "ca", "model": "ca", "label": "Client Auth CA", "sub": "CN=Corp Client CA", "gx": 1.0, "gy": 1.0, "tone": "accent", "detail": "Issuing CA listed in the server's CertificateRequest AcceptableCAs extension." },
+        { "id": "server", "model": "server", "label": "mTLS Gateway", "sub": "mtls.example.com:443", "gx": 4.1, "gy": 0.7, "tone": "accent", "detail": "Envoy / Nginx gateway enforcing mandatory mutual TLS (ssl_verify_client on)." },
+        { "id": "peep", "model": "peep", "label": "peep --explain", "sub": "passive mTLS probe", "gx": 3.5, "gy": 3.5, "tone": "pass", "detail": "Captures CertificateRequest AcceptableCAs AND still verifies the server cert even when mTLS aborts." }
+      ],
+      "steps": [
+        {
+          "short": "1-RTT ClientHello",
+          "title": "ClientHello + KeyShare opens TLS 1.3 handshake",
+          "badge": "TLS 1.3 1-RTT",
+          "tone": "accent",
+          "arrows": [
+            { "from": "peep", "to": "server", "label": "ClientHello + SNI + X25519 KeyShare", "tone": "accent", "curve": -20 }
+          ],
+          "pops": { "peep": { "text": "KEY SHARE", "tone": "accent" } },
+          "say": "In TLS 1.3, the client sends SNI, supported cipher suites, and its ephemeral X25519 key share in the very first flight—cutting handshake setup to a single round trip.",
+          "idea": "Server certificates in TLS 1.3 travel encrypted inside the ServerHello flight.",
+          "cmd": "peep --explain mtls.example.com",
+          "output": "Protocol: TLS 1.3 (X25519 + TLS_AES_256_GCM_SHA384)\nALPN:     h2"
+        },
+        {
+          "short": "CertificateRequest",
+          "title": "Server sends encrypted chain + CertificateRequest",
+          "badge": "mTLS REQUEST",
+          "tone": "info",
+          "arrows": [
+            { "from": "server", "to": "peep", "label": "ServerCert + CertificateRequest (AcceptableCAs)", "tone": "info", "dashed": true, "curve": 22 },
+            { "from": "ca", "to": "server", "label": "Trusts CN=Corp Client CA", "tone": "accent", "dashed": true, "curve": -16 }
+          ],
+          "pops": { "server": { "text": "CERT REQ", "tone": "info" }, "ca": { "text": "ACCEPTABLE CA", "tone": "accent" } },
+          "notes": { "server": { "text": "lists 16 max DNs", "tone": "info" } },
+          "say": "The gateway returns its encrypted server certificate chain along with a CertificateRequest message advertising the exact client-issuing CAs it accepts.",
+          "idea": "peep captures every advertised AcceptableCA DN passively—no client key or private cert required.",
+          "cmd": "peep --explain mtls.example.com",
+          "output": "mTLS:           Client cert requested\nAcceptableCAs:  CN=Corp Client CA, O=Example Corp"
+        },
+        {
+          "short": "Mandatory Alert",
+          "title": "Mandatory gateway sends certificate_required alert",
+          "badge": "MTLS_REQUIRED",
+          "tone": "warn",
+          "arrows": [
+            { "from": "client", "to": "server", "label": "Empty Client Cert", "tone": "warn", "curve": -18 },
+            { "from": "server", "to": "client", "label": "TLS Alert: certificate_required", "tone": "fail", "dashed": true, "curve": 20 }
+          ],
+          "pops": { "client": { "text": "ALERT 116", "tone": "fail" }, "server": { "text": "MANDATORY", "tone": "warn" } },
+          "say": "When a client has no matching certificate, a mandatory mTLS gateway rejects the handshake with a TLS certificate_required alert—where standard tools often abort before reporting server cert health.",
+          "idea": "Operators still need to verify whether the server's own certificate is valid and unexpired.",
+          "cmd": "openssl s_client -connect mtls.example.com:443",
+          "output": "alert certificate required (TLS 1.3 alert 116)\n# Hard to separate server-chain expiry from client-auth policy"
+        },
+        {
+          "short": "Full Verdict Preserved",
+          "title": "peep classifies mandatory mTLS AND audits server chain",
+          "badge": "VERIFIED",
+          "tone": "pass",
+          "arrows": [
+            { "from": "peep", "to": "server", "label": "Server chain OK + AcceptableCAs decoded", "tone": "pass", "curve": -18 }
+          ],
+          "pops": { "peep": { "text": "SERVER PASS", "tone": "pass" }, "server": { "text": "mTLS MANDATORY", "tone": "info" } },
+          "notes": { "peep": { "text": "MTLS_CLIENT_CERT_REQUIRED", "tone": "info" } },
+          "say": "peep preserves the server's full wire-order certificate chain, SANs, and expiry countdown while cleanly reporting MTLS_CLIENT_CERT_REQUIRED and every accepted client CA.",
+          "idea": "Audit mTLS gateways in CI without distributing sensitive client private keys to monitoring runners.",
+          "cmd": "peep --json mtls.example.com | jq '{status:.overall_status,mtls:.mtls}'",
+          "output": "{\n  \"status\": \"pass\",\n  \"mtls\": {\n    \"client_cert_requested\": true,\n    \"client_cert_required\": true,\n    \"acceptable_cas\": [\"CN=Corp Client CA, O=Example Corp\"]\n  }\n}"
+        }
+      ]
+    }
+  ]
+}
+          </script>
+          <div class="wt-noscript-fallback">
+            <h3>Interactive Wire-Trace Lab (Step-by-Step Overview)</h3>
+            <p>Enable JavaScript to step through the animated 2.5D isometric TLS diagrams. Static summary of the four scenarios:</p>
+            <ol>
+              <li><strong>Silent AIA Trap &amp; Dual Verdicts:</strong> A server configured with <code>leaf.crt</code> omits its intermediate; browsers hide the bug via HTTP AIA chasing while strict Go/<code>curl</code>/Java clients fail. <code>peep --explain --fail example.com</code> grades Browser vs. Service/API separately and prints the exact fix.</li>
+              <li><strong>7-Stage Closed-Loop ACME &amp; Auto-Rollback:</strong> <code>peep acme</code> resolves <code>vault://</code> secrets strictly in RAM, completes DNS-01, runs offline pre-audits, atomically swaps bundles, probes the live TLS socket serial, and automatically rolls back to the archived generation if reload or wire verification fails.</li>
+              <li><strong>Origin IP &amp; SNI Bypass Behind CDN:</strong> <code>peep api.example.com --connect-to 192.0.2.10</code> bypasses the CDN edge to catch expiring origin certificates directly without HTTP requests or <code>/etc/hosts</code> edits.</li>
+              <li><strong>TLS 1.3 &amp; Passive mTLS Inspection:</strong> <code>peep --explain mtls.example.com</code> distinguishes optional vs. mandatory mutual TLS, lists advertised <code>AcceptableCAs</code>, and still verifies the server&rsquo;s certificate chain.</li>
+            </ol>
+          </div>
+        </div>
+        </div>
+
         <figure class="hero-demo">
           <figcaption>
             <span class="hero-demo-title">peep — self-signed check, missing-intermediate remediation, and deep TLS scan</span>
@@ -268,7 +606,6 @@
             src="./demo.gif"
             width="2560"
             height="2560"
-            fetchpriority="high"
             decoding="async"
             alt="Terminal animation running peep to inspect a live TLS certificate chain in wire order, Subject Alternative Names (SANs), expiration dates, missing intermediates, and cryptographic trust status in plain English"
           >
@@ -321,6 +658,7 @@
         </div>
       </div>
     </section>
+
 
     <section id="compare" class="section">
       <div class="container">
@@ -3386,6 +3724,1185 @@ go test ./...</code></pre>
       for (const el of document.querySelectorAll("pre > code")) {
         highlightBlock(el);
       }
+
+      // Interactive 2.5D Isometric Wire-Trace Storyboard Engine (zero-dependency, compositor-safe)
+      (() => {
+        const labs = Array.from(document.querySelectorAll(".wt-lab[data-wt-lab]"));
+        if (!labs.length) return;
+
+        const SVG_NS = "http://www.w3.org/2000/svg";
+        const OX = 480;
+        const OY = 68;
+        const TW = 82;
+        const TH = 36;
+        const DWELL_MS = 5200;
+
+        const TONES = {
+          accent: { stroke: "#A78BFA", soft: "#C4B5FD", fill: "rgba(167,139,250,0.18)", dark: "#221A3D", led: "#A78BFA" },
+          pass:   { stroke: "#34D399", soft: "#6EE7B7", fill: "rgba(52,211,153,0.18)",  dark: "#102E24", led: "#34D399" },
+          warn:   { stroke: "#FBBF24", soft: "#FDE68A", fill: "rgba(251,191,36,0.18)",  dark: "#35280D", led: "#FBBF24" },
+          fail:   { stroke: "#FB7185", soft: "#FDA4AF", fill: "rgba(251,113,133,0.20)", dark: "#3A131E", led: "#FB7185" },
+          info:   { stroke: "#38BDF8", soft: "#7DD3FC", fill: "rgba(56,189,248,0.18)",  dark: "#0F293A", led: "#38BDF8" },
+          muted:  { stroke: "#64748B", soft: "#94A3B8", fill: "rgba(148,163,184,0.12)", dark: "#171A26", led: "#64748B" }
+        };
+
+        const prefersReduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)");
+
+        function iso(gx, gy, gz) {
+          return {
+            x: OX + (gx - gy) * TW,
+            y: OY + (gx + gy) * TH - (gz || 0)
+          };
+        }
+
+        function sEl(tag, attrs, parent) {
+          const el = document.createElementNS(SVG_NS, tag);
+          if (attrs) {
+            for (const [k, v] of Object.entries(attrs)) {
+              if (v !== undefined && v !== null) el.setAttribute(k, String(v));
+            }
+          }
+          if (parent) parent.appendChild(el);
+          return el;
+        }
+
+        function hEl(tag, attrs, text) {
+          const el = document.createElement(tag);
+          if (attrs) {
+            for (const [k, v] of Object.entries(attrs)) {
+              if (v !== undefined && v !== null) el.setAttribute(k, String(v));
+            }
+          }
+          if (text !== undefined && text !== null) el.textContent = text;
+          return el;
+        }
+
+        function pts(list) {
+          return list.map((p) => p[0].toFixed(1) + "," + p[1].toFixed(1)).join(" ");
+        }
+
+        function drawIsoBox(parent, cx, cy, hw, hh, h, palette) {
+          const top = [
+            [cx, cy - h - hh],
+            [cx + hw, cy - h],
+            [cx, cy - h + hh],
+            [cx - hw, cy - h]
+          ];
+          const left = [
+            [cx - hw, cy - h],
+            [cx, cy - h + hh],
+            [cx, cy + hh],
+            [cx - hw, cy]
+          ];
+          const right = [
+            [cx, cy - h + hh],
+            [cx + hw, cy - h],
+            [cx + hw, cy],
+            [cx, cy + hh]
+          ];
+          sEl("polygon", { points: pts(left), fill: palette.left, stroke: palette.edge, "stroke-width": 0.9, "stroke-linejoin": "round" }, parent);
+          sEl("polygon", { points: pts(right), fill: palette.right, stroke: palette.edge, "stroke-width": 0.9, "stroke-linejoin": "round" }, parent);
+          sEl("polygon", { points: pts(top), fill: palette.top, stroke: palette.rim || palette.edge, "stroke-width": palette.rimWidth || 1.1, "stroke-linejoin": "round" }, parent);
+          return { top, left, right, topCenter: { x: cx, y: cy - h } };
+        }
+
+        function drawFloor(svg) {
+          const g = sEl("g", { "aria-hidden": "true" }, svg);
+          const p00 = iso(0, 0, 0);
+          const p50 = iso(5, 0, 0);
+          const p55 = iso(5, 5, 0);
+          const p05 = iso(0, 5, 0);
+          const slab = 11;
+
+          sEl("polygon", {
+            points: pts([[p05.x, p05.y], [p55.x, p55.y], [p55.x, p55.y + slab], [p05.x, p05.y + slab]]),
+            fill: "#0E0E18",
+            stroke: "rgba(167,139,250,0.16)",
+            "stroke-width": 1
+          }, g);
+          sEl("polygon", {
+            points: pts([[p55.x, p55.y], [p50.x, p50.y], [p50.x, p50.y + slab], [p55.x, p55.y + slab]]),
+            fill: "#0A0A12",
+            stroke: "rgba(167,139,250,0.14)",
+            "stroke-width": 1
+          }, g);
+          sEl("polygon", {
+            points: pts([[p00.x, p00.y], [p50.x, p50.y], [p55.x, p55.y], [p05.x, p05.y]]),
+            class: "wt-floor-diamond"
+          }, g);
+
+          for (let i = 1; i < 5; i++) {
+            const a1 = iso(i, 0, 0);
+            const a2 = iso(i, 5, 0);
+            sEl("line", { x1: a1.x, y1: a1.y, x2: a2.x, y2: a2.y, class: "wt-floor-grid" }, g);
+            const b1 = iso(0, i, 0);
+            const b2 = iso(5, i, 0);
+            sEl("line", { x1: b1.x, y1: b1.y, x2: b2.x, y2: b2.y, class: "wt-floor-grid" }, g);
+          }
+
+          for (const c of [p00, p50, p55, p05]) {
+            sEl("circle", { cx: c.x, cy: c.y, r: 2.2, fill: "rgba(167,139,250,0.34)" }, g);
+          }
+        }
+
+        function drawActorModel(parent, model, cx, cy, tone, isActive) {
+          const baseY = cy;
+          const pedH = 12;
+          const basePalette = {
+            top: isActive ? "#23233A" : "#181826",
+            left: isActive ? "#19192B" : "#13131F",
+            right: isActive ? "#11111E" : "#0D0D16",
+            edge: isActive ? "rgba(167,139,250,0.32)" : "#28283A",
+            rim: isActive ? tone.stroke : "#34344B",
+            rimWidth: isActive ? 1.5 : 1.05
+          };
+
+          sEl("polygon", {
+            points: pts([[cx, baseY - 22], [cx + 46, baseY], [cx, baseY + 23], [cx - 46, baseY]]),
+            fill: "rgba(0,0,0,0.46)"
+          }, parent);
+
+          if (isActive) {
+            sEl("polygon", {
+              points: pts([[cx, baseY - 26], [cx + 52, baseY], [cx, baseY + 26], [cx - 52, baseY]]),
+              fill: tone.fill,
+              stroke: tone.stroke,
+              "stroke-width": 1.2,
+              class: "wt-actor-halo"
+            }, parent);
+          }
+
+          sEl("polygon", {
+            points: pts([[cx, baseY - 29], [cx + 57, baseY], [cx, baseY + 29], [cx - 57, baseY]]),
+            class: "wt-actor-focus-ring"
+          }, parent);
+
+          const lift = sEl("g", { class: "wt-actor-lift" }, parent);
+          drawIsoBox(lift, cx, baseY, 40, 20, pedH, basePalette);
+
+          const topY = baseY - pedH;
+          const bodyPal = {
+            top: isActive ? "#2A2A46" : "#1E1E31",
+            left: isActive ? "#1D1D33" : "#151524",
+            right: isActive ? "#131324" : "#0F0F1B",
+            edge: isActive ? "rgba(244,244,245,0.16)" : "rgba(244,244,245,0.09)",
+            rim: isActive ? tone.soft : "#3E3E59",
+            rimWidth: 1.15
+          };
+
+          let towerH = 38;
+
+          if (model === "server") {
+            towerH = 52;
+            drawIsoBox(lift, cx, topY + 2, 23, 11.5, 38, bodyPal);
+            for (let r = 0; r < 3; r++) {
+              const ry = topY - 7 - r * 10;
+              sEl("line", { x1: cx - 18, y1: ry - 2, x2: cx - 5, y2: ry + 4.5, stroke: "rgba(244,244,245,0.22)", "stroke-width": 2, "stroke-linecap": "round" }, lift);
+              sEl("circle", { cx: cx + 10, cy: ry + 2.2, r: 2.1, fill: r === 2 ? tone.led : (isActive ? "#34D399" : "#4B5563") }, lift);
+            }
+          } else if (model === "browser") {
+            towerH = 44;
+            drawIsoBox(lift, cx + 2, topY + 3, 24, 12, 4, bodyPal);
+            const screenPts = [
+              [cx - 20, topY - 1],
+              [cx + 3, topY - 12.5],
+              [cx + 1, topY - 35],
+              [cx - 22, topY - 23.5]
+            ];
+            sEl("polygon", { points: pts(screenPts), fill: "#131325", stroke: isActive ? tone.stroke : "#454566", "stroke-width": 1.35, "stroke-linejoin": "round" }, lift);
+            const innerScreen = [
+              [cx - 17.5, topY - 4.5],
+              [cx + 0.5, topY - 13.5],
+              [cx - 1, topY - 31],
+              [cx - 19, topY - 22]
+            ];
+            sEl("polygon", { points: pts(innerScreen), fill: isActive ? tone.dark : "#18182C" }, lift);
+            sEl("line", { x1: cx - 15, y1: topY - 21, x2: cx - 4, y2: topY - 26.5, stroke: tone.soft, "stroke-width": 2, "stroke-linecap": "round" }, lift);
+            sEl("circle", { cx: cx - 9, cy: topY - 14.5, r: 3.1, fill: tone.led }, lift);
+          } else if (model === "service") {
+            towerH = 44;
+            drawIsoBox(lift, cx, topY + 2, 23, 11.5, 16, bodyPal);
+            drawIsoBox(lift, cx, topY - 16, 19, 9.5, 12, {
+              top: isActive ? tone.dark : "#1E1E32",
+              left: "#19192D",
+              right: "#121222",
+              edge: isActive ? tone.stroke : "#383852",
+              rim: isActive ? tone.stroke : "#464666",
+              rimWidth: 1.25
+            });
+            sEl("path", { d: "M" + (cx - 5) + " " + (topY - 30) + " l4 2 l-4 2 M" + (cx + 1) + " " + (topY - 26) + " l5 0", fill: "none", stroke: tone.soft, "stroke-width": 1.6, "stroke-linecap": "round", "stroke-linejoin": "round" }, lift);
+          } else if (model === "peep") {
+            towerH = 48;
+            drawIsoBox(lift, cx, topY + 2, 25, 12.5, 15, {
+              top: "#29204A",
+              left: "#1E1738",
+              right: "#140F29",
+              edge: "rgba(167,139,250,0.45)",
+              rim: "#C4B5FD",
+              rimWidth: 1.5
+            });
+            const ey = topY - 27;
+            sEl("path", {
+              d: "M" + (cx - 18) + " " + ey + " Q" + cx + " " + (ey - 13) + " " + (cx + 18) + " " + ey + " Q" + cx + " " + (ey + 13) + " " + (cx - 18) + " " + ey + " Z",
+              fill: "#110E22",
+              stroke: "#A78BFA",
+              "stroke-width": 2
+            }, lift);
+            sEl("circle", { cx: cx, cy: ey, r: 5.5, fill: "#A78BFA" }, lift);
+            sEl("circle", { cx: cx, cy: ey, r: 2.3, fill: tone.led === "#A78BFA" ? "#34D399" : tone.led }, lift);
+          } else if (model === "ca") {
+            towerH = 52;
+            drawIsoBox(lift, cx, topY + 2, 25, 12.5, 10, bodyPal);
+            drawIsoBox(lift, cx, topY - 8, 17, 8.5, 22, {
+              top: isActive ? tone.dark : "#202034",
+              left: "#1A1A2D",
+              right: "#121222",
+              edge: isActive ? tone.stroke : "#3A3A52",
+              rim: isActive ? tone.soft : "#4B4B69",
+              rimWidth: 1.3
+            });
+            const sy = topY - 38;
+            sEl("path", {
+              d: "M" + cx + " " + (sy - 8) + " l9 3 v6 c0 5-4 8-9 10 c-5-2-9-5-9-10 v-6 Z",
+              fill: "#131324",
+              stroke: tone.stroke,
+              "stroke-width": 1.6
+            }, lift);
+            sEl("path", {
+              d: "M" + (cx - 3.5) + " " + (sy + 1) + " l2.5 2.5 l5-5",
+              fill: "none",
+              stroke: tone.soft,
+              "stroke-width": 1.7,
+              "stroke-linecap": "round",
+              "stroke-linejoin": "round"
+            }, lift);
+          } else if (model === "vault") {
+            towerH = 48;
+            drawIsoBox(lift, cx, topY + 2, 24, 12, 30, {
+              top: "#241D3D",
+              left: "#1A1530",
+              right: "#120E24",
+              edge: isActive ? tone.stroke : "#3A325A",
+              rim: isActive ? tone.soft : "#52467D",
+              rimWidth: 1.3
+            });
+            const vy = topY - 12;
+            sEl("polygon", {
+              points: pts([[cx - 11, vy - 10], [cx - 1, vy - 5], [cx - 6, vy + 5]]),
+              fill: "none",
+              stroke: tone.soft,
+              "stroke-width": 1.6,
+              "stroke-linejoin": "round"
+            }, lift);
+            sEl("circle", { cx: cx + 11, cy: vy - 2, r: 3, fill: tone.led }, lift);
+          } else if (model === "dns") {
+            towerH = 46;
+            drawIsoBox(lift, cx, topY + 2, 24, 12, 16, bodyPal);
+            const gy = topY - 26;
+            sEl("circle", { cx: cx, cy: gy, r: 10.5, fill: "#101826", stroke: tone.stroke, "stroke-width": 1.6 }, lift);
+            sEl("ellipse", { cx: cx, cy: gy, rx: 4.5, ry: 10.2, fill: "none", stroke: tone.soft, "stroke-width": 1, opacity: 0.7 }, lift);
+            sEl("line", { x1: cx - 10, y1: gy, x2: cx + 10, y2: gy, stroke: tone.soft, "stroke-width": 1, opacity: 0.7 }, lift);
+          } else if (model === "cdn") {
+            towerH = 44;
+            drawIsoBox(lift, cx, topY + 2, 28, 14, 11, bodyPal);
+            drawIsoBox(lift, cx, topY - 12, 22, 11, 8, {
+              top: isActive ? tone.dark : "#1D2234",
+              left: "#161B2B",
+              right: "#101422",
+              edge: isActive ? tone.stroke : "#38415A",
+              rim: isActive ? tone.soft : "#4C5778",
+              rimWidth: 1.3
+            });
+            sEl("path", {
+              d: "M" + (cx - 8) + " " + (topY - 20) + " l5 -2.5 l5 2.5 M" + (cx - 8) + " " + (topY - 16.5) + " l5 -2.5 l5 2.5",
+              fill: "none",
+              stroke: tone.soft,
+              "stroke-width": 1.6,
+              "stroke-linecap": "round",
+              "stroke-linejoin": "round"
+            }, lift);
+          } else if (model === "db") {
+            towerH = 48;
+            for (let t = 0; t < 3; t++) {
+              drawIsoBox(lift, cx, topY + 2 - t * 11, 22, 11, 8, t === 2 ? {
+                top: isActive ? tone.dark : "#1E2236",
+                left: "#171A2B",
+                right: "#101320",
+                edge: isActive ? tone.stroke : "#3A3F59",
+                rim: isActive ? tone.soft : "#4F5678",
+                rimWidth: 1.3
+              } : bodyPal);
+            }
+          } else if (model === "mail") {
+            towerH = 44;
+            drawIsoBox(lift, cx, topY + 2, 25, 12.5, 22, bodyPal);
+            sEl("path", {
+              d: "M" + (cx - 18) + " " + (topY - 20) + " L" + cx + " " + (topY - 12) + " L" + (cx + 18) + " " + (topY - 20),
+              fill: "none",
+              stroke: tone.soft,
+              "stroke-width": 1.7,
+              "stroke-linecap": "round",
+              "stroke-linejoin": "round"
+            }, lift);
+          } else {
+            towerH = 42;
+            drawIsoBox(lift, cx, topY + 2, 22, 11, 22, bodyPal);
+          }
+
+          return towerH;
+        }
+
+        function drawPill(parent, x, y, text, tone, clsBg, clsText, maxPad, occupied) {
+          const pad = maxPad || 10;
+          const w = Math.max(46, Math.round(text.length * 6.45 + pad * 2));
+          const h = 21;
+          let cx = Math.min(960 - w / 2 - 12, Math.max(w / 2 + 12, x));
+          let cy = Math.min(446, Math.max(16, y));
+          if (occupied && occupied.length) {
+            const overlaps = (tx, ty) => {
+              const l = tx - w / 2 - 4, r = tx + w / 2 + 4, t = ty - h / 2 - 3, b = ty + h / 2 + 3;
+              return occupied.some((o) => l < o.r && r > o.l && t < o.b && b > o.t);
+            };
+            if (overlaps(cx, cy)) {
+              const offsets = [
+                [0, -24], [0, 24], [0, -44], [0, 44],
+                [-40, -18], [40, -18], [-40, 20], [40, 20],
+                [0, -64], [0, 64]
+              ];
+              for (const [ox, oy] of offsets) {
+                const nx = Math.min(960 - w / 2 - 12, Math.max(w / 2 + 12, cx + ox));
+                const ny = Math.min(446, Math.max(16, cy + oy));
+                if (!overlaps(nx, ny)) {
+                  cx = nx;
+                  cy = ny;
+                  break;
+                }
+              }
+            }
+            occupied.push({ l: cx - w / 2, r: cx + w / 2, t: cy - h / 2, b: cy + h / 2 });
+          }
+          const g = sEl("g", {}, parent);
+          sEl("rect", {
+            x: (cx - w / 2).toFixed(1),
+            y: (cy - h / 2).toFixed(1),
+            width: w,
+            height: h,
+            rx: 6,
+            class: clsBg,
+            fill: clsBg === "wt-pop-bg" ? tone.dark : undefined,
+            stroke: tone.stroke
+          }, g);
+          const t = sEl("text", {
+            x: cx.toFixed(1),
+            y: (cy + 0.5).toFixed(1),
+            class: clsText,
+            fill: clsText === "wt-pop-text" ? tone.soft : undefined
+          }, g);
+          t.textContent = text;
+          return g;
+        }
+
+        function buildWirePath(a, b, curveOffset) {
+          const ax = a.x;
+          const ay = a.y - 20;
+          const bx = b.x;
+          const by = b.y - 20;
+          const dx = bx - ax;
+          const dy = by - ay;
+          const len = Math.hypot(dx, dy) || 1;
+          const ux = dx / len;
+          const uy = dy / len;
+          const trim = Math.min(40, len * 0.22);
+          const sx = ax + ux * trim;
+          const sy = ay + uy * trim;
+          const ex = bx - ux * trim;
+          const ey = by - uy * trim;
+          const mx = (sx + ex) / 2;
+          const my = (sy + ey) / 2;
+          let nx = -uy;
+          let ny = ux;
+          if (ny < 0 || (Math.abs(ny) < 0.001 && nx < 0)) {
+            nx = -nx;
+            ny = -ny;
+          }
+          const bend = curveOffset || 0;
+          const cx = mx + nx * bend;
+          const cy = my + ny * bend;
+          const lx = 0.25 * sx + 0.5 * cx + 0.25 * ex;
+          const ly = 0.25 * sy + 0.5 * cy + 0.25 * ey;
+          return {
+            d: "M" + sx.toFixed(1) + " " + sy.toFixed(1) + " Q" + cx.toFixed(1) + " " + cy.toFixed(1) + " " + ex.toFixed(1) + " " + ey.toFixed(1),
+            lx,
+            ly
+          };
+        }
+
+        let sceneUid = 0;
+
+        for (const lab of labs) {
+          const specEl = lab.querySelector('script[type="application/json"].wt-spec');
+          if (!specEl) continue;
+          let spec;
+          try {
+            spec = JSON.parse(specEl.textContent || "");
+          } catch {
+            continue;
+          }
+          if (!spec || !Array.isArray(spec.flows) || !spec.flows.length) continue;
+
+          const uid = "wt-s" + (sceneUid++);
+          let flowIdx = 0;
+          let stepIdx = 0;
+          let mode = "stage";
+          let playing = false;
+          let motionPaused = false;
+          let autoTimer = null;
+          let offscreen = false;
+          let inspectedActorId = null;
+
+          const chrome = hEl("div", { class: "wt-chrome" });
+
+          const toolbar = hEl("div", { class: "wt-toolbar" });
+          const flowTablist = hEl("div", {
+            class: "wt-flow-tabs",
+            role: "tablist",
+            focusgroup: "tablist nomemory",
+            "aria-label": spec.ariaLabel || "Interactive wire-trace scenarios"
+          });
+
+          const flowTabs = spec.flows.map((flow, idx) => {
+            const btn = hEl("button", {
+              type: "button",
+              class: "wt-flow-tab",
+              role: "tab",
+              id: uid + "-ftab-" + idx,
+              "aria-selected": idx === 0 ? "true" : "false",
+              tabindex: idx === 0 ? "0" : "-1"
+            });
+            if (idx === 0) btn.setAttribute("focusgroupstart", "");
+            btn.appendChild(hEl("span", { class: "wt-flow-dot", "data-tone": flow.tone || "accent", "aria-hidden": "true" }));
+            btn.appendChild(hEl("span", {}, flow.tab || flow.title));
+            flowTablist.appendChild(btn);
+            return btn;
+          });
+
+          const toolbarRight = hEl("div", { class: "wt-toolbar-right" });
+          const modeSwitch = hEl("div", {
+            class: "wt-mode-switch",
+            role: "tablist",
+            "aria-label": "View mode"
+          });
+          const stageModeBtn = hEl("button", {
+            type: "button",
+            class: "wt-mode-btn",
+            role: "tab",
+            id: uid + "-mode-stage",
+            "aria-selected": "true",
+            tabindex: "0"
+          }, "Stage");
+          const logModeBtn = hEl("button", {
+            type: "button",
+            class: "wt-mode-btn",
+            role: "tab",
+            id: uid + "-mode-log",
+            "aria-selected": "false",
+            tabindex: "-1"
+          }, "CLI / Wire Log");
+          modeSwitch.append(stageModeBtn, logModeBtn);
+          toolbarRight.appendChild(modeSwitch);
+          toolbar.append(flowTablist, toolbarRight);
+          chrome.appendChild(toolbar);
+
+          const stagePanel = hEl("div", {
+            class: "wt-stage-panel",
+            role: "tabpanel",
+            "aria-labelledby": uid + "-mode-stage"
+          });
+
+          const stageHead = hEl("div", { class: "wt-stage-head" });
+          const stageMeta = hEl("div", { class: "wt-stage-meta" });
+          const stageTitleRow = hEl("div", { class: "wt-stage-title-row" });
+          const stageTitle = hEl("h3", { class: "wt-stage-title" });
+          const stageVerdict = hEl("span", { class: "wt-verdict-pill" });
+          stageTitleRow.append(stageTitle, stageVerdict);
+          const stageSub = hEl("p", { class: "wt-stage-sub" });
+          stageMeta.append(stageTitleRow, stageSub);
+
+          const legend = hEl("div", { class: "wt-stage-legend", "aria-hidden": "true" });
+          const legItems = [
+            ["wt-legend-line", "TLS / wire flow"],
+            ["wt-legend-line wt-legend-line-dashed", "reply / out-of-band"],
+            ["wt-legend-line wt-legend-line-pass", "verified"],
+            ["wt-legend-line wt-legend-line-fail", "blocked / fault"]
+          ];
+          for (const [cls, label] of legItems) {
+            const it = hEl("span", { class: "wt-legend-item" });
+            it.appendChild(hEl("span", { class: cls }));
+            it.appendChild(document.createTextNode(label));
+            legend.appendChild(it);
+          }
+          stageHead.append(stageMeta, legend);
+          stagePanel.appendChild(stageHead);
+
+          const stageViewport = hEl("div", { class: "wt-stage-viewport" });
+          const svgWrap = hEl("div", { class: "wt-svg-wrap" });
+          const svg = sEl("svg", {
+            class: "wt-svg",
+            viewBox: "0 0 960 460",
+            role: "img",
+            "aria-label": spec.ariaLabel || "Interactive isometric TLS wire-trace diagram"
+          });
+          const svgTitle = sEl("title", {}, svg);
+          const svgDefs = sEl("defs", {}, svg);
+          for (const [tName, tObj] of Object.entries(TONES)) {
+            const marker = sEl("marker", {
+              id: uid + "-arr-" + tName,
+              viewBox: "0 0 10 10",
+              refX: "8.2",
+              refY: "5",
+              markerWidth: "6.5",
+              markerHeight: "6.5",
+              orient: "auto-start-reverse"
+            }, svgDefs);
+            sEl("path", { d: "M0,1.5 L8.8,5 L0,8.5 Z", fill: tObj.stroke }, marker);
+          }
+          const floorLayer = sEl("g", {}, svg);
+          const ghostLayer = sEl("g", {}, svg);
+          const actorLayer = sEl("g", {}, svg);
+          const wireLayer = sEl("g", {}, svg);
+          const labelLayer = sEl("g", {}, svg);
+          const overlayLayer = sEl("g", {}, svg);
+          drawFloor(floorLayer);
+          svgWrap.appendChild(svg);
+          stageViewport.appendChild(svgWrap);
+
+          const inspector = hEl("div", { class: "wt-inspector", hidden: "" });
+          const inspectorBody = hEl("div", { class: "wt-inspector-body" });
+          const inspectorName = hEl("span", { class: "wt-inspector-name" });
+          const inspectorText = hEl("span", {});
+          inspectorBody.append(inspectorName, inspectorText);
+          const inspectorClose = hEl("button", {
+            type: "button",
+            class: "wt-inspector-close",
+            "aria-label": "Close node inspector"
+          }, "×");
+          inspector.append(inspectorBody, inspectorClose);
+          stageViewport.appendChild(inspector);
+          stagePanel.appendChild(stageViewport);
+
+          const controls = hEl("div", { class: "wt-controls" });
+          const controlsTop = hEl("div", { class: "wt-controls-top" });
+          const transport = hEl("div", { class: "wt-transport" });
+          const prevBtn = hEl("button", { type: "button", class: "wt-ctrl-btn", "aria-label": "Previous step" }, "← Prev");
+          const playBtn = hEl("button", { type: "button", class: "wt-ctrl-btn wt-ctrl-btn-play" }, "▶ Play");
+          const nextBtn = hEl("button", { type: "button", class: "wt-ctrl-btn", "aria-label": "Next step" }, "Next →");
+          const motionBtn = hEl("button", { type: "button", class: "wt-ctrl-btn", "aria-label": "Pause packet motion" }, "Pause FX");
+          transport.append(prevBtn, playBtn, nextBtn, motionBtn);
+
+          const stepTrack = hEl("div", { class: "wt-step-track", role: "group", "aria-label": "Walkthrough steps" });
+          const controlsMeta = hEl("div", { class: "wt-controls-meta" });
+          const counterEl = hEl("span", { class: "wt-counter" });
+          const kbdTip = hEl("span", { class: "wt-kbd-tip", "aria-hidden": "true" });
+          kbdTip.append(hEl("kbd", {}, "←"), hEl("kbd", {}, "→"), hEl("kbd", {}, "Space"));
+          controlsMeta.append(counterEl, kbdTip);
+          controlsTop.append(transport, controlsMeta);
+          controls.append(controlsTop, stepTrack);
+          stagePanel.appendChild(controls);
+
+          const narration = hEl("div", { class: "wt-narration" });
+          const narCopy = hEl("div", { class: "wt-narration-copy" });
+          const stepHeadRow = hEl("div", { class: "wt-step-heading-row" });
+          const stepHeading = hEl("h4", { class: "wt-step-heading" });
+          const stepBadge = hEl("span", { class: "wt-verdict-pill" });
+          stepHeadRow.append(stepHeading, stepBadge);
+          const sayEl = hEl("p", { class: "wt-say" });
+          const ideaEl = hEl("div", { class: "wt-idea" });
+          const ideaKicker = hEl("span", { class: "wt-idea-kicker" }, "Takeaway");
+          const ideaText = hEl("span", {});
+          ideaEl.append(ideaKicker, ideaText);
+          narCopy.append(stepHeadRow, sayEl, ideaEl);
+
+          const narCli = hEl("div", { class: "wt-narration-cli" });
+          const cliHead = hEl("div", { class: "wt-cli-head" });
+          const cliCmd = hEl("span", { class: "wt-cli-cmd" });
+          const cliCopyBtn = hEl("button", { type: "button", class: "copy-btn copy-btn-subtle", "aria-label": "Copy step command" }, "Copy");
+          cliHead.append(cliCmd, cliCopyBtn);
+          const cliPre = hEl("pre", { class: "wt-cli-pre cmd-output" });
+          const cliCode = hEl("code", {});
+          cliPre.appendChild(cliCode);
+          narCli.append(cliHead, cliPre);
+          narration.append(narCopy, narCli);
+          stagePanel.appendChild(narration);
+
+          const hintBar = hEl("div", { class: "wt-hint-bar" });
+          hintBar.append(
+            hEl("span", {}, "Tip: Click any 3D node on the stage to inspect its live certificate & socket state."),
+            hEl("span", {}, "Use ← / → or click steps above to scrub.")
+          );
+          stagePanel.appendChild(hintBar);
+          chrome.appendChild(stagePanel);
+
+          const logPanel = hEl("div", {
+            class: "wt-log-view",
+            role: "tabpanel",
+            "aria-labelledby": uid + "-mode-log",
+            hidden: ""
+          });
+          const logList = hEl("ol", { class: "wt-log-list" });
+          logPanel.appendChild(logList);
+          chrome.appendChild(logPanel);
+
+          const announcer = hEl("span", { class: "sr-only", "aria-live": "polite", "aria-atomic": "true" });
+          chrome.appendChild(announcer);
+
+          lab.prepend(chrome);
+          lab.classList.add("is-hydrated");
+
+          function getFlow() {
+            return spec.flows[flowIdx] || spec.flows[0];
+          }
+
+          function getStep() {
+            const f = getFlow();
+            return f.steps[stepIdx] || f.steps[0];
+          }
+
+          function announce(msg) {
+            announcer.textContent = "";
+            requestAnimationFrame(() => {
+              announcer.textContent = msg;
+            });
+          }
+
+          function syncMotionState() {
+            const paused = motionPaused || offscreen || document.hidden;
+            lab.classList.toggle("is-paused", paused);
+            motionBtn.textContent = motionPaused ? "Resume FX" : "Pause FX";
+            motionBtn.setAttribute("aria-label", motionPaused ? "Resume packet motion" : "Pause packet motion");
+          }
+
+          function stopAutoPlay() {
+            playing = false;
+            clearTimeout(autoTimer);
+            autoTimer = null;
+            playBtn.textContent = "▶ Play";
+            playBtn.setAttribute("aria-label", "Play walkthrough");
+            for (const p of stepTrack.querySelectorAll(".wt-step-pill")) {
+              p.classList.remove("is-playing");
+            }
+          }
+
+          function scheduleNextStep() {
+            clearTimeout(autoTimer);
+            if (!playing || offscreen || document.hidden) return;
+            const flow = getFlow();
+            const pills = stepTrack.querySelectorAll(".wt-step-pill");
+            pills.forEach((p, idx) => {
+              p.classList.remove("is-playing");
+              if (idx === stepIdx) {
+                void p.offsetWidth;
+                p.style.setProperty("--wt-dwell", DWELL_MS + "ms");
+                p.classList.add("is-playing");
+              }
+            });
+            autoTimer = setTimeout(() => {
+              if (!playing || offscreen || document.hidden) return;
+              if (stepIdx < flow.steps.length - 1) {
+                stepIdx += 1;
+                renderStep(false);
+                scheduleNextStep();
+              } else {
+                stopAutoPlay();
+              }
+            }, DWELL_MS);
+          }
+
+          function startAutoPlay() {
+            const flow = getFlow();
+            if (stepIdx >= flow.steps.length - 1) {
+              stepIdx = 0;
+              renderStep(false);
+            }
+            motionPaused = false;
+            playing = true;
+            playBtn.textContent = "❚❚ Pause";
+            playBtn.setAttribute("aria-label", "Pause walkthrough");
+            syncMotionState();
+            scheduleNextStep();
+          }
+
+          function renderInspector() {
+            const flow = getFlow();
+            const step = getStep();
+            if (!inspectedActorId) {
+              inspector.hidden = true;
+              return;
+            }
+            const actor = (flow.actors || []).find((a) => a.id === inspectedActorId);
+            if (!actor) {
+              inspector.hidden = true;
+              inspectedActorId = null;
+              return;
+            }
+            const stepNote = step.notes && step.notes[actor.id];
+            const stepPop = step.pops && step.pops[actor.id];
+            const detail = (step.inspect && step.inspect[actor.id]) || actor.detail || actor.sub || "";
+            inspectorName.textContent = actor.label + (actor.sub ? " (" + actor.sub + ")" : "");
+            const bits = [];
+            if (stepPop && stepPop.text) bits.push("[" + stepPop.text + "]");
+            if (stepNote) bits.push(typeof stepNote === "string" ? stepNote : stepNote.text);
+            if (detail) bits.push(detail);
+            inspectorText.textContent = bits.join(" — ");
+            inspector.hidden = false;
+          }
+
+          function renderLogView() {
+            const flow = getFlow();
+            logList.replaceChildren();
+            flow.steps.forEach((st, idx) => {
+              const li = hEl("li", { class: "wt-log-item" });
+              const head = hEl("div", { class: "wt-log-item-head" });
+              head.appendChild(hEl("span", { class: "wt-log-item-title" }, (idx + 1) + ". " + st.title));
+              if (st.badge) {
+                head.appendChild(hEl("span", { class: "wt-verdict-pill", "data-tone": st.tone || "accent" }, st.badge));
+              }
+              li.appendChild(head);
+              li.appendChild(hEl("p", {}, st.say));
+              if (st.cmd || st.output) {
+                const pre = hEl("pre", { class: "cmd-output" });
+                const code = hEl("code", {}, (st.cmd ? "$ " + st.cmd + "\n" : "") + (st.output || ""));
+                pre.appendChild(code);
+                li.appendChild(pre);
+                highlightBlock(code);
+              }
+              logList.appendChild(li);
+            });
+          }
+
+          function renderStepPills() {
+            const flow = getFlow();
+            stepTrack.replaceChildren();
+            flow.steps.forEach((st, idx) => {
+              const btn = hEl("button", { type: "button", class: "wt-step-pill" });
+              if (idx === stepIdx) btn.setAttribute("aria-current", "step");
+              if (idx < stepIdx) btn.classList.add("is-done");
+              btn.appendChild(hEl("span", { class: "wt-step-num" }, String(idx + 1)));
+              btn.appendChild(hEl("span", {}, st.short || st.title));
+              btn.addEventListener("click", () => {
+                stopAutoPlay();
+                stepIdx = idx;
+                renderStep(true);
+              });
+              stepTrack.appendChild(btn);
+            });
+          }
+
+          function renderStep(shouldAnnounce) {
+            const flow = getFlow();
+            const step = getStep();
+            const actors = flow.actors || [];
+            const actorMap = new Map();
+            for (const a of actors) {
+              const pos = iso(a.gx, a.gy, 0);
+              actorMap.set(a.id, { ...a, x: pos.x, y: pos.y });
+            }
+
+            stageTitle.textContent = flow.title;
+            stageSub.textContent = flow.subtitle || "";
+            stageVerdict.textContent = step.badge || flow.badge || "LIVE TRACE";
+            stageVerdict.setAttribute("data-tone", step.tone || flow.tone || "accent");
+            svgTitle.textContent = flow.title + " — Step " + (stepIdx + 1) + ": " + step.title;
+            svg.setAttribute("aria-label", flow.title + ", step " + (stepIdx + 1) + " of " + flow.steps.length + ": " + step.title + ". " + step.say);
+
+            stepHeading.textContent = (stepIdx + 1) + ". " + step.title;
+            stepBadge.textContent = step.badge || "TRACE";
+            stepBadge.setAttribute("data-tone", step.tone || "accent");
+            sayEl.textContent = step.say || "";
+            if (step.idea) {
+              ideaEl.hidden = false;
+              ideaEl.setAttribute("data-tone", step.tone || "accent");
+              ideaText.textContent = step.idea;
+            } else {
+              ideaEl.hidden = true;
+            }
+
+            cliCmd.textContent = step.cmd ? "$ " + step.cmd : "# Wire telemetry";
+            cliCopyBtn.dataset.copyVal = step.cmd || step.output || "";
+            cliCode.dataset.hl = "";
+            cliCode.textContent = step.output || "";
+            highlightBlock(cliCode);
+
+            counterEl.textContent = String(stepIdx + 1).padStart(2, "0") + " / " + String(flow.steps.length).padStart(2, "0");
+
+            const pills = stepTrack.querySelectorAll(".wt-step-pill");
+            pills.forEach((p, idx) => {
+              if (idx === stepIdx) {
+                p.setAttribute("aria-current", "step");
+              } else {
+                p.removeAttribute("aria-current");
+              }
+              p.classList.toggle("is-done", idx < stepIdx);
+            });
+            prevBtn.disabled = stepIdx === 0;
+            nextBtn.disabled = stepIdx === flow.steps.length - 1;
+
+            const activeIds = new Set(step.focus || []);
+            for (const ar of (step.arrows || [])) {
+              activeIds.add(ar.from);
+              activeIds.add(ar.to);
+            }
+            if (step.notes) {
+              for (const k of Object.keys(step.notes)) activeIds.add(k);
+            }
+            if (step.pops) {
+              for (const k of Object.keys(step.pops)) activeIds.add(k);
+            }
+
+            ghostLayer.replaceChildren();
+            actorLayer.replaceChildren();
+            wireLayer.replaceChildren();
+            labelLayer.replaceChildren();
+            overlayLayer.replaceChildren();
+
+            const seenPairs = new Set();
+            for (const st of flow.steps) {
+              for (const ar of (st.arrows || [])) {
+                const key = [ar.from, ar.to].sort().join("::");
+                if (seenPairs.has(key)) continue;
+                seenPairs.add(key);
+                const a = actorMap.get(ar.from);
+                const b = actorMap.get(ar.to);
+                if (!a || !b) continue;
+                const w = buildWirePath(a, b, 0);
+                sEl("path", {
+                  d: w.d,
+                  fill: "none",
+                  stroke: "rgba(167,139,250,0.12)",
+                  "stroke-width": 1.25,
+                  "stroke-dasharray": "3 5"
+                }, ghostLayer);
+              }
+            }
+
+            const sortedActors = Array.from(actorMap.values()).sort((a, b) => (a.gx + a.gy) - (b.gx + b.gy));
+            const towerHeights = new Map();
+            const occupied = [];
+
+            for (const a of sortedActors) {
+              const isAct = activeIds.size === 0 || activeIds.has(a.id);
+              const popObj = step.pops && step.pops[a.id];
+              const actorToneName = (popObj && popObj.tone) || (step.actorTones && step.actorTones[a.id]) || a.tone || "accent";
+              const tone = TONES[actorToneName] || TONES.accent;
+
+              const g = sEl("g", {
+                class: "wt-actor " + (isAct ? "wt-actor-active" : "wt-actor-dim"),
+                tabindex: "0",
+                role: "button",
+                "aria-label": a.label + (a.sub ? ", " + a.sub : "") + ". Activate to inspect node details."
+              }, actorLayer);
+
+              const th = drawActorModel(g, a.model || "server", a.x, a.y, tone, isAct);
+              towerHeights.set(a.id, th);
+              occupied.push({ l: a.x - 42, r: a.x + 42, t: a.y - th - 6, b: a.y + 56 });
+
+              const titleEl = sEl("text", { x: a.x.toFixed(1), y: (a.y + 36).toFixed(1), class: "wt-actor-title" }, g);
+              titleEl.textContent = a.label;
+              if (a.sub) {
+                const subEl = sEl("text", { x: a.x.toFixed(1), y: (a.y + 50).toFixed(1), class: "wt-actor-sub" }, g);
+                subEl.textContent = a.sub;
+              }
+
+              const toggleInspect = () => {
+                inspectedActorId = inspectedActorId === a.id ? null : a.id;
+                renderInspector();
+              };
+              g.addEventListener("click", toggleInspect);
+              g.addEventListener("keydown", (e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  toggleInspect();
+                } else if (e.key === " ") {
+                  e.preventDefault();
+                }
+              });
+              g.addEventListener("keyup", (e) => {
+                if (e.key === " ") {
+                  e.preventDefault();
+                  toggleInspect();
+                }
+              });
+            }
+
+            if (step.pops) {
+              for (const [aid, popVal] of Object.entries(step.pops)) {
+                const a = actorMap.get(aid);
+                if (!a) continue;
+                const popObj = typeof popVal === "string" ? { text: popVal, tone: "accent" } : popVal;
+                const tone = TONES[popObj.tone || "accent"] || TONES.accent;
+                const th = towerHeights.get(aid) || 44;
+                const py = a.y - th - 20;
+                const pg = drawPill(overlayLayer, a.x, py, popObj.text, tone, "wt-pop-bg", "wt-pop-text", 9);
+                pg.classList.add("wt-pop-group");
+                const pw = Math.max(46, Math.round(popObj.text.length * 6.45 + 18));
+                occupied.push({ l: a.x - pw / 2, r: a.x + pw / 2, t: py - 12, b: py + 12 });
+              }
+            }
+
+            if (step.notes) {
+              for (const [aid, noteVal] of Object.entries(step.notes)) {
+                const a = actorMap.get(aid);
+                if (!a) continue;
+                const noteObj = typeof noteVal === "string" ? { text: noteVal, tone: "muted" } : noteVal;
+                const tone = TONES[noteObj.tone || "accent"] || TONES.accent;
+                const ny = Math.min(444, Math.max(18, noteObj.pos === "top" ? (a.y - (towerHeights.get(aid) || 44) - 44) : (a.y + 70)));
+                const ng = drawPill(overlayLayer, a.x, ny, noteObj.text, tone, "wt-note-bg", "wt-note-text", 9);
+                ng.classList.add("wt-note-group");
+                const nw = Math.max(46, Math.round(noteObj.text.length * 6.45 + 18));
+                occupied.push({ l: a.x - nw / 2, r: a.x + nw / 2, t: ny - 12, b: ny + 12 });
+              }
+            }
+
+            const arrows = step.arrows || [];
+            const pairCounts = new Map();
+            arrows.forEach((ar) => {
+              const pk = [ar.from, ar.to].sort().join("::");
+              pairCounts.set(pk, (pairCounts.get(pk) || 0) + 1);
+            });
+            const pairSeen = new Map();
+
+            arrows.forEach((ar, idx) => {
+              const a = actorMap.get(ar.from);
+              const b = actorMap.get(ar.to);
+              if (!a || !b) return;
+              const pk = [ar.from, ar.to].sort().join("::");
+              const total = pairCounts.get(pk) || 1;
+              const ord = pairSeen.get(pk) || 0;
+              pairSeen.set(pk, ord + 1);
+              let curve = ar.curve;
+              if (total > 1) {
+                const mag = Math.max(36, Math.abs(curve || 36)) + Math.floor(ord / 2) * 20;
+                curve = (ord % 2 === 0 ? -1 : 1) * mag;
+              } else if (curve === undefined) {
+                curve = ar.dashed ? 22 : -22;
+              }
+              const toneName = ar.tone || "accent";
+              const tone = TONES[toneName] || TONES.accent;
+              const wp = buildWirePath(a, b, curve);
+
+              sEl("path", { d: wp.d, class: "wt-wire-glow", stroke: tone.stroke }, wireLayer);
+              sEl("path", {
+                d: wp.d,
+                class: "wt-wire-base" + (ar.dashed ? " wt-wire-dashed" : ""),
+                stroke: tone.stroke,
+                "marker-end": "url(#" + uid + "-arr-" + toneName + ")"
+              }, wireLayer);
+
+              const delay = (idx * 0.45).toFixed(2) + "s";
+              sEl("path", {
+                d: wp.d,
+                pathLength: "100",
+                class: "wt-wire-comet",
+                stroke: tone.soft,
+                style: "animation-delay:" + delay
+              }, wireLayer);
+              sEl("path", {
+                d: wp.d,
+                pathLength: "100",
+                class: "wt-wire-orb",
+                stroke: "#FFFFFF",
+                style: "animation-delay:" + delay
+              }, wireLayer);
+
+              if (ar.label) {
+                const lyOffset = ar.labelDy || 0;
+                drawPill(labelLayer, wp.lx, wp.ly + lyOffset, ar.label, tone, "wt-pill-bg", "wt-pill-text", 10, occupied);
+              }
+            });
+
+            renderInspector();
+            if (shouldAnnounce) {
+              announce("Step " + (stepIdx + 1) + " of " + flow.steps.length + ": " + step.title + ". " + step.say);
+            }
+          }
+
+          function selectFlow(nextIdx, moveFocus) {
+            stopAutoPlay();
+            flowIdx = nextIdx;
+            stepIdx = 0;
+            inspectedActorId = null;
+            flowTabs.forEach((tab, idx) => {
+              const sel = idx === flowIdx;
+              tab.setAttribute("aria-selected", String(sel));
+              tab.setAttribute("tabindex", sel ? "0" : "-1");
+              tab.toggleAttribute("focusgroupstart", sel);
+            });
+            if (typeof flowTabs[flowIdx].scrollIntoView === "function") {
+              flowTabs[flowIdx].scrollIntoView({ block: "nearest", inline: "nearest" });
+            }
+            if (moveFocus) flowTabs[flowIdx].focus();
+            renderStepPills();
+            renderStep(true);
+            renderLogView();
+          }
+
+          function setMode(nextMode, moveFocus) {
+            mode = nextMode;
+            const isStage = mode === "stage";
+            stageModeBtn.setAttribute("aria-selected", String(isStage));
+            stageModeBtn.setAttribute("tabindex", isStage ? "0" : "-1");
+            logModeBtn.setAttribute("aria-selected", String(!isStage));
+            logModeBtn.setAttribute("tabindex", !isStage ? "0" : "-1");
+            stagePanel.hidden = !isStage;
+            logPanel.hidden = isStage;
+            if (!isStage) stopAutoPlay();
+            if (moveFocus) (isStage ? stageModeBtn : logModeBtn).focus();
+          }
+
+          flowTabs.forEach((tab, idx) => {
+            tab.addEventListener("click", () => selectFlow(idx, false));
+            tab.addEventListener("keydown", (e) => {
+              let nxt = -1;
+              if (e.key === "ArrowRight") nxt = (idx + 1) % flowTabs.length;
+              else if (e.key === "ArrowLeft") nxt = (idx - 1 + flowTabs.length) % flowTabs.length;
+              else if (e.key === "Home") nxt = 0;
+              else if (e.key === "End") nxt = flowTabs.length - 1;
+              if (nxt !== -1) {
+                e.preventDefault();
+                selectFlow(nxt, true);
+              }
+            });
+          });
+
+          stageModeBtn.addEventListener("click", () => setMode("stage", false));
+          logModeBtn.addEventListener("click", () => setMode("log", false));
+          modeSwitch.addEventListener("keydown", (e) => {
+            if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+              e.preventDefault();
+              setMode(mode === "stage" ? "log" : "stage", true);
+            }
+          });
+
+          prevBtn.addEventListener("click", () => {
+            stopAutoPlay();
+            if (stepIdx > 0) {
+              stepIdx -= 1;
+              renderStep(true);
+            }
+          });
+          nextBtn.addEventListener("click", () => {
+            stopAutoPlay();
+            const flow = getFlow();
+            if (stepIdx < flow.steps.length - 1) {
+              stepIdx += 1;
+              renderStep(true);
+            }
+          });
+          playBtn.addEventListener("click", () => {
+            if (playing) stopAutoPlay();
+            else startAutoPlay();
+          });
+          motionBtn.addEventListener("click", () => {
+            motionPaused = !motionPaused;
+            if (motionPaused && playing) stopAutoPlay();
+            syncMotionState();
+          });
+          inspectorClose.addEventListener("click", () => {
+            inspectedActorId = null;
+            renderInspector();
+          });
+
+          let copyTimer = null;
+          cliCopyBtn.addEventListener("click", async () => {
+            const val = cliCopyBtn.dataset.copyVal || "";
+            if (!val) return;
+            let ok = false;
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+              try {
+                await navigator.clipboard.writeText(val);
+                ok = true;
+              } catch {
+                ok = legacyCopy(val);
+              }
+            } else {
+              ok = legacyCopy(val);
+            }
+            clearTimeout(copyTimer);
+            cliCopyBtn.textContent = ok ? "Copied!" : "Failed";
+            cliCopyBtn.toggleAttribute("data-copied", ok);
+            copyTimer = setTimeout(() => {
+              cliCopyBtn.textContent = "Copy";
+              cliCopyBtn.removeAttribute("data-copied");
+            }, 1800);
+          });
+
+          lab.addEventListener("keydown", (e) => {
+            if (mode !== "stage") return;
+            const tag = e.target && e.target.tagName;
+            if (e.target && e.target.getAttribute && e.target.getAttribute("role") === "tab") return;
+            const flow = getFlow();
+            if (e.key === "ArrowRight") {
+              e.preventDefault();
+              stopAutoPlay();
+              if (stepIdx < flow.steps.length - 1) { stepIdx += 1; renderStep(true); }
+            } else if (e.key === "ArrowLeft") {
+              e.preventDefault();
+              stopAutoPlay();
+              if (stepIdx > 0) { stepIdx -= 1; renderStep(true); }
+            } else if (e.key === "Home") {
+              e.preventDefault();
+              stopAutoPlay();
+              stepIdx = 0; renderStep(true);
+            } else if (e.key === "End") {
+              e.preventDefault();
+              stopAutoPlay();
+              stepIdx = flow.steps.length - 1; renderStep(true);
+            } else if (e.key === " " && tag !== "BUTTON" && tag !== "A" && (!e.target || e.target.getAttribute("role") !== "button")) {
+              e.preventDefault();
+              if (playing) stopAutoPlay();
+              else startAutoPlay();
+            }
+          });
+
+          const usesCV = "contentVisibility" in document.documentElement.style && getComputedStyle(lab).contentVisibility === "auto";
+          if (usesCV) {
+            lab.addEventListener("contentvisibilityautostatechange", (event) => {
+              offscreen = Boolean(event.skipped);
+              if (offscreen && playing) stopAutoPlay();
+              syncMotionState();
+            });
+          } else if ("IntersectionObserver" in window) {
+            const obs = new IntersectionObserver((entries) => {
+              for (const ent of entries) {
+                offscreen = !ent.isIntersecting;
+                if (offscreen && playing) stopAutoPlay();
+                syncMotionState();
+              }
+            }, { rootMargin: "150px" });
+            obs.observe(lab);
+          }
+
+          document.addEventListener("visibilitychange", () => {
+            if (document.hidden && playing) stopAutoPlay();
+            syncMotionState();
+          });
+
+          if (prefersReduced && prefersReduced.matches) {
+            motionPaused = true;
+          }
+          if (prefersReduced && typeof prefersReduced.addEventListener === "function") {
+            prefersReduced.addEventListener("change", (ev) => {
+              motionPaused = ev.matches;
+              if (motionPaused && playing) stopAutoPlay();
+              syncMotionState();
+            });
+          }
+
+          renderStepPills();
+          renderStep(false);
+          renderLogView();
+          syncMotionState();
+        }
+      })();
     })();
   </script>
 </body>

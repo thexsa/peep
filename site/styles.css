@@ -5257,3 +5257,1187 @@ a.docs-cat-pill:focus-visible {
     color: inherit;
   }
 }
+
+/* ==========================================================================
+   Interactive Isometric Wire-Trace Storyboard (.wt-lab)
+   Obsidian & Muted Lavender Swiss Wire-Trace Theater
+   ========================================================================== */
+
+.wt-lab {
+  position: relative;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  box-shadow:
+    0 24px 64px rgba(0, 0, 0, 0.52),
+    0 0 0 1px rgba(167, 139, 250, 0.1);
+  content-visibility: auto;
+  contain-intrinsic-size: auto none auto 640px;
+}
+
+.wt-chrome,
+.wt-stage-panel,
+.wt-log-view,
+.wt-stage-viewport,
+.wt-controls,
+.wt-narration,
+.wt-narration-copy,
+.wt-narration-cli {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.wt-lab.wt-lab-compact {
+  margin-block: 1.5rem 2rem;
+  contain-intrinsic-size: auto none auto 560px;
+}
+
+/* Above-the-fold Hero & Guide-Top Wire-Trace Lab Placement */
+.hero-wire-lab {
+  margin: 1.85rem 0 0;
+  scroll-margin-top: 5.5rem;
+}
+
+.hero-wire-lab-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem 1rem;
+  margin-bottom: 0.6rem;
+}
+
+.hero-wire-lab-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.hero-wire-lab-kicker::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--pass);
+  box-shadow: 0 0 10px rgba(52, 211, 153, 0.75);
+}
+
+.hero-wire-lab-hint {
+  font-family: var(--font-mono);
+  font-size: 0.73rem;
+  color: var(--text-muted);
+}
+
+.guide-hero-lab {
+  margin-top: 1.25rem;
+  margin-bottom: 1.75rem;
+}
+
+.guide-hero-lab .wt-lab.wt-lab-compact {
+  margin-block: 0;
+}
+
+.hero-wire-lab .wt-lab,
+.guide-hero-lab .wt-lab {
+  content-visibility: visible;
+  contain-intrinsic-size: auto;
+}
+
+/* Top Toolbar: Scenario Flow Tabs + View Mode Switcher */
+.wt-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  padding: 0.45rem 0.75rem 0 0.75rem;
+  background: var(--bg-code);
+  border-bottom: 1px solid var(--border);
+}
+
+.wt-flow-tabs {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  gap: 0.15rem;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  scroll-snap-type: inline proximity;
+  --fade-size: 2.25rem;
+  --fade-dir: right;
+  --fade-start-pos: 0;
+  --fade-end-pos: 100%;
+  mask:
+    linear-gradient(black, black) no-clip subtract,
+    linear-gradient(to var(--fade-dir), black, transparent) var(--fade-start-pos) 0 / var(--fade-start) 100% no-repeat no-clip,
+    linear-gradient(to var(--fade-dir), transparent, black) var(--fade-end-pos) 0 / var(--fade-end) 100% no-repeat no-clip;
+  scroll-padding-inline: var(--fade-size);
+}
+
+.wt-flow-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+@supports (animation-timeline: scroll(self inline)) {
+  .wt-flow-tabs {
+    animation: wt-reveal-fade-start linear both, wt-hide-fade-end linear both;
+    animation-timeline: scroll(self inline);
+    animation-range: 0 var(--fade-size), calc(100% - var(--fade-size)) 100%;
+  }
+}
+
+@keyframes wt-reveal-fade-start {
+  to {
+    --fade-start: var(--fade-size);
+  }
+}
+
+@keyframes wt-hide-fade-end {
+  from {
+    --fade-end: var(--fade-size);
+  }
+}
+
+.wt-flow-tab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex: none;
+  min-block-size: 2.4rem;
+  padding: 0.5rem 0.85rem 0.65rem;
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+  color: var(--text-muted);
+  font-family: var(--font-sans);
+  font-size: 0.84rem;
+  font-weight: 550;
+  white-space: nowrap;
+  cursor: pointer;
+  scroll-snap-align: start;
+  transition: color 0.14s ease, background-color 0.14s ease;
+}
+
+.wt-flow-tab:hover {
+  color: var(--text);
+  background: rgba(244, 244, 245, 0.035);
+}
+
+.wt-flow-tab[aria-selected="true"] {
+  color: var(--text);
+  background: rgba(167, 139, 250, 0.09);
+}
+
+.wt-flow-tab[aria-selected="true"]::after {
+  content: "";
+  position: absolute;
+  inset: auto 0.35rem 0;
+  border-block-end: 2.5px solid var(--accent);
+}
+
+.wt-flow-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex: none;
+  background: var(--accent);
+}
+
+.wt-flow-dot[data-tone="pass"] { background: var(--pass); }
+.wt-flow-dot[data-tone="warn"] { background: var(--warn); }
+.wt-flow-dot[data-tone="fail"] { background: var(--fail); }
+.wt-flow-dot[data-tone="info"] { background: var(--info); }
+
+.wt-toolbar-right {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding-bottom: 0.45rem;
+  flex: none;
+}
+
+.wt-mode-switch {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px;
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+
+.wt-mode-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.32rem;
+  min-block-size: 1.85rem;
+  padding: 0.22rem 0.65rem;
+  background: transparent;
+  border: 0;
+  border-radius: 3px;
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: color 0.14s ease, background-color 0.14s ease;
+}
+
+.wt-mode-btn:hover {
+  color: var(--text);
+}
+
+.wt-mode-btn[aria-selected="true"] {
+  background: var(--accent-tint);
+  color: var(--accent-hover);
+}
+
+.wt-mode-btn[aria-selected="true"]::after {
+  content: "";
+  position: absolute;
+  inset: auto 0.3rem 0;
+  border-block-end: 2px solid var(--accent);
+}
+
+/* Stage Header Strip (Scenario Title + Live Verdict + Wire Legend) */
+.wt-stage-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem 1.25rem;
+  padding: 0.78rem 1.05rem;
+  background: linear-gradient(180deg, rgba(18, 18, 30, 0.92), rgba(12, 12, 20, 0.72));
+  border-bottom: 1px solid var(--hairline);
+}
+
+.wt-stage-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 0.14rem;
+  min-width: 0;
+}
+
+.wt-stage-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.wt-stage-title {
+  margin: 0;
+  font-size: 0.98rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--text);
+}
+
+.wt-stage-sub {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+
+.wt-stage-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem 0.9rem;
+  font-family: var(--font-mono);
+  font-size: 0.71rem;
+  color: var(--text-muted);
+}
+
+.wt-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.wt-legend-line {
+  display: inline-block;
+  width: 18px;
+  height: 0;
+  border-top: 2px solid var(--accent);
+}
+
+.wt-legend-line-dashed {
+  border-top-style: dashed;
+  border-top-color: var(--info);
+}
+
+.wt-legend-line-pass {
+  border-top-color: var(--pass);
+}
+
+.wt-legend-line-fail {
+  border-top-color: var(--fail);
+}
+
+.wt-verdict-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.14rem 0.52rem;
+  border-radius: 999px;
+  border: 1px solid var(--accent-border);
+  background: var(--accent-tint);
+  color: var(--accent-hover);
+  font-family: var(--font-mono);
+  font-size: 0.69rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.wt-verdict-pill[data-tone="pass"] {
+  border-color: rgba(52, 211, 153, 0.42);
+  background: var(--pass-tint);
+  color: var(--pass);
+}
+
+.wt-verdict-pill[data-tone="warn"] {
+  border-color: rgba(251, 191, 36, 0.45);
+  background: var(--warn-tint);
+  color: var(--warn);
+}
+
+.wt-verdict-pill[data-tone="fail"] {
+  border-color: rgba(251, 113, 133, 0.48);
+  background: var(--fail-tint);
+  color: var(--fail);
+}
+
+.wt-verdict-pill[data-tone="info"] {
+  border-color: rgba(56, 189, 248, 0.42);
+  background: var(--info-tint);
+  color: var(--info);
+}
+
+/* Isometric SVG Stage Viewport */
+.wt-stage-viewport {
+  position: relative;
+  background:
+    radial-gradient(ellipse 68% 60% at 50% 48%, rgba(167, 139, 250, 0.095) 0%, rgba(13, 13, 22, 0.96) 56%, #07070C 100%);
+  border-bottom: 1px solid var(--border);
+  overflow: hidden;
+}
+
+.wt-svg-wrap {
+  position: relative;
+  width: 100%;
+  margin: 0 auto;
+  max-width: 1080px;
+}
+
+.wt-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 960 / 460;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* SVG Isometric Elements */
+.wt-floor-grid {
+  stroke: rgba(167, 139, 250, 0.11);
+  stroke-width: 1;
+  fill: none;
+}
+
+.wt-floor-diamond {
+  fill: rgba(17, 17, 29, 0.72);
+  stroke: rgba(167, 139, 250, 0.22);
+  stroke-width: 1.2;
+}
+
+.wt-actor {
+  cursor: pointer;
+  outline: none;
+}
+
+.wt-actor:focus-visible .wt-actor-focus-ring {
+  opacity: 1;
+}
+
+.wt-actor-focus-ring {
+  fill: none;
+  stroke: var(--accent-hover);
+  stroke-width: 2.2;
+  stroke-dasharray: 5 3;
+  opacity: 0;
+}
+
+.wt-actor-dim {
+  opacity: 0.62;
+}
+
+.wt-actor-active {
+  opacity: 1;
+}
+
+.wt-actor-title {
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 700;
+  fill: #F4F4F5;
+  text-anchor: middle;
+}
+
+.wt-actor-sub {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  fill: #9CA3AF;
+  text-anchor: middle;
+}
+
+.wt-wire-glow {
+  fill: none;
+  stroke-width: 7;
+  stroke-linecap: round;
+  opacity: 0.16;
+}
+
+.wt-wire-base {
+  fill: none;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  opacity: 0.88;
+}
+
+.wt-wire-dashed {
+  stroke-dasharray: 7 5;
+}
+
+.wt-wire-comet {
+  fill: none;
+  stroke-width: 3.1;
+  stroke-linecap: round;
+  stroke-dasharray: 16 84;
+  stroke-dashoffset: 100;
+  opacity: 0;
+}
+
+.wt-wire-orb {
+  fill: none;
+  stroke-width: 7.5;
+  stroke-linecap: round;
+  stroke-dasharray: 0.1 99.9;
+  stroke-dashoffset: 100;
+  opacity: 0;
+}
+
+.wt-pill-bg {
+  fill: rgba(9, 9, 15, 0.94);
+  stroke-width: 1.25;
+}
+
+.wt-pill-text {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  fill: #F4F4F5;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+
+.wt-note-bg {
+  fill: rgba(11, 11, 18, 0.94);
+  stroke-width: 1.15;
+}
+
+.wt-note-text {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  fill: #E4E4E7;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+
+.wt-pop-bg {
+  stroke-width: 1.25;
+}
+
+.wt-pop-text {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: 0.04em;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+
+/* Opt-in compositor-safe motion ONLY when prefers-reduced-motion: no-preference */
+@media (prefers-reduced-motion: no-preference) {
+  .wt-actor {
+    transition: opacity 0.25s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .wt-actor:hover .wt-actor-lift {
+    transform: translateY(-4px);
+  }
+
+  .wt-actor-lift {
+    transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .wt-wire-comet {
+    opacity: 0.85;
+    animation: wt-packet-glide 2.3s cubic-bezier(0.37, 0, 0.63, 1) infinite;
+  }
+
+  .wt-wire-orb {
+    opacity: 1;
+    animation: wt-packet-glide 2.3s cubic-bezier(0.37, 0, 0.63, 1) infinite;
+  }
+
+  .wt-wire-dashed {
+    animation: wt-dash-flow 1.9s linear infinite;
+  }
+
+  .wt-actor-halo {
+    animation: wt-halo-breathe 2.6s ease-in-out infinite;
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+
+  .wt-pop-group {
+    animation: wt-pop-enter 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .wt-note-group {
+    animation: wt-fade-enter 0.26s ease-out both;
+  }
+
+  .wt-step-pill.is-playing::before {
+    animation: wt-step-fill var(--wt-dwell, 4800ms) linear forwards;
+  }
+}
+
+@keyframes wt-packet-glide {
+  0% {
+    stroke-dashoffset: 100;
+  }
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes wt-dash-flow {
+  from {
+    stroke-dashoffset: 24;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes wt-halo-breathe {
+  0%, 100% {
+    opacity: 0.32;
+    transform: scale(0.98);
+  }
+  50% {
+    opacity: 0.78;
+    transform: scale(1.04);
+  }
+}
+
+@keyframes wt-pop-enter {
+  from {
+    opacity: 0;
+    transform: translateY(7px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes wt-fade-enter {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes wt-step-fill {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.wt-lab.is-paused .wt-wire-comet,
+.wt-lab.is-paused .wt-wire-orb,
+.wt-lab.is-paused .wt-wire-dashed,
+.wt-lab.is-paused .wt-actor-halo,
+.wt-lab.is-paused .wt-step-pill.is-playing::before {
+  animation-play-state: paused !important;
+}
+
+/* Click-to-Inspect Actor Telemetry Drawer Strip */
+.wt-inspector {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  padding: 0.55rem 1.05rem;
+  background: rgba(18, 18, 30, 0.94);
+  border-top: 1px solid var(--accent-border);
+  font-size: 0.82rem;
+}
+
+.wt-inspector[hidden] {
+  display: none;
+}
+
+.wt-inspector-body {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.35rem 0.75rem;
+  color: var(--text-soft);
+}
+
+.wt-inspector-name {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  color: var(--accent-hover);
+}
+
+.wt-inspector-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-inline-size: 28px;
+  min-block-size: 28px;
+  padding: 0.15rem 0.45rem;
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+
+.wt-inspector-close:hover {
+  color: var(--text);
+  border-color: var(--border-strong);
+}
+
+/* Playback Controls & Step Timeline Scrubber */
+.wt-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  padding: 0.65rem 1.05rem;
+  background: var(--bg-code);
+  border-bottom: 1px solid var(--border);
+}
+
+.wt-controls-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 0.9rem;
+}
+
+.wt-transport {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  flex: none;
+}
+
+.wt-ctrl-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  min-inline-size: 2.25rem;
+  min-block-size: 2.25rem;
+  padding: 0.35rem 0.68rem;
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text-soft);
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: color 0.14s ease, border-color 0.14s ease, background-color 0.14s ease;
+}
+
+.wt-ctrl-btn:hover {
+  color: var(--text);
+  border-color: var(--border-strong);
+  background: var(--bg-panel-hover);
+}
+
+.wt-ctrl-btn-play {
+  border-color: var(--accent-border);
+  background: var(--accent-tint);
+  color: var(--accent-hover);
+  min-inline-size: 5.4rem;
+}
+
+.wt-ctrl-btn-play:hover {
+  background: rgba(167, 139, 250, 0.22);
+  border-color: var(--accent);
+  color: var(--text);
+}
+
+.wt-step-track {
+  display: flex;
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
+  gap: 0.4rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-block: 2px;
+}
+
+.wt-step-track::-webkit-scrollbar {
+  display: none;
+}
+
+.wt-step-pill {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.38rem;
+  flex: 1 0 auto;
+  min-block-size: 2.15rem;
+  padding: 0.3rem 0.68rem;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 0.73rem;
+  font-weight: 550;
+  white-space: nowrap;
+  cursor: pointer;
+  overflow: hidden;
+  transition: color 0.14s ease, border-color 0.14s ease, background-color 0.14s ease;
+}
+
+.wt-step-pill::before {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 2.5px;
+  background: var(--accent);
+  transform-origin: left center;
+  transform: scaleX(0);
+  pointer-events: none;
+}
+
+.wt-step-pill:hover {
+  color: var(--text);
+  border-color: var(--border-strong);
+}
+
+.wt-step-pill[aria-current="step"] {
+  color: var(--text);
+  border-color: var(--accent-border);
+  background: rgba(167, 139, 250, 0.11);
+}
+
+.wt-step-pill[aria-current="step"]:not(.is-playing)::before {
+  transform: scaleX(1);
+}
+
+.wt-step-pill.is-done {
+  color: var(--text-soft);
+  border-color: rgba(52, 211, 153, 0.28);
+}
+
+.wt-step-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.2rem;
+  height: 1.2rem;
+  border-radius: 3px;
+  background: rgba(244, 244, 245, 0.06);
+  color: var(--text-muted);
+  font-size: 0.67rem;
+  font-weight: 700;
+  flex: none;
+}
+
+.wt-step-pill[aria-current="step"] .wt-step-num {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.wt-step-pill.is-done .wt-step-num {
+  background: var(--pass-tint);
+  color: var(--pass);
+}
+
+.wt-controls-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  flex: none;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+
+.wt-counter {
+  color: var(--text-soft);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.wt-kbd-tip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.wt-kbd-tip kbd {
+  padding: 0.05rem 0.34rem;
+  border-radius: 3px;
+  border: 1px solid var(--border);
+  background: var(--bg-panel);
+  color: var(--text-soft);
+  font-family: var(--font-mono);
+  font-size: 0.67rem;
+}
+
+/* Narration + Synchronized Live peep Telemetry Split */
+.wt-narration {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 0;
+  background: var(--bg-subtle);
+}
+
+.wt-narration-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+  padding: 1.15rem 1.25rem;
+  border-right: 1px solid var(--border);
+}
+
+.wt-step-heading-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.wt-step-heading {
+  margin: 0;
+  font-size: 1.02rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.wt-say {
+  margin: 0;
+  font-size: 0.92rem;
+  line-height: 1.6;
+  color: var(--text-soft);
+}
+
+.wt-idea {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+  padding: 0.62rem 0.8rem;
+  background: rgba(167, 139, 250, 0.07);
+  border-left: 2.5px solid var(--accent);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  font-size: 0.84rem;
+  line-height: 1.5;
+  color: var(--text-soft);
+}
+
+.wt-idea[data-tone="pass"] {
+  background: rgba(52, 211, 153, 0.07);
+  border-left-color: var(--pass);
+}
+
+.wt-idea[data-tone="warn"] {
+  background: rgba(251, 191, 36, 0.07);
+  border-left-color: var(--warn);
+}
+
+.wt-idea[data-tone="fail"] {
+  background: rgba(251, 113, 133, 0.08);
+  border-left-color: var(--fail);
+}
+
+.wt-idea-kicker {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--accent-hover);
+  white-space: nowrap;
+  margin-top: 0.14rem;
+}
+
+.wt-idea[data-tone="pass"] .wt-idea-kicker { color: var(--pass); }
+.wt-idea[data-tone="warn"] .wt-idea-kicker { color: var(--warn); }
+.wt-idea[data-tone="fail"] .wt-idea-kicker { color: var(--fail); }
+
+.wt-narration-cli {
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-code);
+  min-width: 0;
+}
+
+.wt-cli-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  padding: 0.55rem 0.9rem;
+  border-bottom: 1px solid var(--hairline);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+
+.wt-cli-cmd {
+  color: var(--accent-hover);
+  font-weight: 600;
+  overflow-x: auto;
+  white-space: nowrap;
+  scrollbar-width: none;
+}
+
+.wt-cli-cmd::-webkit-scrollbar {
+  display: none;
+}
+
+.wt-cli-pre {
+  margin: 0;
+  padding: 0.82rem 0.95rem;
+  overflow-x: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-family: var(--font-mono);
+  font-size: 0.77rem;
+  line-height: 1.55;
+  color: var(--text-soft);
+  flex: 1 1 auto;
+}
+
+.wt-cli-pre code {
+  background: transparent;
+  padding: 0;
+  font-size: inherit;
+  color: inherit;
+}
+
+/* CLI / Wire Log Tab Panel (also accessible <noscript> fallback view) */
+.wt-log-view {
+  padding: 1.15rem 1.25rem;
+  background: var(--bg-code);
+}
+
+.wt-log-view[hidden] {
+  display: none;
+}
+
+.wt-stage-panel[hidden] {
+  display: none;
+}
+
+.wt-log-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.85rem;
+}
+
+.wt-log-item {
+  padding: 0.85rem 1rem;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+
+.wt-log-item-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem 0.8rem;
+  margin-bottom: 0.45rem;
+}
+
+.wt-log-item-title {
+  font-weight: 700;
+  font-size: 0.9rem;
+  color: var(--text);
+}
+
+.wt-log-item p {
+  margin: 0 0 0.55rem;
+  font-size: 0.85rem;
+  color: var(--text-soft);
+}
+
+.wt-log-item pre {
+  margin: 0;
+  padding: 0.65rem 0.8rem;
+  background: var(--bg-code);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-sm);
+  overflow-x: auto;
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  line-height: 1.5;
+  color: var(--text-soft);
+}
+
+.wt-log-item pre code {
+  background: transparent;
+  padding: 0;
+  font-size: inherit;
+}
+
+.wt-hint-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  padding: 0.45rem 1.05rem;
+  background: rgba(11, 11, 16, 0.9);
+  border-top: 1px solid var(--hairline);
+  font-family: var(--font-mono);
+  font-size: 0.71rem;
+  color: var(--text-muted);
+}
+
+/* Fallback static walkthrough hidden when JS hydrates the interactive stage */
+.wt-lab.is-hydrated .wt-noscript-fallback {
+  display: none;
+}
+
+.wt-noscript-fallback {
+  padding: 1.15rem 1.25rem;
+  background: var(--bg-subtle);
+}
+
+.wt-noscript-fallback h3 {
+  margin: 0 0 0.35rem;
+  font-size: 1rem;
+}
+
+.wt-noscript-fallback ol {
+  margin: 0.75rem 0 0;
+  padding-left: 1.25rem;
+  display: grid;
+  gap: 0.5rem;
+  color: var(--text-soft);
+  font-size: 0.88rem;
+}
+
+/* Touch target sizing on coarse pointers (WCAG 2.5.8) */
+@media (pointer: coarse) {
+  .wt-ctrl-btn,
+  .wt-step-pill,
+  .wt-flow-tab,
+  .wt-mode-btn,
+  .wt-inspector-close {
+    min-block-size: 44px;
+  }
+}
+
+/* Responsive Breakpoints for Wire-Trace Stage */
+@media (max-width: 900px) {
+  .wt-narration {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .wt-narration-copy {
+    border-right: 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .wt-kbd-tip {
+    display: none;
+  }
+}
+
+@media (max-width: 600px) {
+  .wt-toolbar {
+    padding: 0.4rem 0.55rem 0;
+  }
+
+  .wt-stage-head,
+  .wt-controls,
+  .wt-narration-copy {
+    padding-inline: 0.8rem;
+  }
+
+  .wt-stage-legend {
+    font-size: 0.67rem;
+  }
+
+  .wt-ctrl-btn {
+    padding: 0.3rem 0.52rem;
+    font-size: 0.72rem;
+  }
+
+  .wt-ctrl-btn-play {
+    min-inline-size: 4.5rem;
+  }
+
+  .wt-hint-bar {
+    flex-direction: column;
+    align-items: flex-start;
+    padding-inline: 0.8rem;
+  }
+}
+
+@media (forced-colors: active) {
+  .wt-flow-tab[aria-selected="true"]::after,
+  .wt-mode-btn[aria-selected="true"]::after {
+    border-block-end-color: Highlight;
+  }
+
+  .wt-step-pill[aria-current="step"] {
+    outline: 2px solid Highlight;
+  }
+}
