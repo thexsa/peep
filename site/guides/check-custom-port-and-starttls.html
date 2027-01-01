@@ -572,42 +572,131 @@
               "flows": [
                 {
                   "tab": "SMTP STARTTLS (:587)",
-                  "title": "Automatic SMTP Plaintext Greeting -> STARTTLS Upgrade",
-                  "subtitle": "Give peep mail.example.com:587 and it speaks EHLO + STARTTLS automatically before auditing the wire chain.",
+                  "title": "SMTP Plaintext Greeting -> EHLO -> STARTTLS -> TLS 1.3 Upgrade",
+                  "subtitle": "Watch the exact in-band upgrade sequence peep runs automatically on mail.example.com:587.",
                   "tone": "info",
                   "badge": "SMTP STARTTLS",
                   "actors": [
-                    { "id": "peep", "model": "peep", "label": "peep CLI", "sub": "auto-detect :587", "gx": 0.8, "gy": 3.9, "tone": "accent", "detail": "Detects SMTP submission port 587 (or -P smtp on custom ports) and negotiates STARTTLS." },
-                    { "id": "mail", "model": "mail", "label": "Postfix / Exchange", "sub": "mail.example.com:587", "gx": 3.9, "gy": 0.8, "tone": "info", "detail": "Starts in plaintext TCP, advertises 250-STARTTLS, then upgrades socket to TLS 1.3." }
+                    {
+                      "id": "peep",
+                      "model": "peep",
+                      "label": "peep CLI",
+                      "sub": "auto-detect :587",
+                      "gx": 0.8,
+                      "gy": 3.9,
+                      "tone": "accent",
+                      "detail": "Detects SMTP submission port 587 (or -P smtp on custom ports) and negotiates STARTTLS."
+                    },
+                    {
+                      "id": "mail",
+                      "model": "mail",
+                      "label": "Postfix / Exchange",
+                      "sub": "mail.example.com:587",
+                      "gx": 3.9,
+                      "gy": 0.8,
+                      "tone": "info",
+                      "detail": "Starts in plaintext TCP, advertises 250-STARTTLS, then upgrades socket to TLS 1.3."
+                    }
                   ],
                   "steps": [
                     {
-                      "short": "Plaintext EHLO",
-                      "title": "Plaintext SMTP greeting & STARTTLS negotiation",
-                      "badge": "220 READY",
+                      "short": "Plaintext Prelude",
+                      "title": "220 Banner -> EHLO + STARTTLS -> 220 Go ahead",
+                      "badge": "STARTTLS READY",
                       "tone": "info",
                       "arrows": [
-            { "from": "mail", "to": "peep", "label": "220 mail.example.com ESMTP", "tone": "info", "dashed": true, "curve": -22 },
-            { "from": "peep", "to": "mail", "label": "EHLO -> STARTTLS", "tone": "accent", "curve": 22 }
+            {
+              "seq": 0,
+              "from": "mail",
+              "to": "peep",
+              "pkt": "220 ESMTP Ready",
+              "label": "1. 220 mail.example.com ESMTP",
+              "kind": "http",
+              "tone": "info",
+              "dashed": true,
+              "curve": -34
+            },
+            {
+              "seq": 1,
+              "from": "peep",
+              "to": "mail",
+              "pkt": "EHLO -> STARTTLS",
+              "label": "2. EHLO + STARTTLS",
+              "kind": "hello",
+              "tone": "accent",
+              "curve": 34
+            },
+            {
+              "seq": 2,
+              "from": "mail",
+              "to": "peep",
+              "pkt": "220 Ready for TLS",
+              "label": "3. 220 Go ahead",
+              "kind": "check",
+              "tone": "pass",
+              "dashed": true,
+              "curve": -56
+            }
                       ],
-                      "pops": { "mail": { "text": "250-STARTTLS", "tone": "info" } },
-                      "say": "A raw TLS dial on port 587 fails because SMTP starts in plaintext. peep automatically performs the EHLO and STARTTLS prelude.",
+                      "pops": {
+            "mail": {
+              "text": "250-STARTTLS",
+              "tone": "info",
+              "at": 1
+            },
+            "peep": {
+              "text": "UPGRADING SOCKET",
+              "tone": "accent",
+              "at": 2
+            }
+                      },
+                      "say": "A raw TLS handshake fails on port 587 because SMTP begins in plaintext. peep automatically reads the 220 banner, sends EHLO and STARTTLS, and waits for 220 Ready.",
                       "idea": "Force SMTP on non-standard relay ports like 2525 with peep -P smtp mail.example.com:2525.",
                       "cmd": "peep mail.example.com:587",
                       "output": "Protocol: SMTP STARTTLS (auto-detected from :587)\nPrelude:  220 -> EHLO -> STARTTLS -> 220 Go ahead"
                     },
                     {
-                      "short": "TLS Upgrade & Audit",
-                      "title": "Socket upgrades in-place to TLS 1.3 & peep audits full chain",
+                      "short": "TLS 1.3 Audit",
+                      "title": "In-place TLS 1.3 ClientHello -> Fullchain & SAN audit [PASS]",
                       "badge": "TLS UPGRADED",
                       "tone": "pass",
                       "arrows": [
-            { "from": "peep", "to": "mail", "label": "TLS 1.3 ClientHello + SNI", "tone": "accent", "curve": -20 },
-            { "from": "mail", "to": "peep", "label": "Fullchain + SANs [PASS]", "tone": "pass", "dashed": true, "curve": 22 }
+            {
+              "seq": 0,
+              "from": "peep",
+              "to": "mail",
+              "pkt": "TLS 1.3 ClientHello",
+              "label": "1. ClientHello + SNI",
+              "kind": "hello",
+              "tone": "accent",
+              "curve": -32
+            },
+            {
+              "seq": 1,
+              "from": "mail",
+              "to": "peep",
+              "pkt": "Fullchain + SANs [OK]",
+              "label": "2. ServerChain + SANs [PASS]",
+              "kind": "check",
+              "tone": "pass",
+              "dashed": true,
+              "curve": 34
+            }
                       ],
-                      "pops": { "mail": { "text": "TLS 1.3", "tone": "pass" }, "peep": { "text": "CHAIN PASS", "tone": "pass" } },
-                      "say": "Once the server replies 220 Ready to start TLS, peep runs its full wire-order chain, SAN, and cipher audit on the upgraded socket.",
-                      "idea": "Even peep scan works over STARTTLS to enumerate weak TLS 1.0/1.1 ciphers on mail relays.",
+                      "pops": {
+            "mail": {
+              "text": "TLS 1.3",
+              "tone": "pass",
+              "at": 0
+            },
+            "peep": {
+              "text": "CHAIN PASS",
+              "tone": "pass",
+              "at": 1
+            }
+                      },
+                      "say": "On the exact same TCP socket, peep immediately launches a TLS 1.3 handshake and audits wire-order intermediates, SANs, expiry, and ciphers.",
+                      "idea": "peep scan also works over STARTTLS to flag deprecated TLS 1.0/1.1 ciphers on mail relays.",
                       "cmd": "peep mail.example.com:587",
                       "output": "TLS:      TLS 1.3 (TLS_AES_256_GCM_SHA384)\nSANs:     mail.example.com [OK]\nStatus:   [PASS] Valid chain & expiry"
                     }
@@ -615,27 +704,86 @@
                 },
                 {
                   "tab": "PostgreSQL (:5432)",
-                  "title": "PostgreSQL Binary SSLRequest -> TLS Handshake",
-                  "subtitle": "Pure-Go binary SSLRequest packet (80877103) upgrades Postgres :5432 without psql or OpenSSL.",
+                  "title": "PostgreSQL 8-Byte SSLRequest -> 'S' -> TLS Handshake",
+                  "subtitle": "Watch the binary SSLRequest (80877103) prelude upgrade Postgres :5432 without psql or credentials.",
                   "tone": "accent",
                   "badge": "POSTGRES TLS",
                   "actors": [
-                    { "id": "peep", "model": "peep", "label": "peep CLI", "sub": "SSLRequest frame", "gx": 0.8, "gy": 3.9, "tone": "accent", "detail": "Sends the 8-byte PostgreSQL SSLRequest message and expects single-byte 'S' upgrade." },
-                    { "id": "pg", "model": "db", "label": "PostgreSQL", "sub": "db.example.com:5432", "gx": 3.9, "gy": 0.8, "tone": "pass", "detail": "Replies 'S' and transitions the TCP connection directly into TLS." }
+                    {
+                      "id": "peep",
+                      "model": "peep",
+                      "label": "peep CLI",
+                      "sub": "SSLRequest frame",
+                      "gx": 0.8,
+                      "gy": 3.9,
+                      "tone": "accent",
+                      "detail": "Sends the 8-byte PostgreSQL SSLRequest message and expects single-byte 'S' upgrade."
+                    },
+                    {
+                      "id": "pg",
+                      "model": "db",
+                      "label": "PostgreSQL",
+                      "sub": "db.example.com:5432",
+                      "gx": 3.9,
+                      "gy": 0.8,
+                      "tone": "pass",
+                      "detail": "Replies 'S' and transitions the TCP connection directly into TLS."
+                    }
                   ],
                   "steps": [
                     {
-                      "short": "SSLRequest -> 'S'",
-                      "title": "8-byte SSLRequest frame triggers in-place TLS upgrade",
+                      "short": "SSLRequest -> 'S' -> TLS",
+                      "title": "8-byte SSLRequest -> byte 'S' -> TLS 1.3 ServerChain verified",
                       "badge": "PG UPGRADE",
                       "tone": "pass",
                       "arrows": [
-            { "from": "peep", "to": "pg", "label": "SSLRequest (8 bytes) -> TLS", "tone": "accent", "curve": -20 },
-            { "from": "pg", "to": "peep", "label": "Byte 'S' + Server Chain [PASS]", "tone": "pass", "dashed": true, "curve": 22 }
+            {
+              "seq": 0,
+              "from": "peep",
+              "to": "pg",
+              "pkt": "SSLRequest (8 bytes)",
+              "label": "1. Binary SSLRequest (80877103)",
+              "kind": "hello",
+              "tone": "accent",
+              "curve": -34
+            },
+            {
+              "seq": 1,
+              "from": "pg",
+              "to": "peep",
+              "pkt": "Byte 'S' (TLS OK)",
+              "label": "2. Reply 'S' (upgrade socket)",
+              "kind": "key",
+              "tone": "info",
+              "dashed": true,
+              "curve": 34
+            },
+            {
+              "seq": 2,
+              "from": "pg",
+              "to": "peep",
+              "pkt": "TLS 1.3 ServerChain",
+              "label": "3. TLS ServerChain [PASS]",
+              "kind": "check",
+              "tone": "pass",
+              "dashed": true,
+              "curve": -56
+            }
                       ],
-                      "pops": { "pg": { "text": "REPLY 'S'", "tone": "pass" }, "peep": { "text": "VERIFIED", "tone": "pass" } },
-                      "say": "PostgreSQL uses a custom 8-byte binary SSLRequest prelude rather than text STARTTLS. peep speaks it natively across 11 supported protocols (including MySQL, MSSQL, and RDP 3389).",
-                      "idea": "Zero database credentials required—peep closes cleanly right after TLS certificate verification.",
+                      "pops": {
+            "pg": {
+              "text": "REPLY 'S'",
+              "tone": "pass",
+              "at": 0
+            },
+            "peep": {
+              "text": "PG TLS PASS",
+              "tone": "pass",
+              "at": 2
+            }
+                      },
+                      "say": "PostgreSQL uses an 8-byte binary SSLRequest prelude rather than text STARTTLS. Once Postgres replies 'S', peep upgrades in place and verifies the certificate chain.",
+                      "idea": "Zero database credentials required\u2014peep disconnects cleanly right after TLS verification.",
                       "cmd": "peep db.example.com:5432",
                       "output": "Protocol: PostgreSQL SSLRequest (auto-detected :5432)\nTLS:      TLS 1.3  Expires: in 78 days [PASS]"
                     }
@@ -643,27 +791,75 @@
                 },
                 {
                   "tab": "RDP (:3389)",
-                  "title": "Windows RDP X.224 Connection Request -> TLS Audit",
-                  "subtitle": "Inspect Windows Server RDP certificates on port 3389 from macOS, Linux, or Windows with zero PowerShell remoting.",
+                  "title": "Windows RDP TPKT/X.224 Negotiate -> TLS Certificate Audit",
+                  "subtitle": "Watch peep speak binary X.224 PROTOCOL_SSL on :3389 to audit Windows ADCS RDP certs from any OS.",
                   "tone": "pass",
                   "badge": "RDP X.224",
                   "actors": [
-                    { "id": "peep", "model": "peep", "label": "peep CLI", "sub": "X.224 PROTOCOL_SSL", "gx": 0.8, "gy": 3.9, "tone": "accent", "detail": "Sends TPKT/X.224 Negotiation Request with PROTOCOL_SSL before TLS ClientHello." },
-                    { "id": "rdp", "model": "server", "label": "Windows RDP Host", "sub": "rdp.corp.example.com:3389", "gx": 3.9, "gy": 0.8, "tone": "info", "detail": "Returns X.224 Connection Confirm and presents its ADCS or self-signed RDP certificate." }
+                    {
+                      "id": "peep",
+                      "model": "peep",
+                      "label": "peep CLI",
+                      "sub": "X.224 PROTOCOL_SSL",
+                      "gx": 0.8,
+                      "gy": 3.9,
+                      "tone": "accent",
+                      "detail": "Sends TPKT/X.224 Negotiation Request with PROTOCOL_SSL before TLS ClientHello."
+                    },
+                    {
+                      "id": "rdp",
+                      "model": "server",
+                      "label": "Windows RDP Host",
+                      "sub": "rdp.corp.example.com:3389",
+                      "gx": 3.9,
+                      "gy": 0.8,
+                      "tone": "info",
+                      "detail": "Returns X.224 Connection Confirm and presents its ADCS or self-signed RDP certificate."
+                    }
                   ],
                   "steps": [
                     {
                       "short": "X.224 -> TLS",
-                      "title": "TPKT/X.224 prelude upgrades RDP :3389 to TLS inspection",
+                      "title": "X.224 PROTOCOL_SSL -> Connection Confirm -> ADCS Cert Verified",
                       "badge": "RDP VERIFIED",
                       "tone": "pass",
                       "arrows": [
-            { "from": "peep", "to": "rdp", "label": "X.224 Negotiate (PROTOCOL_SSL)", "tone": "accent", "curve": -20 },
-            { "from": "rdp", "to": "peep", "label": "Confirm + RDP X.509 Chain", "tone": "pass", "dashed": true, "curve": 22 }
+            {
+              "seq": 0,
+              "from": "peep",
+              "to": "rdp",
+              "pkt": "X.224 PROTOCOL_SSL",
+              "label": "1. TPKT/X.224 Request (SSL)",
+              "kind": "hello",
+              "tone": "accent",
+              "curve": -34
+            },
+            {
+              "seq": 1,
+              "from": "rdp",
+              "to": "peep",
+              "pkt": "X.224 Confirm -> TLS",
+              "label": "2. Confirm + RDP X.509 Chain",
+              "kind": "cert",
+              "tone": "pass",
+              "dashed": true,
+              "curve": 34
+            }
                       ],
-                      "pops": { "rdp": { "text": "ADCS CERT", "tone": "pass" }, "peep": { "text": "AUDITED", "tone": "pass" } },
-                      "say": "peep negotiates the binary TPKT/X.224 RDP framing automatically on port 3389, letting you audit self-signed vs. ADCS-issued RDP certs across fleets from any OS.",
-                      "idea": "Combine with --ca-bundle corp-adcs.pem to verify RDP hosts joined to internal Active Directory PKI.",
+                      "pops": {
+            "rdp": {
+              "text": "ADCS CERT",
+              "tone": "pass",
+              "at": 0
+            },
+            "peep": {
+              "text": "RDP AUDITED",
+              "tone": "pass",
+              "at": 1
+            }
+                      },
+                      "say": "peep negotiates binary TPKT/X.224 framing automatically on :3389, then upgrades to TLS so you can audit self-signed vs. ADCS-issued RDP certs from macOS, Linux, or Windows.",
+                      "idea": "Combine with --ca-bundle corp-adcs.pem to verify Windows Server RDP fleets joined to internal PKI.",
                       "cmd": "peep rdp.corp.example.com:3389 --ca-bundle ./adcs-root.pem",
                       "output": "Protocol: RDP X.224 TLS (auto-detected :3389)\nIssuer:   CN=Corp ADCS Issuing CA\nStatus:   [PASS] Valid ADCS certificate"
                     }
@@ -671,7 +867,7 @@
                 }
               ]
             }
-                        </script>
+            </script>
                         <div class="wt-noscript-fallback">
                           <h3>STARTTLS &amp; Binary Protocol Upgrade Walkthrough</h3>
                           <ol>
@@ -1933,17 +2129,20 @@ VERDICTS
         highlightBlock(el);
       }
 
-      // 6. Interactive 2.5D Isometric Wire-Trace Storyboard Engine (zero-dependency, compositor-safe)
+      // 6. Interactive 2.5D Isometric Wire-Trace Storyboard Engine + Live Wire Studio
       (() => {
-        const labs = Array.from(document.querySelectorAll(".wt-lab[data-wt-lab]"));
-        if (!labs.length) return;
+        const rootLabs = Array.from(document.querySelectorAll(".wt-lab[data-wt-lab]"));
+        if (!rootLabs.length) return;
 
         const SVG_NS = "http://www.w3.org/2000/svg";
+        const FULL_CAM = { x: 0, y: 0, w: 960, h: 460 };
         const OX = 480;
         const OY = 68;
         const TW = 82;
         const TH = 36;
-        const DWELL_MS = 5200;
+        const FLIGHT_MS = 1050;
+        const GAP_MS = 240;
+        const READ_PAUSE_MS = 2400;
 
         const TONES = {
           accent: { stroke: "#A78BFA", soft: "#C4B5FD", fill: "rgba(167,139,250,0.18)", dark: "#221A3D", led: "#A78BFA" },
@@ -1955,6 +2154,14 @@ VERDICTS
         };
 
         const prefersReduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)");
+
+        function easeInOutCubic(t) {
+          return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+        }
+
+        function easeOutCubic(t) {
+          return 1 - Math.pow(1 - t, 3);
+        }
 
         function iso(gx, gy, gz) {
           return {
@@ -1983,6 +2190,22 @@ VERDICTS
           }
           if (text !== undefined && text !== null) el.textContent = text;
           return el;
+        }
+
+        function iconSvg(pathD, size) {
+          const s = sEl("svg", {
+            width: size || 14,
+            height: size || 14,
+            viewBox: "0 0 16 16",
+            fill: "none",
+            stroke: "currentColor",
+            "stroke-width": "1.6",
+            "stroke-linecap": "round",
+            "stroke-linejoin": "round",
+            "aria-hidden": "true"
+          });
+          sEl("path", { d: pathD }, s);
+          return s;
         }
 
         function pts(list) {
@@ -2022,7 +2245,6 @@ VERDICTS
           const p05 = iso(0, 5, 0);
           const slab = 11;
 
-          // Subtle 3D slab thickness under the isometric floor
           sEl("polygon", {
             points: pts([[p05.x, p05.y], [p55.x, p55.y], [p55.x, p55.y + slab], [p05.x, p05.y + slab]]),
             fill: "#0E0E18",
@@ -2040,7 +2262,6 @@ VERDICTS
             class: "wt-floor-diamond"
           }, g);
 
-          // Isometric grid lines
           for (let i = 1; i < 5; i++) {
             const a1 = iso(i, 0, 0);
             const a2 = iso(i, 5, 0);
@@ -2050,7 +2271,6 @@ VERDICTS
             sEl("line", { x1: b1.x, y1: b1.y, x2: b2.x, y2: b2.y, class: "wt-floor-grid" }, g);
           }
 
-          // Subtle cardinal anchor dots at corners
           for (const c of [p00, p50, p55, p05]) {
             sEl("circle", { cx: c.x, cy: c.y, r: 2.2, fill: "rgba(167,139,250,0.34)" }, g);
           }
@@ -2068,13 +2288,11 @@ VERDICTS
             rimWidth: isActive ? 1.5 : 1.05
           };
 
-          // Ground shadow
           sEl("polygon", {
             points: pts([[cx, baseY - 22], [cx + 46, baseY], [cx, baseY + 23], [cx - 46, baseY]]),
             fill: "rgba(0,0,0,0.46)"
           }, parent);
 
-          // Active breathing halo ring
           if (isActive) {
             sEl("polygon", {
               points: pts([[cx, baseY - 26], [cx + 52, baseY], [cx, baseY + 26], [cx - 52, baseY]]),
@@ -2085,7 +2303,12 @@ VERDICTS
             }, parent);
           }
 
-          // Keyboard focus ring
+          const arrivalRing = sEl("polygon", {
+            points: pts([[cx, baseY - 27], [cx + 54, baseY], [cx, baseY + 27], [cx - 54, baseY]]),
+            stroke: tone.stroke,
+            class: "wt-arrival-ring"
+          }, parent);
+
           sEl("polygon", {
             points: pts([[cx, baseY - 29], [cx + 57, baseY], [cx, baseY + 29], [cx - 57, baseY]]),
             class: "wt-actor-focus-ring"
@@ -2109,7 +2332,6 @@ VERDICTS
           if (model === "server") {
             towerH = 52;
             drawIsoBox(lift, cx, topY + 2, 23, 11.5, 38, bodyPal);
-            // Drive bay slats on left face + status LEDs on right face
             for (let r = 0; r < 3; r++) {
               const ry = topY - 7 - r * 10;
               sEl("line", { x1: cx - 18, y1: ry - 2, x2: cx - 5, y2: ry + 4.5, stroke: "rgba(244,244,245,0.22)", "stroke-width": 2, "stroke-linecap": "round" }, lift);
@@ -2117,9 +2339,7 @@ VERDICTS
             }
           } else if (model === "browser") {
             towerH = 44;
-            // Thin isometric laptop base
             drawIsoBox(lift, cx + 2, topY + 3, 24, 12, 4, bodyPal);
-            // Tilted luminous screen rising along back-left edge
             const screenPts = [
               [cx - 20, topY - 1],
               [cx + 3, topY - 12.5],
@@ -2134,7 +2354,6 @@ VERDICTS
               [cx - 19, topY - 22]
             ];
             sEl("polygon", { points: pts(innerScreen), fill: isActive ? tone.dark : "#18182C" }, lift);
-            // Glowing address bar line on screen
             sEl("line", { x1: cx - 15, y1: topY - 21, x2: cx - 4, y2: topY - 26.5, stroke: tone.soft, "stroke-width": 2, "stroke-linecap": "round" }, lift);
             sEl("circle", { cx: cx - 9, cy: topY - 14.5, r: 3.1, fill: tone.led }, lift);
           } else if (model === "service") {
@@ -2148,7 +2367,6 @@ VERDICTS
               rim: isActive ? tone.stroke : "#464666",
               rimWidth: 1.25
             });
-            // Code chevron glyph on top
             sEl("path", { d: "M" + (cx - 5) + " " + (topY - 30) + " l4 2 l-4 2 M" + (cx + 1) + " " + (topY - 26) + " l5 0", fill: "none", stroke: tone.soft, "stroke-width": 1.6, "stroke-linecap": "round", "stroke-linejoin": "round" }, lift);
           } else if (model === "peep") {
             towerH = 48;
@@ -2160,7 +2378,6 @@ VERDICTS
               rim: "#C4B5FD",
               rimWidth: 1.5
             });
-            // Signature floating peep eye emblem above pedestal
             const ey = topY - 27;
             sEl("path", {
               d: "M" + (cx - 18) + " " + ey + " Q" + cx + " " + (ey - 13) + " " + (cx + 18) + " " + ey + " Q" + cx + " " + (ey + 13) + " " + (cx - 18) + " " + ey + " Z",
@@ -2181,7 +2398,6 @@ VERDICTS
               rim: isActive ? tone.soft : "#4B4B69",
               rimWidth: 1.3
             });
-            // Shield crest on top
             const sy = topY - 38;
             sEl("path", {
               d: "M" + cx + " " + (sy - 8) + " l9 3 v6 c0 5-4 8-9 10 c-5-2-9-5-9-10 v-6 Z",
@@ -2207,7 +2423,6 @@ VERDICTS
               rim: isActive ? tone.soft : "#52467D",
               rimWidth: 1.3
             });
-            // Vault V-triangle badge
             const vy = topY - 12;
             sEl("polygon", {
               points: pts([[cx - 11, vy - 10], [cx - 1, vy - 5], [cx - 6, vy + 5]]),
@@ -2220,7 +2435,6 @@ VERDICTS
           } else if (model === "dns") {
             towerH = 46;
             drawIsoBox(lift, cx, topY + 2, 24, 12, 16, bodyPal);
-            // Floating globe/zone beacon
             const gy = topY - 26;
             sEl("circle", { cx: cx, cy: gy, r: 10.5, fill: "#101826", stroke: tone.stroke, "stroke-width": 1.6 }, lift);
             sEl("ellipse", { cx: cx, cy: gy, rx: 4.5, ry: 10.2, fill: "none", stroke: tone.soft, "stroke-width": 1, opacity: 0.7 }, lift);
@@ -2236,7 +2450,6 @@ VERDICTS
               rim: isActive ? tone.soft : "#4C5778",
               rimWidth: 1.3
             });
-            // Routing chevrons on top surface
             sEl("path", {
               d: "M" + (cx - 8) + " " + (topY - 20) + " l5 -2.5 l5 2.5 M" + (cx - 8) + " " + (topY - 16.5) + " l5 -2.5 l5 2.5",
               fill: "none",
@@ -2260,7 +2473,6 @@ VERDICTS
           } else if (model === "mail") {
             towerH = 44;
             drawIsoBox(lift, cx, topY + 2, 25, 12.5, 22, bodyPal);
-            // Envelope V-crease on top face
             sEl("path", {
               d: "M" + (cx - 18) + " " + (topY - 20) + " L" + cx + " " + (topY - 12) + " L" + (cx + 18) + " " + (topY - 20),
               fill: "none",
@@ -2274,7 +2486,7 @@ VERDICTS
             drawIsoBox(lift, cx, topY + 2, 22, 11, 22, bodyPal);
           }
 
-          return towerH;
+          return { towerH, arrivalRing };
         }
 
         function drawPill(parent, x, y, text, tone, clsBg, clsText, maxPad, occupied) {
@@ -2327,6 +2539,68 @@ VERDICTS
           return g;
         }
 
+        function createFlyingPacket(parent, text, tone, kind) {
+          const shortTxt = text.length > 28 ? text.slice(0, 26) + "…" : text;
+          const iconSpace = 20;
+          const w = Math.max(78, Math.round(shortTxt.length * 6.45 + iconSpace + 22));
+          const h = 24;
+          const g = sEl("g", { class: "wt-packet-fly", opacity: "0" }, parent);
+          sEl("rect", {
+            x: (-w / 2 - 3).toFixed(1),
+            y: (-h / 2 - 3).toFixed(1),
+            width: w + 6,
+            height: h + 6,
+            rx: 10,
+            fill: tone.stroke,
+            class: "wt-packet-halo"
+          }, g);
+          sEl("rect", {
+            x: (-w / 2).toFixed(1),
+            y: (-h / 2).toFixed(1),
+            width: w,
+            height: h,
+            rx: 7,
+            fill: tone.dark,
+            stroke: tone.stroke,
+            class: "wt-packet-box"
+          }, g);
+
+          const ix = -w / 2 + 13;
+          if (kind === "cert") {
+            sEl("rect", { x: (ix - 4.5).toFixed(1), y: "-5", width: "9", height: "10", rx: "1.5", fill: "none", stroke: tone.soft, "stroke-width": 1.3 }, g);
+            sEl("line", { x1: (ix - 2.5).toFixed(1), y1: "-1.5", x2: (ix + 2.5).toFixed(1), y2: "-1.5", stroke: tone.soft, "stroke-width": 1.1 }, g);
+            sEl("line", { x1: (ix - 2.5).toFixed(1), y1: "1.5", x2: (ix + 1.5).toFixed(1), y2: "1.5", stroke: tone.soft, "stroke-width": 1.1 }, g);
+          } else if (kind === "alert" || kind === "fail") {
+            sEl("polygon", { points: ix + ",-5.5 " + (ix + 5) + ",4.5 " + (ix - 5) + ",4.5", fill: "none", stroke: tone.soft, "stroke-width": 1.4, "stroke-linejoin": "round" }, g);
+            sEl("line", { x1: ix, y1: "-2", x2: ix, y2: "1.5", stroke: tone.soft, "stroke-width": 1.3 }, g);
+          } else if (kind === "key" || kind === "tls" || kind === "hello") {
+            sEl("circle", { cx: (ix - 1.5).toFixed(1), cy: "0", r: "3.2", fill: "none", stroke: tone.soft, "stroke-width": 1.4 }, g);
+            sEl("line", { x1: (ix + 1.7).toFixed(1), y1: "0", x2: (ix + 5.2).toFixed(1), y2: "0", stroke: tone.soft, "stroke-width": 1.4, "stroke-linecap": "round" }, g);
+          } else if (kind === "check" || kind === "pass") {
+            sEl("path", { d: "M" + (ix - 4) + " 0.5 l2.6 2.6 l5.2 -5.4", fill: "none", stroke: tone.soft, "stroke-width": 1.6, "stroke-linecap": "round", "stroke-linejoin": "round" }, g);
+          } else {
+            sEl("circle", { cx: ix.toFixed(1), cy: "0", r: "3.4", fill: tone.soft }, g);
+          }
+
+          const t = sEl("text", { x: (iconSpace / 2 + 2).toFixed(1), y: "0.5", class: "wt-packet-label" }, g);
+          t.textContent = shortTxt;
+          return g;
+        }
+
+        function partialQuad(sx, sy, cx, cy, ex, ey, u) {
+          const x01 = sx + (cx - sx) * u;
+          const y01 = sy + (cy - sy) * u;
+          const x12 = cx + (ex - cx) * u;
+          const y12 = cy + (ey - cy) * u;
+          const px = x01 + (x12 - x01) * u;
+          const py = y01 + (y12 - y01) * u;
+          return {
+            d: "M" + sx.toFixed(1) + " " + sy.toFixed(1) + " Q" + x01.toFixed(1) + " " + y01.toFixed(1) + " " + px.toFixed(1) + " " + py.toFixed(1),
+            x: px,
+            y: py
+          };
+        }
+
         function buildWirePath(a, b, curveOffset) {
           const ax = a.x;
           const ay = a.y - 20;
@@ -2344,7 +2618,6 @@ VERDICTS
           const ey = by - uy * trim;
           const mx = (sx + ex) / 2;
           const my = (sy + ey) / 2;
-          // Canonical screen-oriented normal: negative curve always arcs UP, positive always arcs DOWN
           let nx = -uy;
           let ny = ux;
           if (ny < 0 || (Math.abs(ny) < 0.001 && nx < 0)) {
@@ -2357,39 +2630,439 @@ VERDICTS
           const lx = 0.25 * sx + 0.5 * cx + 0.25 * ex;
           const ly = 0.25 * sy + 0.5 * cy + 0.25 * ey;
           return {
+            sx, sy, cx, cy, ex, ey, lx, ly,
             d: "M" + sx.toFixed(1) + " " + sy.toFixed(1) + " Q" + cx.toFixed(1) + " " + cy.toFixed(1) + " " + ex.toFixed(1) + " " + ey.toFixed(1),
-            lx,
-            ly
+            at: (u) => partialQuad(sx, sy, cx, cy, ex, ey, u)
           };
+        }
+
+        // Convert a flow object <-> human-editable Tritone-style Wire DSL for the Live Wire Studio
+        function flowToDsl(flow) {
+          const lines = [];
+          lines.push("story " + (flow.title || "Custom TLS Flow"));
+          if (flow.subtitle) lines.push("subtitle " + flow.subtitle);
+          if (flow.badge) lines.push("badge " + flow.badge + " [" + (flow.tone || "accent") + "]");
+          lines.push("");
+          for (const a of (flow.actors || [])) {
+            const lbl = a.sub ? (a.label + " | " + a.sub) : a.label;
+            lines.push("actor " + a.id + "(" + (a.model || "server") + ")[" + lbl + "] @ " + a.gx + ", " + a.gy + " [" + (a.tone || "accent") + "]");
+          }
+          for (const st of (flow.steps || [])) {
+            lines.push("");
+            const hdr = st.short && st.short !== st.title ? (st.short + " :: " + st.title) : st.title;
+            lines.push("step " + hdr + " [" + (st.tone || "accent") + "]");
+            for (const ar of (st.arrows || [])) {
+              const op = ar.dashed ? "-->" : "->";
+              const meta = [ar.kind || "hello", ar.tone || "accent"];
+              lines.push("  " + ar.from + " " + op + " " + ar.to + ": " + (ar.pkt || ar.label || "") + " [" + meta.join(", ") + "]");
+            }
+            if (st.pops) {
+              for (const [aid, pv] of Object.entries(st.pops)) {
+                const po = typeof pv === "string" ? { text: pv, tone: "accent" } : pv;
+                lines.push("  pop " + aid + ": " + po.text + " [" + (po.tone || "accent") + "]");
+              }
+            }
+            if (st.notes) {
+              for (const [aid, nv] of Object.entries(st.notes)) {
+                const no = typeof nv === "string" ? { text: nv, tone: "muted" } : nv;
+                lines.push("  note " + aid + ": " + no.text + " [" + (no.tone || "muted") + "]");
+              }
+            }
+            if (st.say) lines.push("  say " + st.say);
+            if (st.idea) lines.push("  idea " + st.idea);
+            if (st.cmd) lines.push("  cmd " + st.cmd);
+            if (st.output) {
+              for (const ol of st.output.split(/\r?\n/)) {
+                if (ol.trim()) lines.push("  out " + ol);
+              }
+            }
+          }
+          return lines.join("\n");
+        }
+
+        const DEFAULT_SLOTS = [
+          [0.6, 3.9], [4.1, 0.8], [1.2, 0.7], [3.5, 3.5], [0.5, 2.1], [4.3, 2.5]
+        ];
+
+        function parseDslToSpec(src) {
+          const lines = (src || "").split(/\r?\n/);
+          const flow = {
+            tab: "Live Preview",
+            title: "Custom TLS Wire Trace",
+            subtitle: "Edit the script on the left to watch packets & 3D actors update live.",
+            tone: "accent",
+            badge: "LIVE STUDIO",
+            actors: [],
+            steps: []
+          };
+          const actorIds = new Set();
+          let curStep = null;
+
+          function splitMeta(str) {
+            const m = str.match(/^(.*?)\s*\[([^\]]+)\]\s*$/);
+            if (!m) return { text: str.trim(), tags: [] };
+            return {
+              text: m[1].trim(),
+              tags: m[2].split(",").map((s) => s.trim().toLowerCase()).filter(Boolean)
+            };
+          }
+
+          for (let i = 0; i < lines.length; i++) {
+            const raw = lines[i];
+            const line = raw.trim();
+            if (!line || line.startsWith("#") || line.startsWith("//")) continue;
+
+            if (line.startsWith("story ")) {
+              flow.title = line.slice(6).trim() || flow.title;
+            } else if (line.startsWith("subtitle ")) {
+              flow.subtitle = line.slice(9).trim();
+            } else if (line.startsWith("badge ")) {
+              const sm = splitMeta(line.slice(6));
+              flow.badge = sm.text || "LIVE";
+              if (sm.tags[0] && TONES[sm.tags[0]]) flow.tone = sm.tags[0];
+            } else if (line.startsWith("actor ")) {
+              const rest = line.slice(6).trim();
+              const am = rest.match(/^([a-zA-Z0-9_-]+)\s*(?:\(([a-zA-Z0-9_-]+)\))?\s*(?:\[([^\]]+)\])?(?:\s*@\s*([0-9.]+)\s*,\s*([0-9.]+))?(?:\s*\[([^\]]+)\])?/);
+              if (!am) return { error: "Line " + (i + 1) + ": invalid actor syntax" };
+              const id = am[1];
+              const model = (am[2] || "server").toLowerCase();
+              const labelParts = (am[3] || id).split("|").map((s) => s.trim());
+              const slot = DEFAULT_SLOTS[flow.actors.length % DEFAULT_SLOTS.length];
+              const gx = am[4] !== undefined ? parseFloat(am[4]) : slot[0];
+              const gy = am[5] !== undefined ? parseFloat(am[5]) : slot[1];
+              const tone = am[6] && TONES[am[6].trim().toLowerCase()] ? am[6].trim().toLowerCase() : "accent";
+              flow.actors.push({ id, model, label: labelParts[0] || id, sub: labelParts[1] || "", gx, gy, tone });
+              actorIds.add(id);
+            } else if (line.startsWith("step ")) {
+              const sm = splitMeta(line.slice(5));
+              const parts = sm.text.split("::").map((s) => s.trim());
+              const tone = sm.tags.find((t) => TONES[t]) || "accent";
+              curStep = {
+                short: parts[0] || ("Step " + (flow.steps.length + 1)),
+                title: parts[1] || parts[0] || ("Step " + (flow.steps.length + 1)),
+                badge: flow.badge,
+                tone,
+                arrows: [],
+                pops: {},
+                notes: {},
+                say: "",
+                idea: "",
+                cmd: "",
+                output: ""
+              };
+              flow.steps.push(curStep);
+            } else if (curStep) {
+              if (line.startsWith("pop ")) {
+                const pm = line.slice(4).match(/^([a-zA-Z0-9_-]+)\s*:\s*(.+)$/);
+                if (pm && actorIds.has(pm[1])) {
+                  const sm = splitMeta(pm[2]);
+                  curStep.pops[pm[1]] = { text: sm.text, tone: sm.tags.find((t) => TONES[t]) || curStep.tone };
+                }
+              } else if (line.startsWith("note ")) {
+                const nm = line.slice(5).match(/^([a-zA-Z0-9_-]+)\s*:\s*(.+)$/);
+                if (nm && actorIds.has(nm[1])) {
+                  const sm = splitMeta(nm[2]);
+                  curStep.notes[nm[1]] = { text: sm.text, tone: sm.tags.find((t) => TONES[t]) || "muted" };
+                }
+              } else if (line.startsWith("say ")) {
+                curStep.say = line.slice(4).trim();
+              } else if (line.startsWith("idea ")) {
+                curStep.idea = line.slice(5).trim();
+              } else if (line.startsWith("cmd ")) {
+                curStep.cmd = line.slice(4).trim();
+              } else if (line.startsWith("out ")) {
+                curStep.output = curStep.output ? (curStep.output + "\n" + line.slice(4)) : line.slice(4);
+              } else {
+                const arm = line.match(/^([a-zA-Z0-9_-]+)\s*(<->|-->|->)\s*([a-zA-Z0-9_-]+)\s*:\s*(.+)$/);
+                if (arm) {
+                  const from = arm[1], op = arm[2], to = arm[3];
+                  if (!actorIds.has(from) || !actorIds.has(to)) {
+                    return { error: "Line " + (i + 1) + ": unknown actor in '" + from + " " + op + " " + to + "'" };
+                  }
+                  const sm = splitMeta(arm[4]);
+                  const tone = sm.tags.find((t) => TONES[t]) || (op === "-->" ? "info" : "accent");
+                  const kind = sm.tags.find((t) => ["hello", "cert", "alert", "key", "check", "http", "tls", "pass", "fail"].includes(t)) || (op === "-->" ? "cert" : (op === "<->" ? "key" : "hello"));
+                  const seq = curStep.arrows.length;
+                  if (op === "<->") {
+                    curStep.arrows.push({
+                      seq,
+                      from,
+                      to,
+                      pkt: sm.text,
+                      label: (seq + 1) + ". " + sm.text,
+                      kind,
+                      tone,
+                      dashed: false
+                    });
+                    curStep.arrows.push({
+                      seq: seq + 1,
+                      from: to,
+                      to: from,
+                      pkt: sm.text + " (ack)",
+                      label: (seq + 2) + ". " + sm.text + " ack",
+                      kind,
+                      tone,
+                      dashed: true
+                    });
+                  } else {
+                    curStep.arrows.push({
+                      seq,
+                      from,
+                      to,
+                      pkt: sm.text,
+                      label: (seq + 1) + ". " + sm.text,
+                      kind,
+                      tone,
+                      dashed: op === "-->"
+                    });
+                  }
+                }
+              }
+            }
+          }
+
+          if (!flow.actors.length) return { error: "Add at least one actor line (e.g. actor client(browser)[Client])" };
+          if (!flow.steps.length) return { error: "Add at least one step block (e.g. step Handshake)" };
+          const flights = flow.steps.reduce((acc, s) => acc + s.arrows.length, 0);
+          return { spec: { ariaLabel: flow.title, flows: [flow] }, steps: flow.steps.length, flights };
+        }
+
+        function exportSvgFile(svgEl, filename) {
+          const clone = svgEl.cloneNode(true);
+          clone.setAttribute("xmlns", SVG_NS);
+          const vb = (svgEl.getAttribute("viewBox") || "0 0 960 460").trim().split(/\s+/);
+          const bg = sEl("rect", {
+            x: vb[0] || "0",
+            y: vb[1] || "0",
+            width: vb[2] || "960",
+            height: vb[3] || "460",
+            fill: "#090910"
+          });
+          clone.insertBefore(bg, clone.firstChild);
+          const styleEl = sEl("style", {});
+          styleEl.textContent =
+            ".wt-floor-grid{stroke:rgba(167,139,250,0.14);stroke-width:1;fill:none}" +
+            ".wt-floor-diamond{fill:rgba(17,17,29,0.78);stroke:rgba(167,139,250,0.25);stroke-width:1.2}" +
+            ".wt-actor-title{font:700 13px -apple-system,Segoe UI,sans-serif;fill:#F4F4F5;text-anchor:middle}" +
+            ".wt-actor-sub{font:500 10.5px ui-monospace,Menlo,monospace;fill:#9CA3AF;text-anchor:middle}" +
+            ".wt-wire-glow{fill:none;stroke-width:7;stroke-linecap:round;opacity:.18}" +
+            ".wt-wire-base{fill:none;stroke-width:2.3;stroke-linecap:round}" +
+            ".wt-wire-dashed{stroke-dasharray:7 5}" +
+            ".wt-pill-bg,.wt-note-bg{fill:#09090F;stroke-width:1.25}" +
+            ".wt-pill-text,.wt-note-text{font:600 10.5px ui-monospace,Menlo,monospace;fill:#F4F4F5;text-anchor:middle;dominant-baseline:central}" +
+            ".wt-pop-bg{stroke-width:1.25}" +
+            ".wt-pop-text{font:700 10px ui-monospace,Menlo,monospace;text-anchor:middle;dominant-baseline:central}";
+          clone.insertBefore(styleEl, clone.firstChild);
+          const blob = new Blob([new XMLSerializer().serializeToString(clone)], { type: "image/svg+xml;charset=utf-8" });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = filename || "peep-wire-trace.svg";
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+        }
+
+        // Collect all page flows for the Live Wire Studio preset switcher
+        const pagePresets = [];
+        let studioDialog = null;
+        let studioController = null;
+
+        function ensureStudioDialog() {
+          if (studioDialog) return studioController;
+
+          studioDialog = hEl("dialog", { class: "wt-studio-dialog", "aria-labelledby": "wt-studio-title" });
+          const bar = hEl("div", { class: "wt-studio-bar" });
+          const brand = hEl("div", { class: "wt-studio-brand" });
+          brand.append(
+            hEl("span", { id: "wt-studio-title" }, "peep Wire Studio"),
+            hEl("span", { class: "wt-studio-badge" }, "Live 3D Editor")
+          );
+
+          const actions = hEl("div", { class: "wt-studio-actions" });
+          const presetSelect = hEl("select", { class: "wt-studio-select", "aria-label": "Load sample scenario" });
+          const copyDslBtn = hEl("button", { type: "button", class: "wt-ctrl-btn" }, "Copy Script");
+          const exportBtn = hEl("button", { type: "button", class: "wt-ctrl-btn" }, "Download SVG");
+          const closeBtn = hEl("button", { type: "button", class: "wt-ctrl-btn wt-ctrl-btn-play" }, "Close");
+          actions.append(presetSelect, copyDslBtn, exportBtn, closeBtn);
+          bar.append(brand, actions);
+
+          const body = hEl("div", { class: "wt-studio-body" });
+          const editorPane = hEl("div", { class: "wt-studio-editor-pane" });
+          const editorHead = hEl("div", { class: "wt-studio-editor-head" });
+          const editorLabel = hEl("label", { for: "wt-studio-code" }, "Wire Story Script");
+          const statusEl = hEl("span", { class: "wt-studio-status" }, "Ready");
+          editorHead.append(editorLabel, statusEl);
+          const textarea = hEl("textarea", {
+            id: "wt-studio-code",
+            class: "wt-studio-textarea",
+            spellcheck: "false",
+            autocomplete: "off"
+          });
+          const cheat = hEl("div", { class: "wt-studio-cheatsheet" });
+          cheat.innerHTML =
+            "Models: <code>browser</code> <code>service</code> <code>peep</code> <code>server</code> <code>cdn</code> <code>ca</code> <code>vault</code> <code>dns</code> <code>db</code> <code>mail</code> &middot; " +
+            "Tones: <code>accent</code> <code>pass</code> <code>warn</code> <code>fail</code> <code>info</code> &middot; " +
+            "Arrows: <code>a -&gt; b: pkt</code> (request), <code>a --&gt; b: pkt</code> (reply), <code>a &lt;-&gt; b: pkt</code> (handshake)";
+          editorPane.append(editorHead, textarea, cheat);
+
+          const previewPane = hEl("div", { class: "wt-studio-preview-pane" });
+          const previewLab = hEl("div", { class: "wt-lab" });
+          previewPane.appendChild(previewLab);
+          body.append(editorPane, previewPane);
+
+          studioDialog.append(bar, body);
+          document.body.appendChild(studioDialog);
+
+          let previewInstance = null;
+          let debounceTimer = null;
+
+          function renderFromTextarea() {
+            const parsed = parseDslToSpec(textarea.value);
+            if (parsed.error) {
+              statusEl.textContent = parsed.error;
+              statusEl.classList.add("is-err");
+              return;
+            }
+            statusEl.textContent = "Live · " + parsed.steps + " steps · " + parsed.flights + " flights";
+            statusEl.classList.remove("is-err");
+            if (previewInstance) {
+              previewInstance.loadSpec(parsed.spec);
+            } else {
+              previewInstance = mountLab(previewLab, parsed.spec, { isStudio: true });
+            }
+          }
+
+          textarea.addEventListener("input", () => {
+            clearTimeout(debounceTimer);
+            debounceTimer = setTimeout(renderFromTextarea, 180);
+          });
+
+          presetSelect.addEventListener("change", () => {
+            const idx = parseInt(presetSelect.value, 10);
+            const list = presetSelect._presets || pagePresets;
+            if (!Number.isNaN(idx) && list[idx]) {
+              textarea.value = flowToDsl(list[idx].flow);
+              renderFromTextarea();
+            }
+          });
+
+          let copyTimer = null;
+          copyDslBtn.addEventListener("click", async () => {
+            let ok = false;
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+              try { await navigator.clipboard.writeText(textarea.value); ok = true; } catch { ok = legacyCopy(textarea.value); }
+            } else {
+              ok = legacyCopy(textarea.value);
+            }
+            clearTimeout(copyTimer);
+            copyDslBtn.textContent = ok ? "Copied!" : "Failed";
+            copyTimer = setTimeout(() => { copyDslBtn.textContent = "Copy Script"; }, 1800);
+          });
+
+          exportBtn.addEventListener("click", () => {
+            const svgEl = previewLab.querySelector("svg.wt-svg");
+            if (svgEl) exportSvgFile(svgEl, "peep-wire-trace.svg");
+          });
+
+          closeBtn.addEventListener("click", () => studioDialog.close());
+          studioDialog.addEventListener("click", (ev) => {
+            if (ev.target === studioDialog) studioDialog.close();
+          });
+
+          const SAMPLE_TLS_FLOW = {
+            tab: "Sample: Minimal TLS 1.3",
+            title: "Minimal TLS 1.3 Handshake (RFC 8446)",
+            subtitle: "Customize actors, arrows, badges, and peep CLI output in real time.",
+            tone: "accent",
+            badge: "TLS 1.3",
+            actors: [
+              { id: "browser", model: "browser", label: "Browser", sub: "TLS 1.3 client", gx: 0.9, gy: 3.3, tone: "accent" },
+              { id: "edge", model: "server", label: "Web Server", sub: "example.com:443", gx: 3.9, gy: 1.1, tone: "pass" },
+              { id: "peep", model: "peep", label: "peep CLI", sub: "chain auditor", gx: 3.2, gy: 3.6, tone: "info" }
+            ],
+            steps: [
+              {
+                short: "Connect",
+                title: "ClientHello + SNI & Key Share",
+                badge: "1-RTT",
+                tone: "accent",
+                arrows: [
+                  { seq: 0, from: "browser", to: "edge", pkt: "ClientHello + SNI + X25519", label: "1. ClientHello + SNI", kind: "hello", tone: "accent" },
+                  { seq: 1, from: "edge", to: "browser", pkt: "ServerHello + Leaf + Int", label: "2. ServerHello + Cert Chain", kind: "cert", tone: "pass", dashed: true }
+                ],
+                pops: { edge: { text: "TLS 1.3", tone: "pass" } },
+                notes: { browser: { text: "verifies fullchain.pem", tone: "pass" } },
+                say: "Browser sends SNI and an X25519 key share. Server replies with ServerHello, EncryptedExtensions, and its full certificate chain in one round trip.",
+                idea: "TLS 1.3 encrypts the certificate chain itself — edit this script to test broken chains or mTLS.",
+                cmd: "peep example.com",
+                output: "TLS:    TLS 1.3 (TLS_AES_128_GCM_SHA256)\nChain:  Leaf -> Intermediate [PASS]\nStatus: Main Character Energy"
+              },
+              {
+                short: "Audit",
+                title: "peep verifies wire order & expiry",
+                badge: "VERIFIED",
+                tone: "pass",
+                arrows: [
+                  { seq: 0, from: "peep", to: "edge", pkt: "Direct TLS Probe", label: "1. peep Probe", kind: "hello", tone: "info" },
+                  { seq: 1, from: "edge", to: "peep", pkt: "Wire Chain + OCSP", label: "2. Full Wire Chain", kind: "check", tone: "pass", dashed: true }
+                ],
+                pops: { peep: { text: "ALL PASS", tone: "pass" } },
+                say: "peep inspects the exact certificate array sent on the wire without silently hiding missing intermediates via HTTP AIA.",
+                cmd: "peep --strict example.com",
+                output: "Browser Trust: PASS\nService/API:   PASS\nExit Code:     0"
+              }
+            ]
+          };
+
+          studioController = {
+            openWithFlow(flow) {
+              presetSelect.replaceChildren();
+              const allPresets = pagePresets.concat([{ label: SAMPLE_TLS_FLOW.tab, flow: SAMPLE_TLS_FLOW }]);
+              allPresets.forEach((p, i) => {
+                const opt = hEl("option", { value: String(i) }, p.label);
+                if (p.flow === flow) opt.selected = true;
+                presetSelect.appendChild(opt);
+              });
+              presetSelect._presets = allPresets;
+              textarea.value = flowToDsl(flow);
+              if (!studioDialog.open) studioDialog.showModal();
+              renderFromTextarea();
+              textarea.focus();
+              textarea.setSelectionRange(0, 0);
+              textarea.scrollTop = 0;
+            }
+          };
+          return studioController;
         }
 
         let sceneUid = 0;
 
-        for (const lab of labs) {
-          const specEl = lab.querySelector('script[type="application/json"].wt-spec');
-          if (!specEl) continue;
-          let spec;
-          try {
-            spec = JSON.parse(specEl.textContent || "");
-          } catch {
-            continue;
-          }
-          if (!spec || !Array.isArray(spec.flows) || !spec.flows.length) continue;
-
+        function mountLab(lab, initialSpec, opts) {
+          let spec = initialSpec;
+          const isStudio = Boolean(opts && opts.isStudio);
           const uid = "wt-s" + (sceneUid++);
           let flowIdx = 0;
           let stepIdx = 0;
           let mode = "stage";
           let playing = false;
-          let motionPaused = false;
+          let reducedMotion = Boolean(prefersReduced && prefersReduced.matches);
+          let motionCamera = !reducedMotion;
+          let sceneAlone = false;
+          let overviewAll = false;
           let autoTimer = null;
+          let settleTimer = null;
+          let rafId = null;
+          let camRafId = null;
           let offscreen = false;
           let inspectedActorId = null;
+          let activeScene = null;
+          let cam = { ...FULL_CAM };
 
-          // Build interactive chrome cleanly
           const chrome = hEl("div", { class: "wt-chrome" });
 
-          // 1. Toolbar (Flow Tabs + Mode Switch)
+          // 1. Toolbar (Scenario Tabs + View Switch + Open in Live Editor)
           const toolbar = hEl("div", { class: "wt-toolbar" });
           const flowTablist = hEl("div", {
             class: "wt-flow-tabs",
@@ -2398,21 +3071,35 @@ VERDICTS
             "aria-label": spec.ariaLabel || "Interactive wire-trace scenarios"
           });
 
-          const flowTabs = spec.flows.map((flow, idx) => {
-            const btn = hEl("button", {
-              type: "button",
-              class: "wt-flow-tab",
-              role: "tab",
-              id: uid + "-ftab-" + idx,
-              "aria-selected": idx === 0 ? "true" : "false",
-              tabindex: idx === 0 ? "0" : "-1"
+          let flowTabs = [];
+          function buildFlowTabs() {
+            flowTablist.replaceChildren();
+            flowTabs = spec.flows.map((flow, idx) => {
+              const btn = hEl("button", {
+                type: "button",
+                class: "wt-flow-tab",
+                role: "tab",
+                id: uid + "-ftab-" + idx,
+                "aria-selected": idx === flowIdx ? "true" : "false",
+                tabindex: idx === flowIdx ? "0" : "-1"
+              });
+              if (idx === flowIdx) btn.setAttribute("focusgroupstart", "");
+              btn.appendChild(hEl("span", { class: "wt-flow-dot", "data-tone": flow.tone || "accent", "aria-hidden": "true" }));
+              btn.appendChild(hEl("span", {}, flow.tab || flow.title));
+              btn.addEventListener("click", () => selectFlow(idx, false));
+              btn.addEventListener("keydown", (e) => {
+                let nxt = -1;
+                if (e.key === "ArrowRight") nxt = (idx + 1) % flowTabs.length;
+                else if (e.key === "ArrowLeft") nxt = (idx - 1 + flowTabs.length) % flowTabs.length;
+                else if (e.key === "Home") nxt = 0;
+                else if (e.key === "End") nxt = flowTabs.length - 1;
+                if (nxt !== -1) { e.preventDefault(); selectFlow(nxt, true); }
+              });
+              flowTablist.appendChild(btn);
+              return btn;
             });
-            if (idx === 0) btn.setAttribute("focusgroupstart", "");
-            btn.appendChild(hEl("span", { class: "wt-flow-dot", "data-tone": flow.tone || "accent", "aria-hidden": "true" }));
-            btn.appendChild(hEl("span", {}, flow.tab || flow.title));
-            flowTablist.appendChild(btn);
-            return btn;
-          });
+          }
+          buildFlowTabs();
 
           const toolbarRight = hEl("div", { class: "wt-toolbar-right" });
           const modeSwitch = hEl("div", {
@@ -2438,6 +3125,24 @@ VERDICTS
           }, "CLI / Wire Log");
           modeSwitch.append(stageModeBtn, logModeBtn);
           toolbarRight.appendChild(modeSwitch);
+
+          if (!isStudio) {
+            const editorBtn = hEl("button", {
+              type: "button",
+              class: "wt-editor-btn",
+              "aria-label": "Open this diagram in the live Wire Studio editor"
+            });
+            editorBtn.append(
+              iconSvg("M11.5 2.5l2 2L5.5 12.5H3.5v-2l8-8zM2.5 14h11", 13),
+              hEl("span", {}, "Live Editor")
+            );
+            editorBtn.addEventListener("click", () => {
+              stopAutoPlay();
+              ensureStudioDialog().openWithFlow(getFlow());
+            });
+            toolbarRight.appendChild(editorBtn);
+          }
+
           toolbar.append(flowTablist, toolbarRight);
           chrome.appendChild(toolbar);
 
@@ -2448,7 +3153,6 @@ VERDICTS
             "aria-labelledby": uid + "-mode-stage"
           });
 
-          // Stage Header
           const stageHead = hEl("div", { class: "wt-stage-head" });
           const stageMeta = hEl("div", { class: "wt-stage-meta" });
           const stageTitleRow = hEl("div", { class: "wt-stage-title-row" });
@@ -2460,10 +3164,10 @@ VERDICTS
 
           const legend = hEl("div", { class: "wt-stage-legend", "aria-hidden": "true" });
           const legItems = [
-            ["wt-legend-line", "TLS / wire flow"],
+            ["wt-legend-line", "TLS / wire request"],
             ["wt-legend-line wt-legend-line-dashed", "reply / out-of-band"],
             ["wt-legend-line wt-legend-line-pass", "verified"],
-            ["wt-legend-line wt-legend-line-fail", "blocked / fault"]
+            ["wt-legend-line wt-legend-line-fail", "alert / fault"]
           ];
           for (const [cls, label] of legItems) {
             const it = hEl("span", { class: "wt-legend-item" });
@@ -2474,9 +3178,52 @@ VERDICTS
           stageHead.append(stageMeta, legend);
           stagePanel.appendChild(stageHead);
 
-          // SVG Isometric Viewport
+          // SVG Stage + Floating Interactive HUD
           const stageViewport = hEl("div", { class: "wt-stage-viewport" });
-          const svgWrap = hEl("div", { class: "wt-svg-wrap" });
+
+          // Top-Right Floating HUD (Motion, Scene Alone, Show Whole Diagram, Replay)
+          const hudTop = hEl("div", { class: "wt-hud-top", role: "toolbar", "aria-label": "Canvas controls" });
+
+          const hudMotionBtn = hEl("button", {
+            type: "button",
+            class: "wt-hud-btn wt-hud-motion",
+            "aria-pressed": String(motionCamera),
+            "data-tip": "Camera follows active handshake"
+          });
+          hudMotionBtn.append(
+            iconSvg("M2 5.5a1.5 1.5 0 0 1 1.5-1.5h6A1.5 1.5 0 0 1 11 5.5v5a1.5 1.5 0 0 1-1.5 1.5h-6A1.5 1.5 0 0 1 2 10.5v-5zM11 7l3-2v6l-3-2", 14),
+            hEl("span", {}, "Motion")
+          );
+
+          const hudAloneBtn = hEl("button", {
+            type: "button",
+            class: "wt-hud-btn",
+            "aria-pressed": "false",
+            "aria-label": "Show the scene alone",
+            "data-tip": "Show the scene alone"
+          });
+          hudAloneBtn.appendChild(iconSvg("M1.5 8s2.5-4.5 6.5-4.5S14.5 8 14.5 8s-2.5 4.5-6.5 4.5S1.5 8 1.5 8zM8 6.2a1.8 1.8 0 1 0 0 3.6 1.8 1.8 0 0 0 0-3.6z", 14));
+
+          const hudFitBtn = hEl("button", {
+            type: "button",
+            class: "wt-hud-btn",
+            "aria-label": "Show the whole diagram",
+            "data-tip": "Show the whole diagram"
+          });
+          hudFitBtn.appendChild(iconSvg("M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10", 14));
+
+          const hudReplayBtn = hEl("button", {
+            type: "button",
+            class: "wt-hud-btn",
+            "aria-label": "Replay current step",
+            "data-tip": "Replay step"
+          });
+          hudReplayBtn.appendChild(iconSvg("M3 8a5 5 0 1 0 1.4-3.5L3 6M3 2.5V6h3.5", 14));
+
+          hudTop.append(hudMotionBtn, hudAloneBtn, hudFitBtn, hudReplayBtn);
+
+          const svgWrap = hEl("div", { class: "wt-svg-wrap is-pannable" });
+          svgWrap.appendChild(hudTop);
           const svg = sEl("svg", {
             class: "wt-svg",
             viewBox: "0 0 960 460",
@@ -2503,9 +3250,43 @@ VERDICTS
           const wireLayer = sEl("g", {}, svg);
           const labelLayer = sEl("g", {}, svg);
           const overlayLayer = sEl("g", {}, svg);
+          const packetLayer = sEl("g", {}, svg);
           drawFloor(floorLayer);
           svgWrap.appendChild(svg);
+
+          // Bottom-Center Floating Step Scrubber (<-  === === ===  ->  [Layers])
+          const hudBottom = hEl("div", { class: "wt-hud-bottom" });
+          const hudPrevBtn = hEl("button", { type: "button", class: "wt-hud-circle", "aria-label": "Previous step" });
+          hudPrevBtn.appendChild(iconSvg("M10 3.5L5.5 8 10 12.5", 13));
+          const hudDashes = hEl("div", { class: "wt-hud-dashes" });
+          const hudNextBtn = hEl("button", { type: "button", class: "wt-hud-circle wt-hud-circle-primary", "aria-label": "Next step" });
+          hudNextBtn.appendChild(iconSvg("M6 3.5L10.5 8 6 12.5", 13));
+          const hudLayersBtn = hEl("button", {
+            type: "button",
+            class: "wt-hud-circle",
+            "aria-pressed": "false",
+            "aria-label": "Show all steps together",
+            "data-tip": "Show whole flow at once"
+          });
+          hudLayersBtn.appendChild(iconSvg("M8 2.2l5.8 3-5.8 3-5.8-3 5.8-3zM2.2 8.2L8 11.2l5.8-3M2.2 11L8 14l5.8-3", 13));
+          hudBottom.append(hudPrevBtn, hudDashes, hudNextBtn, hudLayersBtn);
+          svgWrap.appendChild(hudBottom);
+
+          // Bottom-Right Floating Zoom Controls (- | +)
+          const hudZoom = hEl("div", { class: "wt-hud-zoom", role: "group", "aria-label": "Zoom controls" });
+          const zoomOutBtn = hEl("button", { type: "button", class: "wt-zoom-btn", "aria-label": "Zoom out" }, "−");
+          const zoomInBtn = hEl("button", { type: "button", class: "wt-zoom-btn", "aria-label": "Zoom in" }, "+");
+          hudZoom.append(zoomOutBtn, hEl("span", { class: "wt-zoom-sep", "aria-hidden": "true" }), zoomInBtn);
+          svgWrap.appendChild(hudZoom);
           stageViewport.appendChild(svgWrap);
+
+          // Live Causal Wire Sequence Strip
+          const flightStrip = hEl("div", {
+            class: "wt-flight-strip",
+            role: "group",
+            "aria-label": "Chronological wire packets in this step"
+          });
+          stageViewport.appendChild(flightStrip);
 
           // Click-to-inspect Node Bar
           const inspector = hEl("div", { class: "wt-inspector", hidden: "" });
@@ -2529,8 +3310,8 @@ VERDICTS
           const prevBtn = hEl("button", { type: "button", class: "wt-ctrl-btn", "aria-label": "Previous step" }, "← Prev");
           const playBtn = hEl("button", { type: "button", class: "wt-ctrl-btn wt-ctrl-btn-play" }, "▶ Play");
           const nextBtn = hEl("button", { type: "button", class: "wt-ctrl-btn", "aria-label": "Next step" }, "Next →");
-          const motionBtn = hEl("button", { type: "button", class: "wt-ctrl-btn", "aria-label": "Pause packet motion" }, "Pause FX");
-          transport.append(prevBtn, playBtn, nextBtn, motionBtn);
+          const replayBtn = hEl("button", { type: "button", class: "wt-ctrl-btn", "aria-label": "Replay current step packets" }, "↻ Replay");
+          transport.append(prevBtn, playBtn, nextBtn, replayBtn);
 
           const stepTrack = hEl("div", { class: "wt-step-track", role: "group", "aria-label": "Walkthrough steps" });
           const controlsMeta = hEl("div", { class: "wt-controls-meta" });
@@ -2542,7 +3323,7 @@ VERDICTS
           controls.append(controlsTop, stepTrack);
           stagePanel.appendChild(controls);
 
-          // Step Narration + Synchronized Live peep CLI Output
+          // Step Narration + Live peep Telemetry
           const narration = hEl("div", { class: "wt-narration" });
           const narCopy = hEl("div", { class: "wt-narration-copy" });
           const stepHeadRow = hEl("div", { class: "wt-step-heading-row" });
@@ -2570,8 +3351,8 @@ VERDICTS
 
           const hintBar = hEl("div", { class: "wt-hint-bar" });
           hintBar.append(
-            hEl("span", {}, "Tip: Click any 3D node on the stage to inspect its live certificate & socket state."),
-            hEl("span", {}, "Use ← / → or click steps above to scrub.")
+            hEl("span", {}, "Drag canvas to pan · Zoom −/+ · Click any 3D actor or packet chip · Open Live Editor to customize."),
+            hEl("span", {}, "← / → steps · Space plays")
           );
           stagePanel.appendChild(hintBar);
           chrome.appendChild(stagePanel);
@@ -2587,12 +3368,110 @@ VERDICTS
           logPanel.appendChild(logList);
           chrome.appendChild(logPanel);
 
-          // Polite live announcer
           const announcer = hEl("span", { class: "sr-only", "aria-live": "polite", "aria-atomic": "true" });
           chrome.appendChild(announcer);
 
           lab.prepend(chrome);
           lab.classList.add("is-hydrated");
+
+          // Camera helpers (smooth pan & zoom + Motion auto-focus)
+          function applyCam(c) {
+            cam = { x: c.x, y: c.y, w: c.w, h: c.h };
+            svg.setAttribute("viewBox", cam.x.toFixed(1) + " " + cam.y.toFixed(1) + " " + cam.w.toFixed(1) + " " + cam.h.toFixed(1));
+          }
+
+          function animateCamTo(target, durationMs) {
+            if (camRafId !== null) {
+              cancelAnimationFrame(camRafId);
+              camRafId = null;
+            }
+            if (reducedMotion || !durationMs) {
+              applyCam(target);
+              return;
+            }
+            const from = { ...cam };
+            const tStart = performance.now();
+            const dur = durationMs || 540;
+            function stepCam() {
+              const u = Math.min(1, Math.max(0, (performance.now() - tStart) / dur));
+              const e = easeOutCubic(u);
+              applyCam({
+                x: from.x + (target.x - from.x) * e,
+                y: from.y + (target.y - from.y) * e,
+                w: from.w + (target.w - from.w) * e,
+                h: from.h + (target.h - from.h) * e
+              });
+              if (u < 1) camRafId = requestAnimationFrame(stepCam);
+              else camRafId = null;
+            }
+            camRafId = requestAnimationFrame(stepCam);
+          }
+
+          function computeFocusCam(actorsList) {
+            if (!actorsList || !actorsList.length) return { ...FULL_CAM };
+            let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+            for (const a of actorsList) {
+              minX = Math.min(minX, a.x - 165);
+              maxX = Math.max(maxX, a.x + 165);
+              minY = Math.min(minY, a.y - 125);
+              maxY = Math.max(maxY, a.y + 125);
+            }
+            const aspect = FULL_CAM.w / FULL_CAM.h;
+            let bw = Math.max(820, Math.min(FULL_CAM.w, maxX - minX + 120));
+            let bh = Math.max(bw / aspect, Math.min(FULL_CAM.h, maxY - minY + 95));
+            bw = Math.min(FULL_CAM.w, Math.max(bw, bh * aspect));
+            bh = bw / aspect;
+            const cx = (minX + maxX) / 2;
+            const cy = (minY + maxY) / 2;
+            const x = Math.max(0, Math.min(FULL_CAM.w - bw, cx - bw / 2));
+            const y = Math.max(0, Math.min(FULL_CAM.h - bh, cy - bh / 2));
+            return { x, y, w: bw, h: bh };
+          }
+
+          function zoomBy(factor) {
+            const nw = Math.max(460, Math.min(1120, cam.w * factor));
+            const nh = nw / (FULL_CAM.w / FULL_CAM.h);
+            const cx = cam.x + cam.w / 2;
+            const cy = cam.y + cam.h / 2;
+            animateCamTo({ x: cx - nw / 2, y: cy - nh / 2, w: nw, h: nh }, 240);
+          }
+
+          // Pointer drag-to-pan on empty isometric canvas
+          let dragState = null;
+          svgWrap.addEventListener("pointerdown", (e) => {
+            if (e.button !== 0 || e.target.closest(".wt-actor, button, .wt-hud-top, .wt-hud-bottom, .wt-hud-zoom")) return;
+            dragState = { startX: e.clientX, startY: e.clientY, camX: cam.x, camY: cam.y, moved: false };
+            svgWrap.classList.add("is-panning");
+            try { svgWrap.setPointerCapture(e.pointerId); } catch {}
+          });
+          svgWrap.addEventListener("pointermove", (e) => {
+            if (!dragState) return;
+            const rect = svg.getBoundingClientRect();
+            if (!rect.width || !rect.height) return;
+            const dx = e.clientX - dragState.startX;
+            const dy = e.clientY - dragState.startY;
+            if (Math.abs(dx) > 3 || Math.abs(dy) > 3) dragState.moved = true;
+            if (!dragState.moved) return;
+            const ux = dx * (cam.w / rect.width);
+            const uy = dy * (cam.h / rect.height);
+            applyCam({
+              x: Math.max(-220, Math.min(260, dragState.camX - ux)),
+              y: Math.max(-140, Math.min(180, dragState.camY - uy)),
+              w: cam.w,
+              h: cam.h
+            });
+          });
+          const endDrag = () => {
+            if (!dragState) return;
+            dragState = null;
+            svgWrap.classList.remove("is-panning");
+          };
+          svgWrap.addEventListener("pointerup", endDrag);
+          svgWrap.addEventListener("pointercancel", endDrag);
+          svgWrap.addEventListener("dblclick", (e) => {
+            if (e.target.closest(".wt-actor, button, .wt-hud-top, .wt-hud-bottom, .wt-hud-zoom")) return;
+            animateCamTo(FULL_CAM, 360);
+          });
 
           function getFlow() {
             return spec.flows[flowIdx] || spec.flows[0];
@@ -2610,11 +3489,15 @@ VERDICTS
             });
           }
 
-          function syncMotionState() {
-            const paused = motionPaused || offscreen || document.hidden;
-            lab.classList.toggle("is-paused", paused);
-            motionBtn.textContent = motionPaused ? "Resume FX" : "Pause FX";
-            motionBtn.setAttribute("aria-label", motionPaused ? "Resume packet motion" : "Pause packet motion");
+          function cancelFlightAnimation() {
+            if (rafId !== null) {
+              cancelAnimationFrame(rafId);
+              rafId = null;
+            }
+            if (settleTimer !== null) {
+              clearTimeout(settleTimer);
+              settleTimer = null;
+            }
           }
 
           function stopAutoPlay() {
@@ -2628,16 +3511,192 @@ VERDICTS
             }
           }
 
-          function scheduleNextStep() {
+          function settleScene(scene) {
+            if (!scene) return;
+            cancelFlightAnimation();
+            for (const aRec of scene.actors.values()) {
+              aRec.g.classList.remove("is-waiting", "is-transmitting");
+              if (aRec.isActive) aRec.g.classList.add("is-live");
+            }
+            for (const w of scene.wires) {
+              w.glowEl.setAttribute("d", w.wp.d);
+              w.glowEl.style.opacity = "";
+              w.baseEl.setAttribute("d", w.wp.d);
+              w.baseEl.style.opacity = "";
+              w.baseEl.setAttribute("marker-end", w.markerUrl);
+              if (w.pillEl) w.pillEl.classList.remove("is-pending");
+              w.packetEl.setAttribute("opacity", "0");
+              if (w.chipEl) w.chipEl.setAttribute("data-state", "done");
+            }
+            for (const ov of scene.overlays) {
+              ov.el.classList.remove("is-pending");
+            }
+          }
+
+          function fireArrivalRing(actorRec) {
+            if (!actorRec || !actorRec.arrivalRing || reducedMotion) return;
+            const ring = actorRec.arrivalRing;
+            ring.classList.remove("is-firing");
+            void ring.getBoundingClientRect();
+            ring.classList.add("is-firing");
+          }
+
+          function runStepChoreography(startPhase, onComplete) {
+            const scene = activeScene;
+            if (!scene) return;
+            cancelFlightAnimation();
+
+            if (reducedMotion || offscreen || document.hidden || mode !== "stage" || !scene.wires.length || overviewAll) {
+              settleScene(scene);
+              if (onComplete) onComplete();
+              return;
+            }
+
+            const phases = scene.phases;
+            const minPhase = Math.max(0, startPhase || 0);
+            const stepDur = FLIGHT_MS + GAP_MS;
+
+            for (const aRec of scene.actors.values()) {
+              aRec.g.classList.remove("is-live", "is-transmitting");
+              if (aRec.isActive) aRec.g.classList.add("is-waiting");
+            }
+            for (const ov of scene.overlays) {
+              if (ov.at < minPhase) ov.el.classList.remove("is-pending");
+              else ov.el.classList.add("is-pending");
+            }
+            for (const w of scene.wires) {
+              w.arrived = w.seq < minPhase;
+              if (w.arrived) {
+                w.glowEl.setAttribute("d", w.wp.d);
+                w.glowEl.style.opacity = "";
+                w.baseEl.setAttribute("d", w.wp.d);
+                w.baseEl.style.opacity = "";
+                w.baseEl.setAttribute("marker-end", w.markerUrl);
+                if (w.pillEl) w.pillEl.classList.remove("is-pending");
+                w.packetEl.setAttribute("opacity", "0");
+                if (w.chipEl) w.chipEl.setAttribute("data-state", "done");
+                const fromRec = scene.actors.get(w.from);
+                const toRec = scene.actors.get(w.to);
+                if (fromRec) { fromRec.g.classList.remove("is-waiting"); fromRec.g.classList.add("is-live"); }
+                if (toRec) { toRec.g.classList.remove("is-waiting"); toRec.g.classList.add("is-live"); }
+              } else {
+                w.glowEl.style.opacity = "0";
+                w.baseEl.style.opacity = "0";
+                w.baseEl.removeAttribute("marker-end");
+                if (w.pillEl) w.pillEl.classList.add("is-pending");
+                w.packetEl.setAttribute("opacity", "0");
+                if (w.chipEl) w.chipEl.setAttribute("data-state", "pending");
+              }
+            }
+
+            const activePhases = phases.filter((p) => p >= minPhase);
+            if (!activePhases.length) {
+              settleScene(scene);
+              if (onComplete) onComplete();
+              return;
+            }
+
+            const startPerf = performance.now();
+            const totalMs = (activePhases.length - 1) * stepDur + FLIGHT_MS;
+
+            settleTimer = setTimeout(() => {
+              if (activeScene === scene) {
+                settleScene(scene);
+                if (onComplete) onComplete();
+              }
+            }, totalMs + 450);
+
+            function frame() {
+              if (activeScene !== scene || reducedMotion || offscreen || document.hidden || mode !== "stage") {
+                settleScene(scene);
+                return;
+              }
+              const elapsed = Math.max(0, performance.now() - startPerf);
+
+              for (const aRec of scene.actors.values()) {
+                aRec.g.classList.remove("is-transmitting");
+              }
+
+              for (let pi = 0; pi < activePhases.length; pi++) {
+                const ph = activePhases[pi];
+                const pStart = pi * stepDur;
+                const localT = elapsed - pStart;
+                const wiresInPhase = scene.wires.filter((w) => w.seq === ph);
+
+                if (localT < 0) continue;
+
+                if (localT < FLIGHT_MS) {
+                  const u = easeInOutCubic(Math.min(1, Math.max(0, localT / FLIGHT_MS)));
+                  for (const w of wiresInPhase) {
+                    const fromRec = scene.actors.get(w.from);
+                    if (fromRec) {
+                      fromRec.g.classList.remove("is-waiting");
+                      fromRec.g.classList.add("is-live", "is-transmitting");
+                    }
+                    const seg = w.wp.at(u);
+                    w.glowEl.style.opacity = "";
+                    w.glowEl.setAttribute("d", seg.d);
+                    w.baseEl.style.opacity = "";
+                    w.baseEl.setAttribute("d", seg.d);
+                    w.packetEl.setAttribute("opacity", "1");
+                    w.packetEl.setAttribute("transform", "translate(" + seg.x.toFixed(1) + "," + seg.y.toFixed(1) + ")");
+                    if (w.chipEl) w.chipEl.setAttribute("data-state", "active");
+                  }
+                } else {
+                  for (const w of wiresInPhase) {
+                    if (!w.arrived) {
+                      w.arrived = true;
+                      w.glowEl.style.opacity = "";
+                      w.glowEl.setAttribute("d", w.wp.d);
+                      w.baseEl.style.opacity = "";
+                      w.baseEl.setAttribute("d", w.wp.d);
+                      w.baseEl.setAttribute("marker-end", w.markerUrl);
+                      w.packetEl.setAttribute("opacity", "0");
+                      if (w.pillEl) w.pillEl.classList.remove("is-pending");
+                      if (w.chipEl) w.chipEl.setAttribute("data-state", "done");
+                      const toRec = scene.actors.get(w.to);
+                      if (toRec) {
+                        toRec.g.classList.remove("is-waiting");
+                        toRec.g.classList.add("is-live");
+                        fireArrivalRing(toRec);
+                      }
+                      for (const ov of scene.overlays) {
+                        if (ov.at <= ph) ov.el.classList.remove("is-pending");
+                      }
+                    }
+                  }
+                }
+              }
+
+              if (elapsed < totalMs + 30) {
+                rafId = requestAnimationFrame(frame);
+              } else {
+                settleScene(scene);
+                if (onComplete) onComplete();
+              }
+            }
+
+            rafId = requestAnimationFrame(frame);
+          }
+
+          function stepTotalDwellMs() {
+            const scene = activeScene;
+            const pCount = scene && scene.phases ? scene.phases.length : 1;
+            const animMs = reducedMotion ? 0 : Math.max(0, (pCount - 1) * (FLIGHT_MS + GAP_MS) + FLIGHT_MS);
+            return animMs + READ_PAUSE_MS;
+          }
+
+          function scheduleAutoAdvance() {
             clearTimeout(autoTimer);
             if (!playing || offscreen || document.hidden) return;
             const flow = getFlow();
+            const dwell = stepTotalDwellMs();
             const pills = stepTrack.querySelectorAll(".wt-step-pill");
             pills.forEach((p, idx) => {
               p.classList.remove("is-playing");
               if (idx === stepIdx) {
                 void p.offsetWidth;
-                p.style.setProperty("--wt-dwell", DWELL_MS + "ms");
+                p.style.setProperty("--wt-dwell", dwell + "ms");
                 p.classList.add("is-playing");
               }
             });
@@ -2645,26 +3704,24 @@ VERDICTS
               if (!playing || offscreen || document.hidden) return;
               if (stepIdx < flow.steps.length - 1) {
                 stepIdx += 1;
-                renderStep(false);
-                scheduleNextStep();
+                renderStep(false, true);
+                scheduleAutoAdvance();
               } else {
                 stopAutoPlay();
               }
-            }, DWELL_MS);
+            }, dwell);
           }
 
           function startAutoPlay() {
             const flow = getFlow();
-            if (stepIdx >= flow.steps.length - 1) {
-              stepIdx = 0;
-              renderStep(false);
-            }
-            motionPaused = false;
+            overviewAll = false;
+            hudLayersBtn.setAttribute("aria-pressed", "false");
+            if (stepIdx >= flow.steps.length - 1) stepIdx = 0;
             playing = true;
             playBtn.textContent = "❚❚ Pause";
             playBtn.setAttribute("aria-label", "Pause walkthrough");
-            syncMotionState();
-            scheduleNextStep();
+            renderStep(false, true);
+            scheduleAutoAdvance();
           }
 
           function renderInspector() {
@@ -2718,22 +3775,41 @@ VERDICTS
           function renderStepPills() {
             const flow = getFlow();
             stepTrack.replaceChildren();
+            hudDashes.replaceChildren();
             flow.steps.forEach((st, idx) => {
               const btn = hEl("button", { type: "button", class: "wt-step-pill" });
-              if (idx === stepIdx) btn.setAttribute("aria-current", "step");
+              if (idx === stepIdx && !overviewAll) btn.setAttribute("aria-current", "step");
               if (idx < stepIdx) btn.classList.add("is-done");
               btn.appendChild(hEl("span", { class: "wt-step-num" }, String(idx + 1)));
               btn.appendChild(hEl("span", {}, st.short || st.title));
               btn.addEventListener("click", () => {
                 stopAutoPlay();
+                overviewAll = false;
+                hudLayersBtn.setAttribute("aria-pressed", "false");
                 stepIdx = idx;
-                renderStep(true);
+                renderStep(true, true);
               });
               stepTrack.appendChild(btn);
+
+              const dash = hEl("button", {
+                type: "button",
+                class: "wt-hud-dash" + (idx < stepIdx ? " is-done" : ""),
+                "aria-label": "Step " + (idx + 1) + ": " + (st.short || st.title)
+              });
+              if (idx === stepIdx && !overviewAll) dash.setAttribute("aria-current", "step");
+              dash.addEventListener("click", () => {
+                stopAutoPlay();
+                overviewAll = false;
+                hudLayersBtn.setAttribute("aria-pressed", "false");
+                stepIdx = idx;
+                renderStep(true, true);
+              });
+              hudDashes.appendChild(dash);
             });
           }
 
-          function renderStep(shouldAnnounce) {
+          function renderStep(shouldAnnounce, shouldAnimate) {
+            cancelFlightAnimation();
             const flow = getFlow();
             const step = getStep();
             const actors = flow.actors || [];
@@ -2743,19 +3819,18 @@ VERDICTS
               actorMap.set(a.id, { ...a, x: pos.x, y: pos.y });
             }
 
-            // Header & Narration
             stageTitle.textContent = flow.title;
             stageSub.textContent = flow.subtitle || "";
-            stageVerdict.textContent = step.badge || flow.badge || "LIVE TRACE";
-            stageVerdict.setAttribute("data-tone", step.tone || flow.tone || "accent");
-            svgTitle.textContent = flow.title + " — Step " + (stepIdx + 1) + ": " + step.title;
+            stageVerdict.textContent = overviewAll ? "FULL FLOW OVERVIEW" : (step.badge || flow.badge || "LIVE TRACE");
+            stageVerdict.setAttribute("data-tone", overviewAll ? (flow.tone || "accent") : (step.tone || flow.tone || "accent"));
+            svgTitle.textContent = flow.title + " — " + (overviewAll ? "Full Flow Overview" : ("Step " + (stepIdx + 1) + ": " + step.title));
             svg.setAttribute("aria-label", flow.title + ", step " + (stepIdx + 1) + " of " + flow.steps.length + ": " + step.title + ". " + step.say);
 
-            stepHeading.textContent = (stepIdx + 1) + ". " + step.title;
-            stepBadge.textContent = step.badge || "TRACE";
-            stepBadge.setAttribute("data-tone", step.tone || "accent");
-            sayEl.textContent = step.say || "";
-            if (step.idea) {
+            stepHeading.textContent = overviewAll ? ("Full Flow Overview (" + flow.steps.length + " steps)") : ((stepIdx + 1) + ". " + step.title);
+            stepBadge.textContent = overviewAll ? "ALL FLIGHTS" : (step.badge || "TRACE");
+            stepBadge.setAttribute("data-tone", overviewAll ? "accent" : (step.tone || "accent"));
+            sayEl.textContent = overviewAll ? (flow.subtitle || "Viewing every packet exchange across the full scenario.") : (step.say || "");
+            if (step.idea && !overviewAll) {
               ideaEl.hidden = false;
               ideaEl.setAttribute("data-tone", step.tone || "accent");
               ideaText.textContent = step.idea;
@@ -2769,42 +3844,65 @@ VERDICTS
             cliCode.textContent = step.output || "";
             highlightBlock(cliCode);
 
-            counterEl.textContent = String(stepIdx + 1).padStart(2, "0") + " / " + String(flow.steps.length).padStart(2, "0");
+            counterEl.textContent = overviewAll ? "ALL" : (String(stepIdx + 1).padStart(2, "0") + " / " + String(flow.steps.length).padStart(2, "0"));
 
-            // Update step pills state
+            // Sync step pills + bottom floating scrubber + next-step preview tooltip
             const pills = stepTrack.querySelectorAll(".wt-step-pill");
+            const dashes = hudDashes.querySelectorAll(".wt-hud-dash");
             pills.forEach((p, idx) => {
-              if (idx === stepIdx) {
-                p.setAttribute("aria-current", "step");
-              } else {
-                p.removeAttribute("aria-current");
-              }
-              p.classList.toggle("is-done", idx < stepIdx);
+              if (idx === stepIdx && !overviewAll) p.setAttribute("aria-current", "step");
+              else p.removeAttribute("aria-current");
+              p.classList.toggle("is-done", !overviewAll && idx < stepIdx);
             });
-            prevBtn.disabled = stepIdx === 0;
-            nextBtn.disabled = stepIdx === flow.steps.length - 1;
+            dashes.forEach((d, idx) => {
+              if (idx === stepIdx && !overviewAll) d.setAttribute("aria-current", "step");
+              else d.removeAttribute("aria-current");
+              d.classList.toggle("is-done", !overviewAll && idx < stepIdx);
+            });
 
-            // Determine active actors in this step
-            const activeIds = new Set(step.focus || []);
-            for (const ar of (step.arrows || [])) {
+            const atStart = stepIdx === 0;
+            const atEnd = stepIdx === flow.steps.length - 1;
+            prevBtn.disabled = atStart;
+            nextBtn.disabled = atEnd;
+            hudPrevBtn.disabled = atStart;
+            hudNextBtn.disabled = atEnd;
+            if (!atStart) {
+              const pName = flow.steps[stepIdx - 1].short || flow.steps[stepIdx - 1].title;
+              hudPrevBtn.setAttribute("data-tip", "Previous: " + pName);
+              hudPrevBtn.setAttribute("aria-label", "Previous step: " + pName);
+            } else {
+              hudPrevBtn.removeAttribute("data-tip");
+            }
+            if (!atEnd) {
+              const nName = flow.steps[stepIdx + 1].short || flow.steps[stepIdx + 1].title;
+              hudNextBtn.setAttribute("data-tip", "Next step: " + nName);
+              hudNextBtn.setAttribute("aria-label", "Next step: " + nName);
+            } else {
+              hudNextBtn.setAttribute("data-tip", "End of walkthrough");
+            }
+
+            // Collect arrows (either single step or entire flow if overviewAll is active)
+            const rawArrows = overviewAll
+              ? flow.steps.flatMap((s) => s.arrows || [])
+              : (step.arrows || []);
+            const activeIds = new Set(overviewAll ? Array.from(actorMap.keys()) : (step.focus || []));
+            for (const ar of rawArrows) {
               activeIds.add(ar.from);
               activeIds.add(ar.to);
             }
-            if (step.notes) {
-              for (const k of Object.keys(step.notes)) activeIds.add(k);
-            }
-            if (step.pops) {
-              for (const k of Object.keys(step.pops)) activeIds.add(k);
-            }
+            if (!overviewAll && step.notes) for (const k of Object.keys(step.notes)) activeIds.add(k);
+            if (!overviewAll && step.pops) for (const k of Object.keys(step.pops)) activeIds.add(k);
 
-            // Clear dynamic SVG layers
             ghostLayer.replaceChildren();
             actorLayer.replaceChildren();
             wireLayer.replaceChildren();
             labelLayer.replaceChildren();
             overlayLayer.replaceChildren();
+            packetLayer.replaceChildren();
+            flightStrip.replaceChildren();
+            flightStrip.hidden = overviewAll || !rawArrows.length;
 
-            // Ghost topology links (all unique actor pairs used across the flow)
+            // Ghost topology links
             const seenPairs = new Set();
             for (const st of flow.steps) {
               for (const ar of (st.arrows || [])) {
@@ -2825,15 +3923,17 @@ VERDICTS
               }
             }
 
-            // Depth-sorted 3D isometric actors (back-to-front painter's order)
             const sortedActors = Array.from(actorMap.values()).sort((a, b) => (a.gx + a.gy) - (b.gx + b.gy));
             const towerHeights = new Map();
+            const actorRecs = new Map();
+            const activeActorObjs = [];
             const occupied = [];
 
             for (const a of sortedActors) {
               const isAct = activeIds.size === 0 || activeIds.has(a.id);
-              const popObj = step.pops && step.pops[a.id];
-              const actorToneName = (popObj && popObj.tone) || (step.actorTones && step.actorTones[a.id]) || a.tone || "accent";
+              if (isAct) activeActorObjs.push(a);
+              const popObj = !overviewAll && step.pops && step.pops[a.id];
+              const actorToneName = (popObj && popObj.tone) || (!overviewAll && step.actorTones && step.actorTones[a.id]) || a.tone || "accent";
               const tone = TONES[actorToneName] || TONES.accent;
 
               const g = sEl("g", {
@@ -2843,10 +3943,10 @@ VERDICTS
                 "aria-label": a.label + (a.sub ? ", " + a.sub : "") + ". Activate to inspect node details."
               }, actorLayer);
 
-              const th = drawActorModel(g, a.model || "server", a.x, a.y, tone, isAct);
-              towerHeights.set(a.id, th);
-              // Reserve actor tower & caption bounding boxes so wire pills never collide
-              occupied.push({ l: a.x - 42, r: a.x + 42, t: a.y - th - 6, b: a.y + 56 });
+              const built = drawActorModel(g, a.model || "server", a.x, a.y, tone, isAct);
+              towerHeights.set(a.id, built.towerH);
+              actorRecs.set(a.id, { g, arrivalRing: built.arrivalRing, isActive: isAct });
+              occupied.push({ l: a.x - 42, r: a.x + 42, t: a.y - built.towerH - 6, b: a.y + 56 });
 
               const titleEl = sEl("text", { x: a.x.toFixed(1), y: (a.y + 36).toFixed(1), class: "wt-actor-title" }, g);
               titleEl.textContent = a.label;
@@ -2861,23 +3961,26 @@ VERDICTS
               };
               g.addEventListener("click", toggleInspect);
               g.addEventListener("keydown", (e) => {
-                if (e.key === "Enter") {
-                  e.preventDefault();
-                  toggleInspect();
-                } else if (e.key === " ") {
-                  e.preventDefault();
-                }
+                if (e.key === "Enter") { e.preventDefault(); toggleInspect(); }
+                else if (e.key === " ") { e.preventDefault(); }
               });
               g.addEventListener("keyup", (e) => {
-                if (e.key === " ") {
-                  e.preventDefault();
-                  toggleInspect();
-                }
+                if (e.key === " ") { e.preventDefault(); toggleInspect(); }
               });
             }
 
-            // Floating Node Pop Badges (above tower) & Notes (below subtitle) reserved before wire labels
-            if (step.pops) {
+            const firstArrivalPhase = new Map();
+            const normalizedArrows = rawArrows.map((ar, idx) => {
+              const seq = overviewAll ? idx : (typeof ar.seq === "number" ? ar.seq : idx);
+              if (!firstArrivalPhase.has(ar.to) || seq < firstArrivalPhase.get(ar.to)) {
+                firstArrivalPhase.set(ar.to, seq);
+              }
+              return { ...ar, seq };
+            });
+            const phaseList = Array.from(new Set(normalizedArrows.map((a) => a.seq))).sort((a, b) => a - b);
+
+            const overlays = [];
+            if (!overviewAll && step.pops) {
               for (const [aid, popVal] of Object.entries(step.pops)) {
                 const a = actorMap.get(aid);
                 if (!a) continue;
@@ -2889,10 +3992,14 @@ VERDICTS
                 pg.classList.add("wt-pop-group");
                 const pw = Math.max(46, Math.round(popObj.text.length * 6.45 + 18));
                 occupied.push({ l: a.x - pw / 2, r: a.x + pw / 2, t: py - 12, b: py + 12 });
+                const triggerAt = typeof popObj.at === "number"
+                  ? popObj.at
+                  : (firstArrivalPhase.has(aid) ? firstArrivalPhase.get(aid) : -1);
+                overlays.push({ el: pg, at: triggerAt });
               }
             }
 
-            if (step.notes) {
+            if (!overviewAll && step.notes) {
               for (const [aid, noteVal] of Object.entries(step.notes)) {
                 const a = actorMap.get(aid);
                 if (!a) continue;
@@ -2903,19 +4010,22 @@ VERDICTS
                 ng.classList.add("wt-note-group");
                 const nw = Math.max(46, Math.round(noteObj.text.length * 6.45 + 18));
                 occupied.push({ l: a.x - nw / 2, r: a.x + nw / 2, t: ny - 12, b: ny + 12 });
+                const triggerAt = typeof noteObj.at === "number"
+                  ? noteObj.at
+                  : (firstArrivalPhase.has(aid) ? firstArrivalPhase.get(aid) : -1);
+                overlays.push({ el: ng, at: triggerAt });
               }
             }
 
-            // Active Wires + Glowing Traveling Packets + Collision-Free Floating Labels
-            const arrows = step.arrows || [];
             const pairCounts = new Map();
-            arrows.forEach((ar) => {
+            normalizedArrows.forEach((ar) => {
               const pk = [ar.from, ar.to].sort().join("::");
               pairCounts.set(pk, (pairCounts.get(pk) || 0) + 1);
             });
             const pairSeen = new Map();
+            const wireRecs = [];
 
-            arrows.forEach((ar, idx) => {
+            normalizedArrows.forEach((ar, idx) => {
               const a = actorMap.get(ar.from);
               const b = actorMap.get(ar.to);
               if (!a || !b) return;
@@ -2933,37 +4043,80 @@ VERDICTS
               const toneName = ar.tone || "accent";
               const tone = TONES[toneName] || TONES.accent;
               const wp = buildWirePath(a, b, curve);
+              const markerUrl = "url(#" + uid + "-arr-" + toneName + ")";
 
-              sEl("path", { d: wp.d, class: "wt-wire-glow", stroke: tone.stroke }, wireLayer);
-              sEl("path", {
+              const glowEl = sEl("path", { d: wp.d, class: "wt-wire-glow", stroke: tone.stroke }, wireLayer);
+              const baseEl = sEl("path", {
                 d: wp.d,
                 class: "wt-wire-base" + (ar.dashed ? " wt-wire-dashed" : ""),
                 stroke: tone.stroke,
-                "marker-end": "url(#" + uid + "-arr-" + toneName + ")"
+                "marker-end": markerUrl
               }, wireLayer);
 
-              // Compositor-friendly fiber-optic comet + orb (only animates under prefers-reduced-motion: no-preference)
-              const delay = (idx * 0.45).toFixed(2) + "s";
-              sEl("path", {
-                d: wp.d,
-                pathLength: "100",
-                class: "wt-wire-comet",
-                stroke: tone.soft,
-                style: "animation-delay:" + delay
-              }, wireLayer);
-              sEl("path", {
-                d: wp.d,
-                pathLength: "100",
-                class: "wt-wire-orb",
-                stroke: "#FFFFFF",
-                style: "animation-delay:" + delay
-              }, wireLayer);
-
-              if (ar.label) {
+              let pillEl = null;
+              if (ar.label && !overviewAll) {
                 const lyOffset = ar.labelDy || 0;
-                drawPill(labelLayer, wp.lx, wp.ly + lyOffset, ar.label, tone, "wt-pill-bg", "wt-pill-text", 10, occupied);
+                pillEl = drawPill(labelLayer, wp.lx, wp.ly + lyOffset, ar.label, tone, "wt-pill-bg", "wt-pill-text", 10, occupied);
+                pillEl.classList.add("wt-pill-group");
               }
+
+              const pktText = ar.pkt || ar.label || (a.label + " → " + b.label);
+              const packetEl = createFlyingPacket(packetLayer, pktText, tone, ar.kind || toneName);
+
+              let chipEl = null;
+              if (!overviewAll) {
+                if (idx > 0) flightStrip.appendChild(hEl("span", { class: "wt-flight-arrow", "aria-hidden": "true" }, "→"));
+                chipEl = hEl("button", {
+                  type: "button",
+                  class: "wt-flight-chip",
+                  "data-tone": toneName,
+                  "data-state": "done",
+                  "aria-label": "Replay from flight " + (ar.seq + 1) + ": " + a.label + " to " + b.label + ", " + (ar.label || pktText)
+                });
+                chipEl.appendChild(hEl("span", { class: "wt-flight-seq" }, String(ar.seq + 1)));
+                chipEl.appendChild(hEl("span", {}, a.label + " → " + b.label + ": " + (ar.pkt || ar.label || "")));
+                chipEl.addEventListener("click", () => {
+                  stopAutoPlay();
+                  runStepChoreography(ar.seq);
+                });
+                flightStrip.appendChild(chipEl);
+              }
+
+              wireRecs.push({
+                seq: ar.seq,
+                from: ar.from,
+                to: ar.to,
+                wp,
+                glowEl,
+                baseEl,
+                pillEl,
+                packetEl,
+                chipEl,
+                markerUrl,
+                arrived: false
+              });
             });
+
+            activeScene = {
+              actors: actorRecs,
+              wires: wireRecs,
+              overlays,
+              phases: phaseList,
+              activeActorObjs
+            };
+
+            // Camera framing: Motion mode smoothly zooms onto active actors; Fit / Overview shows full diagram
+            if (motionCamera && !overviewAll && activeActorObjs.length && activeActorObjs.length < actors.length) {
+              animateCamTo(computeFocusCam(activeActorObjs), shouldAnimate ? 540 : 0);
+            } else {
+              animateCamTo(FULL_CAM, shouldAnimate ? 460 : 0);
+            }
+
+            if (shouldAnimate && !reducedMotion && !offscreen && !document.hidden && mode === "stage" && !overviewAll) {
+              runStepChoreography(0);
+            } else {
+              settleScene(activeScene);
+            }
 
             renderInspector();
             if (shouldAnnounce) {
@@ -2973,6 +4126,8 @@ VERDICTS
 
           function selectFlow(nextIdx, moveFocus) {
             stopAutoPlay();
+            overviewAll = false;
+            hudLayersBtn.setAttribute("aria-pressed", "false");
             flowIdx = nextIdx;
             stepIdx = 0;
             inspectedActorId = null;
@@ -2982,12 +4137,12 @@ VERDICTS
               tab.setAttribute("tabindex", sel ? "0" : "-1");
               tab.toggleAttribute("focusgroupstart", sel);
             });
-            if (typeof flowTabs[flowIdx].scrollIntoView === "function") {
+            if (flowTabs[flowIdx] && typeof flowTabs[flowIdx].scrollIntoView === "function") {
               flowTabs[flowIdx].scrollIntoView({ block: "nearest", inline: "nearest" });
             }
-            if (moveFocus) flowTabs[flowIdx].focus();
+            if (moveFocus && flowTabs[flowIdx]) flowTabs[flowIdx].focus();
             renderStepPills();
-            renderStep(true);
+            renderStep(true, true);
             renderLogView();
           }
 
@@ -3000,25 +4155,81 @@ VERDICTS
             logModeBtn.setAttribute("tabindex", !isStage ? "0" : "-1");
             stagePanel.hidden = !isStage;
             logPanel.hidden = isStage;
-            if (!isStage) stopAutoPlay();
+            if (!isStage) {
+              stopAutoPlay();
+              cancelFlightAnimation();
+            } else {
+              runStepChoreography(0);
+            }
             if (moveFocus) (isStage ? stageModeBtn : logModeBtn).focus();
           }
 
-          // Wire up events
-          flowTabs.forEach((tab, idx) => {
-            tab.addEventListener("click", () => selectFlow(idx, false));
-            tab.addEventListener("keydown", (e) => {
-              let nxt = -1;
-              if (e.key === "ArrowRight") nxt = (idx + 1) % flowTabs.length;
-              else if (e.key === "ArrowLeft") nxt = (idx - 1 + flowTabs.length) % flowTabs.length;
-              else if (e.key === "Home") nxt = 0;
-              else if (e.key === "End") nxt = flowTabs.length - 1;
-              if (nxt !== -1) {
-                e.preventDefault();
-                selectFlow(nxt, true);
-              }
-            });
+          function stepPrev() {
+            stopAutoPlay();
+            overviewAll = false;
+            hudLayersBtn.setAttribute("aria-pressed", "false");
+            if (stepIdx > 0) {
+              stepIdx -= 1;
+              renderStep(true, true);
+            }
+          }
+
+          function stepNext() {
+            stopAutoPlay();
+            overviewAll = false;
+            hudLayersBtn.setAttribute("aria-pressed", "false");
+            const flow = getFlow();
+            if (stepIdx < flow.steps.length - 1) {
+              stepIdx += 1;
+              renderStep(true, true);
+            }
+          }
+
+          // HUD & Transport listeners
+          hudMotionBtn.addEventListener("click", () => {
+            motionCamera = !motionCamera;
+            hudMotionBtn.setAttribute("aria-pressed", String(motionCamera));
+            if (motionCamera && !overviewAll && activeScene && activeScene.activeActorObjs.length < (getFlow().actors || []).length) {
+              animateCamTo(computeFocusCam(activeScene.activeActorObjs), 460);
+            } else {
+              animateCamTo(FULL_CAM, 420);
+            }
           });
+
+          hudAloneBtn.addEventListener("click", () => {
+            sceneAlone = !sceneAlone;
+            lab.classList.toggle("is-scene-alone", sceneAlone);
+            hudAloneBtn.setAttribute("aria-pressed", String(sceneAlone));
+            const tip = sceneAlone ? "Show narration & CLI" : "Show the scene alone";
+            hudAloneBtn.setAttribute("data-tip", tip);
+            hudAloneBtn.setAttribute("aria-label", tip);
+          });
+
+          hudFitBtn.addEventListener("click", () => {
+            animateCamTo(FULL_CAM, 420);
+          });
+
+          hudReplayBtn.addEventListener("click", () => {
+            stopAutoPlay();
+            overviewAll = false;
+            hudLayersBtn.setAttribute("aria-pressed", "false");
+            renderStep(false, true);
+          });
+
+          hudLayersBtn.addEventListener("click", () => {
+            stopAutoPlay();
+            overviewAll = !overviewAll;
+            hudLayersBtn.setAttribute("aria-pressed", String(overviewAll));
+            hudLayersBtn.setAttribute("data-tip", overviewAll ? "Back to step-by-step" : "Show whole flow at once");
+            renderStep(true, !overviewAll);
+          });
+
+          hudPrevBtn.addEventListener("click", stepPrev);
+          hudNextBtn.addEventListener("click", stepNext);
+          prevBtn.addEventListener("click", stepPrev);
+          nextBtn.addEventListener("click", stepNext);
+          zoomOutBtn.addEventListener("click", () => zoomBy(1.22));
+          zoomInBtn.addEventListener("click", () => zoomBy(0.82));
 
           stageModeBtn.addEventListener("click", () => setMode("stage", false));
           logModeBtn.addEventListener("click", () => setMode("log", false));
@@ -3029,48 +4240,28 @@ VERDICTS
             }
           });
 
-          prevBtn.addEventListener("click", () => {
-            stopAutoPlay();
-            if (stepIdx > 0) {
-              stepIdx -= 1;
-              renderStep(true);
-            }
-          });
-          nextBtn.addEventListener("click", () => {
-            stopAutoPlay();
-            const flow = getFlow();
-            if (stepIdx < flow.steps.length - 1) {
-              stepIdx += 1;
-              renderStep(true);
-            }
-          });
           playBtn.addEventListener("click", () => {
-            if (playing) stopAutoPlay();
+            if (playing) { stopAutoPlay(); settleScene(activeScene); }
             else startAutoPlay();
           });
-          motionBtn.addEventListener("click", () => {
-            motionPaused = !motionPaused;
-            if (motionPaused && playing) stopAutoPlay();
-            syncMotionState();
+          replayBtn.addEventListener("click", () => {
+            stopAutoPlay();
+            overviewAll = false;
+            hudLayersBtn.setAttribute("aria-pressed", "false");
+            runStepChoreography(0);
           });
           inspectorClose.addEventListener("click", () => {
             inspectedActorId = null;
             renderInspector();
           });
 
-          // Copy step command
           let copyTimer = null;
           cliCopyBtn.addEventListener("click", async () => {
             const val = cliCopyBtn.dataset.copyVal || "";
             if (!val) return;
             let ok = false;
             if (navigator.clipboard && navigator.clipboard.writeText) {
-              try {
-                await navigator.clipboard.writeText(val);
-                ok = true;
-              } catch {
-                ok = legacyCopy(val);
-              }
+              try { await navigator.clipboard.writeText(val); ok = true; } catch { ok = legacyCopy(val); }
             } else {
               ok = legacyCopy(val);
             }
@@ -3083,75 +4274,90 @@ VERDICTS
             }, 1800);
           });
 
-          // Keyboard stepping when stage has focus (avoid hijacking native tab/button activation)
           lab.addEventListener("keydown", (e) => {
             if (mode !== "stage") return;
             const tag = e.target && e.target.tagName;
+            if (tag === "TEXTAREA" || tag === "INPUT" || tag === "SELECT") return;
             if (e.target && e.target.getAttribute && e.target.getAttribute("role") === "tab") return;
             const flow = getFlow();
-            if (e.key === "ArrowRight") {
+            if (e.key === "ArrowRight") { e.preventDefault(); stepNext(); }
+            else if (e.key === "ArrowLeft") { e.preventDefault(); stepPrev(); }
+            else if (e.key === "Home") { e.preventDefault(); stopAutoPlay(); stepIdx = 0; renderStep(true, true); }
+            else if (e.key === "End") { e.preventDefault(); stopAutoPlay(); stepIdx = flow.steps.length - 1; renderStep(true, true); }
+            else if (e.key === " " && tag !== "BUTTON" && tag !== "A" && (!e.target || e.target.getAttribute("role") !== "button")) {
               e.preventDefault();
-              stopAutoPlay();
-              if (stepIdx < flow.steps.length - 1) { stepIdx += 1; renderStep(true); }
-            } else if (e.key === "ArrowLeft") {
-              e.preventDefault();
-              stopAutoPlay();
-              if (stepIdx > 0) { stepIdx -= 1; renderStep(true); }
-            } else if (e.key === "Home") {
-              e.preventDefault();
-              stopAutoPlay();
-              stepIdx = 0; renderStep(true);
-            } else if (e.key === "End") {
-              e.preventDefault();
-              stopAutoPlay();
-              stepIdx = flow.steps.length - 1; renderStep(true);
-            } else if (e.key === " " && tag !== "BUTTON" && tag !== "A" && (!e.target || e.target.getAttribute("role") !== "button")) {
-              e.preventDefault();
-              if (playing) stopAutoPlay();
+              if (playing) { stopAutoPlay(); settleScene(activeScene); }
               else startAutoPlay();
             }
           });
 
-          // Efficient background processing: pause offscreen or backgrounded tab
-          const usesCV = "contentVisibility" in document.documentElement.style && getComputedStyle(lab).contentVisibility === "auto";
-          if (usesCV) {
-            lab.addEventListener("contentvisibilityautostatechange", (event) => {
-              offscreen = Boolean(event.skipped);
-              if (offscreen && playing) stopAutoPlay();
-              syncMotionState();
-            });
-          } else if ("IntersectionObserver" in window) {
+          if (!isStudio && "IntersectionObserver" in window) {
             const obs = new IntersectionObserver((entries) => {
               for (const ent of entries) {
                 offscreen = !ent.isIntersecting;
-                if (offscreen && playing) stopAutoPlay();
-                syncMotionState();
+                lab.classList.toggle("is-paused", offscreen || document.hidden);
+                if (offscreen) {
+                  if (playing) stopAutoPlay();
+                  cancelFlightAnimation();
+                }
               }
-            }, { rootMargin: "150px" });
+            }, { threshold: 0.15 });
             obs.observe(lab);
           }
 
           document.addEventListener("visibilitychange", () => {
-            if (document.hidden && playing) stopAutoPlay();
-            syncMotionState();
+            if (document.hidden) {
+              if (playing) stopAutoPlay();
+              settleScene(activeScene);
+            }
+            lab.classList.toggle("is-paused", offscreen || document.hidden);
           });
 
-          if (prefersReduced && prefersReduced.matches) {
-            motionPaused = true;
-          }
           if (prefersReduced && typeof prefersReduced.addEventListener === "function") {
             prefersReduced.addEventListener("change", (ev) => {
-              motionPaused = ev.matches;
-              if (motionPaused && playing) stopAutoPlay();
-              syncMotionState();
+              reducedMotion = ev.matches;
+              if (reducedMotion) {
+                motionCamera = false;
+                hudMotionBtn.setAttribute("aria-pressed", "false");
+                if (playing) stopAutoPlay();
+                applyCam(FULL_CAM);
+                settleScene(activeScene);
+              }
             });
           }
 
-          // Initial render
           renderStepPills();
-          renderStep(false);
+          renderStep(false, !reducedMotion);
           renderLogView();
-          syncMotionState();
+
+          return {
+            loadSpec(nextSpec) {
+              stopAutoPlay();
+              spec = nextSpec;
+              flowIdx = 0;
+              stepIdx = Math.min(stepIdx, (spec.flows[0].steps || []).length - 1);
+              if (stepIdx < 0) stepIdx = 0;
+              overviewAll = false;
+              hudLayersBtn.setAttribute("aria-pressed", "false");
+              buildFlowTabs();
+              renderStepPills();
+              renderStep(false, true);
+              renderLogView();
+            }
+          };
+        }
+
+        // Hydrate all page labs & register their flows as Live Wire Studio presets
+        for (const lab of rootLabs) {
+          const specEl = lab.querySelector('script[type="application/json"].wt-spec');
+          if (!specEl) continue;
+          let spec;
+          try { spec = JSON.parse(specEl.textContent || ""); } catch { continue; }
+          if (!spec || !Array.isArray(spec.flows) || !spec.flows.length) continue;
+          for (const fl of spec.flows) {
+            pagePresets.push({ label: fl.tab || fl.title, flow: fl });
+          }
+          mountLab(lab, spec, { isStudio: false });
         }
       })();
     })();
